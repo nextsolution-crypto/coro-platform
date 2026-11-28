@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DeterministicEmbeddingService } from './deterministic-embedding.service';
 import { KnowledgeAuthorizationService } from './knowledge-authorization.service';
 import { KnowledgeChunkerService } from './knowledge-chunker.service';
+import { redactTrainingRegister } from './knowledge-personal-data';
 import { KnowledgeConfig } from './knowledge.config';
 import { KnowledgeExtractorService } from './knowledge-extractor.service';
 import { KnowledgeActor } from './knowledge.types';
@@ -139,7 +140,8 @@ export class KnowledgeIngestionService {
       );
       const digest = createHash('sha256').update(downloaded.buffer).digest('hex');
       if (digest !== file.sha256) throw new Error('SOURCE_INTEGRITY_MISMATCH');
-      const pages = await this.extractor.extract(downloaded.buffer, file.mimeType);
+      // Le registre de formation (noms, résultats) n'entre jamais dans l'index.
+      const pages = redactTrainingRegister(await this.extractor.extract(downloaded.buffer, file.mimeType));
       const chunks = this.chunker.chunks(pages);
       if (!chunks.length) throw new Error('NO_EXTRACTABLE_CONTENT');
       const vectors = await this.embedChunks(chunks.map((chunk) => chunk.text));
