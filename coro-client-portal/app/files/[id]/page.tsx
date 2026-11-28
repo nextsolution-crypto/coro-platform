@@ -38,14 +38,14 @@ const CATEGORIES = [
 
 const formatSize = (bytes: number) => {
   if (bytes < 1024) {
-    return `${bytes} B`;
+    return `${bytes} o`;
   }
 
   if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Ko`;
   }
 
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} Mo`;
 };
 
 export default function ProjectFilesClientPage() {
