@@ -477,7 +477,10 @@ export default function ResiliencePage() {
               {(data.recommendations || []).map((rec: any, i: number) => {
                 const rcfg = REC_CONFIG[rec.type] || REC_CONFIG.INFO;
                 const catIcons: Record<string, string> = {
-                  ROLES: '🛡️', QUALIFICATIONS: '🎓', PLANS: '📄', EXERCISES: '🔔', INCIDENTS: '📋',
+                  ROLES: '🛡️', QUALIFICATIONS: '🩺', PLANS: '📄', EXERCISES: '🔔', INCIDENTS: '📋', TRAINING: '🎓',
+                };
+                const catLabels: Record<string, string> = {
+                  ROLES: 'Rôles', QUALIFICATIONS: 'Qualifications', PLANS: 'Plans', EXERCISES: 'Exercices', INCIDENTS: 'Incidents', TRAINING: 'Formations',
                 };
                 return (
                   <div key={i} style={{ padding: '14px 18px', borderRadius: 10, backgroundColor: rcfg.bg, border: `1px solid ${rcfg.color}30` }}>
@@ -486,7 +489,7 @@ export default function ResiliencePage() {
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                           <span style={{ fontSize: 11, fontWeight: 700, color: rcfg.color, textTransform: 'uppercase' }}>
-                            {catIcons[rec.category] || '•'} {rec.category}
+                            {catIcons[rec.category] || '•'} {catLabels[rec.category] || rec.category}
                           </span>
                         </div>
                         <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#2C3E50' }}>{rec.message}</p>

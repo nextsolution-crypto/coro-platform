@@ -28,7 +28,11 @@ const REC_CONFIG = {
 };
 
 const CAT_ICONS: Record<string, string> = {
-  ROLES: '🛡️', QUALIFICATIONS: '🎓', PLANS: '📄', EXERCISES: '🔔', INCIDENTS: '📋',
+  ROLES: '🛡️', QUALIFICATIONS: '🩺', PLANS: '📄', EXERCISES: '🔔', INCIDENTS: '📋', TRAINING: '🎓', GENERAL: '⚙️',
+};
+const CAT_LABELS: Record<string, string> = {
+  ROLES: 'Rôles', QUALIFICATIONS: 'Qualifications', PLANS: 'Plans', EXERCISES: 'Exercices',
+  INCIDENTS: 'Incidents', TRAINING: 'Formations', GENERAL: 'Général',
 };
 
 export default function IntelligencePage() {
@@ -305,7 +309,7 @@ export default function IntelligencePage() {
                     <span style={{ fontSize: 10, fontWeight: 800, color: rcfg.color, backgroundColor: '#FFFFFF', padding: '2px 7px', borderRadius: 4, border: `1px solid ${rcfg.color}40` }}>
                       {rcfg.label}
                     </span>
-                    <span style={{ fontSize: 11, color: '#6C757D' }}>{CAT_ICONS[rec.category] || '•'} {rec.category}</span>
+                    <span style={{ fontSize: 11, color: '#6C757D' }}>{CAT_ICONS[rec.category] || '•'} {CAT_LABELS[rec.category] || rec.category}</span>
                     <span style={{ fontSize: 11, fontWeight: 600, color: '#2C3E50', backgroundColor: '#F8F9FA', padding: '2px 7px', borderRadius: 4 }}>
                       🏢 {rec.buildingName}
                     </span>
@@ -364,10 +368,11 @@ export default function IntelligencePage() {
                   <select value={newAction.category} onChange={e => setNewAction(prev => ({ ...prev, category: e.target.value }))}
                     style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, backgroundColor: '#FFFFFF', boxSizing: 'border-box' as const }}>
                     <option value="ROLES">🛡️ Rôles</option>
-                    <option value="QUALIFICATIONS">🎓 Qualifications</option>
+                    <option value="QUALIFICATIONS">🩺 Qualifications</option>
                     <option value="PLANS">📄 Plans</option>
                     <option value="EXERCISES">🔔 Exercices</option>
                     <option value="INCIDENTS">📋 Incidents</option>
+                    <option value="TRAINING">🎓 Formations</option>
                     <option value="GENERAL">⚙️ Général</option>
                   </select>
                 </div>
@@ -448,7 +453,7 @@ export default function IntelligencePage() {
                       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                         {action.assignedTo && <span style={{ fontSize: 12, color: '#6C757D' }}>👤 {action.assignedTo}</span>}
                         {action.dueDate && <span style={{ fontSize: 12, color: isOverdue ? '#C0392B' : '#6C757D' }}>📅 {new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(action.dueDate))}</span>}
-                        <span style={{ fontSize: 12, color: '#ADB5BD' }}>{CAT_ICONS[action.category] || '•'} {action.category}</span>
+                        <span style={{ fontSize: 12, color: '#ADB5BD' }}>{CAT_ICONS[action.category] || '•'} {CAT_LABELS[action.category] || action.category}</span>
                       </div>
                       {action.description && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#ADB5BD' }}>{action.description}</p>}
                     </div>
@@ -486,7 +491,7 @@ export default function IntelligencePage() {
 
       {/* Note conformité */}
       <p style={{ textAlign: 'center', fontSize: 11, color: '#ADB5BD', marginTop: 24 }}>
-        Analyse basée sur les 5 composantes CORO · Conforme ISO 22301 · CNPI 2020 · CNESST
+        Analyse basée sur les 5 composantes de l’indice CORO · Référentiels : ISO 22301, CNPI 2020, CNESST
       </p>
     </PortalLayout>
   );
