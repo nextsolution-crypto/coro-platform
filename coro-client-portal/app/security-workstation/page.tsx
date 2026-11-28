@@ -408,7 +408,7 @@ export default function SecurityWorkstationPage() {
             <p className={`${styles.eyebrow} coro-eyebrow`}>CORO REPORT · OPÉRATIONS</p>
             <h1 className="coro-title">Poste de sécurité</h1>
             <p>
-              Le registre opérationnel et les rapports gouvernés de votre
+              Main courante, quarts, consignes, suivis et rapports de votre
               bâtiment.
             </p>
           </div>
@@ -678,8 +678,8 @@ function Overview({
       <div className={styles.context}>
         <ShieldCheck size={20} />
         <span>
-          Périmètre actif : <strong>{buildingName ?? "Bâtiment"}</strong>.
-          Chaque action est revérifiée par le serveur.
+          Bâtiment affiché : <strong>{buildingName ?? "Bâtiment"}</strong>.
+          Changez de bâtiment avec le sélecteur en haut à droite.
         </span>
       </div>
       <div className={styles.grid}>
@@ -1937,7 +1937,7 @@ function ReportFields({
             className={styles.primary}
             onClick={() => setPreview(true)}
           >
-            Vérifier l’aperçu
+            {disabled ? "Voir l’aperçu" : "Vérifier l’aperçu"}
           </button>
         )}
       </div>
