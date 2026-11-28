@@ -40,6 +40,7 @@ type Listing = {
 type Grant = {
   id: string;
   name: string;
+  email?: string;
   defaultAllowed: boolean;
   canUpload: boolean | null;
 };
@@ -116,6 +117,12 @@ const request = async (
   }
   return blob ? response.blob() : response.json();
 };
+/** Taille lisible : Ko sous 1 Mo, virgule décimale. */
+const formatSize = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString("fr-CA")} Ko`
+    : `${(bytes / 1024 / 1024).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} Mo`;
+
 const prefix = "/client-portal";
 const internal = false;
 
@@ -443,7 +450,7 @@ export default function BuildingDocuments({
                     </h3>
                     <p>
                       {categories[d.category] ?? d.category} ·{" "}
-                      {(d.size / 1024 / 1024).toFixed(2)} Mo ·{" "}
+                      {formatSize(d.size)} ·{" "}
                       {d.project
                         ? `Projet : ${d.project.name}`
                         : "Dépôt direct au bâtiment"}{" "}
@@ -565,6 +572,7 @@ export default function BuildingDocuments({
                     <label key={g.id} className={styles.grant}>
                       <span>
                         {g.name} {g.defaultAllowed ? "(responsable)" : ""}
+                        {g.email && <small style={{ display: "block", opacity: 0.7 }}>{g.email}</small>}
                       </span>
                       <input
                         type="checkbox"

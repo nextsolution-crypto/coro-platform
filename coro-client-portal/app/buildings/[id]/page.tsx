@@ -76,7 +76,7 @@ export default function BuildingWorkspacePage() {
       </nav>
       <section id="building-conformity" hidden={section !== "conformity"} className={styles.panel} aria-label="Documents de conformité du bâtiment">
         <div className={styles.panelHeader}>
-          <div><h2>Documents de conformité</h2><p>Livrables transmis par votre prestataire et leur état de validation</p></div>
+          <div><h2>Documents de conformité</h2><p>Livrables transmis par votre conseiller et leur état de validation</p></div>
           <Link href={`/documents?building=${buildingId}`}>Rechercher et filtrer <ArrowRight size={14} /></Link>
         </div>
         {projects.length ? <div className={styles.projects}>{projects.map(p => (

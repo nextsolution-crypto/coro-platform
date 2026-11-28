@@ -278,7 +278,8 @@ export default function DocumentsPage() {
           >
             <option value="">Tous les types</option>
 
-            {["PMU", "PSI", "PCA", "PGC", "PRA", "PUE"].map((type) => (
+            {/* Seuls les types présents dans vos dossiers sont proposés. */}
+            {[...new Set(projects.map((p) => p.documentType).filter(Boolean))].sort().map((type) => (
               <option key={type} value={type}>
                 {type}
               </option>

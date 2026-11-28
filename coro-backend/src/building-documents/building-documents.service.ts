@@ -270,6 +270,7 @@ export class BuildingDocumentsService {
         id: true,
         firstName: true,
         lastName: true,
+        email: true,
         role: true,
         buildingIds: true,
       },
@@ -281,6 +282,8 @@ export class BuildingDocumentsService {
     return users.map((u) => ({
       id: u.id,
       name: `${u.firstName} ${u.lastName}`,
+      // Deux comptes peuvent porter le même nom : le courriel les distingue.
+      email: u.email,
       defaultAllowed:
         u.role === 'CLIENT_CORPORATE' || u.buildingIds.includes(buildingId),
       canUpload: grants.find((g) => g.clientUserId === u.id)?.canUpload ?? null,
