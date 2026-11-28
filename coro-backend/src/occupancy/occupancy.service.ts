@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { INCIDENT_LABELS } from './incident-labels';
 import {
   CheckInDto,
   CheckOutDto,
@@ -663,7 +664,7 @@ export class OccupancyService {
     else                       { plansScore = 100; }
 
     if (!activePlan) {
-      recommendations.push({ type: 'CRITICAL', category: 'PLANS', message: 'Aucun PMU ou PSI actif associé à ce bâtiment.', action: 'Créer et approuver un plan de mesures d\'urgence dans CORO.' });
+      recommendations.push({ type: 'CRITICAL', category: 'PLANS', message: 'Aucun PMU ou PSI actif associé à ce bâtiment.', action: 'Faire préparer et approuver un plan de mesures d\'urgence dans CORO par votre conseiller.' });
     } else if (!isPlanValid) {
       recommendations.push({ type: 'CRITICAL', category: 'PLANS', message: `Le ${activePlan.documentType} est en statut ${planStatus} — non approuvé.`, action: 'Soumettre le plan pour approbation dans CORO.' });
     } else if (daysSincePlan !== null && daysSincePlan > 548) {
@@ -787,7 +788,7 @@ export class OccupancyService {
     }
     for (const [type, count] of Object.entries(incidentCounts)) {
       if (count >= 3) {
-        recommendations.push({ type: 'WARNING', category: 'INCIDENTS', message: `${count} incidents de type « ${type} » en 90 jours — récurrence anormale.`, action: 'Consulter l\'historique des incidents et les REX associés pour identifier la cause racine.' });
+        recommendations.push({ type: 'WARNING', category: 'INCIDENTS', message: `${count} incidents de type « ${INCIDENT_LABELS[type] ?? type} » en 90 jours — récurrence anormale.`, action: 'Consulter l\'historique des incidents et les REX associés pour identifier la cause racine.' });
       }
     }
 
