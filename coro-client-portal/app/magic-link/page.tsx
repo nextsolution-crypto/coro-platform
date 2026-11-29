@@ -49,7 +49,7 @@ export default function MagicLinkRequestPage() {
               onChange={(event) => setEmail(event.target.value)}
             />
             <button type="submit" disabled={busy}>
-              {busy ? 'Envoi...' : 'Envoyer le lien'}
+              {busy ? 'Envoi…' : 'Envoyer le lien'}
             </button>
           </form>
         )}

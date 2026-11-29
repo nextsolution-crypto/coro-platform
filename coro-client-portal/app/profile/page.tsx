@@ -559,7 +559,7 @@ export default function ProfilePage() {
               }}
             >
               {saving
-                ? 'Sauvegarde...'
+                ? 'Sauvegarde…'
                 : saved
                   ? '✓ Mot de passe modifié'
                   : 'Changer le mot de passe'}

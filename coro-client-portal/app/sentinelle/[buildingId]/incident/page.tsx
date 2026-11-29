@@ -319,7 +319,7 @@ export default function IncidentPage() {
   if (loading) return (
     <PortalLayout>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
       </div>
     </PortalLayout>
   );
@@ -390,7 +390,7 @@ export default function IncidentPage() {
             </div>
           )}
           <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2}
-            placeholder="Description complémentaire (optionnel)..."
+            placeholder="Description complémentaire (facultatif)…"
             style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, resize: 'none', boxSizing: 'border-box', marginBottom: 12 }} />
           {/* Toggle mode exercice */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 8, backgroundColor: isExercise ? '#FEF9E7' : '#F8F9FA', border: `1px solid ${isExercise ? '#F59E0B' : '#E9ECEF'}`, marginBottom: 12 }}>
@@ -410,7 +410,7 @@ export default function IncidentPage() {
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={handleTrigger} disabled={triggering || !isOnline}
               style={{ padding: '12px 24px', borderRadius: 8, border: 'none', backgroundColor: isExercise ? '#E67E22' : '#C0392B', color: '#FFFFFF', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: triggering ? 0.7 : 1 }}>
-              {triggering ? 'Déclenchement...' : isExercise ? '🎯 Lancer l\'exercice' : '🚨 Déclencher'}
+              {triggering ? 'Déclenchement…' : isExercise ? '🎯 Lancer l\'exercice' : '🚨 Déclencher'}
             </button>
             <button type="button" onClick={() => setShowTrigger(false)}
               style={{ padding: '12px 20px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
@@ -524,7 +524,7 @@ export default function IncidentPage() {
                       style={{ flex: 1, padding: '8px 12px', borderRadius: 6, border: '1px solid #E9ECEF', fontSize: 13, outline: 'none' }} />
                     <button type="button" onClick={() => handleSendAccess(incident.id)} disabled={!isOnline || sendingAccess === incident.id}
                       style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 6, border: 'none', backgroundColor: accessSent === incident.id ? '#27AE60' : '#2C3E50', color: '#FFFFFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const }}>
-                      {accessSent === incident.id ? <><Check size={13} /> Envoyé</> : <><Mail size={13} /> {sendingAccess === incident.id ? 'Envoi...' : 'Envoyer'}</>}
+                      {accessSent === incident.id ? <><Check size={13} /> Envoyé</> : <><Mail size={13} /> {sendingAccess === incident.id ? 'Envoi…' : 'Envoyer'}</>}
                     </button>
                   </div>
                 </div>
@@ -534,7 +534,7 @@ export default function IncidentPage() {
             {/* Formulaire résolution */}
             {showResolve === incident.id && (
               <div style={{ padding: '14px 20px', backgroundColor: '#EAFAF1', borderBottom: '1px solid #A9DFBF' }}>
-                <textarea value={closingNotes[incident.id] || ''} rows={2} placeholder="Notes de clôture..."
+                <textarea value={closingNotes[incident.id] || ''} rows={2} placeholder="Notes de clôture…"
                   onChange={e => setClosingNotes(prev => ({ ...prev, [incident.id]: e.target.value }))}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #A9DFBF', fontSize: 13, resize: 'none', boxSizing: 'border-box', marginBottom: 8 }} />
                 <div style={{ display: 'flex', gap: 8 }}>
@@ -650,7 +650,7 @@ export default function IncidentPage() {
                 </div>
                 {incident.status !== 'RESOLVED' && (
                   <div style={{ padding: '10px 16px', borderTop: '1px solid #F1F3F5', display: 'flex', gap: 8 }}>
-                    <input type="text" value={logText[incident.id] || ''} placeholder="Ajouter au journal..."
+                    <input type="text" value={logText[incident.id] || ''} placeholder="Ajouter au journal…"
                       onChange={e => setLogText(prev => ({ ...prev, [incident.id]: e.target.value }))}
                       onKeyDown={e => e.key === 'Enter' && handleAddLog(incident.id)}
                       style={{ flex: 1, minHeight: 44, padding: '7px 10px', borderRadius: 6, border: '1px solid #E9ECEF', fontSize: 13, outline: 'none' }} />

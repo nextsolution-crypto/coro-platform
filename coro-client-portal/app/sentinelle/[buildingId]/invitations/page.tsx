@@ -67,7 +67,7 @@ export default function InvitationsPage() {
     return (
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
         </div>
       </PortalLayout>
     );
@@ -140,7 +140,7 @@ export default function InvitationsPage() {
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" onClick={handleSend} disabled={saving}
               style={{ padding: '10px 20px', borderRadius: 8, border: 'none', backgroundColor: '#C0392B', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}>
-              {saving ? 'Envoi en cours...' : '📧 Envoyer l\'invitation'}
+              {saving ? 'Envoi en cours…' : '📧 Envoyer l\'invitation'}
             </button>
             <button type="button" onClick={() => setShowForm(false)}
               style={{ padding: '10px 20px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>

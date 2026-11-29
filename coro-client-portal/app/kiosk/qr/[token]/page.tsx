@@ -124,7 +124,7 @@ export default function QrLandingPage() {
   }[status];
 
   const title = {
-    loading: 'Vérification...',
+    loading: 'Vérification…',
     success: `Bienvenue, ${name} !`,
     checkedout: `Au revoir, ${name} !`,
     already: `${name} — Déjà enregistré`,
@@ -132,7 +132,7 @@ export default function QrLandingPage() {
   }[status];
 
   const subtitle = {
-    loading: 'Traitement en cours...',
+    loading: 'Traitement en cours…',
     success: 'Votre entrée a été enregistrée automatiquement.',
     checkedout: 'Votre sortie a été enregistrée. Bonne journée !',
     already: 'Vous êtes déjà enregistré pour aujourd\'hui.',

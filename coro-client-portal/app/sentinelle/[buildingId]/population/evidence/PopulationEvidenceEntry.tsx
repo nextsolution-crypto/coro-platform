@@ -216,7 +216,7 @@ export default function PopulationEvidenceEntry({
               onClick={() => void generate()}
               disabled={generating}
             >
-              {generating ? "GENERATION..." : "GENERER"}
+              {generating ? "GÉNÉRATION…" : "GÉNÉRER"}
             </button>
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function PopulationEvidenceEntry({
         <strong>RETOUR D&apos;EXPÉRIENCE</strong>
       </div>
       {reviewLoading ? (
-        <span>Vérification...</span>
+        <span>Vérification…</span>
       ) : review ? (
         <>
           <span>
@@ -290,7 +290,7 @@ export default function PopulationEvidenceEntry({
               onClick={() => void createReview()}
               disabled={reviewCreating}
             >
-              {reviewCreating ? "CRÉATION..." : "CRÉER"}
+              {reviewCreating ? "CRÉATION…" : "CRÉER"}
             </button>
           </div>
         </div>

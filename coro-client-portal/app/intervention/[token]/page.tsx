@@ -66,7 +66,7 @@ export default function InterventionSheetPage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#2C3E50', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: '#ADB5BD', fontSize: 14 }} className="animate-pulse">Chargement de la fiche...</p>
+        <p style={{ color: '#ADB5BD', fontSize: 14 }} className="animate-pulse">Chargement de la fiche…</p>
       </div>
     );
   }

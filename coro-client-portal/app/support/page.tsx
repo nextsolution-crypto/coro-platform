@@ -64,7 +64,8 @@ export default function ClientSupportPage() {
       <div style={{ maxWidth: 880, display: "grid", gap: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "#2C3E50" }}>Aide et support</h1>
+            <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 700, color: "#ADB5BD", textTransform: "uppercase", letterSpacing: "0.08em" }}>Centre d’aide</p>
+            <h1 className="coro-title" style={{ margin: 0, fontSize: "clamp(24px, 5vw, 28px)", lineHeight: 1.2, fontWeight: 800, color: "#2C3E50" }}>Aide et support</h1>
             <p style={{ margin: "4px 0 0", fontSize: 14, color: "#6C757D" }}>
               Une question sur vos plans va à votre firme-conseil ; un problème technique va à l’équipe CORO. Chaque demande a un numéro et un suivi.
             </p>

@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-28.9';
+export const MANUAL_VERSION = '2026-11-29.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -429,8 +429,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Interroger les versions approuvées accessibles et vérifier les preuves.',
     [
       'Ouvrez CORO AI.',
-      'Saisissez une question précise puis cliquez sur Interroger.',
-      'Lisez la réponse ou le motif d’abstention.',
+      'Saisissez une question précise puis cliquez sur Interroger. CORO AI cherche d’abord dans les plans approuvés de vos bâtiments et vos documents, puis dans les procédures de la bibliothèque CORO.',
+      'Lisez la réponse ou le motif d’abstention (« Information non trouvée » quand vos documents ne contiennent pas l’information).',
       'Ouvrez une citation et vérifiez le document, la version, la page et la section.',
     ],
     'La réponse est accompagnée de sources autorisées ou explique pourquoi les preuves sont insuffisantes.',
@@ -506,8 +506,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['activite', 'calendrier', 'exercice', 'planifier', 'teams', 'présentiel'],
     'Retrouver les activités de vos projets et demander une date quand elles sont planifiables. Ces activités sont distinctes du Planning d’équipe et des entrées Timelog.',
     [
-      'Ouvrez Activités. Filtrez par statut : À faire, Fait, Reporté, Annulé, Terminé.',
-      'Chaque activité indique sa date et son mode (réunion Teams ou présentiel).',
+      'Ouvrez Activités. « À venir » liste les rendez-vous datés, du plus proche au plus lointain ; « Historique et autres activités » regroupe les activités ouvertes, terminées puis annulées. Filtrez par statut : À faire, Reporté, Annulé, Terminé.',
+      'Chaque activité indique sa date et son heure (fuseau du bâtiment) et son mode : réunion Teams, présentiel, ou « Réalisé par votre conseiller » pour la préparation des documents. Une activité ouverte dont la date est passée l’indique en attendant sa mise à jour par votre conseiller.',
       'Si l’activité est planifiable, elle apparaît dans « À planifier » : utilisez Choisir une date, indiquez le créneau souhaité, puis Envoyer la demande. Votre conseiller confirme ensuite le rendez-vous.',
     ],
     'Vous identifiez l’activité et son état courant.',
@@ -942,8 +942,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Garder les documents d’urgence lisibles sur cet appareil même sans réseau.',
     [
       'Ouvrez Hors ligne pendant que vous êtes connecté.',
-      'Utilisez Activer ce navigateur : l’appareil protège le coffre par sa clé de sécurité (WebAuthn).',
-      'Les documents préparés apparaissent dans la liste. Utilisez Réconcilier maintenant pour mettre le coffre à jour et purger les documents qui ne sont plus autorisés.',
+      'Utilisez Activer ce navigateur : les documents seront chiffrés sur l’appareil et s’ouvriront avec sa biométrie ou son code.',
+      'Les documents préparés apparaissent dans la liste. Utilisez Mettre à jour maintenant pour actualiser l’appareil : les versions remplacées et les documents dont l’accès a été retiré sont supprimés de l’appareil.',
       'Sans réseau, utilisez Vérifier et ouvrir hors ligne.',
     ],
     'Vous connaissez le contenu réellement disponible sur cet appareil.',
@@ -984,7 +984,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'App conseiller : la cloche en haut de l’écran affiche le nombre de notifications non lues et les 8 dernières. Cliquez sur une notification pour ouvrir la ressource associée; utilisez Tout marquer comme lu.',
       'Ouvrez Notifications pour voir l’historique complet, page par page.',
-      'Portail client : ouvrez Notifications pour lire les rappels concernant vos documents.',
+      'Portail client : ouvrez Notifications pour voir les documents à signer, les nouveaux documents approuvés, les mises à jour en préparation, les réponses à vos demandes de rendez-vous et les rendez-vous des 7 prochains jours. Cliquez sur une carte pour ouvrir le document ou vos activités.',
     ],
     'Vous retrouvez l’information et son contexte autorisé.',
     [

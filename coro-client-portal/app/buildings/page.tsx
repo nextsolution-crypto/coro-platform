@@ -42,7 +42,7 @@ export default function BuildingsPage() {
     return (
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ margin: 0, color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+          <p className="animate-pulse" style={{ margin: 0, color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
         </div>
       </PortalLayout>
     );

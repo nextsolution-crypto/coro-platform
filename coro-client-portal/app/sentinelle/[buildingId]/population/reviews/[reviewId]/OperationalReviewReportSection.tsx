@@ -127,7 +127,7 @@ export default function OperationalReviewReportSection({ reviewId, canGenerate }
       <div><span className={styles.sectionTitle}>DOCUMENT OFFICIEL</span><h2 id="rex-report-title">Rapport de retour d&apos;expérience</h2></div>
       {report?.status === "FINALIZED" && <span className={styles.reportBadge}>{reportStatusLabel(report.status)}</span>}
     </div>
-    {loading ? <p role="status">Chargement du rapport...</p> : !loaded ? null : report?.status === "GENERATING" ? <>
+    {loading ? <p role="status">Chargement du rapport…</p> : !loaded ? null : report?.status === "GENERATING" ? <>
       <p className={styles.reportStatus}>{reportStatusLabel(report.status)}</p>
       <p>Le rapport est en cours de préparation.</p>
       <button type="button" className={styles.buttonSecondary} onClick={() => void refresh()}><RefreshCw size={16} aria-hidden="true" /> Actualiser</button>
@@ -143,7 +143,7 @@ export default function OperationalReviewReportSection({ reviewId, canGenerate }
       </dl>
       {report.supersessionReason === "TECHNICAL_CORRECTION" && <p>Cette version remplace une version documentaire antérieure à la suite d&apos;une correction technique.</p>}
       {report.reportSha256 && <div className={styles.reportHash}><span>Empreinte SHA-256</span><div><code>{report.reportSha256}</code><button type="button" className={styles.buttonSecondary} onClick={() => void copyHash()} title="Copier l'empreinte SHA-256" aria-label="Copier l'empreinte SHA-256">{copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</button></div></div>}
-      <div className={styles.actions}><button type="button" className={styles.button} disabled={working !== null} onClick={() => void download()}><Download size={17} aria-hidden="true" /> {working === "download" ? "TÉLÉCHARGEMENT..." : "TÉLÉCHARGER LE PDF"}</button></div>
+      <div className={styles.actions}><button type="button" className={styles.button} disabled={working !== null} onClick={() => void download()}><Download size={17} aria-hidden="true" /> {working === "download" ? "TÉLÉCHARGEMENT…" : "TÉLÉCHARGER LE PDF"}</button></div>
       {history.length > 1 && <section aria-label="Versions antérieures"><h3>Versions antérieures</h3>{history.filter((item) => !item.isCurrent).map((item) => <div key={item.id}>
         <span>Rapport R{item.reportVersion} · {formatMoment(item.generatedAt) ?? "Date inconnue"} · Remplacé pour correction technique</span>
         <button type="button" className={styles.buttonSecondary} disabled={working !== null} onClick={() => void download(item.reportVersion)}><Download size={16} aria-hidden="true" /> Télécharger</button>
@@ -158,7 +158,7 @@ export default function OperationalReviewReportSection({ reviewId, canGenerate }
         <div className={styles.actions}><button ref={cancelRef} type="button" className={styles.buttonSecondary} onClick={() => setConfirming(false)}>ANNULER</button><button type="button" className={styles.button} disabled={working !== null} onClick={() => void generate()}><FileText size={16} aria-hidden="true" /> GÉNÉRER</button></div>
       </div> : <div className={styles.actions}><button type="button" className={styles.button} disabled={working !== null} onClick={() => setConfirming(true)}><FileText size={17} aria-hidden="true" /> GÉNÉRER LE RAPPORT</button></div>)}
     </>}
-    {working === "generate" && <p role="status">Génération du rapport en cours...</p>}
+    {working === "generate" && <p role="status">Génération du rapport en cours…</p>}
     {error && <p className={styles.error} role="alert">{error} <button type="button" className={styles.buttonSecondary} onClick={() => void refresh()}>ACTUALISER</button></p>}
     <p className={styles.reportNote}>Ce rapport reflète le retour d&apos;expérience tel qu&apos;il a été finalisé. Le suivi des actions correctives est géré séparément dans CORO.</p>
   </section>;

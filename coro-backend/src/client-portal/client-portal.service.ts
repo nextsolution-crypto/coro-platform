@@ -2503,13 +2503,16 @@ export class ClientPortalService {
             message: p.name.startsWith(p.documentType) ? p.name : `${p.documentType} — ${p.name}`,
             building: p.building?.name || '',
             projectId: p.id,
+            href: `/documents/${p.id}`,
             createdAt: p.updatedAt,
           });
         }
       }
 
-      // Document récemment validé (moins de 7 jours)
-      if (p.status === 'VALIDATED' && p.approvedAt) {
+      // Document récemment validé (moins de 7 jours) — sauf s'il est déjà
+      // signalé « à signer » (une seule carte par document).
+      const toSign = notifications.some((n) => n.id === `sign-${p.id}`);
+      if (p.status === 'VALIDATED' && p.approvedAt && !toSign) {
         const daysSince = Math.floor(
           (now.getTime() - new Date(p.approvedAt).getTime()) /
             (1000 * 60 * 60 * 24),
@@ -2523,6 +2526,7 @@ export class ClientPortalService {
             message: `${p.name.startsWith(p.documentType) ? p.name : `${p.documentType} — ${p.name}`} vient d'être approuvé`,
             building: p.building?.name || '',
             projectId: p.id,
+            href: `/documents/${p.id}`,
             createdAt: p.approvedAt,
           });
         }
@@ -2539,10 +2543,11 @@ export class ClientPortalService {
             id: `stale-${p.id}`,
             type: 'STALE',
             priority: 'LOW',
-            title: 'Document en attente',
-            message: `${p.documentType} — ${p.name} est en cours depuis ${daysSince} jours`,
+            title: 'Mise à jour en cours',
+            message: `${p.name.startsWith(p.documentType) ? p.name : `${p.documentType} — ${p.name}`} — en préparation par votre conseiller depuis ${daysSince} jours`,
             building: p.building?.name || '',
             projectId: p.id,
+            href: `/documents/${p.id}`,
             createdAt: p.updatedAt,
           });
         }
@@ -2557,14 +2562,59 @@ export class ClientPortalService {
         updatedAt: { gte: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000) },
       },
       select: {
-        id: true, status: true, requestedDate: true, reportedDate: true, updatedAt: true, projectId: true,
+        id: true, status: true, requestedDate: true, reportedDate: true, updatedAt: true, projectId: true, activityId: true,
         activity: { select: { label: true, customLabel: true } },
         project: { select: { building: { select: { name: true, timeZone: true } } } },
       },
       orderBy: { updatedAt: 'desc' },
       take: 20,
     });
+    // Rappel des rendez-vous des 7 prochains jours (date planifiée ou date
+    // de la réservation active).
+    const soon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const upcoming = await this.prisma.projectActivity.findMany({
+      where: {
+        organizationId,
+        projectId: { in: projects.map((p) => p.id) },
+        clientVisible: true,
+        status: { in: ['a_faire', 'reporte'] },
+      },
+      select: {
+        id: true, label: true, customLabel: true, scheduledDate: true, projectId: true,
+        bookings: {
+          where: { status: { in: ['CONFIRMEE', 'REASSIGNEE', 'REPORTEE'] } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { requestedDate: true, reportedDate: true },
+        },
+        project: { select: { building: { select: { name: true, timeZone: true } } } },
+      },
+      take: 100,
+    });
+    const reminded = new Set<string>();
+    for (const a of upcoming) {
+      const date = a.scheduledDate ?? a.bookings[0]?.reportedDate ?? a.bookings[0]?.requestedDate;
+      if (!date || date < now || date > soon) continue;
+      reminded.add(a.id);
+      notifications.push({
+        id: `upcoming-${a.id}`,
+        type: 'UPCOMING_ACTIVITY',
+        priority: 'MEDIUM',
+        title: 'Rendez-vous à venir',
+        message: `${a.customLabel || a.label} — ${date.toLocaleString('fr-CA', {
+          weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+          timeZone: a.project?.building?.timeZone || 'America/Toronto',
+        })}`,
+        building: a.project?.building?.name || '',
+        projectId: a.projectId,
+        href: '/activities',
+        createdAt: date,
+      });
+    }
+
     for (const b of recentBookings) {
+      // Le rappel remplace la confirmation du même rendez-vous.
+      if (b.activityId && reminded.has(b.activityId) && b.status !== 'REFUSEE') continue;
       const when = (b.reportedDate ?? b.requestedDate).toLocaleString('fr-CA', {
         day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
         timeZone: b.project?.building?.timeZone || 'America/Toronto',
@@ -2580,6 +2630,7 @@ export class ClientPortalService {
         message: refused ? `${label} — proposez une autre date` : `${label} — ${when}`,
         building: b.project?.building?.name || '',
         projectId: b.projectId,
+        href: '/activities',
         createdAt: b.updatedAt,
       });
     }

@@ -87,7 +87,7 @@ export default function DashboardPage() {
     return (
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
         </div>
       </PortalLayout>
     );
@@ -166,7 +166,7 @@ export default function DashboardPage() {
           <div style={{ position: 'relative' }}>
             <Search size={13} color="#ADB5BD" style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
             <input
-              type="text" placeholder="Rechercher..." value={search}
+              type="text" placeholder="Rechercher…" value={search}
               onChange={e => setSearch(e.target.value)}
               style={{ paddingLeft: 28, paddingRight: 10, paddingTop: 7, paddingBottom: 7, borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 13, color: '#2C3E50', outline: 'none', width: 180, boxSizing: 'border-box' }}
             />

@@ -1121,7 +1121,7 @@ export default function ProjectFilesClientPage() {
                     cursor: uploading ? "not-allowed" : "pointer",
                   }}
                 >
-                  {uploading ? "Envoi..." : "↑ Déposer"}
+                  {uploading ? "Envoi…" : "↑ Déposer"}
                 </button>
               </div>
             </div>

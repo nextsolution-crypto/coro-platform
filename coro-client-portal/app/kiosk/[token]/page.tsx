@@ -721,7 +721,7 @@ export default function KioskPage() {
   // ── ÉCRAN CHOIX TYPE ──
   if (screen === 'checkin-type') {
     return (
-      <KioskWrapper onBack={resetToHome} title="Vous êtes...">
+      <KioskWrapper onBack={resetToHome} title="Vous êtes…">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {TYPE_OPTIONS.map((opt) => (
             <button
@@ -820,7 +820,7 @@ export default function KioskPage() {
               opacity: loading ? 0.7 : 1,
             }}
           >
-            {loading ? 'Enregistrement...' : '✅ Confirmer mon entrée'}
+            {loading ? 'Enregistrement…' : '✅ Confirmer mon entrée'}
           </button>
         </div>
       </KioskWrapper>
@@ -840,7 +840,7 @@ export default function KioskPage() {
           <div style={{ display: 'flex', gap: 10 }}>
             <input
               type="text"
-              placeholder="Rechercher par nom..."
+              placeholder="Rechercher par nom…"
               value={checkoutSearch}
               onChange={(e) => setCheckoutSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && searchForCheckout()}
@@ -978,7 +978,7 @@ export default function KioskPage() {
         >
           {message?.text}
         </p>
-        <p style={{ margin: '24px 0 0', fontSize: 13, color: '#ADB5BD' }}>Retour automatique dans quelques secondes...</p>
+        <p style={{ margin: '24px 0 0', fontSize: 13, color: '#ADB5BD' }}>Retour automatique dans quelques secondes…</p>
       </div>
     );
   }
@@ -1219,7 +1219,7 @@ function KioskQrDisplay({ kioskToken }: { kioskToken: string }) {
           justifyContent: 'center',
         }}
       >
-        <p style={{ color: error ? '#F1948A' : '#ADB5BD', fontSize: 12 }}>{error || 'Chargement...'}</p>
+        <p style={{ color: error ? '#F1948A' : '#ADB5BD', fontSize: 12 }}>{error || 'Chargement…'}</p>
       </div>
     );
 
@@ -1278,7 +1278,7 @@ function IncidentQrDisplay({ token }: { token: string }) {
           justifyContent: 'center',
         }}
       >
-        <p style={{ color: '#ADB5BD', fontSize: 12 }}>Chargement...</p>
+        <p style={{ color: '#ADB5BD', fontSize: 12 }}>Chargement…</p>
       </div>
     );
 

@@ -159,7 +159,7 @@ export default function ResiliencePage() {
   if (loading) return (
     <PortalLayout>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Analyse en cours...</p>
+        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Analyse en cours…</p>
       </div>
     </PortalLayout>
   );
@@ -526,7 +526,7 @@ export default function ResiliencePage() {
           </div>
 
           {loadingHistory ? (
-            <p style={{ color: '#ADB5BD', fontSize: 13, textAlign: 'center', padding: 32 }}>Chargement...</p>
+            <p style={{ color: '#ADB5BD', fontSize: 13, textAlign: 'center', padding: 32 }}>Chargement…</p>
           ) : history.length === 0 ? (
             <div style={{ padding: 48, textAlign: 'center', backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF' }}>
               <TrendingUp size={36} color="#DEE2E6" style={{ margin: '0 auto 16px' }} />
