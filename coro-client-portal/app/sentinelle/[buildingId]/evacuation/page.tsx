@@ -51,9 +51,10 @@ export default function EvacuationPage() {
   const [resolving, setResolving] = useState(false);
   const [showBrief, setShowBrief] = useState(false);
   const [floorReporting, setFloorReporting] = useState<Record<string, string>>({});
+  const [floorOrder, setFloorOrder] = useState<string[]>([]);
   const [confirmGroup, setConfirmGroup] = useState<string | null>(null);
   useEffect(() => {
-    apiGet(`/client-portal/buildings/${buildingId}/fire-alarm`).then((config: any) => setFloorReporting(config?.floorReporting ?? {})).catch(() => undefined);
+    apiGet(`/client-portal/buildings/${buildingId}/fire-alarm`).then((config: any) => { setFloorReporting(config?.floorReporting ?? {}); setFloorOrder(Array.isArray(config?.floors) ? config.floors : []); }).catch(() => undefined);
   }, [buildingId]);
 
   // Responsable d'étage : « étage X évacué » ou « locataire Y évacué à
@@ -313,6 +314,9 @@ export default function EvacuationPage() {
           groups.set(key(floor), g);
         }
         if (!groups.size) return null;
+        // Ordre stable : celui des étages configurés, puis alphabétique.
+        const rank = (floor: string) => { const i = floorOrder.findIndex((f) => key(f) === key(floor)); return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+        const ordered = [...groups.values()].sort((a, b) => rank(a.floor) - rank(b.floor) || a.floor.localeCompare(b.floor, 'fr', { numeric: true }));
         const tenantMode = (floor: string) => Object.entries(floorReporting).find(([f]) => key(f) === key(floor))?.[1] === 'TENANT';
         const unknown = checkins.filter((c) => !(c.occupantRecord?.floor ?? '').trim() && c.status === 'PENDING').length;
         return (
@@ -323,14 +327,14 @@ export default function EvacuationPage() {
               {unknown > 0 ? ` ${unknown} personne(s) sans étage connu restent à confirmer une à une.` : ''}
             </p>
             <div style={{ display: 'grid', gap: 8 }}>
-              {[...groups.values()].map((g) => (
+              {ordered.map((g) => (
                 <div key={g.floor} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 6, background: g.pending ? '#FDF2F0' : '#EAFAF1' }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#2C3E50' }}>
                     Étage {g.floor} · {g.pending ? `${g.pending} à confirmer` : 'tout le monde localisé'} sur {g.total}
                   </span>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {tenantMode(g.floor) && g.companies.size > 0
-                      ? [...g.companies.values()].map((company) => (
+                      ? [...g.companies.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((company) => (
                           <button key={company.name} type="button" disabled={!company.pending} onClick={() => void declareGroup(g.floor, company.name)} style={smallButton(company.pending ? '#27AE60' : '#ADB5BD')}>
                             {confirmGroup === `${g.floor}|${company.name}` ? `Confirmer : ${company.name} évacué (${company.pending})` : `${company.name} évacué`}
                           </button>
