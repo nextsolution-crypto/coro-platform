@@ -35,6 +35,8 @@ export interface KnowledgeSearchHit {
   documentName: string;
   /** Document fourni et approuvé par le client, non revu par CORO. */
   clientApproved?: boolean;
+  /** Organisation partenaire qui a produit le plan (mandat du client). */
+  producedBy?: string;
   buildingId: string;
   pageStart: number;
   pageEnd: number;

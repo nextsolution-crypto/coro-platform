@@ -80,7 +80,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/projects/[id]/procedures', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'emergency-content'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/security-workstation', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['css-module', 'inline-hex'], sensitivity: ['documents', 'emergency-content', 'permissions'], validation: ['test:security-workstation', 'test:skin', 'test:design-system'] },
   { pattern: '/timelog', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
-  // ── portfolio (9) ──
+  // ── portfolio (10) ──
   { pattern: '/bookings', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'emergency-content'], validation: ['test:bookings', 'test:skin', 'test:design-system'] },
   { pattern: '/buildings', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
   { pattern: '/buildings/[id]', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['css-module', 'inline-hex', 'tailwind'], sensitivity: ['documents'], validation: ['test:design-system'] },
@@ -90,6 +90,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/clients/[id]', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/clients/[id]/portfolio', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'] },
   { pattern: '/display', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'css-module'], sensitivity: ['documents', 'emergency-content'], validation: ['test:display-manager', 'test:skin', 'test:design-system'] },
+  { pattern: '/partner-mandates', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/referrals', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'] },
   // ── compliance (5) ──
   { pattern: '/configurator/[projectId]', family: 'compliance', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['documents', 'emergency-content'], validation: ['test:skin', 'test:design-system'] },

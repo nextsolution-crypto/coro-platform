@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.6';
+export const MANUAL_VERSION = '2026-11-29.7';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -51,6 +51,55 @@ const article = (
 
 // Versioned product instructions only. Never a second authority for client plans.
 export const MANUAL_ARTICLES: readonly ManualArticle[] = [
+  article(
+    'mandats-partenaires-conseiller',
+    'Mandats partenaires : confier ou recevoir la production de documents',
+    'Portefeuille',
+    internal,
+    '/partner-mandates',
+    ['mandat', 'partenaire', 'organisation', 'invitation', 'code', 'publication', 'production', 'documents', 'conformité', 'déléguer', 'sous-traitance'],
+    'Un client garde son portail CORO et confie la production de ses plans à une autre organisation ; les plans approuvés par celle-ci se publient chez le client.',
+    [
+      'Mandat accordé : ouvrez Mandats partenaires, Mandats accordés, puis Nouveau mandat. Choisissez le client, les bâtiments couverts et les plans (aucun coché : tous), puis Créer le mandat.',
+      'Copiez le code d’invitation (CORO-XXXX-XXXX-XXXX) et transmettez-le au partenaire. Il n’est affiché qu’une fois et reste valable 14 jours ; Nouveau code en génère un autre.',
+      'Mandat reçu : un administrateur ouvre Mandats reçus, saisit le code, Vérifier le code, puis Accepter le mandat.',
+      'Pour chaque bâtiment couvert, choisissez un bâtiment de votre organisation et Associer, ou Créer depuis la fiche du client.',
+      'Produisez et approuvez les plans comme d’habitude dans ce bâtiment. Dans les deux minutes suivant l’approbation, le plan est publié dans les documents du bâtiment du client, remplace la version précédente et sert à CORO AI.',
+      'Le journal de chaque mandat trace la création, l’acceptation, les associations et chaque plan publié. Révoquer (côté client) ou Mettre fin (côté partenaire) arrête les publications, avec un motif.',
+    ],
+    'Le client voit dans ses documents « Plan approuvé — produit par » le partenaire, et CORO AI cite cette provenance.',
+    [
+      'coro-backend/src/partner-mandates/partner-mandates.service.ts',
+      'coro-backend/src/partner-mandates/partner-mandate-publication.service.ts',
+      'coro-frontend/app/partner-mandates/page.tsx',
+    ],
+    ['Créer, révoquer, accepter ou associer : administrateur de l’organisation.'],
+    [
+      'Les organisations restent étanches : le partenaire ne voit que le client, les bâtiments couverts et le journal du mandat.',
+      'Un mandat révoqué ou terminé ne publie plus rien ; les plans déjà publiés restent au client.',
+      'Une organisation ne peut pas accepter un mandat qu’elle a elle-même créé.',
+    ],
+  ),
+  article(
+    'mandats-partenaires-client',
+    'Choisir qui produit vos documents (mandat partenaire)',
+    'Documents et connaissances',
+    client,
+    '/partner-mandates',
+    ['mandat', 'partenaire', 'fournisseur', 'consultant', 'invitation', 'code', 'documents', 'conformité', 'révoquer'],
+    'Confier la production de vos plans à l’organisation de votre choix, sans changer de portail.',
+    [
+      'Ouvrez Mandats partenaires, puis Mandater un partenaire (responsable corporatif).',
+      'Cochez les bâtiments couverts et les plans confiés (aucun coché : tous), ajoutez une note si besoin, puis Créer le mandat.',
+      'Copiez le code d’invitation et transmettez-le à votre partenaire : il l’accepte dans son application CORO. Le code n’est affiché qu’une fois et reste valable 14 jours.',
+      'Quand le partenaire approuve un plan, il apparaît dans les documents du bâtiment, remplace la version précédente et sert à CORO AI.',
+      'Pour arrêter, utilisez Révoquer et indiquez un motif.',
+    ],
+    'Vos plans produits par le partenaire sont dans vos documents, avec leur provenance, et le journal du mandat retrace chaque publication.',
+    ['coro-client-portal/app/partner-mandates/page.tsx'],
+    ['Responsable corporatif pour créer ou révoquer ; les gestionnaires consultent les mandats de leurs bâtiments.'],
+    ['Les plans déjà publiés restent dans vos documents après une révocation.'],
+  ),
   article(
     'alarme-incendie-batiment',
     'Configurer l’alarme incendie d’un bâtiment (double étape)',

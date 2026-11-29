@@ -30,6 +30,7 @@ type Document = {
   supersededEffectiveAt: string | null;
   knowledgeIngestions: Array<{ lastErrorCode: string | null }>;
   uploadedByClient?: boolean;
+  producedByOrganizationName?: string | null;
   approvedByClient?: boolean;
   canClientApprove?: boolean;
   canClientRevoke?: boolean;
@@ -460,7 +461,9 @@ export default function BuildingDocuments({
                       {d.name} <small>v{d.version}</small>
                     </h3>
                     <p>
-                      {displayCategories[d.category] ?? d.category} ·{" "}
+                      {d.producedByOrganizationName
+                        ? `Plan approuvé — produit par ${d.producedByOrganizationName} (mandat)`
+                        : (displayCategories[d.category] ?? d.category)} ·{" "}
                       {formatSize(d.size)} ·{" "}
                       {d.project
                         ? `Projet : ${d.project.name}`

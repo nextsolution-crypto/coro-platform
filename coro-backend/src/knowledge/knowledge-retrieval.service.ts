@@ -107,7 +107,7 @@ export class KnowledgeRetrievalService {
         ingestion: {
           include: {
             projectFile: {
-              select: { id: true, version: true, name: true, sha256: true, category: true, approvedByClientId: true },
+              select: { id: true, version: true, name: true, sha256: true, category: true, approvedByClientId: true, producedByOrganizationName: true },
             },
           },
         },
@@ -153,6 +153,8 @@ export class KnowledgeRetrievalService {
               documentName: chunk.ingestion.projectFile.name,
               // Approuvé par le gestionnaire client, sans revue CORO.
               clientApproved: !!chunk.ingestion.projectFile.approvedByClientId,
+              // Plan produit par une organisation partenaire (mandat du client).
+              producedBy: chunk.ingestion.projectFile.producedByOrganizationName ?? undefined,
               buildingId: chunk.ingestion.buildingId,
               pageStart: chunk.pageStart,
               pageEnd: chunk.pageEnd,

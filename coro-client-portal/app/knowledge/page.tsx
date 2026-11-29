@@ -20,6 +20,7 @@ type Citation = {
   sha256: string;
   href: string;
   clientApproved?: boolean;
+  producedBy?: string;
 };
 
 type Answer = {
@@ -194,5 +195,5 @@ export default function KnowledgePage() {
 
 function FileCitation({ citation }: { citation: Citation }) {
   if (citation.sourceType === "LIBRARY_PROCEDURE") return <><div><strong>{citation.name}</strong><span>{citation.scope === "PROJECT" ? "Procédure de votre plan" : citation.scope === "ORGANIZATION" ? "Procédure de votre organisation" : "Bibliothèque CORO"}</span></div><p>Version et provenance vérifiables</p></>;
-  return <><div><strong>{displayName(citation.name)}</strong><span>{citation.clientApproved ? "Fourni par votre organisation — non revu par CORO" : versionLabel(citation.name, citation.version)}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p></>;
+  return <><div><strong>{displayName(citation.name)}</strong><span>{citation.clientApproved ? "Fourni par votre organisation — non revu par CORO" : `${versionLabel(citation.name, citation.version)}${citation.producedBy ? ` · produit par ${citation.producedBy}` : ""}`}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p></>;
 }
