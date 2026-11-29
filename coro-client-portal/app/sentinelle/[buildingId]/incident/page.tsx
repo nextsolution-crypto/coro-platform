@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
+import { toast } from '../../../store/toast';
 import { AlertTriangle, FileText, RefreshCw, Shield, CheckSquare, Square, Plus, QrCode, Copy, Mail, Check } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
@@ -16,8 +17,18 @@ const clientFetch = async (path: string, method = 'GET', body?: any) => {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw new Error('Erreur réseau');
+  if (!res.ok) throw Object.assign(new Error('Erreur réseau'), { status: res.status });
   return res.json();
+};
+
+// Message affiché quand une action est refusée ou échoue (au lieu d'un échec silencieux).
+const actionError = (error: unknown, fallback: string) => {
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 401) return 'Votre session a expiré. Reconnectez-vous.';
+  if (status === 403 || status === 404)
+    return 'Action non autorisée pour votre compte sur cet incident. Demandez à votre conseiller les permissions Incident nécessaires.';
+  if (status === 409) return 'L’incident a été modifié entre-temps. Actualisez puis réessayez.';
+  return fallback;
 };
 
 const INCIDENT_TYPES = [
@@ -192,7 +203,7 @@ export default function IncidentPage() {
 
   const requireLiveConnection = () => {
     if (isOnline) return true;
-    alert('Mode d\u00e9grad\u00e9 en lecture seule. Reconnectez-vous et actualisez les donn\u00e9es avant toute action.');
+    toast('Mode dégradé en lecture seule. Reconnectez-vous et actualisez les données avant toute action.', 'error');
     return false;
   };
 
@@ -208,7 +219,7 @@ export default function IncidentPage() {
       });
       setDescription(''); setShowTrigger(false);
       await fetchIncidents();
-    } catch { alert('Erreur lors du déclenchement.'); }
+    } catch (error) { toast(actionError(error, 'Le déclenchement a échoué. Appelez le 911 si la situation l’exige.'), 'error'); }
     finally { setTriggering(false); }
   };
 
@@ -231,7 +242,7 @@ export default function IncidentPage() {
         ...inc,
         tasks: inc.tasks.map((t: any) => t.id !== taskId ? t : { ...t, status: nextStatus }),
       }));
-    } catch { console.error('Erreur toggle étape'); }
+    } catch (error) { toast(actionError(error, 'L’étape n’a pas pu être mise à jour.'), 'error'); }
   };
 
   const handleAddLog = async (incidentId: string) => {
@@ -247,7 +258,7 @@ export default function IncidentPage() {
       setIncidents(prev => prev.map(inc => inc.id !== incidentId ? inc : {
         ...inc, logs: [...(inc.logs || []), newLog],
       }));
-    } catch { console.error('Erreur log'); }
+    } catch (error) { toast(actionError(error, 'L’entrée n’a pas pu être ajoutée au journal.'), 'error'); }
     finally { setAddingLog(null); }
   };
 
@@ -257,7 +268,7 @@ export default function IncidentPage() {
     try {
       await clientFetch(`/client-portal/incidents/${incidentId}/confirm-pre-alert`, 'PUT');
       await fetchIncidents();
-    } catch { alert('Erreur — cette pré-alerte a peut-être déjà été traitée.'); }
+    } catch (error) { toast(actionError(error, 'Cette pré-alerte a peut-être déjà été traitée.'), 'error'); }
     finally { setResolvingPreAlert(null); }
   };
 
@@ -268,7 +279,7 @@ export default function IncidentPage() {
     try {
       await clientFetch(`/client-portal/incidents/${incidentId}/cancel-pre-alert`, 'PUT');
       await fetchIncidents();
-    } catch { alert('Erreur — cette pré-alerte a peut-être déjà été traitée.'); }
+    } catch (error) { toast(actionError(error, 'Cette pré-alerte a peut-être déjà été traitée.'), 'error'); }
     finally { setResolvingPreAlert(null); }
   };
 
@@ -277,7 +288,7 @@ export default function IncidentPage() {
     try {
       await clientFetch(`/client-portal/incidents/${incidentId}/contain`, 'PUT');
       await fetchIncidents();
-    } catch { console.error('Erreur contain'); }
+    } catch (error) { toast(actionError(error, 'L’incident n’a pas pu être contenu.'), 'error'); }
   };
 
   const handleResolve = async (incidentId: string) => {
@@ -288,7 +299,7 @@ export default function IncidentPage() {
       });
       setShowResolve(null);
       await fetchIncidents();
-    } catch { console.error('Erreur resolve'); }
+    } catch (error) { toast(actionError(error, 'L’incident n’a pas pu être résolu.'), 'error'); }
   };
 
   const getInterventionLink = (token: string) => `${window.location.origin}/intervention/${token}`;
@@ -312,7 +323,7 @@ export default function IncidentPage() {
       setAccessSent(incidentId);
       setAccessEmails(prev => ({ ...prev, [incidentId]: '' }));
       setTimeout(() => setAccessSent(null), 3000);
-    } catch { alert('Erreur lors de l\'envoi.'); }
+    } catch (error) { toast(actionError(error, 'L’envoi a échoué.'), 'error'); }
     finally { setSendingAccess(null); }
   };
 

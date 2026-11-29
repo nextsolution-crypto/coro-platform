@@ -54,6 +54,8 @@ export class ClientJwtGuard implements CanActivate {
         select: {
           id: true,
           email: true,
+          firstName: true,
+          lastName: true,
           role: true,
           clientId: true,
           organizationId: true,
@@ -83,6 +85,8 @@ export class ClientJwtGuard implements CanActivate {
         ...payload,
         sub: user.id,
         email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
         role: user.role,
         clientId: user.clientId,
         organizationId: user.organizationId,

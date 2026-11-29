@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.2';
+export const MANUAL_VERSION = '2026-11-29.3';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1494,8 +1494,12 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-client-portal/app/sentinelle/[buildingId]/incident/page.tsx',
       'coro-backend/src/occupancy/incident.service.ts',
     ],
-    ['Équipe d’urgence configurée (Employés et QR codes) avec ses rôles.'],
     [
+      'Équipe d’urgence configurée (Employés et QR codes) avec ses rôles.',
+      'Permissions Incident accordées par votre conseiller : Consulter, Participer aux tâches (cocher les étapes), Superviser (journal) et Commander (contenir, résoudre). Une affectation « Tout le bâtiment » couvre tous les incidents de ce bâtiment.',
+    ],
+    [
+      'Une action refusée affiche un message : demandez à votre conseiller la permission manquante.',
       'Signal du panneau d’alarme incendie : une pré-alerte apparaît. Confirmez pour envoyer les notifications, ou Annuler (faux déclenchement). Sans action, elle est confirmée automatiquement après 45 secondes.',
       'Plusieurs incidents peuvent être actifs en même temps; vérifiez celui que vous modifiez.',
       'En mode dégradé (connexion perdue), la page passe en lecture seule : reconnectez-vous avant toute action et utilisez les procédures hors ligne.',
