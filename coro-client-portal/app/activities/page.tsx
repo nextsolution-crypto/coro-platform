@@ -26,13 +26,6 @@ const STATUS_CONFIG: Record<
     border: '#AED6F1',
   },
 
-  fait: {
-    label: 'Fait',
-    color: '#27AE60',
-    bg: '#EAFAF1',
-    border: '#A9DFBF',
-  },
-
   reporte: {
     label: 'Reporté',
     color: '#E67E22',
@@ -54,6 +47,15 @@ const STATUS_CONFIG: Record<
     border: '#AED6F1',
   },
 };
+
+// « fait » et « termine » sont deux codes historiques d'une même réalité pour le client.
+const displayStatus = (status: string) => (status === 'fait' ? 'termine' : status);
+
+// Date effective : date planifiée, sinon date reportée ou demandée de la réservation active.
+function effectiveDate(a: any): Date | null {
+  const raw = a.scheduledDate || a.bookings?.[0]?.reportedDate || a.bookings?.[0]?.requestedDate;
+  return raw ? new Date(raw) : null;
+}
 
 // Libellés client des états de réservation (codes internes du serveur).
 const BOOKING_LABELS: Record<string, string> = {
@@ -133,7 +135,7 @@ export default function ActivitiesPage() {
   };
 
   const filtered = activities.filter((a) => {
-    if (filterStatus && a.status !== filterStatus) {
+    if (filterStatus && displayStatus(a.status) !== filterStatus) {
       return false;
     }
 
@@ -141,32 +143,21 @@ export default function ActivitiesPage() {
   });
 
   const isOpen = (a: any) => !['fait', 'termine', 'annule'].includes(a.status);
+  const now = new Date();
   // Activités sans date que le client peut réserver lui-même.
-  const toPlan = filtered.filter((a) => !a.scheduledDate && isOpen(a) && a.clientBookable && !a.bookings?.[0]);
-  const upcoming = filtered.filter((a) => {
-    if (!a.scheduledDate) {
-      return false;
-    }
+  const toPlan = filtered.filter((a) => !effectiveDate(a) && isOpen(a) && a.clientBookable && !a.bookings?.[0]);
+  const upcoming = filtered
+    .filter((a) => {
+      const date = effectiveDate(a);
+      return !!date && date >= now && isOpen(a);
+    })
+    .sort((x, y) => effectiveDate(x)!.getTime() - effectiveDate(y)!.getTime());
 
-    return (
-      new Date(a.scheduledDate) >= new Date() &&
-      a.status !== 'fait' &&
-      a.status !== 'termine'
-    );
-  });
-
-  const past = filtered.filter((a) => {
-    if (toPlan.includes(a)) return false;
-    if (!a.scheduledDate) {
-      return true;
-    }
-
-    return (
-      new Date(a.scheduledDate) < new Date() ||
-      a.status === 'fait' ||
-      a.status === 'termine'
-    );
-  });
+  // Ordre : ouvertes, puis terminées (plus récentes d'abord), puis annulées.
+  const rank = (a: any) => (isOpen(a) ? 0 : a.status === 'annule' ? 2 : 1);
+  const past = filtered
+    .filter((a) => !toPlan.includes(a) && !upcoming.includes(a))
+    .sort((x, y) => rank(x) - rank(y) || (effectiveDate(y)?.getTime() ?? 0) - (effectiveDate(x)?.getTime() ?? 0));
 
   if (loading || !user) {
     return (
@@ -197,11 +188,11 @@ export default function ActivitiesPage() {
 
   const ActivityCard = ({ a }: { a: any }) => {
     const status =
-      STATUS_CONFIG[a.status] || STATUS_CONFIG.a_faire;
+      STATUS_CONFIG[displayStatus(a.status)] || STATUS_CONFIG.a_faire;
 
-    const date = a.scheduledDate
-      ? new Date(a.scheduledDate)
-      : null;
+    const date = effectiveDate(a);
+    const timeZone = a.project?.building?.timeZone || 'America/Toronto';
+    const overdue = !!date && date < now && isOpen(a);
 
     return (
       <article
@@ -241,7 +232,7 @@ export default function ActivitiesPage() {
                 lineHeight: 1,
               }}
             >
-              {date.getDate()}
+              {date.toLocaleDateString('fr-CA', { timeZone, day: 'numeric' })}
             </p>
 
             <p
@@ -255,7 +246,9 @@ export default function ActivitiesPage() {
               }}
             >
               {date.toLocaleDateString('fr-CA', {
+                timeZone,
                 month: 'short',
+                ...(date.getFullYear() !== now.getFullYear() ? { year: '2-digit' } : {}),
               })}
             </p>
           </div>
@@ -344,6 +337,16 @@ export default function ActivitiesPage() {
                 '—'}
             </p>
           </div>
+          {date && (
+            <p style={{ margin: '6px 0 0', fontSize: 13, color: '#6C757D' }}>
+              {date.toLocaleString('fr-CA', { timeZone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            </p>
+          )}
+          {overdue && (
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: '#E67E22' }}>
+              Date passée — votre conseiller mettra cette activité à jour.
+            </p>
+          )}
         </div>
 
         {/* Statut */}
@@ -561,7 +564,7 @@ export default function ActivitiesPage() {
               color: '#2C3E50',
             }}
           >
-            Autres activités ({past.length})
+            Historique et autres activités ({past.length})
           </h2>
 
           <div
