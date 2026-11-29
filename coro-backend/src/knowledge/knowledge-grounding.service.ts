@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { KnowledgeSearchHit } from './knowledge.types';
+import { knowledgeTerms } from './knowledge-terms';
+
+/** Formes de question sans valeur de sujet. */
+const QUESTION_FORMS = new Set(['cas', 'si', 'entends', 'entend', 'arrive', 'passe', 'agir', 'reagir', 'devrais', 'dois']);
 
 export interface GroundedAnswer {
   answer: string | null;
@@ -194,9 +198,11 @@ export class KnowledgeGroundingService {
       const singular = term.length > 4 ? term.replace(/s$/, '') : term;
       return singular.length > 6 ? singular.replace(/e$/, '') : singular;
     };
-    const anchors = [...this.terms(question)]
-      .filter((term) => !scaffolding.has(term))
-      .map(stem);
+    // Mots-outils et tournures (« que fait… lors de… », « en cas de ») hors
+    // ancres : seul le sujet de la question doit se retrouver dans la source.
+    const anchors = [...new Set([...knowledgeTerms(question)]
+      .filter((term) => !scaffolding.has(term) && !QUESTION_FORMS.has(term))
+      .map(stem))];
     const evidence = new Set(
       hits.flatMap((hit) =>
         [
@@ -212,7 +218,13 @@ export class KnowledgeGroundingService {
         ].map(stem),
       ),
     );
-    return anchors.every((term) => evidence.has(term));
+    // Une ou deux ancres : toutes présentes. Au-delà, au moins les trois
+    // quarts : un mot de la question absent de la source (verbe, synonyme)
+    // ne suffit plus à faire abstenir, mais un sujet inconnu, oui.
+    const present = anchors.filter((term) => evidence.has(term)).length;
+    return anchors.length <= 2
+      ? present === anchors.length
+      : present >= Math.ceil(anchors.length * 0.75);
   }
 
   private conflicts(hits: KnowledgeSearchHit[], question: string) {
