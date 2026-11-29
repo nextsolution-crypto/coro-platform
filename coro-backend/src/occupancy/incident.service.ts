@@ -1558,11 +1558,38 @@ export class IncidentService {
   async getActiveIncidents(buildingId: string, organizationId: string) {
     const building = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId } });
     if (!building) throw new NotFoundException('Bâtiment introuvable');
-    return this.prisma.incidentEvent.findMany({
+    const incidents = await this.prisma.incidentEvent.findMany({
       where: { buildingId, isActive: true, status: { in: ['PRE_ALERT', 'ACTIVE', 'CONTAINED'] }, organizationId },
       orderBy: { triggeredAt: 'desc' },
       include: { tasks: { orderBy: { stepOrder: 'asc' } }, logs: { orderBy: { timestamp: 'asc' } } },
     });
+    const names = await this.actorNames(incidents.flatMap((incident) => incident.logs), organizationId);
+    return incidents.map((incident) => ({
+      ...incident,
+      logs: incident.logs.map((log) => ({ ...log, actor: names.get(log.actor ?? '') ?? log.actor })),
+    }));
+  }
+
+  /**
+   * Les entrées manuelles du journal gardent l'identité technique
+   * « TYPE:id » (traçabilité) ; l'affichage reçoit le nom de la personne.
+   */
+  private async actorNames(logs: Array<{ actor: string | null }>, organizationId: string) {
+    const ids = { USER: new Set<string>(), CLIENT_USER: new Set<string>() };
+    for (const log of logs ?? []) {
+      const match = /^(USER|CLIENT_USER):(.+)$/.exec(log.actor ?? '');
+      if (match) ids[match[1] as 'USER' | 'CLIENT_USER'].add(match[2]);
+    }
+    const names = new Map<string, string>();
+    if (ids.USER.size) {
+      const users = await this.prisma.user.findMany({ where: { id: { in: [...ids.USER] }, organizationId }, select: { id: true, firstName: true, lastName: true } });
+      for (const user of users) names.set(`USER:${user.id}`, `${user.firstName} ${user.lastName}`.trim());
+    }
+    if (ids.CLIENT_USER.size) {
+      const users = await this.prisma.clientUser.findMany({ where: { id: { in: [...ids.CLIENT_USER] }, organizationId }, select: { id: true, firstName: true, lastName: true } });
+      for (const user of users) names.set(`CLIENT_USER:${user.id}`, `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim());
+    }
+    return names;
   }
 
   async getActiveIncident(buildingId: string, organizationId: string) {
@@ -1903,6 +1930,19 @@ export class IncidentService {
       await tx.incidentTask.updateMany({ where: { incidentEventId: incidentId }, data: { ackRevokedAt: now, escalationStatus: 'CANCELLED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'INCIDENT_RESOLVED', lockVersion: { increment: 1 } } });
       if (this.dispatcher) await this.dispatcher.cancelIncident(incidentId, 'INCIDENT_RESOLVED', tx);
       await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: 'Incident résolu', details: closingNotes, isAutomatic: false } });
+      // L'évacuation ouverte par cet incident se clôt avec lui si tout le monde
+      // est confirmé ; sinon elle reste ouverte : la clôture avec des personnes
+      // à confirmer exige son propre motif (dénombrement).
+      const evacuations = await tx.evacuationEvent.findMany({ where: { incidentEventId: incidentId, organizationId, status: 'ACTIVE' }, select: { id: true } });
+      for (const evacuation of evacuations) {
+        const unresolved = await tx.evacuationCheckIn.count({ where: { evacuationEventId: evacuation.id, status: { in: ['PENDING', 'MISSING'] } } });
+        if (unresolved === 0) {
+          await tx.evacuationEvent.update({ where: { id: evacuation.id }, data: { status: 'RESOLVED', resolvedAt: now, resolvedBy: 'Clôture de l’incident', closureReason: 'Clôturée avec l’incident : tous les occupants confirmés.' } });
+          await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: 'Évacuation clôturée avec l’incident', isAutomatic: true } });
+        } else {
+          await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: `Évacuation restée ouverte : ${unresolved} personne(s) à confirmer dans le dénombrement`, isAutomatic: true } });
+        }
+      }
       if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: incident.buildingId, incidentEventId: incidentId, operation: 'INCIDENT_RESOLVED', ...audit, previousState: { status: incident.status, isActive: incident.isActive, lockVersion: incident.lockVersion }, resultingState: { status: resolved.status, isActive: resolved.isActive, lockVersion: resolved.lockVersion } });
       return resolved;
     });
@@ -2065,8 +2105,10 @@ export class IncidentService {
     } = incident as typeof incident & { publicAccessToken?: unknown; interventionSheet?: unknown };
     const occupants = Array.isArray(occupantsSnapshot) ? occupantsSnapshot : [];
     const team = Array.isArray(teamSnapshot) ? teamSnapshot : [];
+    const actorNames = await this.actorNames(safeIncident.logs ?? [], organizationId);
     return {
       ...safeIncident,
+      ...(safeIncident.logs ? { logs: safeIncident.logs.map((log) => ({ ...log, actor: actorNames.get(log.actor ?? '') ?? log.actor })) } : {}),
       occupantsSnapshot: occupants.map(() => ({})),
       teamSnapshot: team.map((member: any) => ({ id: member?.id, firstName: member?.firstName, lastName: member?.lastName, roles: Array.isArray(member?.roles) ? member.roles.map((role: any) => ({ role: role?.role })) : [] })),
       snapshotWarnings: [

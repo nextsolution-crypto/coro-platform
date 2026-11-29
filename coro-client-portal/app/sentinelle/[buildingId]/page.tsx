@@ -10,6 +10,8 @@ import {
   RefreshCw, QrCode, Shield, ChevronRight, Copy, Radio,
   RadioTower
 } from 'lucide-react';
+import { confirmText } from '../../store/confirm-dialog';
+import { toast } from '../../store/toast';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -115,12 +117,12 @@ export default function SentinelleDashboard() {
   };
 
   const handleRegenerateAlarmToken = async () => {
-    if (!confirm("Régénérer le jeton du pont panneau d'alarme ?\n\nL'ancienne adresse cessera de fonctionner immédiatement — le dispositif installé devra être reconfiguré avec la nouvelle.")) return;
+    if (!await confirmText("Régénérer le jeton de liaison avec le panneau d’alarme ?\n\nL'ancienne adresse cessera de fonctionner immédiatement — le dispositif installé devra être reconfiguré avec la nouvelle.")) return;
     setRegeneratingAlarm(true);
     try {
       const res = await apiPost(`/client-portal/buildings/${buildingId}/sentinelle/alarm-token/regenerate`, {});
       setAlarmToken(res.token);
-    } catch { alert('Erreur lors de la régénération.'); }
+    } catch { toast('La régénération a échoué.', 'error'); }
     finally { setRegeneratingAlarm(false); }
   };
 
@@ -150,7 +152,7 @@ export default function SentinelleDashboard() {
   };
 
   const handleTriggerEvacuation = async () => {
-    if (!confirm('⚠️ Déclencher le mode évacuation pour ce bâtiment ?\n\nUn snapshot de tous les occupants présents sera figé immédiatement.')) return;
+    if (!await confirmText('⚠️ Déclencher le mode évacuation pour ce bâtiment ?\n\nLa liste de tous les occupants présents sera figée immédiatement pour le dénombrement.')) return;
     setTriggeringEvac(true);
     try {
       await apiPost(`/client-portal/buildings/${buildingId}/sentinelle/evacuation/trigger`, {
@@ -158,7 +160,7 @@ export default function SentinelleDashboard() {
       });
       await fetchActiveEvacuation();
     } catch (err) {
-      alert('Erreur lors du déclenchement.');
+      toast('Le déclenchement a échoué. Appelez le 911 si la situation l’exige.', 'error');
     } finally {
       setTriggeringEvac(false);
     }

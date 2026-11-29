@@ -31,6 +31,8 @@ import PortalLayout from '../../../components/PortalLayout';
 import { UserPlus, Download, Trash2, QrCode, Shield, Mail } from 'lucide-react';
 import QRCode from 'qrcode';
 import { pinEmailLabel, pinEmailResendDisabled } from './pinEmailPresentation.mjs';
+import { confirmText } from '../../../store/confirm-dialog';
+import { toast } from '../../../store/toast';
 
 const EMERGENCY_ROLES = [
   { value: 'COORDINATOR',      label: 'Coordonnateur' },
@@ -124,7 +126,7 @@ export default function EmployesPage() {
         });
         setImportResult(result);
         if (result.created > 0) fetchAll();
-      } catch { alert('Erreur lors de l\'importation.'); }
+      } catch { toast('L’importation a échoué.', 'error'); }
       finally { setImporting(false); }
     };
     reader.readAsText(csvFile, 'UTF-8');
@@ -194,7 +196,7 @@ export default function EmployesPage() {
 
   const handleResendPin = async (employee: any) => {
     if (resendingPinId || pinEmailResendDisabled(employee)) return;
-    if (!confirm(`Générer un nouveau PIN pour ${employee.firstName} ${employee.lastName} ? L’ancien PIN cessera de fonctionner et le nouveau sera envoyé par courriel.`)) return;
+    if (!await confirmText(`Générer un nouveau PIN pour ${employee.firstName} ${employee.lastName} ? L’ancien PIN cessera de fonctionner et le nouveau sera envoyé par courriel.`)) return;
     setResendingPinId(employee.id);
     setOperationMessage('Envoi du nouveau PIN par courriel en cours…');
     try {
@@ -208,7 +210,7 @@ export default function EmployesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Désactiver cet employé ?')) return;
+    if (!await confirmText('Désactiver cet employé ?')) return;
     try {
       await apiDelete(`/client-portal/buildings/${buildingId}/sentinelle/employees/${id}`);
       fetchAll();

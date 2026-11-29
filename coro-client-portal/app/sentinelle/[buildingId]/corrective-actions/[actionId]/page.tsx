@@ -9,6 +9,7 @@ import { apiDownload, apiGet, apiPost, apiPut, getUser } from "../../../../store
 import CorrectiveActionEvidenceForm from "../CorrectiveActionEvidenceForm";
 import { actionsAvailable, actionStatusLabel, evidenceTypeLabel, priorityLabel, verdictLabel } from "../actionState.mjs";
 import styles from "../action.module.css";
+import { confirmText } from '../../../../store/confirm-dialog';
 
 type Action = {
   id: string; reference: string | null; buildingId: string | null;
@@ -100,12 +101,12 @@ export default function CorrectiveActionPage() {
   };
 
   const close = async () => {
-    if (!window.confirm("Fermer cette action corrective ?")) return;
+    if (!await confirmText("Fermer cette action corrective ?")) return;
     await mutate(() => apiPost(`/client-portal/corrective-actions/${actionId}/close`, {}), "Action fermée.");
   };
 
   const withdraw = async (evidenceId: string) => {
-    if (!window.confirm("Retirer cette preuve ? Elle restera dans l'historique.")) return;
+    if (!await confirmText("Retirer cette preuve ? Elle restera dans l'historique.")) return;
     const reason = window.prompt("Motif du retrait (obligatoire)");
     if (!reason?.trim()) return;
     await mutate(() => apiPost(`/client-portal/corrective-actions/${actionId}/evidence/${evidenceId}/withdraw`, { withdrawalReason: reason.trim() }), "Preuve retirée.");

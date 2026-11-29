@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { confirmText } from '../../store/confirm-dialog';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -80,7 +81,7 @@ export default function KioskPage() {
         const name = `${data.employee.firstName} ${data.employee.lastName}`;
         if (data.alreadyIn) {
           // Déjà présent → proposer checkout
-          const doCheckout = confirm(`${name} est déjà enregistré(e).\n\nEnregistrer la SORTIE ?`);
+          const doCheckout = await confirmText(`${name} est déjà enregistré(e).\n\nEnregistrer la SORTIE ?`);
           if (doCheckout) {
             await fetch(`${API_URL}/occupancy/qr/checkout`, {
               method: 'POST',

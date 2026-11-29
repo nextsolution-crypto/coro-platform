@@ -9,6 +9,7 @@ import { ApiError, apiDownload, apiGet, apiPost, getUser } from "../../../../../
 import type { EvidenceActor, EvidenceCommunication, EvidenceVerification, PopulationEvidenceManifest, PopulationEvidenceRecord, PopulationEvidenceReport } from "../evidenceTypes";
 import { communicationLabel, evidenceExceptions, formatEvidenceUtc } from "../evidenceView.mjs";
 import styles from "../evidence.module.css";
+import { confirmText } from '../../../../../store/confirm-dialog';
 
 const number = (value: unknown) => typeof value === "number" ? value : 0;
 const actor = (value: EvidenceActor | null | undefined) => value?.displayName ? `${value.displayName}${value.role ? ` · ${value.role}` : ""}` : "Non enregistre";
@@ -71,7 +72,7 @@ export default function PopulationEvidencePage() {
   useEffect(() => { if (!getUser()) router.replace("/login"); else void load(); }, [buildingId, evidenceId]);
 
   const generateManifest = async () => {
-    if (!window.confirm("GENERER LE MANIFEST D'INTEGRITE ?\n\nLe manifest calcule les empreintes des composants du dossier. Il ne constitue pas une signature numerique independante.")) return;
+    if (!await confirmText("Générer le manifeste d’intégrité ?\n\nLe manifeste calcule les empreintes des composants du dossier. Il ne constitue pas une signature numérique indépendante.")) return;
     setWorking(true); setError(null);
     try { setManifest((await apiPost(`/client-portal/buildings/${buildingId}/population/evidence/${evidenceId}/manifest`, {})) as PopulationEvidenceManifest); }
     catch (caught) { await load(); setError(caught instanceof Error ? caught.message : "Le manifest n'a pas pu etre genere."); }
@@ -84,7 +85,7 @@ export default function PopulationEvidencePage() {
     finally { setWorking(false); }
   };
   const generateReport = async () => {
-    if (!window.confirm("GENERER LE RAPPORT PDF ?\n\nLe rapport sera cree a partir du dossier de preuve fige. Une fois finalise, cet artefact ne pourra plus etre modifie. Cette action n'envoie aucune communication.")) return;
+    if (!await confirmText("Générer le rapport PDF ?\n\nLe rapport sera créé à partir du dossier de preuve figé. Une fois finalisé, il ne pourra plus être modifié. Cette action n’envoie aucune communication.")) return;
     setWorking(true); setError(null);
     try { setReport((await apiPost(`/client-portal/buildings/${buildingId}/population/evidence/${evidenceId}/report`, {})) as PopulationEvidenceReport); }
     catch (caught) { await load(); setError(caught instanceof Error ? caught.message : "Le rapport PDF n'a pas pu etre genere."); }

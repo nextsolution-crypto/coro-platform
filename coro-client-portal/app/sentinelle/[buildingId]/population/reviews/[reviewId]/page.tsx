@@ -22,6 +22,7 @@ import {
 import styles from "./review.module.css";
 import OperationalReviewReportSection from "./OperationalReviewReportSection";
 import CorrectiveActionTrackingReportSection from "./CorrectiveActionTrackingReportSection";
+import { confirmText } from '../../../../../store/confirm-dialog';
 
 const uuid = () => crypto.randomUUID();
 export default function PopulationReviewPage() {
@@ -552,8 +553,8 @@ export default function PopulationReviewPage() {
             <button
               className={styles.button}
               disabled={busy !== null}
-              onClick={() =>
-                window.confirm("Soumettre ce REX pour revue ?") &&
+              onClick={async () =>
+                (await confirmText("Soumettre ce REX pour revue ?")) &&
                 void mutate(
                   "submit",
                   () =>
