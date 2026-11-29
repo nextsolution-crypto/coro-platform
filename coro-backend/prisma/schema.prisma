@@ -3043,6 +3043,9 @@ model Client {
   sector                 String? // Secteur d'activité
   employeeCount          Int? // Nombre d'employés
   operatingHours         String? // Heures d'opération
+  /// Approbation des documents déposés par le client, par ses gestionnaires.
+  /// Désactivée par défaut : un conseiller interne approuve.
+  clientDocumentApproval Boolean  @default(false)
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])

@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class CreateClientDto {
   @IsString() @MinLength(1) @MaxLength(200) name!: string;
@@ -25,6 +25,8 @@ export class UpdateClientDto {
   @IsOptional() @IsString() @MaxLength(120) contactLastName?: string;
   @IsOptional() @IsEmail() @MaxLength(254) contactEmail?: string;
   @IsOptional() @IsString() @MaxLength(40) contactPhone?: string;
+  /** Les gestionnaires du client approuvent eux-mêmes leurs dépôts. */
+  @IsOptional() @IsBoolean() clientDocumentApproval?: boolean;
 }
 
 export class UpdateClientLogoDto {

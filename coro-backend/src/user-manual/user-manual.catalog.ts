@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.5';
+export const MANUAL_VERSION = '2026-11-29.6';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -86,7 +86,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Ouvrez Bâtiments puis le bâtiment concerné et son espace documentaire.',
       'Cliquez sur Ajouter un document, sélectionnez le fichier et sa catégorie, puis confirmez le dépôt.',
       'Le fichier est créé en brouillon. Une personne interne habilitée doit le soumettre en révision puis l’approuver avec une justification et sa date de validité.',
-      'Côté client, le gestionnaire du bâtiment peut approuver lui-même les documents déposés par son organisation : bouton Approuver, justification, date d’entrée en vigueur et échéance facultative. Retirer les sort de CORO AI. Ces documents sont marqués « Approuvé par votre organisation — non revu par CORO », et les réponses de CORO AI qui s’en servent le signalent.',
+      'Par défaut, un conseiller approuve aussi les documents déposés par le client. Si le conseiller a activé Approbation des documents du client (fiche client), le gestionnaire du bâtiment approuve lui-même les documents déposés par son organisation : bouton Approuver, justification, date d’entrée en vigueur et échéance facultative. Retirer les sort de CORO AI. Ces documents sont marqués « Approuvé par votre organisation — non revu par CORO », et les réponses de CORO AI qui s’en servent le signalent.',
       'Après approbation, le traitement Knowledge démarre automatiquement. Consultez son état dans la liste.',
       'Utilisez Interroger CORO AI pour poser une question limitée à ce bâtiment et consulter les sources citées.',
       'Pour une mise à jour, utilisez Nouvelle version. L’ancienne source est remplacée lors de l’entrée en vigueur de la version approuvée.',
