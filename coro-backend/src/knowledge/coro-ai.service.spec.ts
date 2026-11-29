@@ -223,6 +223,7 @@ describe('CoroAiService', () => {
     expect(result.citations).toEqual([
       {
         citationId: 'citation-a',
+        clientApproved: false,
         sourceType: 'PROJECT_FILE',
         scope: undefined,
         projectFileId: 'file-a',

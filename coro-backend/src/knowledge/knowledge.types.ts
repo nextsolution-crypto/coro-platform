@@ -33,6 +33,8 @@ export interface KnowledgeSearchHit {
   projectFileId?: string;
   projectFileVersion?: number;
   documentName: string;
+  /** Document fourni et approuvé par le client, non revu par CORO. */
+  clientApproved?: boolean;
   buildingId: string;
   pageStart: number;
   pageEnd: number;

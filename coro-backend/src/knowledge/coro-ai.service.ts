@@ -199,12 +199,18 @@ export class CoroAiService {
           projectFileId: hit.projectFileId,
           version: hit.projectFileVersion,
           name: hit.documentName,
+          clientApproved: hit.clientApproved === true,
           pageStart: hit.pageStart,
           pageEnd: hit.pageEnd,
           sectionPath: hit.sectionPath,
           sha256: hit.sourceFingerprint ?? hit.sourceSha256,
           href: hit.href ?? `/knowledge/sources/${hit.projectFileId}`,
         })),
+      // Avertissement affiché : la réponse s'appuie sur un document fourni
+      // par l'organisation cliente, non revu par CORO.
+      clientProvidedSources: hits.some(
+        (hit) => hit.clientApproved === true && grounded.usedCitationIds.includes(hit.citationId),
+      ),
       manualSuggestions:
         status === 'ANSWERED' ? [] : this.manualSuggestions(actor, input.question),
     };

@@ -171,6 +171,8 @@ export class BuildingDocumentsService {
         visibility: true,
         lifecycleState: true,
         lockVersion: true,
+        uploadedByClientId: true,
+        approvedByClientId: true,
         effectiveAt: true,
         expiresAt: true,
         supersededEffectiveAt: true,
@@ -193,8 +195,18 @@ export class BuildingDocumentsService {
       canUpload: access.canUpload,
       canManage: access.canManage,
       nextCursor: files.length > 200 ? files[199].id : null,
-      files: files.slice(0, 200).map((f) => ({
+      files: files.slice(0, 200).map(({ uploadedByClientId, approvedByClientId, ...f }) => ({
         ...f,
+        uploadedByClient: !!uploadedByClientId,
+        approvedByClient: !!approvedByClientId,
+        // Le gestionnaire approuve ou retire les documents déposés par son
+        // organisation directement au bâtiment (sans revue CORO).
+        canClientApprove:
+          actor.type === 'CLIENT_USER' && access.canManage && !!uploadedByClientId && !f.projectId &&
+          (f.lifecycleState === 'DRAFT' || f.lifecycleState === 'REVIEW'),
+        canClientRevoke:
+          actor.type === 'CLIENT_USER' && access.canManage && !!uploadedByClientId && !f.projectId &&
+          f.lifecycleState === 'APPROVED' && !!approvedByClientId,
         knowledgeSupported: isIndexable(f.mimeType),
         knowledgeStatus: !isIndexable(f.mimeType)
           ? 'UNSUPPORTED'
@@ -232,6 +244,52 @@ export class BuildingDocumentsService {
         ? { uploadedByClientId: actor.id }
         : { uploadedById: actor.id }),
     });
+  }
+
+  async approveClientDocument(
+    actor: KnowledgeActor,
+    buildingId: string,
+    id: string,
+    body: { reason?: string; requestId?: string; lockVersion?: number; effectiveAt?: string; expiresAt?: string },
+  ) {
+    const access = await this.manageAsClient(actor, buildingId);
+    return this.files.approveClientDocument({
+      fileId: id,
+      organizationId: actor.organizationId,
+      buildingId: access.building.id,
+      clientUserId: actor.id,
+      reason: body.reason ?? '',
+      requestId: body.requestId ?? '',
+      lockVersion: Number(body.lockVersion),
+      effectiveAt: body.effectiveAt,
+      expiresAt: body.expiresAt,
+    });
+  }
+
+  async revokeClientDocument(
+    actor: KnowledgeActor,
+    buildingId: string,
+    id: string,
+    body: { reason?: string; requestId?: string; lockVersion?: number },
+  ) {
+    const access = await this.manageAsClient(actor, buildingId);
+    return this.files.revokeClientDocument({
+      fileId: id,
+      organizationId: actor.organizationId,
+      buildingId: access.building.id,
+      clientUserId: actor.id,
+      reason: body.reason ?? '',
+      requestId: body.requestId ?? '',
+      lockVersion: Number(body.lockVersion),
+    });
+  }
+
+  private async manageAsClient(actor: KnowledgeActor, buildingId: string) {
+    if (actor.type !== 'CLIENT_USER') throw new ForbiddenException('Réservé au gestionnaire client');
+    const access = await this.access(actor, buildingId);
+    if (!access.canManage)
+      throw new ForbiddenException('Seul le gestionnaire du bâtiment peut approuver ou retirer un document');
+    return access;
   }
 
   async content(actor: KnowledgeActor, buildingId: string, id: string) {

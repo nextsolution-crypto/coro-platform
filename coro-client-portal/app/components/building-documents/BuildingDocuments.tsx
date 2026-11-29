@@ -29,6 +29,10 @@ type Document = {
   expiresAt: string | null;
   supersededEffectiveAt: string | null;
   knowledgeIngestions: Array<{ lastErrorCode: string | null }>;
+  uploadedByClient?: boolean;
+  approvedByClient?: boolean;
+  canClientApprove?: boolean;
+  canClientRevoke?: boolean;
 };
 type Listing = {
   building: { id: string; name: string };
@@ -222,7 +226,9 @@ export default function BuildingDocuments({
     e.preventDefault();
     if (!action) return;
     void run(async () => {
-      await request(`/project-files/${action.file.id}/${action.kind}`, "PUT", {
+      // Gestionnaire client : approbation des documents de son organisation.
+      const path = internal ? `/project-files/${action.file.id}/${action.kind}` : `${base}/${action.file.id}/${action.kind}`;
+      await request(path, "PUT", {
         reason,
         requestId: crypto.randomUUID(),
         lockVersion: action.file.lockVersion,
@@ -471,6 +477,9 @@ export default function BuildingDocuments({
                           ? (knowledge[d.knowledgeStatus] ?? d.knowledgeStatus)
                           : "Non utilisé par Knowledge"}
                       </span>
+                      {status(d) === "APPROVED" && d.approvedByClient && (
+                        <span>Approuvé par votre organisation — non revu par CORO</span>
+                      )}
                       {d.expiresAt && (
                         <span>
                           Échéance :{" "}
@@ -498,6 +507,18 @@ export default function BuildingDocuments({
                         }}
                       >
                         Nouvelle version
+                      </button>
+                    )}
+                    {!internal && (d.canClientApprove || d.canClientRevoke) && (
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          setAction({ file: d, kind: d.canClientApprove ? "approve" : "revoke" });
+                          setReason("");
+                          setExpiry("");
+                        }}
+                      >
+                        {d.canClientApprove ? "Approuver" : "Retirer"}
                       </button>
                     )}
                     {internal &&
@@ -675,9 +696,16 @@ export default function BuildingDocuments({
                 ? "Approuver"
                 : action.kind === "review"
                   ? "Soumettre en révision"
-                  : "Révoquer"}{" "}
+                  : internal ? "Révoquer" : "Retirer"}{" "}
               : {action.file.name}
             </h3>
+            {!internal && (
+              <p className={styles.note}>
+                {action.kind === "approve"
+                  ? "Une fois approuvé, ce document devient une source de CORO AI pour ce bâtiment. Les réponses qui s’en servent indiquent qu’il est fourni par votre organisation et non revu par CORO."
+                  : "Le document reste consultable dans l’historique, mais CORO AI cesse de s’en servir."}
+              </p>
+            )}
             <label>
               Justification
               <textarea

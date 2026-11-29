@@ -109,6 +109,22 @@ export class BuildingDocumentsClientController {
   ) {
     return this.service.upload(client(req), id, file, body);
   }
+  @Put(':id/approve') approve(
+    @Req() req: any,
+    @Param('buildingId') building: string,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    return this.service.approveClientDocument(client(req), building, id, body ?? {});
+  }
+  @Put(':id/revoke') revoke(
+    @Req() req: any,
+    @Param('buildingId') building: string,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    return this.service.revokeClientDocument(client(req), building, id, body ?? {});
+  }
   @Get('grants') grants(@Req() req: any, @Param('buildingId') id: string) {
     return this.service.grants(client(req), id);
   }
