@@ -212,7 +212,9 @@ export class KnowledgeIngestionService {
             extractorName: pages.some(p => p.extractionMethod === 'LOCAL_OCR') ? 'pdfjs-dist+tesseract-local' : file.mimeType === 'application/pdf' ? 'pdfjs-dist' : file.mimeType.includes('openxmlformats') ? 'office-local' : 'utf8',
             extractorVersion: pages.some(p => p.extractionMethod === 'LOCAL_OCR') ? '6.3.289;local-ocr-v1' : file.mimeType === 'application/pdf' ? '6.3.289' : '1' },
         });
-      });
+        // Un plan complet compte des centaines d'extraits : le délai par défaut
+        // de 5 s d'une transaction interactive faisait échouer l'indexation.
+      }, { maxWait: 10_000, timeout: 180_000 });
       return this.prisma.projectFileKnowledgeIngestion.findUnique({
         where: { id: ingestion.id },
         include: { chunks: { orderBy: { ordinal: 'asc' } } },
