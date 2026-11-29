@@ -11,6 +11,7 @@ import { DeterministicEmbeddingService } from './deterministic-embedding.service
 import { KnowledgeAuthorizationService } from './knowledge-authorization.service';
 import { KnowledgeChunkerService } from './knowledge-chunker.service';
 import { redactTrainingRegister } from './knowledge-personal-data';
+import { APPROVED_PLAN_CATEGORY } from './approved-plan-knowledge.service';
 import { KnowledgeConfig } from './knowledge.config';
 import { KnowledgeExtractorService } from './knowledge-extractor.service';
 import { KnowledgeActor } from './knowledge.types';
@@ -141,7 +142,11 @@ export class KnowledgeIngestionService {
       const digest = createHash('sha256').update(downloaded.buffer).digest('hex');
       if (digest !== file.sha256) throw new Error('SOURCE_INTEGRITY_MISMATCH');
       // Le registre de formation (noms, résultats) n'entre jamais dans l'index.
-      const pages = redactTrainingRegister(await this.extractor.extract(downloaded.buffer, file.mimeType));
+      const generatedByCoro =
+        file.category === APPROVED_PLAN_CATEGORY && !file.uploadedById && !file.uploadedByClientId;
+      const pages = redactTrainingRegister(
+        await this.extractor.extract(downloaded.buffer, file.mimeType, { nativeOnly: generatedByCoro }),
+      );
       const chunks = this.chunker.chunks(pages);
       if (!chunks.length) throw new Error('NO_EXTRACTABLE_CONTENT');
       const vectors = await this.embedChunks(chunks.map((chunk) => chunk.text));
