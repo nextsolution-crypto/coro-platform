@@ -1481,6 +1481,8 @@ export class ClientPortalService {
             requestedDate: true,
             reportedDate: true,
           },
+          // La réservation active la plus récente fait foi.
+          orderBy: { createdAt: 'desc' },
           take: 1,
         },
         project: {
