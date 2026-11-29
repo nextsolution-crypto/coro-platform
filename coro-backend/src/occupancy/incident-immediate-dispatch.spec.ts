@@ -38,7 +38,7 @@ describe('envoi immédiat des notifications d’incident (M2-04)', () => {
     );
     expect(order.slice(0, 2)).toEqual(['coord', 'mem-1']);
     expect(maxInFlight).toBeGreaterThan(1);
-    expect(maxInFlight).toBeLessThanOrEqual(10);
+    expect(maxInFlight).toBeLessThanOrEqual(20);
     expect(result).toEqual({ attempted: 28, accepted: 27 });
   });
 });

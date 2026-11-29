@@ -12,7 +12,11 @@ type IncidentEnvelope = {
 };
 
 /** Envois simultanés vers le fournisseur (débit Brevo largement supérieur). */
-const DISPATCH_CONCURRENCY = 10;
+// Envois simultanés vers le fournisseur : ~2 000 à 3 000 avis en quelques
+// minutes ; les refus temporaires (429) repartent avec un délai croissant.
+const DISPATCH_CONCURRENCY = 20;
+/** Lignes par insertion groupée dans la file d'envoi. */
+const ENQUEUE_CHUNK = 1000;
 
 /** Priorité : ceux qui agissent d'abord, les occupants ensuite. */
 export function purposeRank(purpose: string): number {
@@ -54,6 +58,33 @@ export class IncidentNotificationDispatcherService {
     decipher.setAAD(Buffer.from(aad));
     decipher.setAuthTag(tag);
     return JSON.parse(Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString('utf8'));
+  }
+
+  /**
+   * Mise en file groupée (avis aux occupants) : une insertion par tranche de
+   * 1 000 au lieu d'une par destinataire, pour que le déclenchement d'un
+   * incident reste rapide avec des milliers de personnes présentes.
+   * Idempotente comme enqueue (clé unique, doublons ignorés).
+   */
+  async enqueueMany(inputs: Array<{ organizationId: string; incidentEventId: string; channel: 'EMAIL' | 'SMS'; purpose: string; idempotencyKey: string; envelope: IncidentEnvelope; maxAttempts?: number }>, tx: any = this.prisma) {
+    let created = 0;
+    const now = new Date();
+    for (let i = 0; i < inputs.length; i += ENQUEUE_CHUNK) {
+      const data = inputs.slice(i, i + ENQUEUE_CHUNK).map((input) => ({
+        organizationId: input.organizationId,
+        incidentEventId: input.incidentEventId,
+        channel: input.channel,
+        purpose: input.purpose,
+        idempotencyKey: input.idempotencyKey,
+        recipientHash: createHash('sha256').update(input.envelope.destination.trim().toLowerCase()).digest('hex'),
+        ...this.encrypt(input.envelope, input.idempotencyKey),
+        maxAttempts: input.maxAttempts ?? 3,
+        nextAttemptAt: now,
+      }));
+      const result = await tx.incidentNotificationDelivery.createMany({ data, skipDuplicates: true });
+      created += result.count;
+    }
+    return { created };
   }
 
   async enqueue(input: { organizationId: string; incidentEventId: string; channel: 'EMAIL' | 'SMS'; purpose: string; idempotencyKey: string; envelope: IncidentEnvelope; maxAttempts?: number }, tx: any = this.prisma) {
