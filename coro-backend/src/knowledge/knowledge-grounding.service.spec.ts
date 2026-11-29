@@ -67,11 +67,19 @@ describe('KnowledgeGroundingService', () => {
   it('reports conflicting numerical evidence', () => {
     const answer = service.answer('Quel est le delai?', [
       hit({ text: 'Le délai est de 15 minutes.' }),
-      hit({ citationId: 'citation-b', text: 'Le délai est de 30 minutes.' }),
+      hit({ citationId: 'citation-b', projectFileId: 'file-b', text: 'Le délai est de 30 minutes.' }),
     ]);
     expect(answer.conflicts).toHaveLength(1);
     expect(answer.answer).toBeNull();
     expect(answer.usedCitationIds).toEqual(['citation-a', 'citation-b']);
+  });
+
+  it('ne voit pas de contradiction dans un tableau d’un même document (activités et délais)', () => {
+    const answer = service.answer('Quelles sont les activités critiques et leur délai ?', [
+      hit({ text: 'Activité critique : paie — délai 24 heures.' }),
+      hit({ citationId: 'citation-b', text: 'Activité critique : réception — délai 4 heures.' }),
+    ]);
+    expect(answer.conflicts).toEqual([]);
   });
 
   it('does not confuse unrelated page numbers and inventory values with contradictory facts', () => {
