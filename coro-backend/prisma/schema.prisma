@@ -3172,6 +3172,7 @@ model Building {
   presenceDeviceSessions        PresenceDeviceSession[]
   presenceDisplays              PresenceKioskDisplay[]
   alarmToken                    BuildingAlarmToken?
+  fireAlarmConfig               BuildingFireAlarmConfig?
   employees                     BuildingEmployee[]
   visitorInvitations            VisitorInvitation[]
   emergencyRoles                EmployeeEmergencyRole[]
@@ -7806,6 +7807,10 @@ model BuildingEmployee {
   qualifications    EmployeeQualification[]
   isEmergencyMember Boolean                 @default(false)
   smsConsent        Boolean                 @default(false)
+  /// Étage habituel (libellé de la configuration alarme du bâtiment).
+  floor             String?
+  /// Locataire (entreprise occupante) pour le dénombrement par locataire.
+  company           String?
   incidentTasks     IncidentTask[]
   presenceSessions  PresenceSession[]
   presenceDevices   PresenceDeviceSession[]
@@ -7945,6 +7950,12 @@ model IncidentEvent {
   rexCompletedAt        DateTime? // Date de finalisation du REX
   isActive              Boolean        @default(true)
   isExercise            Boolean        @default(false)
+  /// Alarme à double étape : étage d'origine, étages en alerte, stade
+  /// (ALERT puis GENERAL), heure du passage en alarme générale.
+  originFloor           String?
+  alertFloors           String[]       @default([])
+  alarmStage            String?
+  generalAlarmAt        DateTime?
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 
@@ -11188,4 +11199,34 @@ model RendementObjective {
   updatedAt      DateTime     @updatedAt
 
   @@index([organizationId, year])
+}
+
+/// Configuration de l'alarme incendie d'un bâtiment, saisie par le conseiller
+/// à l'installation d'après le PMU ou la programmation du panneau (PAI).
+model BuildingFireAlarmConfig {
+  id                       String    @id @default(uuid())
+  organizationId           String
+  buildingId               String    @unique
+  building                 Building  @relation(fields: [buildingId], references: [id])
+  /// SINGLE (une étape : tout le monde évacue) ou TWO_STAGE (alerte puis alarme générale).
+  stages                   String    @default("SINGLE")
+  /// ORIGIN_ADJACENT (origine ±1), ORIGIN_ONLY, WHOLE_BUILDING ou CUSTOM.
+  alertZoneRule            String    @default("ORIGIN_ADJACENT")
+  /// Étages du bas vers le haut (libellés : « SS1 », « RC », « 2 »…).
+  floors                   String[]  @default([])
+  /// CUSTOM : étage d'origine → étages en alerte.
+  customZones              Json?
+  /// Dénombrement par étage : FLOOR (étage entier) ou TENANT (par locataire).
+  floorReporting           Json?
+  generalAlarmDelayMinutes Int?
+  /// PMU ou PANEL_PROGRAMMING.
+  source                   String?
+  validatedByName          String?
+  validatedAt              DateTime?
+  notes                    String?
+  updatedById              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@index([organizationId])
 }

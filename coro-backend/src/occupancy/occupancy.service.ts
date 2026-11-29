@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { floorKey } from './fire-alarm-zones';
 import { INCIDENT_LABELS } from './incident-labels';
 import {
   CheckInDto,
@@ -348,7 +349,7 @@ export class OccupancyService {
           actorType: actor.type,
           actorId: actor.id,
           actorName: actor.name,
-          source: input.source === 'SMS_REPLY' || input.source === 'MUSTER_QR' ? input.source : 'WARDEN',
+          source: input.source === 'SMS_REPLY' || input.source === 'MUSTER_QR' || input.source === 'FLOOR_WARDEN' ? input.source : 'WARDEN',
           note,
           lastKnownLocation,
           reportedToFire,
@@ -356,6 +357,42 @@ export class OccupancyService {
       }),
     ]);
     return updated;
+  }
+
+  /**
+   * Déclaration d'un responsable d'étage : « étage X évacué » ou « locataire Y
+   * évacué à l'étage X ». Toutes les personnes encore « à confirmer » de ce
+   * groupe sont localisées, chacune avec sa ligne au journal. Les personnes
+   * sans étage connu restent à confirmer une à une.
+   */
+  async declareGroupEvacuated(
+    evacuationEventId: string,
+    organizationId: string,
+    input: { floor: string; company?: string | null },
+    actor: AccountabilityActor,
+  ) {
+    const floor = cleanText(input.floor, 40);
+    if (!floor) throw new BadRequestException('Indiquez l’étage.');
+    const company = cleanText(input.company, 120);
+    const pending = await this.prisma.evacuationCheckIn.findMany({
+      where: { evacuationEventId, evacuationEvent: { organizationId, status: 'ACTIVE' }, status: 'PENDING' },
+      select: { occupantRecordId: true, occupantRecord: { select: { floor: true, company: true } } },
+    });
+    const same = (a: string | null | undefined, b: string) => floorKey(a) === floorKey(b);
+    const targets = pending.filter((entry) =>
+      same(entry.occupantRecord.floor, floor) && (!company || same(entry.occupantRecord.company, company)),
+    );
+    const note = company
+      ? `Locataire ${company} déclaré évacué à l’étage ${floor} par le responsable d’étage`
+      : `Étage ${floor} déclaré évacué par le responsable d’étage`;
+    for (const target of targets) {
+      await this.setAccountabilityStatus(
+        { evacuationEventId, occupantRecordId: target.occupantRecordId, status: 'PRESENT', note, source: 'FLOOR_WARDEN' },
+        organizationId,
+        actor,
+      );
+    }
+    return { floor, company, accounted: targets.length };
   }
 
   /**

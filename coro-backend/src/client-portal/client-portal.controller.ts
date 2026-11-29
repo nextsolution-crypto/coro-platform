@@ -385,6 +385,26 @@ export class ClientPortalController {
     );
   }
 
+  @Post('buildings/:buildingId/sentinelle/evacuations/:evacuationId/group-evacuated')
+  async declareGroupEvacuated(
+    @Param('buildingId') buildingId: string,
+    @Param('evacuationId') evacuationId: string,
+    @Body() body: { floor?: string; company?: string | null },
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertEvacuationAccess(buildingId, evacuationId, req.clientUser);
+    const actor = await this.occupancyService.resolveClientActor(
+      req.clientUser.sub || req.clientUser.id,
+      req.clientUser.organizationId,
+    );
+    return this.occupancyService.declareGroupEvacuated(
+      evacuationId,
+      req.clientUser.organizationId,
+      { floor: String(body?.floor ?? ''), company: body?.company ?? null },
+      actor,
+    );
+  }
+
   @Put('buildings/:buildingId/sentinelle/evacuations/:evacuationId/resolve')
   async resolveSentinelleEvacuation(
     @Param('buildingId') buildingId: string,
@@ -2345,6 +2365,62 @@ export class ClientPortalController {
         requestId: req.id || req.headers?.['x-request-id'],
       },
     );
+  }
+
+  // Alarme à double étape : passage de l'alerte à l'alarme générale.
+  @Put('incidents/:incidentId/general-alarm')
+  async escalateToGeneralAlarm(
+    @Param('incidentId') incidentId: string,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertIncidentPermission(
+      req.clientUser,
+      IncidentPermission.INCIDENT_COMMAND,
+    );
+    const actorId = req.clientUser.sub || req.clientUser.id;
+    const assignment = await this.incidentService.requireIncidentAuthority({
+      actorType: 'CLIENT_USER',
+      actorId,
+      organizationId: req.clientUser.organizationId,
+      incidentEventId: incidentId,
+      permission: IncidentPermission.INCIDENT_COMMAND,
+    });
+    await this.clientPortalService.assertIncidentAccess(incidentId, req.clientUser);
+    const name = [req.clientUser.firstName, req.clientUser.lastName].filter(Boolean).join(' ') || req.clientUser.email || actorId;
+    return this.incidentService.escalateToGeneralAlarm(
+      incidentId,
+      req.clientUser.organizationId,
+      name,
+      {
+        actorType: 'CLIENT_USER',
+        actorId,
+        assignmentId: assignment.id,
+        permission: IncidentPermission.INCIDENT_COMMAND,
+        reason: 'Passage en alarme générale',
+        requestId: req.id || req.headers?.['x-request-id'],
+      },
+    );
+  }
+
+  // Configuration alarme du bâtiment, en lecture (étages, double étape,
+  // dénombrement par étage) : la modification reste au conseiller.
+  @Get('buildings/:buildingId/fire-alarm')
+  async getBuildingFireAlarm(
+    @Param('buildingId') buildingId: string,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    const config = await this.incidentService.getFireAlarmConfig(buildingId, req.clientUser.organizationId);
+    return config
+      ? {
+          stages: config.stages,
+          alertZoneRule: config.alertZoneRule,
+          floors: config.floors,
+          customZones: config.customZones ?? {},
+          floorReporting: config.floorReporting ?? {},
+          generalAlarmDelayMinutes: config.generalAlarmDelayMinutes,
+        }
+      : { stages: 'SINGLE', alertZoneRule: 'WHOLE_BUILDING', floors: [], customZones: {}, floorReporting: {}, generalAlarmDelayMinutes: null };
   }
 
   @Post('incidents/:incidentId/send-access')
