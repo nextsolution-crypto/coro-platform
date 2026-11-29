@@ -98,12 +98,12 @@ export class LibraryKnowledgeRetrievalService {
             href: `/knowledge/library-sources/${source.id}${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''}`,
             chunkId: citationId,
             citationId,
-            documentName: `Procédure ${source.code}`,
+            documentName: this.title(source.code, selected.content),
             buildingId: '',
             pageStart: 1,
             pageEnd: 1,
             sectionPath: scope,
-            text,
+            text: this.readable(selected.content, text),
             score,
           },
         ];
@@ -179,6 +179,35 @@ export class LibraryKnowledgeRetrievalService {
     if (!(await this.prisma.project.findFirst({ where, select: { id: true } })))
       throw new NotFoundException('Projet introuvable');
   }
+  private title(code: string, content: unknown) {
+    const titleFR = (content as { titleFR?: unknown } | null)?.titleFR;
+    return typeof titleFR === 'string' && titleFR.trim()
+      ? `Procédure ${code} — ${titleFR.trim()}`
+      : `Procédure ${code}`;
+  }
+
+  /**
+   * Texte lisible en français (titre, rôles et étapes) pour l'affichage et la
+   * réponse ; la version et l'empreinte restent calculées sur le contenu brut.
+   */
+  private readable(value: unknown, fallback: string) {
+    const parts: string[] = [];
+    const walk = (node: unknown) => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== 'object') return;
+      for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
+        if (typeof child === 'string' && /FR$/.test(key) && child.trim())
+          parts.push(child.replace(/\*\*/g, '').trim());
+        else walk(child);
+      }
+    };
+    walk(value);
+    if (!parts.length) return fallback;
+    return parts
+      .map((part) => (/[.!?:]$/.test(part) ? part : `${part}.`))
+      .join(' ');
+  }
+
   private text(value: unknown) {
     return JSON.stringify(value)
       .replace(/[{}",:]/g, ' ')
