@@ -86,15 +86,19 @@ describe('IncidentService P-4.1 governance', () => {
     await expect(service.activatePca({ buildingId: 'b-1', projectId: 'p-1', reason: 'Activation test' }, 'org-1', 'actor-1')).resolves.toMatchObject({ id: 'pca-1' });
   });
 
-  it('requires both an active identity permission and exact incident assignment', async () => {
+  it('requires both an active identity permission and an incident or building-wide assignment', async () => {
     prisma.incidentEvent.findFirst.mockResolvedValue({ buildingId: 'b-1', status: 'ACTIVE', isActive: true });
     prisma.clientUser.findFirst.mockResolvedValue({ id: 'client-user-1' });
     prisma.incidentAuthorityAssignment.findFirst.mockResolvedValue({ id: 'assignment-1', operationalRole: 'COMMANDER' });
     await expect(service.requireIncidentAuthority({ actorType: 'CLIENT_USER', actorId: 'client-user-1', organizationId: 'org-1', incidentEventId: 'incident-1', permission: 'INCIDENT_COMMAND' as any })).resolves.toMatchObject({ id: 'assignment-1' });
-    expect(prisma.incidentAuthorityAssignment.findFirst).toHaveBeenCalledWith({ where: expect.objectContaining({ incidentEventId: 'incident-1', buildingId: 'b-1', status: 'ACTIVE' }) });
+    // « Tout le bâtiment » couvre les incidents du bâtiment ; l'affectation propre à l'incident passe en premier.
+    expect(prisma.incidentAuthorityAssignment.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ OR: [{ incidentEventId: 'incident-1' }, { incidentEventId: null }], buildingId: 'b-1', status: 'ACTIVE' }),
+      orderBy: { incidentEventId: { sort: 'asc', nulls: 'last' } },
+    }));
   });
 
-  it('fails closed when exact incident assignment is missing', async () => {
+  it('fails closed when neither an incident nor a building-wide assignment exists', async () => {
     prisma.incidentEvent.findFirst.mockResolvedValue({ buildingId: 'b-1', status: 'ACTIVE', isActive: true });
     prisma.clientUser.findFirst.mockResolvedValue({ id: 'client-user-1' });
     prisma.incidentAuthorityAssignment.findFirst.mockResolvedValue(null);
