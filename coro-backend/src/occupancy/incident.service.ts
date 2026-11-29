@@ -1330,7 +1330,8 @@ export class IncidentService {
       resultingState: { id: incident.id, status: incident.status, type: incident.type, isExercise },
     });
     return { incident, coordinatorStepsCount: coordSteps.length, notifiedCount: mobilizableTeam.length, isExercise };
-    });
+    // Délai élargi : des milliers d'occupants mis en file dans la transaction.
+    }, { maxWait: 10_000, timeout: 60_000 });
     // Envoi immédiat après validation (M2-04) ; la tâche planifiée reprend
     // les échecs.
     if (!deferNotifications) this.kickIncidentDispatch(created.incident.id);
@@ -1388,7 +1389,7 @@ export class IncidentService {
       await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: `${exercisePrefix}Passage en alarme générale`, details: `Par ${escalatedBy} — évacuation complète du bâtiment`, isAutomatic: false } });
       if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: incident.buildingId, incidentEventId: incidentId, operation: 'INCIDENT_GENERAL_ALARM', ...audit, previousState: { alarmStage: 'ALERT' }, resultingState: { alarmStage: 'GENERAL', generalAlarmAt: now } });
       return { incident: current, escalated: true };
-    });
+    }, { maxWait: 10_000, timeout: 60_000 });
     if (result.escalated) {
       this.kickIncidentDispatch(incidentId);
       await this.openEvacuationForIncident({ ...result.incident, type: 'FIRE_ALARM' });
@@ -1537,6 +1538,7 @@ export class IncidentService {
     const sms = `CORO - ${label} - ${building.name}\n${input.message}${input.assemblyPoint ? `\nRassemblement : ${input.assemblyPoint}` : ''}`;
     let count = 0;
     const seen = new Set<string>();
+    const queue: Parameters<IncidentNotificationDispatcherService['enqueueMany']>[0] = [];
     for (const employee of employees) {
       const floor = recordFloor.get(employee.id) ?? employee.floor;
       if (input.floors && !isInAlertZone(floor, input.floors)) continue;
@@ -1545,12 +1547,13 @@ export class IncidentService {
       if (email && !seen.has(email)) {
         seen.add(email);
         const recipientHash = createHash('sha256').update(email).digest('hex');
-        await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'EMAIL', purpose: 'OCCUPANT_ALERT', idempotencyKey: `${incident.id}:occupant:${input.kind}:${recipientHash}:email`, envelope: { destination: employee.email!, subject, html } }, tx);
+        queue.push({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'EMAIL', purpose: 'OCCUPANT_ALERT', idempotencyKey: `${incident.id}:occupant:${input.kind}:${recipientHash}:email`, envelope: { destination: employee.email!, subject, html } });
       }
       if (employee.smsConsent && employee.phone) {
-        await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'SMS', purpose: 'OCCUPANT_ALERT', idempotencyKey: `${incident.id}:occupant:${input.kind}:${employee.id}:sms`, envelope: { destination: employee.phone, message: sms } }, tx);
+        queue.push({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'SMS', purpose: 'OCCUPANT_ALERT', idempotencyKey: `${incident.id}:occupant:${input.kind}:${employee.id}:sms`, envelope: { destination: employee.phone, message: sms } });
       }
     }
+    if (queue.length) await this.dispatcher.enqueueMany(queue, tx);
     return count;
   }
 
@@ -2092,7 +2095,7 @@ export class IncidentService {
       }
       if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: incident.buildingId, incidentEventId: incidentId, operation: 'INCIDENT_RESOLVED', ...audit, previousState: { status: incident.status, isActive: incident.isActive, lockVersion: incident.lockVersion }, resultingState: { status: resolved.status, isActive: resolved.isActive, lockVersion: resolved.lockVersion } });
       return resolved;
-    });
+    }, { maxWait: 10_000, timeout: 60_000 });
   }
 
   // ── Historique + Détail ───────────────────────────────────────────────────
