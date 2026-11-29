@@ -57,6 +57,9 @@ function effectiveDate(a: any): Date | null {
   return raw ? new Date(raw) : null;
 }
 
+// Types réalisés au bureau du conseiller : le mode présentiel / Teams n'a pas de sens.
+const DESK_TYPES = new Set(['creation_document', 'mise_a_jour_document']);
+
 // Libellés client des états de réservation (codes internes du serveur).
 const BOOKING_LABELS: Record<string, string> = {
   DEMANDEE: 'Demande envoyée — en attente de confirmation',
@@ -294,7 +297,9 @@ export default function ActivitiesPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              {a.mode === 'teams' ? (
+              {DESK_TYPES.has(a.type) ? (
+                <>Réalisé par votre conseiller</>
+              ) : a.mode === 'teams' ? (
                 <>
                   <Monitor size={13} />
                   Réunion Teams

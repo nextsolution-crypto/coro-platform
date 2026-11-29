@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-28.8';
+export const MANUAL_VERSION = '2026-11-28.9';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -215,7 +215,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Le catalogue global ne peut pas être modifié depuis cet écran.',
       'Les personnalisations autorisées héritent du périmètre de leur projet et ne remplacent pas le catalogue global.',
-      'La Bibliothèque n’est actuellement raccordée ni à Knowledge, ni à CORO AI authentifié, ni à l’assistant public.',
+      'Les procédures actives de la Bibliothèque servent de sources à CORO AI ; elles restent isolées de l’assistant public.',
     ],
   ),
   article(
@@ -428,7 +428,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     'Interroger les versions approuvées accessibles et vérifier les preuves.',
     [
-      'Ouvrez Connaissances.',
+      'Ouvrez CORO AI.',
       'Saisissez une question précise puis cliquez sur Interroger.',
       'Lisez la réponse ou le motif d’abstention.',
       'Ouvrez une citation et vérifiez le document, la version, la page et la section.',
@@ -443,6 +443,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     [
       'Une information absente n’est pas inventée. Les contradictions peuvent entraîner une abstention.',
+      'La dernière version approuvée de vos plans (PMU, PSI, PCA) est ajoutée automatiquement quelques minutes après l’approbation et remplace la précédente ; le registre de formation en est exclu.',
       'Aucune action opérationnelle n’est déclenchée par cet assistant.',
     ],
   ),

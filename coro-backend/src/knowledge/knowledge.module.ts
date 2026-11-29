@@ -1,3 +1,5 @@
+import { StorageModule } from '../storage/storage.module';
+import { ApprovedPlanKnowledgeService } from './approved-plan-knowledge.service';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { requireJwtSecret } from '../auth/auth-security.config';
@@ -30,6 +32,7 @@ import { KnowledgeEmbeddingBackfillService } from './knowledge-embedding-backfil
   imports: [
     PrismaModule,
     ProjectFilesModule,
+    StorageModule,
     JwtModule.register({ secret: requireJwtSecret() }),
   ],
   controllers: [KnowledgeInternalController, KnowledgeClientController],
@@ -45,6 +48,7 @@ import { KnowledgeEmbeddingBackfillService } from './knowledge-embedding-backfil
     KnowledgeEmbeddingBackfillService,
     KnowledgeAuthorizationService,
     KnowledgeIngestionService,
+    ApprovedPlanKnowledgeService,
     KnowledgeRetrievalService,
     LibraryKnowledgeRetrievalService,
     KnowledgeGroundingService,

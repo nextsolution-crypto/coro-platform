@@ -48,6 +48,24 @@ type SearchHit = {
   score: number;
 };
 
+const STATUS_LABELS: Record<Answer["status"], string> = {
+  ANSWERED: "Réponse trouvée",
+  INSUFFICIENT_EVIDENCE: "Information non trouvée",
+  BLOCKED: "Question non traitée",
+  PROVIDER_FAILURE: "Service momentanément indisponible",
+};
+
+// Messages techniques du moteur → formulation pour le client.
+function clientMessage(answer: Answer) {
+  if (answer.status === "INSUFFICIENT_EVIDENCE")
+    return "Vos documents approuvés ne contiennent pas cette information. Reformulez la question ou communiquez avec votre conseiller.";
+  if (answer.status === "PROVIDER_FAILURE")
+    return "CORO AI ne peut pas répondre pour le moment. Réessayez dans quelques minutes.";
+  return answer.uncertainty?.trim() || answer.missingInformation.map((item) => item.trim()).filter(Boolean).join(" ") || "Information insuffisante.";
+}
+
+const excerpt = (text: string) => (text.length > 420 ? `${text.slice(0, 420).replace(/\s+\S*$/, "")}…` : text);
+
 export default function KnowledgePage() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -119,8 +137,8 @@ export default function KnowledgePage() {
         {answer && (
           <section className={styles.answerGrid} aria-live="polite">
             <article className={styles.answerCard}>
-              <div className={styles.cardHeader}><h2>Réponse fondée sur les sources</h2><span>{answer.status}</span></div>
-              {answer.answer ? <p className={styles.answer}>{answer.answer}</p> : <div className={styles.empty}><CircleAlert /><p>{answer.uncertainty?.trim() || answer.missingInformation.map((item) => item.trim()).filter(Boolean).join(" ") || "Information insuffisante."}</p></div>}
+              <div className={styles.cardHeader}><h2>Réponse fondée sur les sources</h2><span>{STATUS_LABELS[answer.status] ?? answer.status}</span></div>
+              {answer.answer ? <p className={styles.answer}>{answer.answer}</p> : <div className={styles.empty}><CircleAlert /><p>{clientMessage(answer)}</p></div>}
               {answer.uncertainty && answer.answer && <p className={styles.uncertainty}>{answer.uncertainty}</p>}
               {answer.conflicts.length > 0 && <div className={styles.warning}><strong>Contradiction détectée</strong>{answer.conflicts.map((item) => <p key={item}>{item}</p>)}</div>}
               {!answer.answer && (answer.manualSuggestions?.length ?? 0) > 0 && (
@@ -140,19 +158,19 @@ export default function KnowledgePage() {
                 <Link key={citation.citationId} href={citation.href} className={styles.citation}>
                   <FileCitation citation={citation} />
                 </Link>
-              )) : <p className={styles.noCitation}>Aucune citation présentable.</p>}
+              )) : <p className={styles.noCitation}>Aucune source pour cette question.</p>}
             </aside>
           </section>
         )}
 
         {results.length > 0 && (
           <section className={styles.results}>
-            <div className={styles.sectionTitle}><Search size={20} /><h2>Extraits autorisés associés</h2></div>
+            <div className={styles.sectionTitle}><Search size={20} /><h2>Extraits pouvant vous aider</h2></div>
             <div className={styles.resultList}>
               {results.map((result) => (
                 <article key={result.citationId} className={styles.resultCard}>
-                  <div><strong>{result.documentName}</strong><span>{result.sourceType === "LIBRARY_PROCEDURE" ? `Catalogue ${result.sourceScope?.toLowerCase()} · version ${result.sourceVersion?.slice(0, 24)}` : `Version ${result.projectFileVersion} · page ${result.pageStart}${result.pageEnd !== result.pageStart ? `–${result.pageEnd}` : ""}`}</span></div>
-                  <p>{result.text}</p>
+                  <div><strong>{result.documentName}</strong><span>{result.sourceType === "LIBRARY_PROCEDURE" ? result.sourceScope === "PROJECT" ? "Procédure de votre plan" : result.sourceScope === "ORGANIZATION" ? "Procédure de votre organisation" : "Procédure de la bibliothèque CORO" : `Version ${result.projectFileVersion} · page ${result.pageStart}${result.pageEnd !== result.pageStart ? `–${result.pageEnd}` : ""}`}</span></div>
+                  <p>{excerpt(result.text)}</p>
                 </article>
               ))}
             </div>
@@ -164,6 +182,6 @@ export default function KnowledgePage() {
 }
 
 function FileCitation({ citation }: { citation: Citation }) {
-  if (citation.sourceType === "LIBRARY_PROCEDURE") return <><div><strong>{citation.name}</strong><span>Catalogue {citation.scope?.toLowerCase()}</span></div><p>Version et provenance vérifiables</p><small>SHA-256 {citation.sha256.slice(0, 12)}…</small></>;
+  if (citation.sourceType === "LIBRARY_PROCEDURE") return <><div><strong>{citation.name}</strong><span>{citation.scope === "PROJECT" ? "Procédure de votre plan" : citation.scope === "ORGANIZATION" ? "Procédure de votre organisation" : "Bibliothèque CORO"}</span></div><p>Version et provenance vérifiables</p><small>SHA-256 {citation.sha256.slice(0, 12)}…</small></>;
   return <><div><strong>{citation.name}</strong><span>Version {citation.version}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p><small>SHA-256 {citation.sha256.slice(0, 12)}…</small></>;
 }

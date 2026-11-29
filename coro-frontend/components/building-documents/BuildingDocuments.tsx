@@ -55,6 +55,11 @@ const categories: Record<string, string> = {
   fichiers_client: "Fichiers client",
   autre: "Autres documents",
 };
+// Catégories affichées : les dépôts + la copie du plan approuvé publiée par CORO.
+const displayCategories: Record<string, string> = {
+  plan_approuve: "Plan approuvé (CORO)",
+  ...categories,
+};
 const states: Record<string, string> = {
   DRAFT: "Brouillon",
   REVIEW: "En révision",
@@ -393,7 +398,7 @@ export default function BuildingDocuments({
               onChange={(e) => setFilter(e.target.value)}
             >
               <option value="">Toutes les catégories</option>
-              {Object.entries(categories).map(([value, label]) => (
+              {Object.entries(displayCategories).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
@@ -436,7 +441,7 @@ export default function BuildingDocuments({
                       {d.name} <small>v{d.version}</small>
                     </h3>
                     <p>
-                      {categories[d.category] ?? d.category} ·{" "}
+                      {displayCategories[d.category] ?? d.category} ·{" "}
                       {formatSize(d.size)} ·{" "}
                       {d.project
                         ? `Projet : ${d.project.name}`
