@@ -64,6 +64,14 @@ function clientMessage(answer: Answer) {
   return answer.uncertainty?.trim() || answer.missingInformation.map((item) => item.trim()).filter(Boolean).join(" ") || "Information insuffisante.";
 }
 
+// Nom affiché sans extension ; version du plan lue dans le nom (« — v11 »),
+// sinon numéro de version du fichier.
+const displayName = (name: string) => name.replace(/\.pdf$/i, "");
+const versionLabel = (name: string, fileVersion?: number) => {
+  const plan = /— v(\d+)(?:\.pdf)?$/i.exec(name);
+  return plan ? `Version approuvée v${plan[1]}` : fileVersion ? `Version ${fileVersion}` : "";
+};
+
 const excerpt = (text: string) => (text.length > 420 ? `${text.slice(0, 420).replace(/\s+\S*$/, "")}…` : text);
 
 export default function KnowledgePage() {
@@ -169,7 +177,7 @@ export default function KnowledgePage() {
             <div className={styles.resultList}>
               {results.map((result) => (
                 <article key={result.citationId} className={styles.resultCard}>
-                  <div><strong>{result.documentName}</strong><span>{result.sourceType === "LIBRARY_PROCEDURE" ? result.sourceScope === "PROJECT" ? "Procédure de votre plan" : result.sourceScope === "ORGANIZATION" ? "Procédure de votre organisation" : "Procédure de la bibliothèque CORO" : `Version ${result.projectFileVersion} · page ${result.pageStart}${result.pageEnd !== result.pageStart ? `–${result.pageEnd}` : ""}`}</span></div>
+                  <div><strong>{displayName(result.documentName)}</strong><span>{result.sourceType === "LIBRARY_PROCEDURE" ? result.sourceScope === "PROJECT" ? "Procédure de votre plan" : result.sourceScope === "ORGANIZATION" ? "Procédure de votre organisation" : "Procédure de la bibliothèque CORO" : `${versionLabel(result.documentName, result.projectFileVersion)} · page ${result.pageStart}${result.pageEnd !== result.pageStart ? `–${result.pageEnd}` : ""}`}</span></div>
                   <p>{excerpt(result.text)}</p>
                 </article>
               ))}
@@ -182,6 +190,6 @@ export default function KnowledgePage() {
 }
 
 function FileCitation({ citation }: { citation: Citation }) {
-  if (citation.sourceType === "LIBRARY_PROCEDURE") return <><div><strong>{citation.name}</strong><span>{citation.scope === "PROJECT" ? "Procédure de votre plan" : citation.scope === "ORGANIZATION" ? "Procédure de votre organisation" : "Bibliothèque CORO"}</span></div><p>Version et provenance vérifiables</p><small>SHA-256 {citation.sha256.slice(0, 12)}…</small></>;
-  return <><div><strong>{citation.name}</strong><span>Version {citation.version}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p><small>SHA-256 {citation.sha256.slice(0, 12)}…</small></>;
+  if (citation.sourceType === "LIBRARY_PROCEDURE") return <><div><strong>{citation.name}</strong><span>{citation.scope === "PROJECT" ? "Procédure de votre plan" : citation.scope === "ORGANIZATION" ? "Procédure de votre organisation" : "Bibliothèque CORO"}</span></div><p>Version et provenance vérifiables</p></>;
+  return <><div><strong>{displayName(citation.name)}</strong><span>{versionLabel(citation.name, citation.version)}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p></>;
 }
