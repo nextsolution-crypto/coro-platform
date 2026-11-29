@@ -76,9 +76,9 @@ export default function InvitationsPage() {
   return (
     <PortalLayout>
       <header style={{ marginBottom: 24 }}>
-        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}/employes`)}
+        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
           style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}>
-          ← Retour aux employés
+          ← Retour au registre
         </button>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>

@@ -8,7 +8,7 @@ import { Download, Filter, Users, Clock } from 'lucide-react';
 const TYPE_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   EMPLOYE:     { label: 'Employé',     color: '#2980B9', bg: '#EBF5FB' },
   VISITEUR:    { label: 'Visiteur',    color: '#8E44AD', bg: '#F5EEF8' },
-  CONTRACTEUR: { label: 'Contracteur', color: '#E67E22', bg: '#FEF5E7' },
+  CONTRACTEUR: { label: 'Entrepreneur', color: '#E67E22', bg: '#FEF5E7' },
 };
 
 export default function HistoriquePage() {
@@ -152,13 +152,13 @@ export default function HistoriquePage() {
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: 12, padding: '16px', textAlign: 'center', border: '1px solid #E9ECEF' }}>
           <Clock size={18} color="#6C757D" style={{ margin: '0 auto 6px' }} />
           <p style={{ margin: 0, fontSize: 28, fontWeight: 900, color: '#6C757D', lineHeight: 1 }}>{avgDurationMin}</p>
-          <p style={{ margin: '4px 0 0', fontSize: 11, color: '#ADB5BD' }}>min. moy.</p>
+          <p style={{ margin: '4px 0 0', fontSize: 11, color: '#ADB5BD' }}>min en moyenne</p>
         </div>
       </div>
 
       {/* Filtre type */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-        {[{ key: 'all', label: 'Tous' }, { key: 'EMPLOYE', label: 'Employés' }, { key: 'VISITEUR', label: 'Visiteurs' }, { key: 'CONTRACTEUR', label: 'Contracteurs' }].map(f => (
+        {[{ key: 'all', label: 'Tous' }, { key: 'EMPLOYE', label: 'Employés' }, { key: 'VISITEUR', label: 'Visiteurs' }, { key: 'CONTRACTEUR', label: 'Entrepreneurs' }].map(f => (
           <button key={f.key} type="button" onClick={() => setFilterType(f.key)}
             style={{ padding: '7px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: '1px solid', borderColor: filterType === f.key ? '#2C3E50' : '#E9ECEF', backgroundColor: filterType === f.key ? '#2C3E50' : '#FFFFFF', color: filterType === f.key ? '#FFFFFF' : '#6C757D' }}>
             {f.label}

@@ -809,13 +809,20 @@ export class OccupancyEmployeesService {
         .replace(/[^a-z0-9]/g, ''),
     );
 
-    // Mapping flexible des colonnes
-    const col = (names: string[]): number => {
-      for (const name of names) {
-        const idx = headers.findIndex((h) => h.includes(name));
-        if (idx >= 0) return idx;
-      }
-      return -1;
+    // Mapping flexible des colonnes : nom exact d'abord, puis contenu, sans
+    // reprendre une colonne déjà attribuée (« prenom » contient « nom »,
+    // « firstname » contient « name » : le nom de famille recevait le prénom).
+    const taken = new Set<number>();
+    const col = (names: string[], exactOnly = false): number => {
+      const keys = names.map((name) => name.replace(/[^a-z0-9]/g, ''));
+      let idx = headers.findIndex((h, i) => !taken.has(i) && keys.includes(h));
+      if (idx < 0 && !exactOnly)
+        for (const key of keys) {
+          idx = headers.findIndex((h, i) => !taken.has(i) && h.includes(key));
+          if (idx >= 0) break;
+        }
+      if (idx >= 0) taken.add(idx);
+      return idx;
     };
 
     const COLS = {
@@ -846,7 +853,7 @@ export class OccupancyEmployeesService {
         'full name',
         'name',
         'nom complet',
-      ]),
+      ], true), // exact : « name » est contenu dans firstname/lastname
       poste: col([
         'poste',
         'titre',
