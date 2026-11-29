@@ -278,6 +278,8 @@ export class PresenceFlowService {
               status: 'IN',
               firstName: session.employee.firstName,
               lastName: session.employee.lastName,
+              floor: session.employee.floor ?? undefined,
+              company: session.employee.company ?? undefined,
               employeeId: session.employeeId,
             },
           });

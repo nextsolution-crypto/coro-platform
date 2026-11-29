@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, UsePipes, ValidationPipe, Request, Headers } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards, UsePipes, ValidationPipe, Request, Headers } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { BuildingsService } from './buildings.service';
 import { OrganizationStatusGuard } from '../auth/organization-status.guard';
 import { requireInternal, requireTenantAdmin } from '../auth/work-management-access';
 import { CreateBuildingDto, UpdateBuildingDto } from './dto/building.dto';
+import { SetFireAlarmConfigDto } from './dto/fire-alarm-config.dto';
 
 @Controller('buildings')
 @UseGuards(AuthGuard('jwt'), OrganizationStatusGuard)
@@ -21,6 +22,20 @@ export class BuildingsController {
   findProjects(@Param('id') id: string, @Request() req: any) {
     requireInternal(req.user);
     return this.buildingsService.findProjects(id, req.user);
+  }
+
+  @Get(':id/fire-alarm-config')
+  getFireAlarmConfig(@Param('id') id: string, @Request() req: any) {
+    requireInternal(req.user);
+    return this.buildingsService.getFireAlarmConfig(id, req.user);
+  }
+
+  // Conseiller seulement : la configuration doit correspondre au PMU ou à la
+  // programmation du panneau d'alarme.
+  @Put(':id/fire-alarm-config')
+  setFireAlarmConfig(@Param('id') id: string, @Body() body: SetFireAlarmConfigDto, @Request() req: any) {
+    requireInternal(req.user);
+    return this.buildingsService.setFireAlarmConfig(id, body, req.user);
   }
 
   @Get(':id')

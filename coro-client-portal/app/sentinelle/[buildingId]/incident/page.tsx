@@ -21,6 +21,23 @@ const clientFetch = async (path: string, method = 'GET', body?: any) => {
   return res.json();
 };
 
+// Alarme à double étape : même règle que le serveur (fire-alarm-zones.ts),
+// pour afficher les étages qui seront alertés avant de déclencher.
+type FireAlarm = { stages: string; alertZoneRule: string; floors: string[]; customZones: Record<string, string[]>; generalAlarmDelayMinutes: number | null };
+const fk = (value: string | null | undefined) => (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+function previewAlertFloors(config: FireAlarm, origin: string): string[] {
+  const floors = config.floors ?? [];
+  const index = floors.findIndex((floor) => fk(floor) === fk(origin));
+  if (!fk(origin) || config.alertZoneRule === 'WHOLE_BUILDING') return floors;
+  if (config.alertZoneRule === 'CUSTOM') {
+    const entry = Object.entries(config.customZones ?? {}).find(([key]) => fk(key) === fk(origin))?.[1];
+    return entry?.length ? entry : floors;
+  }
+  if (index < 0) return [origin];
+  if (config.alertZoneRule === 'ORIGIN_ONLY') return [floors[index]];
+  return floors.slice(Math.max(0, index - 1), index + 2);
+}
+
 // Message affiché quand une action est refusée ou échoue (au lieu d'un échec silencieux).
 const actionError = (error: unknown, fallback: string) => {
   const status = (error as { status?: number } | null)?.status;
@@ -202,6 +219,24 @@ export default function IncidentPage() {
   }, [incidents, fetchIncidents, isOnline]);
 
   const [confirmingTrigger, setConfirmingTrigger] = useState(false);
+  const [fireAlarm, setFireAlarm] = useState<FireAlarm | null>(null);
+  const [originFloor, setOriginFloor] = useState('');
+  const [confirmingGeneral, setConfirmingGeneral] = useState<string | null>(null);
+  useEffect(() => {
+    apiGet(`/client-portal/buildings/${buildingId}/fire-alarm`).then((config: any) => setFireAlarm(config)).catch(() => undefined);
+  }, [buildingId]);
+  const twoStageAlert = fireAlarm?.stages === 'TWO_STAGE' && selectedType === 'FIRE_ALERT';
+
+  const handleGeneralAlarm = async (incidentId: string) => {
+    if (!requireLiveConnection()) return;
+    if (confirmingGeneral !== incidentId) { setConfirmingGeneral(incidentId); return; }
+    setConfirmingGeneral(null);
+    try {
+      await clientFetch(`/client-portal/incidents/${incidentId}/general-alarm`, 'PUT');
+      toast('Alarme générale déclenchée : évacuation complète et dénombrement ouverts.', 'success');
+      await fetchIncidents();
+    } catch (error) { toast(actionError(error, 'Le passage en alarme générale a échoué.'), 'error'); }
+  };
   const [confirmingCancel, setConfirmingCancel] = useState<string | null>(null);
 
   const requireLiveConnection = () => {
@@ -221,6 +256,7 @@ export default function IncidentPage() {
         buildingId, type: selectedType,
         description: description || null,
         isExercise,
+        ...(twoStageAlert ? { originFloor: originFloor || null } : {}),
       });
       setDescription(''); setShowTrigger(false);
       await fetchIncidents();
@@ -406,6 +442,21 @@ export default function IncidentPage() {
               {' '}CORO coordonne la réponse; il ne remplace pas le diagnostic ni la réparation par un technicien qualifié.
             </div>
           )}
+          {twoStageAlert && fireAlarm && (
+            <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 8, border: '1px solid #F5B7B1', backgroundColor: '#FDF2F0' }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#922B21', marginBottom: 6 }}>
+                Bâtiment à double étape — étage d’origine de l’alerte
+              </label>
+              <select value={originFloor} onChange={(e) => setOriginFloor(e.target.value)}
+                style={{ minHeight: 44, padding: '8px 10px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, minWidth: 200 }}>
+                <option value="">Inconnu — alerter tout le bâtiment</option>
+                {fireAlarm.floors.map((floor) => <option key={floor} value={floor}>{floor}</option>)}
+              </select>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: '#2C3E50' }}>
+                Étages avisés : <strong>{previewAlertFloors(fireAlarm, originFloor).join(', ') || 'tous'}</strong>. L’équipe d’urgence est mobilisée en entier ; pas de dénombrement avant l’alarme générale.
+              </p>
+            </div>
+          )}
           <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2}
             placeholder="Description complémentaire (facultatif)…"
             style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, resize: 'none', boxSizing: 'border-box', marginBottom: 12 }} />
@@ -475,6 +526,17 @@ export default function IncidentPage() {
                     Déclenché par {incident.triggeredBy} · {new Date(incident.triggeredAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}
                     {incident.assemblyPoint && ` · 🏁 ${incident.assemblyPoint}`}
                   </p>
+                  {incident.alarmStage === 'ALERT' && (
+                    <p style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 700, color: '#922B21' }}>
+                      Phase d’alerte{incident.originFloor ? ` — origine : étage ${incident.originFloor}` : ''} · étages avisés : {incident.alertFloors?.length ? incident.alertFloors.join(', ') : 'tous'}
+                      {fireAlarm?.generalAlarmDelayMinutes ? ` · alarme générale automatique du panneau après ${fireAlarm.generalAlarmDelayMinutes} min si non réarmé` : ''}
+                    </p>
+                  )}
+                  {incident.alarmStage === 'GENERAL' && (
+                    <p style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 800, color: '#C0392B' }}>
+                      ALARME GÉNÉRALE — évacuation complète{incident.generalAlarmAt ? ` depuis ${new Date(incident.generalAlarmAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                    </p>
+                  )}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -482,6 +544,12 @@ export default function IncidentPage() {
                   <button type="button" onClick={() => setShowAccessPanel(showAccessPanel === incident.id ? null : incident.id)}
                     style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 6, border: '1px solid #2C3E50', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#2C3E50' }}>
                     <QrCode size={13} /> Fiche d'intervention
+                  </button>
+                )}
+                {incident.alarmStage === 'ALERT' && (incident.status === 'ACTIVE' || incident.status === 'CONTAINED') && (
+                  <button type="button" onClick={() => void handleGeneralAlarm(incident.id)} disabled={!isOnline}
+                    style={{ padding: '7px 12px', borderRadius: 6, border: 'none', backgroundColor: '#C0392B', cursor: 'pointer', fontSize: 12, fontWeight: 800, color: '#FFFFFF' }}>
+                    {confirmingGeneral === incident.id ? 'Confirmer : évacuer tout le bâtiment' : '🔔 Passer en alarme générale'}
                   </button>
                 )}
                 {incident.status === 'ACTIVE' && (

@@ -9,7 +9,7 @@ import { AlertTriangle, Users, Flame, Info } from 'lucide-react';
 const TYPE_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   EMPLOYE:     { label: 'Employé',     color: '#2980B9', bg: '#EBF5FB' },
   VISITEUR:    { label: 'Visiteur',    color: '#8E44AD', bg: '#F5EEF8' },
-  CONTRACTEUR: { label: 'Contracteur', color: '#E67E22', bg: '#FEF5E7' },
+  CONTRACTEUR: { label: 'Entrepreneur', color: '#E67E22', bg: '#FEF5E7' },
 };
 
 type Status = 'PENDING' | 'PRESENT' | 'SAFE_ELSEWHERE' | 'INJURED' | 'MISSING' | 'FOUND';
@@ -50,6 +50,28 @@ export default function EvacuationPage() {
   const [closureReason, setClosureReason] = useState('');
   const [resolving, setResolving] = useState(false);
   const [showBrief, setShowBrief] = useState(false);
+  const [floorReporting, setFloorReporting] = useState<Record<string, string>>({});
+  const [confirmGroup, setConfirmGroup] = useState<string | null>(null);
+  useEffect(() => {
+    apiGet(`/client-portal/buildings/${buildingId}/fire-alarm`).then((config: any) => setFloorReporting(config?.floorReporting ?? {})).catch(() => undefined);
+  }, [buildingId]);
+
+  // Responsable d'étage : « étage X évacué » ou « locataire Y évacué à
+  // l'étage X » localise d'un coup les personnes à confirmer de ce groupe.
+  const declareGroup = async (floor: string, company: string | null) => {
+    if (!evacuation) return;
+    const key = `${floor}|${company ?? ''}`;
+    if (confirmGroup !== key) { setConfirmGroup(key); return; }
+    setConfirmGroup(null);
+    setMessage('');
+    try {
+      const result: any = await apiPost(`/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/group-evacuated`, { floor, company });
+      setMessage(`${company ? `${company} — étage ${floor}` : `Étage ${floor}`} déclaré évacué : ${result?.accounted ?? 0} personne(s) localisée(s).`);
+      await fetchEvacuation();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Déclaration non enregistrée. Réessayez.');
+    }
+  };
 
   const fetchEvacuation = useCallback(async () => {
     try {
@@ -271,6 +293,60 @@ export default function EvacuationPage() {
           ))}
         </div>
       </div>
+
+      {/* ── Déclarations des responsables d'étage ── */}
+      {(() => {
+        const key = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
+        const groups = new Map<string, { floor: string; companies: Map<string, { name: string; pending: number }>; pending: number; total: number }>();
+        for (const c of checkins) {
+          const floor = (c.occupantRecord?.floor ?? '').trim();
+          if (!floor) continue;
+          const g = groups.get(key(floor)) ?? { floor, companies: new Map(), pending: 0, total: 0 };
+          g.total += 1;
+          if (c.status === 'PENDING') g.pending += 1;
+          const company = (c.occupantRecord?.company ?? '').trim();
+          if (company) {
+            const entry = g.companies.get(key(company)) ?? { name: company, pending: 0 };
+            if (c.status === 'PENDING') entry.pending += 1;
+            g.companies.set(key(company), entry);
+          }
+          groups.set(key(floor), g);
+        }
+        if (!groups.size) return null;
+        const tenantMode = (floor: string) => Object.entries(floorReporting).find(([f]) => key(f) === key(floor))?.[1] === 'TENANT';
+        const unknown = checkins.filter((c) => !(c.occupantRecord?.floor ?? '').trim() && c.status === 'PENDING').length;
+        return (
+          <section style={{ ...card, marginBottom: 16, padding: '16px 20px' }}>
+            <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 800, color: '#2C3E50' }}>Responsables d’étage</p>
+            <p style={{ margin: '0 0 12px', fontSize: 12, color: '#6C757D' }}>
+              Quand un responsable d’étage s’annonce, déclarez son étage ou son locataire évacué : toutes les personnes encore à confirmer de ce groupe sont localisées, avec une trace au journal.
+              {unknown > 0 ? ` ${unknown} personne(s) sans étage connu restent à confirmer une à une.` : ''}
+            </p>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {[...groups.values()].map((g) => (
+                <div key={g.floor} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 6, background: g.pending ? '#FDF2F0' : '#EAFAF1' }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#2C3E50' }}>
+                    Étage {g.floor} · {g.pending ? `${g.pending} à confirmer` : 'tout le monde localisé'} sur {g.total}
+                  </span>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {tenantMode(g.floor) && g.companies.size > 0
+                      ? [...g.companies.values()].map((company) => (
+                          <button key={company.name} type="button" disabled={!company.pending} onClick={() => void declareGroup(g.floor, company.name)} style={smallButton(company.pending ? '#27AE60' : '#ADB5BD')}>
+                            {confirmGroup === `${g.floor}|${company.name}` ? `Confirmer : ${company.name} évacué (${company.pending})` : `${company.name} évacué`}
+                          </button>
+                        ))
+                      : (
+                          <button type="button" disabled={!g.pending} onClick={() => void declareGroup(g.floor, null)} style={smallButton(g.pending ? '#27AE60' : '#ADB5BD')}>
+                            {confirmGroup === `${g.floor}|` ? `Confirmer : étage ${g.floor} évacué (${g.pending})` : `Étage ${g.floor} évacué`}
+                          </button>
+                        )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ── Filtres ── */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>

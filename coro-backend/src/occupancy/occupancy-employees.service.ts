@@ -127,6 +127,8 @@ export class OccupancyEmployeesService {
           poste: body.poste,
           email: body.email,
           phone: body.phone,
+          floor: body.floor?.trim() || null,
+          company: body.company?.trim() || null,
           ...allocated.stored,
           isEmergencyMember: body.isEmergencyMember === true,
           smsConsent: body.smsConsent === true,
@@ -336,6 +338,8 @@ export class OccupancyEmployeesService {
         poste:             body.poste             ?? employee.poste,
         email:             body.email             ?? employee.email,
         phone:             body.phone             ?? employee.phone,
+        floor:             body.floor !== undefined ? (body.floor?.trim() || null) : employee.floor,
+        company:           body.company !== undefined ? (body.company?.trim() || null) : employee.company,
         isEmergencyMember: body.isEmergencyMember ?? employee.isEmergencyMember,
         smsConsent:        body.smsConsent        ?? employee.smsConsent,
       },
@@ -417,6 +421,8 @@ export class OccupancyEmployeesService {
         status: 'IN',
         firstName: employee.firstName,
         lastName: employee.lastName,
+        floor: employee.floor ?? undefined,
+        company: employee.company ?? undefined,
         employeeId: employee.id,
       },
     });
@@ -726,6 +732,8 @@ export class OccupancyEmployeesService {
         status: 'IN',
         firstName: employee.firstName,
         lastName: employee.lastName,
+        floor: employee.floor ?? undefined,
+        company: employee.company ?? undefined,
         employeeId: employee.id,
       },
     });
@@ -893,6 +901,8 @@ export class OccupancyEmployeesService {
       zone: col(['zone', 'secteur', 'area']),
       qualifications: col(['qualification', 'certif', 'formation']),
       smsConsent: col(['sms', 'consentement', 'consent']),
+      floor: col(['etage', 'floor', 'niveau', 'level']),
+      company: col(['locataire', 'tenant', 'entreprise', 'company', 'compagnie', 'societe', 'employeur']),
     };
 
     const ROLE_MAP: Record<string, string> = {
@@ -1044,6 +1054,8 @@ export class OccupancyEmployeesService {
             poste: get(COLS.poste) || null,
             email: email || null,
             phone: get(COLS.phone) || null,
+            floor: get(COLS.floor) || null,
+            company: get(COLS.company) || null,
             isEmergencyMember,
             smsConsent,
             emergencyRole,

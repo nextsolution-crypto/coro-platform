@@ -1,3 +1,5 @@
+import { SetFireAlarmConfigDto } from './dto/fire-alarm-config.dto';
+import { floorKey } from '../occupancy/fire-alarm-zones';
 import {
   BadRequestException,
   ConflictException,
@@ -564,5 +566,51 @@ export class BuildingsService {
     return value
       ? createHash('sha256').update(value.trim().toLowerCase()).digest('hex')
       : null;
+  }
+
+  // ── Alarme incendie (double étape) — conseiller seulement ──────────────
+  async getFireAlarmConfig(id: string, actor: BuildingActor) {
+    await this.findOne(id, actor);
+    return this.prisma.buildingFireAlarmConfig.findUnique({ where: { buildingId: id } });
+  }
+
+  async setFireAlarmConfig(id: string, data: SetFireAlarmConfigDto, actor: BuildingActor) {
+    await this.findOne(id, actor);
+    const floors = [...new Set(data.floors.map((floor) => floor.trim()).filter(Boolean))];
+    if (data.stages === 'TWO_STAGE' && floors.length === 0)
+      throw new BadRequestException('Indiquez les étages du bâtiment pour une alarme à double étape.');
+    const known = new Set(floors.map(floorKey));
+    const customZones: Record<string, string[]> = {};
+    for (const [origin, alerted] of Object.entries(data.customZones ?? {})) {
+      const list = Array.isArray(alerted) ? alerted.map(String).map((f) => f.trim()).filter(Boolean) : [];
+      if (!known.has(floorKey(origin)) || list.some((floor) => !known.has(floorKey(floor))))
+        throw new BadRequestException('Les zones sur mesure doivent utiliser les étages déclarés.');
+      if (list.length) customZones[origin.trim()] = list;
+    }
+    if (data.alertZoneRule === 'CUSTOM' && data.stages === 'TWO_STAGE' && Object.keys(customZones).length === 0)
+      throw new BadRequestException('Définissez au moins une zone sur mesure.');
+    const floorReporting: Record<string, 'FLOOR' | 'TENANT'> = {};
+    for (const [floor, mode] of Object.entries(data.floorReporting ?? {})) {
+      if (!known.has(floorKey(floor))) continue;
+      floorReporting[floor.trim()] = mode === 'TENANT' ? 'TENANT' : 'FLOOR';
+    }
+    const values = {
+      stages: data.stages,
+      alertZoneRule: data.alertZoneRule,
+      floors,
+      customZones,
+      floorReporting,
+      generalAlarmDelayMinutes: data.generalAlarmDelayMinutes ?? null,
+      source: data.source ?? null,
+      validatedByName: data.validatedByName?.trim() || null,
+      validatedAt: data.validatedAt ? new Date(data.validatedAt) : null,
+      notes: data.notes?.trim() || null,
+      updatedById: actor.userId ?? null,
+    };
+    return this.prisma.buildingFireAlarmConfig.upsert({
+      where: { buildingId: id },
+      create: { buildingId: id, organizationId: actor.organizationId, ...values },
+      update: values,
+    });
   }
 }

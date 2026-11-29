@@ -58,7 +58,7 @@ const ROLE_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 const EMPTY_FORM = {
-  firstName: '', lastName: '', poste: '', email: '', phone: '',
+  firstName: '', lastName: '', poste: '', email: '', phone: '', floor: '', company: '',
   isEmergencyMember: false,
   emergencyRole: '',
   emergencyAssignType: 'PRIMARY',
@@ -139,6 +139,8 @@ export default function EmployesPage() {
       firstName:            emp.firstName || '',
       lastName:             emp.lastName  || '',
       poste:                emp.poste     || '',
+      floor:                emp.floor     || '',
+      company:              emp.company   || '',
       email:                emp.email     || '',
       phone:                emp.phone     || '',
       isEmergencyMember:    emp.isEmergencyMember || false,
@@ -167,6 +169,11 @@ export default function EmployesPage() {
     if (!currentUser) { router.replace('/login'); return; }
     setUser(currentUser);
     fetchAll();
+  }, [buildingId]);
+
+  const [buildingFloors, setBuildingFloors] = useState<string[]>([]);
+  useEffect(() => {
+    apiGet(`/client-portal/buildings/${buildingId}/fire-alarm`).then((config: any) => setBuildingFloors(config?.floors ?? [])).catch(() => undefined);
   }, [buildingId]);
 
   const fetchAll = async () => {
@@ -269,6 +276,7 @@ export default function EmployesPage() {
 
   return (
     <PortalLayout>
+      <datalist id="coro-building-floors">{buildingFloors.map((floor) => <option key={floor} value={floor} />)}</datalist>
       <header style={{ marginBottom: 24 }}>
         <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
           style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}>
@@ -307,10 +315,12 @@ export default function EmployesPage() {
               { key: 'poste',     label: 'Poste' },
               { key: 'email',     label: 'Courriel' },
               { key: 'phone',     label: 'Téléphone' },
+              { key: 'floor',     label: 'Étage habituel' },
+              { key: 'company',   label: 'Locataire (entreprise)' },
             ].map(f => (
               <div key={f.key}>
                 <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#6C757D', marginBottom: 4, textTransform: 'uppercase' }}>{f.label}</label>
-                <input type="text" value={(form as any)[f.key]}
+                <input type="text" value={(form as any)[f.key]} list={f.key === 'floor' ? 'coro-building-floors' : undefined}
                   onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))}
                   style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, boxSizing: 'border-box' }} />
               </div>
@@ -429,10 +439,12 @@ export default function EmployesPage() {
               { key: 'poste',     label: 'Poste' },
               { key: 'email',     label: 'Courriel' },
               { key: 'phone',     label: 'Téléphone' },
+              { key: 'floor',     label: 'Étage habituel' },
+              { key: 'company',   label: 'Locataire (entreprise)' },
             ].map(f => (
               <div key={f.key}>
                 <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#6C757D', marginBottom: 4, textTransform: 'uppercase' }}>{f.label}</label>
-                <input type="text" value={(form as any)[f.key]}
+                <input type="text" value={(form as any)[f.key]} list={f.key === 'floor' ? 'coro-building-floors' : undefined}
                   onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))}
                   style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, boxSizing: 'border-box' }} />
               </div>
@@ -562,7 +574,7 @@ export default function EmployesPage() {
                   <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#2C3E50' }}>{emp.firstName} {emp.lastName}</p>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 3 }}>
                     <span style={{ fontSize: 12, color: '#ADB5BD' }}>
-                      {emp.poste || '—'}{emp.email ? ` · ${emp.email}` : ''}
+                      {emp.poste || '—'}{emp.company ? ` · ${emp.company}` : ''}{emp.floor ? ` · étage ${emp.floor}` : ''}{emp.email ? ` · ${emp.email}` : ''}
                       {emp.email && <span style={{ display: 'block' }}>{pinEmailLabel(emp.pinEmailStatus)}</span>}
                     </span>
                     {roleInfo && (

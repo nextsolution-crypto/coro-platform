@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.3';
+export const MANUAL_VERSION = '2026-11-29.4';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -51,6 +51,29 @@ const article = (
 
 // Versioned product instructions only. Never a second authority for client plans.
 export const MANUAL_ARTICLES: readonly ManualArticle[] = [
+  article(
+    'alarme-incendie-batiment',
+    'Configurer l’alarme incendie d’un bâtiment (double étape)',
+    'Portefeuille',
+    internal,
+    '/buildings',
+    ['alarme', 'incendie', 'double étape', 'deux étapes', 'alerte', 'alarme générale', 'pai', 'panneau', 'étage', 'zone', 'locataire', 'dénombrement'],
+    'Décrire le système d’alarme du bâtiment pour que Sentinelle avise la bonne zone et permette le dénombrement par étage.',
+    [
+      'Ouvrez le bâtiment, section Alarme incendie (réservée au conseiller).',
+      'Choisissez Une étape (tout le monde évacue) ou Double étape (alerte, puis alarme générale).',
+      'Pour une double étape, choisissez la zone d’alerte : étage d’origine ±1, étage d’origine seulement, tout le bâtiment, ou zones sur mesure selon la programmation du panneau.',
+      'Saisissez les étages du plus bas au plus haut (ex. SS1, RC, 2, 3). Pour chaque étage, choisissez le dénombrement : étage entier ou par locataire.',
+      'Indiquez le délai avant l’alarme générale s’il est programmé, la source (PMU ou programmation du panneau), qui a validé et quand, puis Enregistrer la configuration.',
+    ],
+    'Les incidents Sentinelle du bâtiment suivent la configuration : zone avisée en alerte, passage en alarme générale et déclarations par étage ou par locataire.',
+    ['coro-frontend/components/building-fire-alarm/FireAlarmConfigPanel.tsx', 'coro-backend/src/occupancy/fire-alarm-zones.ts'],
+    ['Accès au bâtiment dans l’app conseiller.'],
+    [
+      'La configuration doit correspondre au PMU ou à la programmation validée du panneau ; le client la consulte sans la modifier.',
+      'Un occupant sans étage connu est avisé par prudence. Sans origine indiquée, tout le bâtiment est avisé.',
+    ],
+  ),
   article(
     'building-document-library',
     'Alimenter la base documentaire du bâtiment',
@@ -1484,6 +1507,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Dans Sentinelle, ouvrez Déclencher une urgence, puis Nouvel incident.',
       'Choisissez le type d’incident (fumée, alarme incendie, fuite de gaz, menace active, urgence médicale, colis suspect, panne, inondation, personne coincée dans un ascenseur, etc.). Lisez le seuil opérationnel affiché.',
       'Pour une simulation, activez Mode exercice : les occupants ne sont pas notifiés et les courriels et SMS sont préfixés [EXERCICE].',
+      'Bâtiment à double étape (configuré par votre conseiller) : pour une Alerte incendie, choisissez l’étage d’origine. Seuls les occupants des étages en alerte sont avisés (courriel, et SMS avec consentement) ; l’équipe d’urgence est mobilisée en entier ; le dénombrement attend. Utilisez Passer en alarme générale pour faire évacuer tout le bâtiment et ouvrir le dénombrement. Une alerte résolue sans alarme générale envoie un avis de fin à la zone alertée.',
       'Confirmez. Le coordonnateur et l’équipe d’urgence sont notifiés et reçoivent leurs tâches selon leur rôle.',
       'Suivez Équipe mobilisée — Accusés de réception. Une tâche non confirmée à temps passe automatiquement au substitut : 2 minutes pour une tâche critique, 5 pour une haute, 15 pour une normale, 30 pour une basse.',
       'Utilisez Copier le lien pour donner la fiche d’intervention du bâtiment aux pompiers (sans compte). Le lien reste valide tant que l’incident n’est pas résolu.',
@@ -1518,6 +1542,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'La bannière ÉVACUATION EN COURS apparaît. Ouvrez Mode dénombrement.',
       'Pour chaque personne, indiquez Présent au rassemblement, En sécurité ailleurs, Blessé ou besoin d’aide, ou Manquant. Pour un manquant, saisissez le dernier emplacement connu (étage, zone, local) et cochez Signalé aux pompiers maintenant.',
       'Utilisez les filtres : À confirmer, Manquants et blessés, Localisés, Tous. Retrouvé et Corriger permettent de mettre à jour une personne.',
+      'Quand un responsable d’étage s’annonce, utilisez la section Responsables d’étage : « Étage X évacué », ou « Locataire évacué » si l’étage est configuré par locataire. Toutes les personnes encore à confirmer de ce groupe sont localisées, chacune avec une ligne au journal ; les personnes sans étage connu restent à confirmer une à une.',
       'Utilisez Imprimer pour remettre la liste aux pompiers.',
       'Quand tout le monde est localisé, utilisez Clore l’évacuation : indiquez un motif (10 caractères au moins) et l’heure de remise de la liste aux pompiers. Cette action est définitive.',
     ],
@@ -1569,10 +1594,10 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['employé', 'équipe', 'urgence', 'rôle', 'coordonnateur', 'secouriste', 'substitut', 'import', 'csv', 'pin', 'consentement', 'sms', 'qualification'],
     'Créer ou importer les employés, leur attribuer un rôle d’urgence et leur envoyer leur PIN.',
     [
-      'Dans Sentinelle, ouvrez Employés et QR codes, puis Ajouter un employé : prénom, nom, poste, courriel, téléphone.',
+      'Dans Sentinelle, ouvrez Employés et QR codes, puis Ajouter un employé : prénom, nom, poste, courriel, téléphone, étage habituel et locataire (entreprise). L’étage sert à aviser la bonne zone en phase d’alerte et au dénombrement par étage.',
       'Pour un membre de l’équipe d’urgence, choisissez le rôle principal (Coordonnateur, Équipier de première intervention, Responsable point de rassemblement, Chercheur, Surveillant de sortie, Accompagnateur PNA, Secouriste), le type (titulaire ou substitut), le secteur ou l’étage et les qualifications (premiers soins et RCR, DEA, extincteur, formation EPI, matières dangereuses).',
       'Cochez Consentement SMS confirmé seulement si l’employé ou l’employeur l’a recueilli.',
-      'Pour importer en lot, utilisez Importer CSV : téléchargez le modèle, remplissez au moins Prénom et Nom, puis sélectionnez le fichier. Les exports Azure AD, Google Workspace, ADP et BambooHR sont reconnus. Cochez Envoyer les PIN par courriel si souhaité.',
+      'Pour importer en lot, utilisez Importer CSV : téléchargez le modèle, remplissez au moins Prénom et Nom (colonnes Étage et Locataire reconnues), puis sélectionnez le fichier. Les exports Azure AD, Google Workspace, ADP et BambooHR sont reconnus. Cochez Envoyer les PIN par courriel si souhaité.',
       'Lisez le bilan de l’import : créés, ignorés (doublons) et erreurs.',
       'Pour un PIN perdu, utilisez Renvoyer le PIN : l’ancien cesse de fonctionner et le nouveau part par courriel.',
     ],

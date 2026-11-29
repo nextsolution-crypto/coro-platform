@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useAuthStore } from "@/stores/auth.store";
 import api from "@/lib/api";
 import BuildingDocuments from "@/components/building-documents/BuildingDocuments";
+import FireAlarmConfigPanel from "@/components/building-fire-alarm/FireAlarmConfigPanel";
 import AppLayout from "@/components/layout/AppLayout";
 import { toast } from "@/lib/toast";
 import {
@@ -441,6 +442,8 @@ export default function BuildingDetailPage() {
       </div>
 
       <BuildingDocuments buildingId={buildingId} />
+
+      <FireAlarmConfigPanel buildingId={buildingId} />
 
       {/* Section projets */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">

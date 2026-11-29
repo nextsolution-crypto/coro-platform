@@ -132,6 +132,7 @@ export const PROCEDURE_MAP: Record<string, ProcedureTemplate> = {
 };
 
 import { INCIDENT_LABELS } from './incident-labels';
+import { computeAlertFloors, isInAlertZone, isTwoStage } from './fire-alarm-zones';
 export { INCIDENT_LABELS };
 
 // Fenêtre de confirmation avant qu'une pré-alerte (panneau d'alarme incendie)
@@ -1235,6 +1236,15 @@ export class IncidentService {
     const procedureCode = INCIDENT_PROCEDURE_MAP[body.type] || 'P001';
     const coordSteps    = await this.getCoordinatorSteps(procedureCode, building);
 
+    // Alarme à double étape (configurée par le conseiller) : une alerte
+    // incendie ne vise que la zone d'alerte et n'ouvre pas l'évacuation ; une
+    // alarme incendie est l'alarme générale.
+    const fireAlarmConfig = await this.prisma.buildingFireAlarmConfig.findUnique({ where: { buildingId: body.buildingId } });
+    const twoStage = isTwoStage(fireAlarmConfig);
+    const originFloor = body.originFloor?.trim() || null;
+    const alarmStage = twoStage && body.type === 'FIRE_ALERT' ? 'ALERT' : twoStage && body.type === 'FIRE_ALARM' ? 'GENERAL' : null;
+    const alertFloors = alarmStage === 'ALERT' && fireAlarmConfig ? computeAlertFloors(fireAlarmConfig, originFloor) : [];
+
     // Créer l'incident
     const created = await this.prisma.$transaction(async (tx) => {
     const incident = await tx.incidentEvent.create({
@@ -1255,6 +1265,10 @@ export class IncidentService {
         publicAccessExpiresAt,
         isExercise,
         isActive: true,
+        originFloor,
+        alertFloors,
+        alarmStage,
+        generalAlarmAt: alarmStage === 'GENERAL' ? new Date() : null,
       },
     });
 
@@ -1285,7 +1299,7 @@ export class IncidentService {
         data: {
           incidentEventId: incident.id,
           action:  `${isExercise ? '[EXERCICE] ' : ''}Incident déclenché — ${incidentLabel}`,
-          details: `${presentRecords.length} occupants · ${mobilizableTeam.length} membres mobilisés · Procédure ${procedureCode}${isExercise ? ' · MODE EXERCICE' : ''}`,
+          details: `${presentRecords.length} occupants · ${mobilizableTeam.length} membres mobilisés · Procédure ${procedureCode}${alarmStage === 'ALERT' ? ` · Alerte (double étape)${originFloor ? ` — origine : ${originFloor}` : ''} — étages en alerte : ${alertFloors.join(', ') || 'tous'}` : ''}${isExercise ? ' · MODE EXERCICE' : ''}`,
           isAutomatic: true,
         },
       });
@@ -1322,8 +1336,64 @@ export class IncidentService {
     if (!deferNotifications) this.kickIncidentDispatch(created.incident.id);
     // Un seul circuit (M5-07) : un incident qui impose d'évacuer ouvre
     // l'évacuation et son dénombrement. Une pré-alerte attend confirmation.
-    if (status === 'ACTIVE') await this.openEvacuationForIncident(created.incident);
+    // En phase d'alerte (double étape), l'évacuation attend l'alarme générale.
+    if (status === 'ACTIVE' && alarmStage !== 'ALERT') await this.openEvacuationForIncident(created.incident);
     return created;
+  }
+
+  /**
+   * Alarme à double étape : passage de l'alerte à l'alarme générale. Tous les
+   * occupants pointés reçoivent l'ordre d'évacuer, l'équipe est avisée et le
+   * dénombrement s'ouvre.
+   */
+  async getFireAlarmConfig(buildingId: string, organizationId: string) {
+    return this.prisma.buildingFireAlarmConfig.findFirst({ where: { buildingId, organizationId } });
+  }
+
+  async escalateToGeneralAlarm(incidentId: string, organizationId: string, escalatedBy: string, audit?: IncidentAuditContext) {
+    const result = await this.prisma.$transaction(async (tx) => {
+      const incident = await tx.incidentEvent.findFirst({ where: { id: incidentId, organizationId } });
+      if (!incident) throw new NotFoundException('Incident introuvable');
+      if (audit?.assignmentId) {
+        const assignment = await tx.incidentAuthorityAssignment.findFirst({ where: { id: audit.assignmentId, organizationId, buildingId: incident.buildingId, OR: [{ incidentEventId: incidentId }, { incidentEventId: null }], status: 'ACTIVE', permissions: { has: IncidentPermission.INCIDENT_COMMAND } }, select: { id: true } });
+        if (!assignment) throw new NotFoundException('Autorite incident introuvable.');
+      }
+      if (incident.alarmStage === 'GENERAL') return { incident, escalated: false };
+      if (incident.alarmStage !== 'ALERT' || !incident.isActive || !['ACTIVE', 'CONTAINED'].includes(incident.status))
+        throw new ConflictException('Seule une alerte active peut passer en alarme générale.');
+      const now = new Date();
+      const updated = await tx.incidentEvent.updateMany({ where: { id: incidentId, organizationId, alarmStage: 'ALERT', lockVersion: incident.lockVersion }, data: { alarmStage: 'GENERAL', generalAlarmAt: now, lockVersion: { increment: 1 } } });
+      if (updated.count !== 1) throw new ConflictException('Transition concurrente detectee.');
+      const current = await tx.incidentEvent.findUniqueOrThrow({ where: { id: incidentId } });
+      const building = await tx.building.findUnique({ where: { id: incident.buildingId } });
+      const label = INCIDENT_LABELS.FIRE_ALARM || 'Alarme incendie';
+      const exercisePrefix = incident.isExercise ? '[EXERCICE] ' : '';
+      if (building && this.dispatcher) {
+        // Équipe : avis court du passage en alarme générale.
+        for (const member of ((incident.teamSnapshot as any[]) || [])) {
+          if (member?.phone) await this.dispatcher.enqueue({ organizationId, incidentEventId: incidentId, channel: 'SMS', purpose: 'MEMBER_ALERT', idempotencyKey: `${incidentId}:general:${member.id}:sms`, envelope: { destination: member.phone, message: `${exercisePrefix}CORO - ALARME GENERALE - ${building.name}\nEvacuation complete du batiment. Appliquez la procedure P004.` } }, tx);
+          if (member?.email) await this.dispatcher.enqueue({ organizationId, incidentEventId: incidentId, channel: 'EMAIL', purpose: 'MEMBER_ALERT', idempotencyKey: `${incidentId}:general:${member.id}:email`, envelope: { destination: member.email, subject: `${exercisePrefix}🚨 Alarme générale · ${building.name}`, html: `<p style="font-family:-apple-system,sans-serif;font-size:15px;color:#2C3E50;"><strong>Alarme générale — ${escapeIncidentNotificationHtml(building.name)}</strong><br>Évacuation complète du bâtiment. Appliquez la procédure de déclenchement de l'alarme incendie (P004).</p>` } }, tx);
+        }
+        if (!incident.isExercise) {
+          const presentIds = new Set((await tx.occupancyRecord.findMany({ where: { buildingId: incident.buildingId, status: 'IN', type: 'EMPLOYE' }, select: { employeeId: true } })).map((r: any) => r.employeeId).filter(Boolean));
+          await this.notifyOccupants(current, building, label, {
+            kind: 'general',
+            message: "Alarme générale : évacuez immédiatement le bâtiment par l'escalier le plus proche. N'utilisez pas les ascenseurs.",
+            floors: null,
+            assemblyPoint: incident.assemblyPoint,
+            presentIds,
+          }, tx);
+        }
+      }
+      await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: `${exercisePrefix}Passage en alarme générale`, details: `Par ${escalatedBy} — évacuation complète du bâtiment`, isAutomatic: false } });
+      if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: incident.buildingId, incidentEventId: incidentId, operation: 'INCIDENT_GENERAL_ALARM', ...audit, previousState: { alarmStage: 'ALERT' }, resultingState: { alarmStage: 'GENERAL', generalAlarmAt: now } });
+      return { incident: current, escalated: true };
+    });
+    if (result.escalated) {
+      this.kickIncidentDispatch(incidentId);
+      await this.openEvacuationForIncident({ ...result.incident, type: 'FIRE_ALARM' });
+    }
+    return result.incident;
   }
 
   private async openEvacuationForIncident(incident: { id: string; buildingId: string; organizationId: string; type: string; triggeredBy?: string | null; isExercise?: boolean }) {
@@ -1408,16 +1478,80 @@ export class IncidentService {
       await this.notifyMember(member, incident, incidentLabel, building, assemblyPoint, memberTask.ackToken!, isExercise, tx);
     }
 
-    // Occupants — pas notifiés en mode exercice
+    // Occupants — pas notifiés en mode exercice. Alarme à double étape :
+    // en phase d'alerte, seulement la zone d'alerte (étages configurés).
     if (!isExercise) {
-      const employeeEmails = (await this.prisma.buildingEmployee.findMany({
-        where: { id: { in: [...presentIds] as string[] }, isActive: true, isEmergencyMember: false },
-        select: { email: true },
-      })).filter(e => e.email).map(e => e.email as string);
-      for (const email of [...new Set(employeeEmails)]) {
-        await this.notifyOccupant(email, incident, incidentLabel, building, occupantMsgCfg.alert, assemblyPoint, tx);
+      const alertStage = incident.alarmStage === 'ALERT';
+      await this.notifyOccupants(incident, building, incidentLabel, {
+        kind: 'standard',
+        message: alertStage && incident.alertFloors?.length
+          ? `${occupantMsgCfg.alert} Étages en alerte : ${incident.alertFloors.join(', ')}.`
+          : occupantMsgCfg.alert,
+        floors: alertStage ? (incident.alertFloors ?? []) : null,
+        assemblyPoint: alertStage ? null : assemblyPoint,
+        presentIds,
+      }, tx);
+    }
+  }
+
+  /**
+   * Avis aux occupants pointés (employés hors équipe d'urgence) : courriel,
+   * et SMS si la personne a consenti. `floors` restreint aux étages visés ;
+   * un occupant sans étage connu est avisé par prudence.
+   */
+  private async notifyOccupants(
+    incident: any,
+    building: any,
+    label: string,
+    input: { kind: 'standard' | 'general' | 'allclear'; message: string; floors: string[] | null; assemblyPoint: string | null; presentIds: Set<string | null> },
+    tx: any = this.prisma,
+  ) {
+    if (!this.dispatcher) throw new Error('Incident notification dispatcher unavailable');
+    const ids = [...input.presentIds].filter(Boolean) as string[];
+    if (!ids.length) return 0;
+    const [employees, records] = await Promise.all([
+      tx.buildingEmployee.findMany({
+        where: { id: { in: ids }, isActive: true, isEmergencyMember: false },
+        select: { id: true, email: true, phone: true, smsConsent: true, floor: true },
+      }),
+      tx.occupancyRecord.findMany({
+        where: { buildingId: building.id, employeeId: { in: ids } },
+        orderBy: { checkedInAt: 'desc' },
+        select: { employeeId: true, floor: true },
+      }),
+    ]);
+    const recordFloor = new Map<string, string | null>();
+    for (const record of records) if (record.employeeId && !recordFloor.has(record.employeeId)) recordFloor.set(record.employeeId, record.floor);
+    const subject = input.kind === 'allclear' ? `Fin de l'alerte - ${building.name}` : `Avis - ${building.name}`;
+    const html = `
+      <div style="font-family:-apple-system,sans-serif;max-width:540px;margin:0 auto;">
+        <div style="background:#2C3E50;padding:24px;border-radius:8px 8px 0 0;">
+          <span style="color:#FFFFFF;font-size:28px;font-weight:900;">CO<span style="color:#C0392B;">RO</span></span>
+        </div>
+        <div style="background:#FFFFFF;padding:32px;border:1px solid #E9ECEF;border-radius:0 0 8px 8px;">
+          <p style="font-size:16px;font-weight:700;color:#2C3E50;margin:0 0 12px;">${escapeIncidentNotificationHtml(label)} — ${escapeIncidentNotificationHtml(building.name)}</p>
+          <p style="font-size:15px;color:#495057;margin:0 0 20px;">${escapeIncidentNotificationHtml(input.message)}</p>
+          ${input.assemblyPoint ? `<div style="background:#EAFAF1;border-left:4px solid #27AE60;padding:12px 16px;border-radius:4px;"><p style="margin:0;font-size:14px;color:#27AE60;font-weight:700;">🏁 Point de rassemblement : ${escapeIncidentNotificationHtml(input.assemblyPoint)}</p></div>` : ''}
+        </div>
+      </div>`;
+    const sms = `CORO - ${label} - ${building.name}\n${input.message}${input.assemblyPoint ? `\nRassemblement : ${input.assemblyPoint}` : ''}`;
+    let count = 0;
+    const seen = new Set<string>();
+    for (const employee of employees) {
+      const floor = recordFloor.get(employee.id) ?? employee.floor;
+      if (input.floors && !isInAlertZone(floor, input.floors)) continue;
+      count += 1;
+      const email = employee.email?.trim().toLowerCase();
+      if (email && !seen.has(email)) {
+        seen.add(email);
+        const recipientHash = createHash('sha256').update(email).digest('hex');
+        await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'EMAIL', purpose: 'OCCUPANT_ALERT', idempotencyKey: `${incident.id}:occupant:${input.kind}:${recipientHash}:email`, envelope: { destination: employee.email!, subject, html } }, tx);
+      }
+      if (employee.smsConsent && employee.phone) {
+        await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'SMS', purpose: 'OCCUPANT_ALERT', idempotencyKey: `${incident.id}:occupant:${input.kind}:${employee.id}:sms`, envelope: { destination: employee.phone, message: sms } }, tx);
       }
     }
+    return count;
   }
 
   // ── Pont panneau d'alarme incendie (PAI) — déclenchement sans authentification,
@@ -1930,6 +2064,19 @@ export class IncidentService {
       await tx.incidentTask.updateMany({ where: { incidentEventId: incidentId }, data: { ackRevokedAt: now, escalationStatus: 'CANCELLED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'INCIDENT_RESOLVED', lockVersion: { increment: 1 } } });
       if (this.dispatcher) await this.dispatcher.cancelIncident(incidentId, 'INCIDENT_RESOLVED', tx);
       await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: 'Incident résolu', details: closingNotes, isAutomatic: false } });
+      // Alerte non suivie d'une alarme générale : avis de fin à la zone alertée.
+      if (incident.alarmStage === 'ALERT' && !incident.isExercise) {
+        const building = await tx.building.findUnique({ where: { id: incident.buildingId } });
+        const presentIds = new Set((await tx.occupancyRecord.findMany({ where: { buildingId: incident.buildingId, status: 'IN', type: 'EMPLOYE' }, select: { employeeId: true } })).map((r: any) => r.employeeId).filter(Boolean));
+        if (building) await this.notifyOccupants(resolved, building, INCIDENT_LABELS[incident.type] || 'Incident', {
+          kind: 'allclear',
+          message: "Fin de l'alerte incendie : aucune évacuation n'est requise. Vous pouvez reprendre vos activités.",
+          floors: incident.alertFloors ?? [],
+          assemblyPoint: null,
+          presentIds,
+        }, tx);
+        await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: "Avis de fin d'alerte envoyé à la zone alertée", isAutomatic: true } });
+      }
       // L'évacuation ouverte par cet incident se clôt avec lui si tout le monde
       // est confirmé ; sinon elle reste ouverte : la clôture avec des personnes
       // à confirmer exige son propre motif (dénombrement).
