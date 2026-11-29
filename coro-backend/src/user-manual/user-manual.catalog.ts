@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.7';
+export const MANUAL_VERSION = '2026-11-29.8';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -78,6 +78,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Les organisations restent étanches : le partenaire ne voit que le client, les bâtiments couverts et le journal du mandat.',
       'Un mandat révoqué ou terminé ne publie plus rien ; les plans déjà publiés restent au client.',
       'Une organisation ne peut pas accepter un mandat qu’elle a elle-même créé.',
+      'Pour un même type de plan dans un bâtiment, le plan approuvé le plus récent fait foi, qu’il vienne du partenaire ou de votre organisation : l’autre est remplacé et ne sert plus à CORO AI.',
     ],
   ),
   article(
