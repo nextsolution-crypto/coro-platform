@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getUser, apiGet } from '../store/auth';
 import PortalLayout from '../components/PortalLayout';
+import { confirmText } from '../store/confirm-dialog';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -245,7 +246,7 @@ export default function BookingsPage() {
   const handleCancel = async (
     bookingId: string
   ) => {
-    if (!confirm('Annuler cette réservation ?')) {
+    if (!await confirmText('Annuler cette réservation ?')) {
       return;
     }
 

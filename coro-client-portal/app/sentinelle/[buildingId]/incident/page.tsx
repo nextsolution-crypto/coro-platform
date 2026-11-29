@@ -201,6 +201,9 @@ export default function IncidentPage() {
     return () => clearInterval(interval);
   }, [incidents, fetchIncidents, isOnline]);
 
+  const [confirmingTrigger, setConfirmingTrigger] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState<string | null>(null);
+
   const requireLiveConnection = () => {
     if (isOnline) return true;
     toast('Mode dégradé en lecture seule. Reconnectez-vous et actualisez les données avant toute action.', 'error');
@@ -209,7 +212,9 @@ export default function IncidentPage() {
 
   const handleTrigger = async () => {
     if (!requireLiveConnection()) return;
-    if (!confirm(`Déclencher : ${INCIDENT_TYPES.find(t => t.value === selectedType)?.label} ?\n\nLe coordonnateur et l'équipe d'urgence seront notifiés immédiatement.`)) return;
+    // Confirmation dans la page (une fenêtre du navigateur bloque l'écran).
+    if (!confirmingTrigger) { setConfirmingTrigger(true); return; }
+    setConfirmingTrigger(false);
     setTriggering(true);
     try {
       await clientFetch('/client-portal/incidents/trigger', 'POST', {
@@ -274,7 +279,8 @@ export default function IncidentPage() {
 
   const handleCancelPreAlert = async (incidentId: string) => {
     if (!requireLiveConnection()) return;
-    if (!confirm("Annuler cette pré-alerte ?\n\nAucune notification ne sera envoyée — à utiliser si c'est un test ou un faux déclenchement du panneau d'alarme.")) return;
+    if (confirmingCancel !== incidentId) { setConfirmingCancel(incidentId); return; }
+    setConfirmingCancel(null);
     setResolvingPreAlert(incidentId);
     try {
       await clientFetch(`/client-portal/incidents/${incidentId}/cancel-pre-alert`, 'PUT');
@@ -418,12 +424,17 @@ export default function IncidentPage() {
               </p>
             </div>
           </div>
+          {confirmingTrigger && (
+            <p role="alert" style={{ margin: '0 0 10px', padding: '10px 12px', borderRadius: 6, background: isExercise ? '#FEF5E7' : '#FDEDEC', color: isExercise ? '#935116' : '#922B21', fontSize: 13, fontWeight: 600 }}>
+              {INCIDENT_TYPES.find(t => t.value === selectedType)?.label} — {isExercise ? 'exercice : l’équipe recevra des messages préfixés [EXERCICE], les occupants ne sont pas avisés.' : 'le coordonnateur et l’équipe d’urgence seront notifiés immédiatement.'} Cliquez de nouveau pour confirmer.
+            </p>
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={handleTrigger} disabled={triggering || !isOnline}
               style={{ padding: '12px 24px', borderRadius: 8, border: 'none', backgroundColor: isExercise ? '#E67E22' : '#C0392B', color: '#FFFFFF', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: triggering ? 0.7 : 1 }}>
-              {triggering ? 'Déclenchement…' : isExercise ? '🎯 Lancer l\'exercice' : '🚨 Déclencher'}
+              {triggering ? 'Déclenchement…' : confirmingTrigger ? (isExercise ? '🎯 Confirmer l’exercice' : '🚨 Confirmer le déclenchement') : isExercise ? '🎯 Lancer l\'exercice' : '🚨 Déclencher'}
             </button>
-            <button type="button" onClick={() => setShowTrigger(false)}
+            <button type="button" onClick={() => { setConfirmingTrigger(false); setShowTrigger(false); }}
               style={{ padding: '12px 20px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
               Annuler
             </button>
@@ -505,7 +516,7 @@ export default function IncidentPage() {
                   </button>
                   <button type="button" onClick={() => handleCancelPreAlert(incident.id)} disabled={!isOnline || resolvingPreAlert === incident.id}
                     style={{ padding: '9px 16px', borderRadius: 6, border: '1px solid #DEE2E6', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 700, cursor: resolvingPreAlert === incident.id ? 'not-allowed' : 'pointer' }}>
-                    Annuler (faux déclenchement)
+                    {confirmingCancel === incident.id ? 'Confirmer l’annulation (aucune notification ne sera envoyée)' : 'Annuler (faux déclenchement)'}
                   </button>
                 </div>
               </div>

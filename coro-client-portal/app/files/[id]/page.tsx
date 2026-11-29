@@ -6,6 +6,7 @@ import { getUser, apiGet } from "../../store/auth";
 import PortalLayout from "../../components/PortalLayout";
 import { prepareOfflineDocument } from "../../offline-documents/offline-vault";
 import styles from "./project-files.module.css";
+import { toast } from "../../store/toast";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002/api";
 
@@ -130,7 +131,7 @@ export default function ProjectFilesClientPage() {
     if (!file) return;
 
     if (file.size > 25 * 1024 * 1024) {
-      alert("Le fichier doit faire moins de 25 Mo (PDF ou JPG)");
+      toast("Le fichier doit faire moins de 25 Mo (PDF ou JPG).", "error");
 
       e.target.value = "";
       return;
@@ -179,7 +180,7 @@ export default function ProjectFilesClientPage() {
     } catch (err) {
       console.error(err);
 
-      alert("Erreur lors du téléversement.");
+      toast("Le téléversement a échoué.", "error");
     } finally {
       setUploading(false);
     }
@@ -207,7 +208,7 @@ export default function ProjectFilesClientPage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
       console.error(err);
-      alert("Erreur lors du telechargement.");
+      toast("Le téléchargement a échoué.", "error");
     }
   };
 

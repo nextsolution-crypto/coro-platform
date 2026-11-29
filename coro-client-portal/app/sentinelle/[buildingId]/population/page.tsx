@@ -48,6 +48,7 @@ import {
   clearPopulationIntent,
   canClosePopulationTestFromHistory,
 } from "./populationEventState.mjs";
+import { confirmText } from '../../../store/confirm-dialog';
 import styles from "./population.module.css";
 
 const inter = Inter({
@@ -1821,7 +1822,7 @@ export default function PopulationPage() {
   };
 
   const endLegacyCommunication = async (alertId: string) => {
-    const confirmed = window.confirm(
+    const confirmed = await confirmText(
       "Cette action marque uniquement cette communication comme terminée. Aucune communication de fin d’alerte ne sera envoyée.",
     );
     if (!confirmed) return;
