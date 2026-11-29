@@ -14,6 +14,7 @@ import OperationalPermissionsPanel from './OperationalPermissionsPanel';
 interface Client {
   id: string;
   name: string;
+  clientDocumentApproval?: boolean;
   email?: string;
   phone?: string;
   address?: string;
@@ -371,6 +372,32 @@ export default function ClientDetailPage() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Approbation des documents déposés par le client */}
+          <div className="rounded-md p-4 sm:p-6" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700, color: '#2C3E50' }}>Approbation des documents du client</h2>
+            <p style={{ margin: '0 0 12px', fontSize: 13, color: '#6C757D' }}>
+              Par défaut, les documents que le client dépose au bâtiment sont approuvés par un conseiller avant de servir à CORO AI. Activez cette option pour que les gestionnaires du client les approuvent eux-mêmes ; CORO AI indiquera alors qu’ils ne sont pas revus par CORO.
+            </p>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#2C3E50', cursor: canManage ? 'pointer' : 'default' }}>
+              <input
+                type="checkbox"
+                disabled={!canManage}
+                checked={!!client?.clientDocumentApproval}
+                onChange={async (e) => {
+                  const next = e.target.checked;
+                  try {
+                    await api.put(`/clients/${clientId}`, { clientDocumentApproval: next });
+                    setClient((prev: any) => ({ ...prev, clientDocumentApproval: next }));
+                    toast(next ? 'Les gestionnaires du client approuvent leurs documents' : 'Les documents du client seront approuvés par un conseiller');
+                  } catch {
+                    toast('Réglage non enregistré. Réessayez.', 'error');
+                  }
+                }}
+              />
+              Les gestionnaires du client approuvent eux-mêmes leurs documents
+            </label>
           </div>
 
           <ClientTeamSection clientId={clientId} />

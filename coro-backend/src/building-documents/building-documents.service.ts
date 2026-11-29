@@ -18,7 +18,7 @@ export class BuildingDocumentsService {
   async access(actor: KnowledgeActor, buildingId: string) {
     const building = await this.prisma.building.findFirst({
       where: { id: buildingId, organizationId: actor.organizationId, isActive: true },
-      select: { id: true, name: true, clientId: true, responsableEmail: true, client: { select: { isActive: true } } },
+      select: { id: true, name: true, clientId: true, responsableEmail: true, client: { select: { isActive: true, clientDocumentApproval: true } } },
     });
     if (!building || !building.client.isActive) throw new NotFoundException('Bâtiment introuvable');
     if (actor.type === 'INTERNAL_USER') {
@@ -202,7 +202,8 @@ export class BuildingDocumentsService {
         // Le gestionnaire approuve ou retire les documents déposés par son
         // organisation directement au bâtiment (sans revue CORO).
         canClientApprove:
-          actor.type === 'CLIENT_USER' && access.canManage && !!uploadedByClientId && !f.projectId &&
+          actor.type === 'CLIENT_USER' && access.canManage && access.building.client.clientDocumentApproval &&
+          !!uploadedByClientId && !f.projectId &&
           (f.lifecycleState === 'DRAFT' || f.lifecycleState === 'REVIEW'),
         canClientRevoke:
           actor.type === 'CLIENT_USER' && access.canManage && !!uploadedByClientId && !f.projectId &&
@@ -252,7 +253,7 @@ export class BuildingDocumentsService {
     id: string,
     body: { reason?: string; requestId?: string; lockVersion?: number; effectiveAt?: string; expiresAt?: string },
   ) {
-    const access = await this.manageAsClient(actor, buildingId);
+    const access = await this.approveAsClient(actor, buildingId);
     return this.files.approveClientDocument({
       fileId: id,
       organizationId: actor.organizationId,
@@ -289,6 +290,15 @@ export class BuildingDocumentsService {
     const access = await this.access(actor, buildingId);
     if (!access.canManage)
       throw new ForbiddenException('Seul le gestionnaire du bâtiment peut approuver ou retirer un document');
+    return access;
+  }
+
+  private async approveAsClient(actor: KnowledgeActor, buildingId: string) {
+    const access = await this.manageAsClient(actor, buildingId);
+    // Par défaut, un conseiller interne approuve ; le conseiller peut confier
+    // l'approbation aux gestionnaires du client (fiche client).
+    if (!access.building.client.clientDocumentApproval)
+      throw new ForbiddenException('Vos documents sont approuvés par votre conseiller');
     return access;
   }
 

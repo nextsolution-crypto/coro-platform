@@ -1088,6 +1088,7 @@ export class ClientsService {
       contactLastName: data.contactLastName,
       contactEmail: data.contactEmail,
       contactPhone: data.contactPhone,
+      clientDocumentApproval: data.clientDocumentApproval,
     };
     const updated = await this.prisma.client.update({
       where: { id },
