@@ -229,8 +229,13 @@ export class KnowledgeGroundingService {
 
   private conflicts(hits: KnowledgeSearchHit[], question: string) {
     const query = this.terms(question);
-    const facts = new Map<string, Set<string>>();
-    for (const hit of hits)
+    // Signature de phrase → valeurs relevées, par document source. Un même
+    // document qui répète un gabarit avec des valeurs différentes (tableau
+    // d'activités et de délais) ne se contredit pas : seule une divergence
+    // entre deux documents distincts est une contradiction.
+    const facts = new Map<string, Map<string, Set<string>>>();
+    for (const hit of hits) {
+      const source = hit.projectFileId ?? hit.sourceReference ?? hit.citationId;
       for (const sentence of hit.text.split(/[\n.!?]+/)) {
         const normalized = sentence
           .normalize('NFD')
@@ -246,11 +251,21 @@ export class KnowledgeGroundingService {
         const signature = normalized
           .replace(/\b\d+(?:[.,]\d+)?\b/g, '#')
           .replace(/\s+/g, ' ');
-        const variants = facts.get(signature) ?? new Set<string>();
+        const bySource = facts.get(signature) ?? new Map<string, Set<string>>();
+        const variants = bySource.get(source) ?? new Set<string>();
         variants.add(values.join('|'));
-        facts.set(signature, variants);
+        bySource.set(source, variants);
+        facts.set(signature, bySource);
       }
-    return [...facts.values()].some((variants) => variants.size > 1)
+    }
+    const divergent = [...facts.values()].some((bySource) => {
+      const sets = [...bySource.values()];
+      for (let i = 0; i < sets.length; i += 1)
+        for (let j = i + 1; j < sets.length; j += 1)
+          if (![...sets[i]].some((value) => sets[j].has(value))) return true;
+      return false;
+    });
+    return divergent
       ? [
           'Valeurs numériques divergentes pour un même fait dans les sources citées.',
         ]
