@@ -13,6 +13,7 @@ import { IncidentPermission } from '@prisma/client';
 
 export const ADMINISTRABLE_INCIDENT_PERMISSIONS = [
   IncidentPermission.INCIDENT_READ,
+  IncidentPermission.INCIDENT_TASK_PARTICIPATE,
   IncidentPermission.INCIDENT_SUPERVISE,
   IncidentPermission.INCIDENT_COMMAND,
 ] as const;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { confirmAction } from "@/lib/confirm-dialog";
 import {
   applyOperationalPermissionPreset,
   CORRECTIVE_ACTION_PERMISSIONS,
@@ -16,6 +17,7 @@ import {
 
 const INCIDENT_PERMISSIONS = [
   "INCIDENT_READ",
+  "INCIDENT_TASK_PARTICIPATE",
   "INCIDENT_SUPERVISE",
   "INCIDENT_COMMAND",
 ] as const;
@@ -45,7 +47,7 @@ interface IncidentAssignment {
 interface IncidentBuilding {
   id: string;
   name: string;
-  incidents: Array<{ id: string; type: string; status: string }>;
+  incidents: Array<{ id: string; type: string; typeLabel?: string; status: string; triggeredAt?: string }>;
 }
 interface IncidentAuthorizationResponse {
   user: ClientUserPermissions;
@@ -70,8 +72,16 @@ const correctiveLabels: Record<CorrectiveActionPermission, string> = {
 };
 const incidentLabels: Record<IncidentPermission, string> = {
   INCIDENT_READ: "Consulter les incidents",
+  INCIDENT_TASK_PARTICIPATE: "Participer aux tâches (cocher les étapes)",
   INCIDENT_SUPERVISE: "Superviser les tâches et la chronologie",
   INCIDENT_COMMAND: "Commander le cycle de vie de l’incident",
+};
+const INCIDENT_STATUS_LABELS: Record<string, string> = {
+  PRE_ALERT: "Préalerte",
+  ACTIVE: "En cours",
+  CONTAINED: "Contenu",
+  RESOLVED: "Résolu",
+  CANCELLED: "Annulé",
 };
 const presetLabels: Record<OperationalPermissionPreset, string> = {
   READ_ONLY: "Lecture seule",
@@ -300,9 +310,12 @@ export default function OperationalPermissionsPanel({
     if (!reason)
       return toast("Un motif de révocation est obligatoire.", "error");
     if (
-      !window.confirm(
-        "Révoquer cette affectation Incident? L’accès sera retiré dès la prochaine requête.",
-      )
+      !(await confirmAction({
+        title: "Révoquer l’affectation Incident",
+        message: "L’accès sera retiré dès la prochaine requête.",
+        confirmLabel: "Révoquer",
+        danger: true,
+      }))
     )
       return;
     setIncidentSaving(true);
@@ -486,7 +499,7 @@ export default function OperationalPermissionsPanel({
                         key={permission}
                         label={incidentLabels[permission]}
                         checked={incidentPermissions.includes(permission)}
-                        control={permission !== "INCIDENT_READ"}
+                        control={permission !== "INCIDENT_READ" && permission !== "INCIDENT_TASK_PARTICIPATE"}
                         onChange={() =>
                           toggle(
                             permission,
@@ -562,7 +575,8 @@ export default function OperationalPermissionsPanel({
                         <option value="">Tout le bâtiment</option>
                         {selectedBuilding?.incidents.map((incident) => (
                           <option key={incident.id} value={incident.id}>
-                            {incident.type} · {incident.status}
+                            {incident.typeLabel ?? incident.type} · {INCIDENT_STATUS_LABELS[incident.status] ?? incident.status}
+                            {incident.triggeredAt ? ` · ${new Date(incident.triggeredAt).toLocaleString("fr-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
                           </option>
                         ))}
                       </select>

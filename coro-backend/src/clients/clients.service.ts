@@ -1,3 +1,4 @@
+import { INCIDENT_LABELS } from '../occupancy/incident-labels';
 import {
   BadRequestException,
   ConflictException,
@@ -573,7 +574,10 @@ export class ClientsService {
       },
       buildings: buildings.map(({ incidentEvents, ...building }) => ({
         ...building,
-        incidents: incidentEvents,
+        incidents: incidentEvents.map((incident) => ({
+          ...incident,
+          typeLabel: INCIDENT_LABELS[incident.type] ?? incident.type,
+        })),
       })),
       assignments: assignments.map((assignment) => ({
         ...assignment,

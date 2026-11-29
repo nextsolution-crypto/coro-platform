@@ -373,16 +373,22 @@ export class IncidentService {
       const identity = await this.prisma.user.findFirst({ where: { id: input.actorId, organizationId: input.organizationId, isActive: true }, select: { id: true } });
       if (!identity) throw new NotFoundException('Identite operatrice inactive ou introuvable.');
     }
+    // Une affectation « Tout le bâtiment » (incidentEventId nul) couvre les
+    // incidents de ce bâtiment ; une affectation propre à l'incident, si elle
+    // existe, est retenue en premier pour la piste d'audit.
     const assignment = await this.prisma.incidentAuthorityAssignment.findFirst({
       where: {
         organizationId: input.organizationId,
         buildingId,
-        incidentEventId: input.incidentEventId ?? null,
+        ...(input.incidentEventId
+          ? { OR: [{ incidentEventId: input.incidentEventId }, { incidentEventId: null }] }
+          : { incidentEventId: null }),
         subjectType: input.actorType,
         subjectId: input.actorId,
         status: 'ACTIVE',
         permissions: { has: input.permission },
       },
+      orderBy: { incidentEventId: { sort: 'asc', nulls: 'last' } },
     });
     if (!assignment) throw new NotFoundException('Affectation operationnelle explicite requise.');
     return assignment;
@@ -393,6 +399,10 @@ export class IncidentService {
     organizationId: string;
     incidentEventId: string;
   }) {
+    const incident = await this.prisma.incidentEvent.findFirst({
+      where: { id: input.incidentEventId, organizationId: input.organizationId },
+      select: { buildingId: true },
+    });
     const [identity, assignments] = await Promise.all([
       this.prisma.clientUser.findFirst({
         where: {
@@ -405,7 +415,10 @@ export class IncidentService {
       this.prisma.incidentAuthorityAssignment.findMany({
         where: {
           organizationId: input.organizationId,
-          incidentEventId: input.incidentEventId,
+          OR: [
+            { incidentEventId: input.incidentEventId },
+            ...(incident ? [{ incidentEventId: null, buildingId: incident.buildingId }] : []),
+          ],
           subjectType: 'CLIENT_USER',
           subjectId: input.actorId,
           status: 'ACTIVE',
@@ -507,17 +520,33 @@ export class IncidentService {
   }
 
   // ── Coordonnateur : extraire les étapes ──────────────────────────────────
-  private async getCoordinatorSteps(procedureCode: string): Promise<Array<{ stepId: string; stepText: string; stepOrder: number }>> {
+  private async getCoordinatorSteps(
+    procedureCode: string,
+    building?: { address?: string | null; city?: string | null; province?: string | null; postalCode?: string | null } | null,
+  ): Promise<Array<{ stepId: string; stepText: string; stepOrder: number }>> {
     try {
       const procedure = PROCEDURE_MAP[procedureCode];
       if (!procedure) return [];
       const coordSection = procedure.roleSections?.find(s => s.roleCode === 'ROLE-CU' || s.roleCode === 'ROLE-AS');
       if (!coordSection?.steps) return [];
-      return coordSection.steps.map((step, index) => ({
-        stepId:    step.id || `${procedureCode}-step-${index}`,
-        stepText:  (step.textFR || step.textEN || '').replace(/\*\*/g, ''),
-        stepOrder: index,
-      }));
+      const address = [building?.address, building?.city, building?.province, building?.postalCode]
+        .filter(Boolean).join(', ');
+      const clean = (text: string) => {
+        const plain = text.replace(/\*\*/g, '').trim();
+        return address ? plain.replace(/\[ADRESSE COMPLÈTE DU SITE\]/g, address) : plain;
+      };
+      return coordSection.steps.map((step, index) => {
+        // Les sous-étapes (« fournissez : l'adresse… ; le secteur… ») faisaient
+        // partie de l'étape mais n'étaient pas reprises : l'étape finissait par « : ».
+        const subSteps = ((step as any).subSteps ?? []) as Array<{ textFR?: string; textEN?: string }>;
+        const details = subSteps.map((sub) => clean(sub.textFR || sub.textEN || '')).filter(Boolean);
+        const main = clean(step.textFR || step.textEN || '');
+        return {
+          stepId:    step.id || `${procedureCode}-step-${index}`,
+          stepText:  details.length ? `${main} ${details.join(' ')}` : main,
+          stepOrder: index,
+        };
+      });
     } catch { return []; }
   }
 
@@ -1204,7 +1233,7 @@ export class IncidentService {
       }));
 
     const procedureCode = INCIDENT_PROCEDURE_MAP[body.type] || 'P001';
-    const coordSteps    = await this.getCoordinatorSteps(procedureCode);
+    const coordSteps    = await this.getCoordinatorSteps(procedureCode, building);
 
     // Créer l'incident
     const created = await this.prisma.$transaction(async (tx) => {
@@ -1835,7 +1864,7 @@ export class IncidentService {
       const incident = await tx.incidentEvent.findFirst({ where: { id: incidentId, organizationId } });
       if (!incident) throw new NotFoundException('Incident introuvable');
       if (audit?.assignmentId) {
-        const assignment = await tx.incidentAuthorityAssignment.findFirst({ where: { id: audit.assignmentId, organizationId, incidentEventId: incidentId, status: 'ACTIVE', permissions: { has: IncidentPermission.INCIDENT_COMMAND } }, select: { id: true } });
+        const assignment = await tx.incidentAuthorityAssignment.findFirst({ where: { id: audit.assignmentId, organizationId, buildingId: incident.buildingId, OR: [{ incidentEventId: incidentId }, { incidentEventId: null }], status: 'ACTIVE', permissions: { has: IncidentPermission.INCIDENT_COMMAND } }, select: { id: true } });
         if (!assignment) throw new NotFoundException('Autorite incident introuvable.');
       }
       if (incident.status === IncidentStatus.CONTAINED) return incident;
@@ -1861,7 +1890,7 @@ export class IncidentService {
       const incident = await tx.incidentEvent.findFirst({ where: { id: incidentId, organizationId } });
       if (!incident) throw new NotFoundException('Incident introuvable');
       if (audit?.assignmentId) {
-        const assignment = await tx.incidentAuthorityAssignment.findFirst({ where: { id: audit.assignmentId, organizationId, incidentEventId: incidentId, status: 'ACTIVE', permissions: { has: IncidentPermission.INCIDENT_COMMAND } }, select: { id: true } });
+        const assignment = await tx.incidentAuthorityAssignment.findFirst({ where: { id: audit.assignmentId, organizationId, buildingId: incident.buildingId, OR: [{ incidentEventId: incidentId }, { incidentEventId: null }], status: 'ACTIVE', permissions: { has: IncidentPermission.INCIDENT_COMMAND } }, select: { id: true } });
         if (!assignment) throw new NotFoundException('Autorite incident introuvable.');
       }
       if (incident.status === IncidentStatus.RESOLVED && incident.closingNotes === closingNotes) return incident;
