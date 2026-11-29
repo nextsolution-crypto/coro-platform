@@ -75,9 +75,77 @@ export class PartnerMandatePublicationService {
           }
         }
       }
+      // Un seul plan en vigueur par type et par bâtiment.
+      const buildings = await this.prisma.projectFile.findMany({
+        where: { partnerMandateId: { not: null }, category: APPROVED_PLAN_CATEGORY, lifecycleState: 'APPROVED', buildingId: { not: null } },
+        select: { organizationId: true, buildingId: true },
+        distinct: ['organizationId', 'buildingId'],
+        take: 500,
+      });
+      for (const b of buildings) {
+        try {
+          await this.reconcileBuildingPlans(b.organizationId, b.buildingId!);
+        } catch {
+          this.logger.warn(`Rapprochement des plans échoué (${b.buildingId})`);
+        }
+      }
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * Pour un même type de plan dans un bâtiment, le plan approuvé le plus
+   * récent fait foi, qu'il vienne de l'organisation du client ou d'un
+   * partenaire mandaté : les autres copies en vigueur sont remplacées
+   * (SUPERSEDED), ce qui les retire de CORO AI sans les effacer.
+   * Ne s'applique qu'aux types où un plan de partenaire est en jeu.
+   */
+  async reconcileBuildingPlans(organizationId: string, buildingId: string) {
+    const files = await this.prisma.projectFile.findMany({
+      where: { organizationId, buildingId, category: APPROVED_PLAN_CATEGORY, lifecycleState: 'APPROVED' },
+      select: { id: true, projectId: true, partnerSourceProjectId: true, partnerMandateId: true, approvedAt: true, createdAt: true },
+    });
+    if (files.length < 2) return 0;
+    const projectIds = [...new Set(files.map((f) => f.partnerSourceProjectId ?? f.projectId).filter((id): id is string => !!id))];
+    const projects = await this.prisma.project.findMany({ where: { id: { in: projectIds } }, select: { id: true, documentType: true } });
+    const typeOf = new Map(projects.map((p) => [p.id, String(p.documentType)]));
+    const groups = new Map<string, typeof files>();
+    for (const file of files) {
+      const type = typeOf.get(file.partnerSourceProjectId ?? file.projectId ?? '');
+      if (!type) continue;
+      groups.set(type, [...(groups.get(type) ?? []), file]);
+    }
+    let superseded = 0;
+    for (const [type, group] of groups) {
+      if (group.length < 2 || !group.some((f) => f.partnerMandateId)) continue;
+      const time = (f: (typeof group)[number]) => (f.approvedAt ?? f.createdAt).getTime();
+      const current = group.reduce((a, b) => (time(b) > time(a) ? b : a));
+      const now = new Date();
+      for (const old of group.filter((f) => f.id !== current.id)) {
+        const changed = await this.prisma.projectFile.updateMany({
+          where: { id: old.id, lifecycleState: 'APPROVED' },
+          data: { lifecycleState: 'SUPERSEDED', supersededAt: now, supersededEffectiveAt: now, supersededByFileId: current.id, lockVersion: { increment: 1 } },
+        });
+        if (changed.count !== 1) continue;
+        superseded += 1;
+        await this.prisma.projectFileLifecycleEvent.create({
+          data: {
+            projectFileId: old.id,
+            organizationId,
+            projectId: old.projectId,
+            requestId: `plan-type-current:${current.id}:supersede:${old.id}`,
+            action: 'SUPERSEDED',
+            fromState: 'APPROVED',
+            toState: 'SUPERSEDED',
+            actorType: 'SYSTEM',
+            actorId: 'SYSTEM',
+            metadata: { supersededByFileId: current.id, planType: type, reason: 'NEWER_APPROVED_PLAN_SAME_TYPE' },
+          },
+        });
+      }
+    }
+    return superseded;
   }
 
   requestId(linkId: string, projectId: string, reference: string) {

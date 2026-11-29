@@ -188,3 +188,56 @@ describe('mandats documentaires entre organisations', () => {
     await expect(publication.publish(linkId, 'p-1')).rejects.toThrow('MANDATE_NOT_ACTIVE');
   });
 });
+
+describe('un seul plan en vigueur par type et par bâtiment', () => {
+  function harness(files: any[]) {
+    const events: any[] = [];
+    const prisma: any = {
+      projectFile: {
+        findMany: jest.fn(async () => files.filter((f) => f.lifecycleState === 'APPROVED')),
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          const f = files.find((x) => x.id === where.id && x.lifecycleState === 'APPROVED');
+          if (!f) return { count: 0 };
+          Object.assign(f, data);
+          return { count: 1 };
+        }),
+      },
+      project: {
+        findMany: jest.fn(async () => [
+          { id: 'coro-pca', documentType: 'PCA' },
+          { id: 'partner-pca', documentType: 'PCA' },
+          { id: 'coro-pmu', documentType: 'PMU' },
+        ]),
+      },
+      projectFileLifecycleEvent: { create: jest.fn(async ({ data }: any) => events.push(data)) },
+    };
+    return { service: new PartnerMandatePublicationService(prisma, {} as any), events };
+  }
+
+  it('le plan du partenaire, plus récent, remplace celui de CORO du même type ; les autres types restent', async () => {
+    const files = [
+      { id: 'f-coro-pca', projectId: 'coro-pca', partnerMandateId: null, partnerSourceProjectId: null, approvedAt: new Date('2026-11-01'), lifecycleState: 'APPROVED' },
+      { id: 'f-partner-pca', projectId: null, partnerMandateId: 'm-1', partnerSourceProjectId: 'partner-pca', approvedAt: new Date('2026-11-29'), lifecycleState: 'APPROVED' },
+      { id: 'f-coro-pmu', projectId: 'coro-pmu', partnerMandateId: null, partnerSourceProjectId: null, approvedAt: new Date('2026-10-01'), lifecycleState: 'APPROVED' },
+    ];
+    const { service, events } = harness(files);
+    await expect(service.reconcileBuildingPlans('org-coro', 'b-owner')).resolves.toBe(1);
+    expect(files.map((f) => [f.id, f.lifecycleState])).toEqual([
+      ['f-coro-pca', 'SUPERSEDED'],
+      ['f-partner-pca', 'APPROVED'],
+      ['f-coro-pmu', 'APPROVED'],
+    ]);
+    expect(events[0]).toMatchObject({ projectFileId: 'f-coro-pca', metadata: { supersededByFileId: 'f-partner-pca', planType: 'PCA' } });
+  });
+
+  it('une nouvelle approbation CORO, plus récente, reprend la main sur le plan du partenaire', async () => {
+    const files = [
+      { id: 'f-coro-pca', projectId: 'coro-pca', partnerMandateId: null, partnerSourceProjectId: null, approvedAt: new Date('2026-12-15'), lifecycleState: 'APPROVED' },
+      { id: 'f-partner-pca', projectId: null, partnerMandateId: 'm-1', partnerSourceProjectId: 'partner-pca', approvedAt: new Date('2026-11-29'), lifecycleState: 'APPROVED' },
+    ];
+    const { service } = harness(files);
+    await service.reconcileBuildingPlans('org-coro', 'b-owner');
+    expect(files[1].lifecycleState).toBe('SUPERSEDED');
+    expect(files[0].lifecycleState).toBe('APPROVED');
+  });
+});
