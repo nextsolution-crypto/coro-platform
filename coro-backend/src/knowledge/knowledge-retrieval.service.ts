@@ -6,6 +6,8 @@ import { KnowledgeAuthorizationService } from './knowledge-authorization.service
 import { KnowledgeConfig } from './knowledge.config';
 import { KnowledgeActor, KnowledgeSearchHit } from './knowledge.types';
 import { LibraryKnowledgeRetrievalService } from './library-knowledge-retrieval.service';
+import { knowledgePhrases, knowledgeTerms, phraseScore } from './knowledge-terms';
+import { APPROVED_PLAN_CATEGORY } from './approved-plan-knowledge.service';
 import { cosine, SemanticEmbeddingService } from './semantic-embedding.service';
 
 /** Extraits évalués au plus par question. */
@@ -105,7 +107,7 @@ export class KnowledgeRetrievalService {
         ingestion: {
           include: {
             projectFile: {
-              select: { id: true, version: true, name: true, sha256: true },
+              select: { id: true, version: true, name: true, sha256: true, category: true },
             },
           },
         },
@@ -115,6 +117,7 @@ export class KnowledgeRetrievalService {
       take: CANDIDATE_LIMIT,
     });
     const queryTerms = this.terms(normalized);
+    const queryPhrases = knowledgePhrases(normalized);
     const queryVector = this.embeddings.embed(normalized);
     const projectFileHits: KnowledgeSearchHit[] = chunks
       .map((chunk) => {
@@ -136,6 +139,10 @@ export class KnowledgeRetrievalService {
           ? [...queryTerms].filter((term) => terms.has(term)).length /
             queryTerms.size
           : 0;
+        const phrase = phraseScore(queryPhrases, chunk.text);
+        // Le plan approuvé du bâtiment prime sur les autres documents.
+        const priority =
+          chunk.ingestion.projectFile.category === APPROVED_PLAN_CATEGORY ? 1.15 : 1;
         const citation = chunk.citations[0];
         return citation
           ? {
@@ -152,13 +159,18 @@ export class KnowledgeRetrievalService {
               // Plein texte (racines françaises) + mots exacts + sens.
               // Avec Titan, le sens pèse davantage ; sans Titan, la
               // projection locale reste un signal d'appoint.
-              score: titan
-                ? (fullTextScore.get(chunk.id) ?? 0) * 0.3 +
-                  lexical * 0.25 +
-                  semantic * 0.45
-                : (fullTextScore.get(chunk.id) ?? 0) * 0.45 +
-                  lexical * 0.4 +
-                  Math.max(0, semantic) * 0.15,
+              score: Math.min(
+                1,
+                priority *
+                  ((titan
+                    ? (fullTextScore.get(chunk.id) ?? 0) * 0.3 +
+                      lexical * 0.25 +
+                      semantic * 0.45
+                    : (fullTextScore.get(chunk.id) ?? 0) * 0.45 +
+                      lexical * 0.4 +
+                      Math.max(0, semantic) * 0.15) +
+                    phrase * 0.15),
+              ),
               sourceType: 'PROJECT_FILE' as const,
               sourceReference: `project-file-citation:${citation.id}`,
               sourceVersion: String(chunk.ingestion.projectFile.version),
@@ -241,38 +253,6 @@ export class KnowledgeRetrievalService {
   }
 
   private terms(text: string) {
-    const stopWords = new Set([
-      'au',
-      'aux',
-      'ce',
-      'ces',
-      'dans',
-      'de',
-      'des',
-      'du',
-      'elle',
-      'en',
-      'est',
-      'et',
-      'il',
-      'la',
-      'le',
-      'les',
-      'ou',
-      'pour',
-      'quel',
-      'quelle',
-      'se',
-      'un',
-      'une',
-    ]);
-    return new Set(
-      text
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .match(/[a-z0-9]{2,}/g)
-        ?.filter((term) => !stopWords.has(term)) ?? [],
-    );
+    return knowledgeTerms(text);
   }
 }

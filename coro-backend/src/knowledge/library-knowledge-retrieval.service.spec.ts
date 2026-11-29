@@ -62,6 +62,27 @@ const internal: any = {
 };
 
 describe('LibraryKnowledgeRetrievalService', () => {
+  it('classe sur le texte français et non sur les clés techniques', async () => {
+    const procedure = (id: string, code: string, titleFR: string, step: string) => ({
+      id,
+      code,
+      content: { id, code, icon: 'x', titleEN: 'Generic code', titleFR, steps: [{ id: `${id}-1`, textEN: 'code', textFR: step }] },
+      isActive: true,
+      createdAt: date(1),
+      updatedAt: date(1),
+    });
+    const { service } = fixture({
+      defaults: [
+        procedure('p-co2', 'P118', 'ALARME CO2', 'Évacuer calmement la zone.'),
+        procedure('p-orange', 'P120', 'CODE ORANGE — PANNE DE COURANT', 'Rester calme lors de la panne.'),
+      ],
+    });
+    const hits = await service.search(internal, 'Que signifie le code orange ?');
+    expect(hits[0].documentName).toBe('Procédure P120 — CODE ORANGE — PANNE DE COURANT');
+    expect(hits.find((hit) => hit.documentName.includes('P118'))).toBeUndefined();
+    expect(hits[0].text).not.toContain('titleEN');
+  });
+
   it('retrieves catalog-only information with exact typed provenance', async () => {
     const { service } = fixture();
     const [hit] = await service.search(internal, 'vanne azur');

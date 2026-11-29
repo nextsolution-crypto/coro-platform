@@ -1,3 +1,4 @@
+import { knowledgePhrases, knowledgeTerms, phraseScore } from './knowledge-terms';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -57,6 +58,7 @@ export class LibraryKnowledgeRetrievalService {
         row,
       ]),
     );
+    const queryPhrases = knowledgePhrases(question);
     const queryTerms = this.terms(question),
       queryVector = this.embeddings.embed(question);
     return defaults
@@ -72,8 +74,12 @@ export class LibraryKnowledgeRetrievalService {
             ? 'ORGANIZATION'
             : 'GLOBAL';
         const text = this.text(selected.content);
-        const terms = this.terms(text),
-          vector = this.embeddings.embed(text);
+        // Classement sur le texte français lisible (titre, rôles, étapes) et
+        // non sur le contenu brut, dont les clés (« code », « id ») et la
+        // version anglaise faisaient remonter toutes les procédures.
+        const readable = this.readable(selected.content, text);
+        const terms = this.terms(readable),
+          vector = this.embeddings.embed(readable);
         const lexical = queryTerms.size
           ? [...queryTerms].filter((term) => terms.has(term)).length /
             queryTerms.size
@@ -82,7 +88,10 @@ export class LibraryKnowledgeRetrievalService {
           (sum, value, index) => sum + value * queryVector[index],
           0,
         );
-        const score = lexical * 0.65 + Math.max(0, semantic) * 0.35;
+        // Procédure générique de la bibliothèque : après les documents du
+        // client à pertinence égale.
+        const score =
+          (lexical * 0.65 + Math.max(0, semantic) * 0.35 + phraseScore(queryPhrases, readable) * 0.15) * 0.8;
         if (score <= 0) return [];
         const fingerprint = createHash('sha256').update(text).digest('hex');
         const reference = `procedure:${source.id}:${scope}:${scope === 'PROJECT' ? projectId : scope === 'ORGANIZATION' ? actor.organizationId : 'global'}`;
@@ -103,7 +112,7 @@ export class LibraryKnowledgeRetrievalService {
             pageStart: 1,
             pageEnd: 1,
             sectionPath: scope,
-            text: this.readable(selected.content, text),
+            text: readable,
             score,
           },
         ];
@@ -217,12 +226,6 @@ export class LibraryKnowledgeRetrievalService {
       .trim();
   }
   private terms(value: string) {
-    return new Set(
-      value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .match(/[a-z0-9]{2,}/g) ?? [],
-    );
+    return knowledgeTerms(value);
   }
 }
