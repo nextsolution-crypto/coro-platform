@@ -40,7 +40,7 @@ try {
     if (text.trim().length < 120) {
       const operators = await page.getOperatorList();
       const imageOps = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject];
-      if (operators.fnArray.some(operation => imageOps.includes(operation))) {
+      if (!ocr.nativeOnly && operators.fnArray.some(operation => imageOps.includes(operation))) {
         if (!ocr.enabled) throw new Error('OCR_DISABLED');
         if (++ocrCount > ocr.maxPages) throw new Error('OCR_PAGE_LIMIT_EXCEEDED');
         text = await ocrPage(input, dirname(input), pageNumber, ocr);

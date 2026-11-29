@@ -11,11 +11,15 @@ export class KnowledgeExtractorService {
   private active = 0;
   constructor(private readonly config: KnowledgeConfig) {}
 
-  async extract(bytes: Buffer, mimeType: string): Promise<ExtractedPage[]> {
+  /**
+   * nativeOnly : document produit par CORO (texte natif) ; les pages sans texte
+   * (photos, plans) sont conservées vides au lieu de passer par l'OCR.
+   */
+  async extract(bytes: Buffer, mimeType: string, options: { nativeOnly?: boolean } = {}): Promise<ExtractedPage[]> {
     if (this.active >= 2) throw new Error('EXTRACTOR_BUSY');
     this.active++;
     try {
-      return await this.extractBounded(bytes, mimeType);
+      return await this.extractBounded(bytes, mimeType, options.nativeOnly === true);
     } finally {
       this.active--;
     }
@@ -24,6 +28,7 @@ export class KnowledgeExtractorService {
   private async extractBounded(
     bytes: Buffer,
     mimeType: string,
+    nativeOnly = false,
   ): Promise<ExtractedPage[]> {
     if (bytes.length > 50 * 1024 * 1024)
       throw new Error('SOURCE_SIZE_LIMIT_EXCEEDED');
@@ -53,12 +58,13 @@ export class KnowledgeExtractorService {
       throw new BadRequestException(
         'Format non indexable sans adaptateur local.',
       );
-    return this.extractPdf(bytes, mimeType);
+    return this.extractPdf(bytes, mimeType, nativeOnly);
   }
 
   private async extractPdf(
     bytes: Buffer,
     mimeType: string,
+    nativeOnly = false,
   ): Promise<ExtractedPage[]> {
     if (bytes.length > 50 * 1024 * 1024)
       throw new Error('PDF_SIZE_LIMIT_EXCEEDED');
@@ -88,6 +94,7 @@ export class KnowledgeExtractorService {
               maxPages: this.config.ocrMaxPages,
               minConfidence: this.config.ocrMinConfidence,
               timeoutMs: this.config.ocrPageTimeoutMs,
+              ...(nativeOnly && mimeType === 'application/pdf' ? { nativeOnly: true } : {}),
             }),
           ],
           {
