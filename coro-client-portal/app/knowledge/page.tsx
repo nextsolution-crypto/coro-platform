@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { BookOpenCheck, CircleAlert, Search, Send, ShieldCheck } from "lucide-react";
+import { CircleAlert, Search, Send, ShieldCheck, Sparkles } from "lucide-react";
 import PortalLayout from "../components/PortalLayout";
 import { apiGet, apiPost } from "../store/auth";
 import styles from "./knowledge.module.css";
@@ -107,7 +107,7 @@ export default function KnowledgePage() {
     <PortalLayout>
       <main className={styles.page}>
         <header className={styles.hero}>
-          <div className={styles.heroIcon} aria-hidden="true"><BookOpenCheck /></div>
+          <div className={styles.heroIcon} aria-hidden="true"><Sparkles /></div>
           <div>
             <p className={`${styles.eyebrow} coro-eyebrow`}>CORO AI</p>
             <h1 className="coro-title">Interroger vos documents approuvés</h1>

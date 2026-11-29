@@ -20,6 +20,7 @@ import {
   Network,
   HardDriveDownload,
   BookOpenCheck,
+  Sparkles,
   MonitorUp,
   ClipboardCheck, LifeBuoy } from "lucide-react";
 import workspace from "./PortalWorkspace.module.css";
@@ -182,7 +183,7 @@ export default function PortalLayout({
       ? [{ label: "Poste de sécurité", path: "/security-workstation", icon: ClipboardCheck }]
       : []),
     { label: "Conformité", path: "/documents", icon: FileText },
-    { label: "CORO AI", path: "/knowledge", icon: BookOpenCheck },
+    { label: "CORO AI", path: "/knowledge", icon: Sparkles },
     { label: "Manuel d’utilisation", path: "/manual", icon: BookOpenCheck },
     { label: "Aide et support", path: "/support", icon: LifeBuoy },
     { label: "Carte", path: "/map", icon: Map },
