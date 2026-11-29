@@ -19,6 +19,7 @@ type Citation = {
   sectionPath: string | null;
   sha256: string;
   href: string;
+  clientApproved?: boolean;
 };
 
 type Answer = {
@@ -30,6 +31,7 @@ type Answer = {
   conflicts: string[];
   citations: Citation[];
   manualSuggestions?: { id: string; title: string; href: string }[];
+  clientProvidedSources?: boolean;
   correlationId: string;
 };
 
@@ -148,6 +150,7 @@ export default function KnowledgePage() {
               <div className={styles.cardHeader}><h2>Réponse fondée sur les sources</h2><span>{STATUS_LABELS[answer.status] ?? answer.status}</span></div>
               {answer.answer ? <p className={styles.answer}>{answer.answer}</p> : <div className={styles.empty}><CircleAlert /><p>{clientMessage(answer)}</p></div>}
               {answer.uncertainty && answer.answer && <p className={styles.uncertainty}>{answer.uncertainty}</p>}
+              {answer.answer && answer.clientProvidedSources && <p className={styles.uncertainty}>Cette réponse s’appuie sur un document fourni par votre organisation, non revu par CORO.</p>}
               {answer.conflicts.length > 0 && <div className={styles.warning}><strong>Contradiction détectée</strong>{answer.conflicts.map((item) => <p key={item}>{item}</p>)}</div>}
               {!answer.answer && (answer.manualSuggestions?.length ?? 0) > 0 && (
                 <div className={styles.warning} data-testid="manual-suggestions">
@@ -191,5 +194,5 @@ export default function KnowledgePage() {
 
 function FileCitation({ citation }: { citation: Citation }) {
   if (citation.sourceType === "LIBRARY_PROCEDURE") return <><div><strong>{citation.name}</strong><span>{citation.scope === "PROJECT" ? "Procédure de votre plan" : citation.scope === "ORGANIZATION" ? "Procédure de votre organisation" : "Bibliothèque CORO"}</span></div><p>Version et provenance vérifiables</p></>;
-  return <><div><strong>{displayName(citation.name)}</strong><span>{versionLabel(citation.name, citation.version)}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p></>;
+  return <><div><strong>{displayName(citation.name)}</strong><span>{citation.clientApproved ? "Fourni par votre organisation — non revu par CORO" : versionLabel(citation.name, citation.version)}</span></div><p>Page {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}{citation.sectionPath ? ` · section ${citation.sectionPath}` : ""}</p></>;
 }

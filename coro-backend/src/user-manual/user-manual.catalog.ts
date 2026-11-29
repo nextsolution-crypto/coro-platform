@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.4';
+export const MANUAL_VERSION = '2026-11-29.5';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -86,6 +86,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Ouvrez Bâtiments puis le bâtiment concerné et son espace documentaire.',
       'Cliquez sur Ajouter un document, sélectionnez le fichier et sa catégorie, puis confirmez le dépôt.',
       'Le fichier est créé en brouillon. Une personne interne habilitée doit le soumettre en révision puis l’approuver avec une justification et sa date de validité.',
+      'Côté client, le gestionnaire du bâtiment peut approuver lui-même les documents déposés par son organisation : bouton Approuver, justification, date d’entrée en vigueur et échéance facultative. Retirer les sort de CORO AI. Ces documents sont marqués « Approuvé par votre organisation — non revu par CORO », et les réponses de CORO AI qui s’en servent le signalent.',
       'Après approbation, le traitement Knowledge démarre automatiquement. Consultez son état dans la liste.',
       'Utilisez Interroger CORO AI pour poser une question limitée à ce bâtiment et consulter les sources citées.',
       'Pour une mise à jour, utilisez Nouvelle version. L’ancienne source est remplacée lors de l’entrée en vigueur de la version approuvée.',
@@ -96,11 +97,13 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-backend/src/building-documents/building-documents.service.ts',
       'coro-backend/src/project-files/file-type-policy.ts',
       'coro-frontend/components/building-documents/BuildingDocuments.tsx',
+      'coro-client-portal/app/components/building-documents/BuildingDocuments.tsx',
     ],
-    ['Compte actif autorisé sur le bâtiment ; droit de dépôt pour ajouter un fichier.'],
+    ['Compte actif autorisé sur le bâtiment ; droit de dépôt pour ajouter un fichier ; gestionnaire du bâtiment pour approuver côté client.'],
     [
       'Formats acceptés : PDF ou JPG, 25 Mo maximum par fichier. Le type réel est vérifié d’après le contenu, et chaque fichier passe par l’antivirus avant d’être accessible.',
       'Pour un plan technique (DWG, Revit…) ou un tableur, déposez-en un export PDF.',
+      'Une nouvelle version déposée par le client sur un document produit ou approuvé par CORO reste approuvée par le conseiller.',
       'L’OCR lit le texte des scans et des photos avec un seuil de confiance ; il ne constitue pas une interprétation des symboles, cotes ou réseaux des plans techniques.',
     ],
   ),

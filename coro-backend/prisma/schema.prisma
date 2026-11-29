@@ -5434,6 +5434,9 @@ model ProjectFile {
   reviewRequestedById              String?
   approvedAt                       DateTime?
   approvedById                     String?
+  /// Approuvé par un gestionnaire client (document déposé par le client,
+  /// non revu par CORO). Null : approuvé par un conseiller.
+  approvedByClientId               String?
   effectiveAt                      DateTime?
   expiresAt                        DateTime?
   supersededAt                     DateTime?

@@ -326,6 +326,180 @@ export class ProjectFilesService {
         throw new ConflictException('Le fichier doit être en révision');
       assertMalwareScanReleased(file.malwareScanStatus);
 
+      return this.applyApproval(tx, file, {
+        organizationId: data.organizationId,
+        requestId: data.requestId,
+        reason: data.reason,
+        lockVersion: data.lockVersion,
+        effectiveAt,
+        expiresAt,
+        actorType: 'USER',
+        actorId: data.actorId,
+      });
+    });
+  }
+
+  /**
+   * Approbation par le gestionnaire client d'un document que le client a
+   * lui-même déposé au bâtiment (offre portail sans revue CORO). Brouillon ou
+   * révision → approuvé, avec la même chaîne de versions et la même trace
+   * que l'approbation conseiller ; la source reste marquée « client ».
+   */
+  async approveClientDocument(data: {
+    fileId: string;
+    organizationId: string;
+    buildingId: string;
+    clientUserId: string;
+    reason: string;
+    requestId: string;
+    lockVersion: number;
+    effectiveAt?: string;
+    expiresAt?: string;
+  }) {
+    this.assertTransitionInput(data.reason, data.requestId, data.lockVersion);
+    const effectiveAt = data.effectiveAt ? this.parseDate(data.effectiveAt, 'effectiveAt') : new Date();
+    const expiresAt = data.expiresAt ? this.parseDate(data.expiresAt, 'expiresAt') : null;
+    if (expiresAt && expiresAt <= effectiveAt)
+      throw new BadRequestException('L’échéance doit suivre la date d’entrée en vigueur');
+    return this.prisma.$transaction(async (tx) => {
+      const file = await this.loadClientDocument(tx, data);
+      const existingEvent = await tx.projectFileLifecycleEvent.findUnique({
+        where: { projectFileId_requestId: { projectFileId: file.id, requestId: data.requestId } },
+      });
+      if (existingEvent) return this.safeFile(file);
+      if (file.lifecycleState !== 'DRAFT' && file.lifecycleState !== 'REVIEW')
+        throw new ConflictException('Seul un document en attente peut être approuvé');
+      // Une nouvelle version déposée par le client sur un document produit
+      // ou approuvé par CORO reste soumise au conseiller.
+      if (file.parentId) {
+        const root = await tx.projectFile.findFirst({
+          where: { id: file.parentId, organizationId: data.organizationId },
+          select: { uploadedByClientId: true },
+        });
+        if (!root?.uploadedByClientId)
+          throw new ForbiddenException('Nouvelle version d’un document CORO : l’approbation revient à votre conseiller');
+      }
+      let lockVersion = data.lockVersion;
+      if (file.lifecycleState === 'DRAFT') {
+        const reviewed = await tx.projectFile.updateMany({
+          where: { id: file.id, organizationId: data.organizationId, lifecycleState: 'DRAFT', lockVersion },
+          data: { lifecycleState: 'REVIEW', reviewRequestedAt: new Date(), lockVersion: { increment: 1 } },
+        });
+        if (reviewed.count !== 1) throw new ConflictException('Version concurrente du fichier');
+        await tx.projectFileLifecycleEvent.create({
+          data: {
+            projectFileId: file.id,
+            organizationId: file.organizationId,
+            projectId: file.projectId,
+            requestId: `${data.requestId}:review`,
+            action: 'REVIEW_REQUESTED',
+            fromState: 'DRAFT',
+            toState: 'REVIEW',
+            actorType: 'CLIENT_USER',
+            actorId: data.clientUserId,
+            reason: data.reason.trim(),
+          },
+        });
+        lockVersion += 1;
+      }
+      return this.applyApproval(tx, file, {
+        organizationId: data.organizationId,
+        requestId: data.requestId,
+        reason: data.reason.trim(),
+        lockVersion,
+        effectiveAt,
+        expiresAt,
+        actorType: 'CLIENT_USER',
+        actorId: data.clientUserId,
+      });
+    });
+  }
+
+  /** Retrait par le gestionnaire client d'un document client approuvé. */
+  async revokeClientDocument(data: {
+    fileId: string;
+    organizationId: string;
+    buildingId: string;
+    clientUserId: string;
+    reason: string;
+    requestId: string;
+    lockVersion: number;
+  }) {
+    this.assertTransitionInput(data.reason, data.requestId, data.lockVersion);
+    return this.prisma.$transaction(async (tx) => {
+      const file = await this.loadClientDocument(tx, data);
+      const existingEvent = await tx.projectFileLifecycleEvent.findUnique({
+        where: { projectFileId_requestId: { projectFileId: file.id, requestId: data.requestId } },
+      });
+      if (existingEvent || file.lifecycleState === 'REVOKED') return this.safeFile(file);
+      if (!file.lifecycleState || file.lifecycleState === 'SUPERSEDED')
+        throw new ConflictException('Ce document ne peut pas être retiré');
+      const now = new Date();
+      const changed = await tx.projectFile.updateMany({
+        where: { id: file.id, organizationId: data.organizationId, lifecycleState: file.lifecycleState, lockVersion: data.lockVersion },
+        data: { lifecycleState: 'REVOKED', revokedAt: now, revocationReason: data.reason.trim(), lockVersion: { increment: 1 } },
+      });
+      if (changed.count !== 1) throw new ConflictException('Version concurrente du fichier');
+      await tx.projectFileLifecycleEvent.create({
+        data: {
+          projectFileId: file.id,
+          organizationId: file.organizationId,
+          projectId: file.projectId,
+          requestId: data.requestId,
+          action: 'REVOKED',
+          fromState: file.lifecycleState,
+          toState: 'REVOKED',
+          actorType: 'CLIENT_USER',
+          actorId: data.clientUserId,
+          reason: data.reason.trim(),
+        },
+      });
+      await tx.projectFileKnowledgeIngestion.updateMany({
+        where: { projectFileId: file.id, status: 'READY' },
+        data: { status: 'REVOKED', staleAt: now },
+      });
+      const updated = await tx.projectFile.findUnique({ where: { id: file.id } });
+      return this.safeFile(updated!);
+    });
+  }
+
+  /** Document déposé par le client, directement au bâtiment. */
+  private async loadClientDocument(
+    tx: Prisma.TransactionClient,
+    data: { fileId: string; organizationId: string; buildingId: string },
+  ) {
+    const file = await tx.projectFile.findFirst({
+      where: {
+        id: data.fileId,
+        organizationId: data.organizationId,
+        buildingId: data.buildingId,
+        projectId: null,
+        uploadedByClientId: { not: null },
+      },
+    });
+    if (!file)
+      throw new NotFoundException(
+        'Document introuvable — seuls les documents déposés par votre organisation peuvent être approuvés ici',
+      );
+    return file;
+  }
+
+  private async applyApproval(
+    tx: Prisma.TransactionClient,
+    file: { id: string; parentId: string | null; organizationId: string; projectId: string | null; malwareScanStatus: string | null },
+    data: {
+      organizationId: string;
+      requestId: string;
+      reason: string;
+      lockVersion: number;
+      effectiveAt: Date;
+      expiresAt: Date | null;
+      actorType: 'USER' | 'CLIENT_USER';
+      actorId: string;
+    },
+  ) {
+      assertMalwareScanReleased(file.malwareScanStatus);
+      const { effectiveAt, expiresAt } = data;
       const rootId = file.parentId ?? file.id;
       // Serialize approvals per tenant and documentary chain. The statement is
       // fixed and accepts no caller-controlled SQL fragment.
@@ -373,7 +547,7 @@ export class ProjectFilesService {
               : 'SUPERSESSION_SCHEDULED',
             fromState: 'APPROVED',
             toState: supersessionIsEffective ? 'SUPERSEDED' : 'APPROVED',
-            actorType: 'USER',
+            actorType: data.actorType,
             actorId: data.actorId,
             reason: data.reason,
             metadata: { supersededByFileId: file.id },
@@ -392,7 +566,8 @@ export class ProjectFilesService {
           lifecycleState: 'APPROVED',
           status: 'valide',
           approvedAt: now,
-          approvedById: data.actorId,
+          approvedById: data.actorType === 'USER' ? data.actorId : null,
+          approvedByClientId: data.actorType === 'CLIENT_USER' ? data.actorId : null,
           effectiveAt,
           expiresAt,
           lockVersion: { increment: 1 },
@@ -409,7 +584,7 @@ export class ProjectFilesService {
           action: 'APPROVED',
           fromState: 'REVIEW',
           toState: 'APPROVED',
-          actorType: 'USER',
+          actorType: data.actorType,
           actorId: data.actorId,
           reason: data.reason,
           metadata: {
@@ -422,7 +597,6 @@ export class ProjectFilesService {
         where: { id: file.id },
       });
       return this.safeFile(updated!);
-    });
   }
 
   async resolveCurrentVersion(
