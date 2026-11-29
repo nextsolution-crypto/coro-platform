@@ -269,6 +269,14 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     styling: ["inline-hex"],
   },
   {
+    pattern: "/partner-mandates",
+    family: "portal",
+    shell: "none",
+    status: "beta",
+    render: "skin",
+    styling: ["inline-hex"],
+  },
+  {
     pattern: "/notifications",
     family: "portal",
     shell: "none",

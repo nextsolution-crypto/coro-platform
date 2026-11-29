@@ -77,6 +77,7 @@ import { QrCodesModule } from './qr-codes/qr-codes.module';
 import { CommercialSubscriptionsModule } from './commercial-subscriptions/commercial-subscriptions.module';
 import { CommercialBillingModule } from './commercial-billing/commercial-billing.module';
 import { KnowledgeModule } from './knowledge/knowledge.module';
+import { PartnerMandatesModule } from './partner-mandates/partner-mandates.module';
 import { UserManualModule } from './user-manual/user-manual.module';
 import { PublicKnowledgeModule } from './public-knowledge/public-knowledge.module';
 import { PilotScenariosModule } from './pilot-scenarios/pilot-scenarios.module';
@@ -118,6 +119,7 @@ import { PdfSealModule } from './pdf-seal/pdf-seal.module';
     CommercialSubscriptionsModule,
     CommercialBillingModule,
     KnowledgeModule,
+    PartnerMandatesModule,
     UserManualModule,
     PublicKnowledgeModule,
     PilotScenariosModule,

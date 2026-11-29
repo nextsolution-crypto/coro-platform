@@ -200,6 +200,7 @@ export class CoroAiService {
           version: hit.projectFileVersion,
           name: hit.documentName,
           clientApproved: hit.clientApproved === true,
+          ...(hit.producedBy ? { producedBy: hit.producedBy } : {}),
           pageStart: hit.pageStart,
           pageEnd: hit.pageEnd,
           sectionPath: hit.sectionPath,

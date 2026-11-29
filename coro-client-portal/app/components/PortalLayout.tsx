@@ -22,7 +22,7 @@ import {
   BookOpenCheck,
   Sparkles,
   MonitorUp,
-  ClipboardCheck, LifeBuoy } from "lucide-react";
+  ClipboardCheck, LifeBuoy, Handshake } from "lucide-react";
 import workspace from "./PortalWorkspace.module.css";
 import { resolveActivePortalNavigationPath } from "./active-navigation";
 
@@ -184,6 +184,7 @@ export default function PortalLayout({
       : []),
     { label: "Conformité", path: "/documents", icon: FileText },
     { label: "CORO AI", path: "/knowledge", icon: Sparkles },
+    { label: "Mandats partenaires", path: "/partner-mandates", icon: Handshake },
     { label: "Manuel d’utilisation", path: "/manual", icon: BookOpenCheck },
     { label: "Aide et support", path: "/support", icon: LifeBuoy },
     { label: "Carte", path: "/map", icon: Map },

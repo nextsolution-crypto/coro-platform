@@ -5440,6 +5440,10 @@ model ProjectFile {
   /// Approuvé par un gestionnaire client (document déposé par le client,
   /// non revu par CORO). Null : approuvé par un conseiller.
   approvedByClientId               String?
+  /// Plan publié par une organisation partenaire sous mandat du client.
+  partnerMandateId                 String?
+  partnerSourceProjectId           String?
+  producedByOrganizationName       String?
   effectiveAt                      DateTime?
   expiresAt                        DateTime?
   supersededAt                     DateTime?
@@ -5475,6 +5479,7 @@ model ProjectFile {
   @@index([expiresAt])
   @@index([organizationId, parentId, effectiveAt])
   @@index([malwareScanStatus])
+  @@index([partnerMandateId, partnerSourceProjectId])
 }
 
 enum ProjectFileReminderRecipientKind {
@@ -11235,4 +11240,75 @@ model BuildingFireAlarmConfig {
   updatedAt                DateTime  @updatedAt
 
   @@index([organizationId])
+}
+
+/// Mandat documentaire entre organisations : le client (organisation
+/// propriétaire) confie à une organisation partenaire la production de ses
+/// documents de conformité pour certains bâtiments. Les plans que le
+/// partenaire approuve se publient dans les documents du bâtiment du client.
+enum PartnerMandateStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+  ENDED
+}
+
+model PartnerMandate {
+  id                     String               @id @default(uuid())
+  ownerOrganizationId    String
+  ownerClientId          String
+  producerOrganizationId String?
+  status                 PartnerMandateStatus @default(PENDING)
+  /// Types de plans couverts (PMU, PSI, PCA…) ; vide : tous.
+  documentTypes          String[]
+  note                   String?
+  invitationCodeHash     String?              @unique
+  invitationExpiresAt    DateTime?
+  createdByType          String
+  createdById            String
+  createdByName          String
+  acceptedById           String?
+  acceptedByName         String?
+  acceptedAt             DateTime?
+  closedAt               DateTime?
+  closedByType           String?
+  closedByName           String?
+  closingReason          String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  buildings              PartnerMandateBuilding[]
+  events                 PartnerMandateEvent[]
+
+  @@index([ownerOrganizationId, ownerClientId, status])
+  @@index([producerOrganizationId, status])
+}
+
+model PartnerMandateBuilding {
+  id                 String         @id @default(uuid())
+  mandateId          String
+  mandate            PartnerMandate @relation(fields: [mandateId], references: [id], onDelete: Cascade)
+  ownerBuildingId    String
+  /// Bâtiment correspondant dans l'organisation partenaire.
+  producerBuildingId String?
+  mappedAt           DateTime?
+  createdAt          DateTime       @default(now())
+
+  @@unique([mandateId, ownerBuildingId])
+  @@index([producerBuildingId])
+}
+
+model PartnerMandateEvent {
+  id             String         @id @default(uuid())
+  mandateId      String
+  mandate        PartnerMandate @relation(fields: [mandateId], references: [id], onDelete: Cascade)
+  /// Organisation de l'acteur (propriétaire, partenaire ou système).
+  organizationId String?
+  action         String
+  actorType      String
+  actorId        String
+  actorName      String
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+
+  @@index([mandateId, createdAt])
 }

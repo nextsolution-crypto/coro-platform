@@ -173,6 +173,7 @@ export class BuildingDocumentsService {
         lockVersion: true,
         uploadedByClientId: true,
         approvedByClientId: true,
+        producedByOrganizationName: true,
         effectiveAt: true,
         expiresAt: true,
         supersededEffectiveAt: true,
