@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  Logger,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
 import { ProjectFilesService } from '../project-files/project-files.service';
@@ -20,8 +21,23 @@ import {
   SemanticEmbeddingService,
 } from './semantic-embedding.service';
 
+/**
+ * Code d'erreur stockable sans contenu : code métier en majuscules, sinon code
+ * Prisma (DB_P2002…) ou nom de l'erreur, pour diagnostiquer sans les journaux.
+ */
+export function ingestionErrorCode(error: unknown): string {
+  if (error instanceof Error && /^[A-Z][A-Z_]{2,100}$/.test(error.message)) return error.message;
+  const prismaCode = (error as { code?: unknown } | null)?.code;
+  if (typeof prismaCode === 'string' && /^P\d{4}$/.test(prismaCode)) return `DB_${prismaCode}`;
+  const name = error instanceof Error ? error.name.replace(/[^A-Za-z]/g, '') : '';
+  return name && name !== 'Error'
+    ? `EXTRACTION_FAILED_${name.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()}`.slice(0, 100)
+    : 'EXTRACTION_FAILED';
+}
+
 @Injectable()
 export class KnowledgeIngestionService {
+  private readonly logger = new Logger(KnowledgeIngestionService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly files: ProjectFilesService,
@@ -220,8 +236,8 @@ export class KnowledgeIngestionService {
         include: { chunks: { orderBy: { ordinal: 'asc' } } },
       });
     } catch (error) {
-      const code = error instanceof Error && /^[A-Z][A-Z_]{2,100}$/.test(error.message)
-        ? error.message : 'EXTRACTION_FAILED';
+      const code = ingestionErrorCode(error);
+      this.logger.warn(`Indexation ${file.id} échouée : ${code}`);
       await this.prisma.projectFileKnowledgeIngestion.update({
         where: { id: ingestion.id },
         data: { status: 'FAILED', lastErrorCode: code },
