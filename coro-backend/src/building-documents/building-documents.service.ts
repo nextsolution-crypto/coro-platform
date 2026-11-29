@@ -220,7 +220,7 @@ export class BuildingDocumentsService {
       name: file.originalname,
       category:
         typeof body.category === 'string'
-          ? body.category.trim().slice(0, 100) || 'documents_reference'
+          ? (body.category.trim().slice(0, 100) || 'documents_reference').replace(/^plan_approuve$/, 'documents_reference')
           : 'documents_reference',
       buffer: file.buffer,
       size: file.buffer.length,

@@ -66,7 +66,7 @@ describe('Versioned product manual', () => {
     const internal = JSON.stringify(service.list('INTERNAL'));
     expect(internal).toContain('ne constitue ni une attestation réglementaire');
     expect(internal).toContain('géocodage public est désactivé par défaut');
-    expect(internal).toContain('n’est actuellement raccordée ni à Knowledge');
+    expect(internal).toContain('restent isolées de l’assistant public');
     expect(internal).toContain('ne restaure aucune ancienne session');
     expect(internal).toContain('ne constitue pas le tableau Rendement équipe');
   });
