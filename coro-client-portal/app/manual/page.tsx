@@ -207,7 +207,7 @@ export default function ManualPage() {
                 value={question}
                 maxLength={1000}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Ex. Comment utiliser Knowledge ?"
+                placeholder="Ex. Comment interroger mes plans avec CORO AI ?"
                 minLength={3}
                 required
               />

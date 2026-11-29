@@ -3129,7 +3129,7 @@ export default function PopulationPage() {
               }
               detail={
                 incidentsLoading
-                  ? "Recherche des incidents actifs..."
+                  ? "Recherche des incidents actifs…"
                   : selectedIncidentId
                     ? `${incidentAlerts.length} communication${
                         incidentAlerts.length > 1 ? "s" : ""
@@ -3241,7 +3241,7 @@ export default function PopulationPage() {
                   }}
                 >
                   {incidentAlertsLoading
-                    ? "Chargement des communications..."
+                    ? "Chargement des communications…"
                     : incidentAlertsError
                       ? incidentAlertsError
                       : `${incidentAlerts.length} communication${
@@ -3349,7 +3349,7 @@ export default function PopulationPage() {
                 }}
               >
                 {incidentHistoryLoading
-                  ? "Actualisation..."
+                  ? "Actualisation…"
                   : "Actualiser le registre"}
               </button>
             </div>
@@ -4029,7 +4029,7 @@ export default function PopulationPage() {
                         fontWeight: 900,
                       }}
                     >
-                      {alertCreating ? "Création..." : "Créer le brouillon"}
+                      {alertCreating ? "Création…" : "Créer le brouillon"}
                     </button>
                   )}
                 </div>
@@ -4331,7 +4331,7 @@ export default function PopulationPage() {
                 }}
               >
                 {configurationSaving
-                  ? "Enregistrement..."
+                  ? "Enregistrement…"
                   : "Enregistrer la configuration"}
               </button>
             </div>
@@ -4530,13 +4530,13 @@ function PopulationUnifiedRegistry({
           </p>
         </div>
         <button type="button" onClick={onRefresh} disabled={loading}>
-          {loading ? "ACTUALISATION..." : "ACTUALISER"}
+          {loading ? "ACTUALISATION…" : "ACTUALISER"}
         </button>
       </div>
       {error ? (
         <p className={styles.registryError}>{error}</p>
       ) : loading && entries.length === 0 ? (
-        <p>Chargement du registre...</p>
+        <p>Chargement du registre…</p>
       ) : entries.length === 0 ? (
         <p>Aucun événement ou communication historique pour ce bâtiment.</p>
       ) : (
@@ -4663,7 +4663,7 @@ function PopulationUnifiedRegistry({
                           onClick={() => void closeTest(item)}
                         >
                           {closing
-                            ? "Clôture..."
+                            ? "Clôture…"
                             : "Confirmer la clôture sans envoi"}
                         </button>
                       </section>
@@ -4797,7 +4797,7 @@ function EventCockpit({
 
       {error && <div className={styles.eventError}>{error}</div>}
       {presentation === "INITIAL_LOADING" ? (
-        <p className="animate-pulse">Chargement de l’événement...</p>
+        <p className="animate-pulse">Chargement de l’événement…</p>
       ) : presentation === "EVENT_ACTIVE" && event ? (
         <>
           <div className={styles.eventActions}>
@@ -5029,7 +5029,7 @@ function EventCockpit({
                       )
                     }
                   >
-                    {closeLoading ? "CLÔTURE..." : "CLORE L’ÉVÉNEMENT"}
+                    {closeLoading ? "CLÔTURE…" : "CLORE L’ÉVÉNEMENT"}
                   </button>
                 </div>
               </div>
@@ -5088,7 +5088,7 @@ function LegacyCommunicationNotice({
         disabled={!canPrepare || loading}
         onClick={onEnd}
       >
-        {loading ? "TRAITEMENT..." : "TERMINER LA COMMUNICATION"}
+        {loading ? "TRAITEMENT…" : "TERMINER LA COMMUNICATION"}
       </button>
     </section>
   );
@@ -5252,7 +5252,7 @@ function IncidentCommunicationsPanel({
                 fontWeight: 900,
               }}
             >
-              {followUpCreating ? "Création..." : "Nouvelle mise à jour"}
+              {followUpCreating ? "Création…" : "Nouvelle mise à jour"}
             </button>
 
             <button
@@ -5273,7 +5273,7 @@ function IncidentCommunicationsPanel({
                 fontWeight: 900,
               }}
             >
-              {followUpCreating ? "Création..." : "Fin d’alerte"}
+              {followUpCreating ? "Création…" : "Fin d’alerte"}
             </button>
 
             <button
@@ -5292,7 +5292,7 @@ function IncidentCommunicationsPanel({
                 fontWeight: 800,
               }}
             >
-              {loading ? "Actualisation..." : "Actualiser"}
+              {loading ? "Actualisation…" : "Actualiser"}
             </button>
           </div>
         </div>
@@ -7040,7 +7040,7 @@ function AlertDraftWorkspace({
             }}
           >
             <WorkflowButton
-              title={loading ? "Approbation..." : "Approuver l’alerte"}
+              title={loading ? "Approbation…" : "Approuver l’alerte"}
               disabled={loading || !canApprove}
               onClick={onApprove}
               danger
@@ -7173,7 +7173,7 @@ function AlertDraftWorkspace({
                 />
 
                 <WorkflowButton
-                  title={loading ? "Préparation..." : "Confirmer et figer"}
+                  title={loading ? "Préparation…" : "Confirmer et figer"}
                   disabled={loading}
                   onClick={onConfirmFreeze}
                   danger
@@ -7590,7 +7590,7 @@ function AlertDraftWorkspace({
                   <WorkflowButton
                     title={
                       loading
-                        ? "Diffusion..."
+                        ? "Diffusion…"
                         : deliveryMode === "LIVE"
                           ? "DIFFUSER L’ALERTE"
                           : "SIMULER LA DIFFUSION"
@@ -8627,7 +8627,7 @@ function LifecycleButton({
           fontWeight: 800,
         }}
       >
-        {loading ? "Traitement..." : title}
+        {loading ? "Traitement…" : title}
       </span>
 
       <span

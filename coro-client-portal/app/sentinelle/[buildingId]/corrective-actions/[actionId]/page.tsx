@@ -133,7 +133,7 @@ export default function CorrectiveActionPage() {
       <button type="button" className={styles.back} onClick={() => router.back()}><ArrowLeft size={17} /> Actions correctives</button>
       <button type="button" className={styles.refresh} onClick={() => void load()} title="Actualiser l'action"><RefreshCw size={17} /> <span>Actualiser</span></button>
     </nav>
-    {loading ? <p>Chargement de l&apos;action...</p> : action && action.id === actionId && action.buildingId === buildingId && available ? <>
+    {loading ? <p>Chargement de l&apos;action…</p> : action && action.id === actionId && action.buildingId === buildingId && available ? <>
       <header className={styles.header}>
         <div className={styles.heading}><div><span className={styles.eyebrow}>ACTION CORRECTIVE</span><p className={styles.reference}>{action.reference ?? "Action corrective"}</p><h1>{action.title}</h1></div>
           <span className={styles.status}>{actionStatusLabel[action.status] ?? action.status}</span></div>

@@ -882,7 +882,7 @@ export default function BookingsPage() {
                     comment: e.target.value,
                   }))
                 }
-                placeholder="Ex: Exercice surprise, 3e étage seulement..."
+                placeholder="Ex: Exercice surprise, 3e étage seulement…"
                 rows={3}
                 className="
                   w-full
@@ -971,7 +971,7 @@ export default function BookingsPage() {
                 }}
               >
                 {submitting
-                  ? 'Envoi...'
+                  ? 'Envoi…'
                   : '📅 Envoyer la demande'}
               </button>
             </div>

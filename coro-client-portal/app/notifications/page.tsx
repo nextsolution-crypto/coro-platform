@@ -3,12 +3,15 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiGet, getUser } from '../store/auth';
 import PortalLayout from '../components/PortalLayout';
-import { Bell, FileText, CheckCircle, Clock } from 'lucide-react';
+import { Bell, FileText, CheckCircle, Clock, CalendarCheck, CalendarX } from 'lucide-react';
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border: string }> = {
   TO_SIGN:      { icon: CheckCircle, color: '#8E44AD', bg: '#F4ECF7', border: '#D2B4DE' },
   NEW_DOCUMENT: { icon: FileText,    color: '#27AE60', bg: '#EAFAF1', border: '#A9DFBF' },
   STALE:        { icon: Clock,       color: '#F39C12', bg: '#FEF9E7', border: '#FAD7A0' },
+  UPCOMING_ACTIVITY: { icon: CalendarCheck, color: '#2471A3', bg: '#EBF5FB', border: '#AED6F1' },
+  BOOKING_CONFIRMED: { icon: CalendarCheck, color: '#27AE60', bg: '#EAFAF1', border: '#A9DFBF' },
+  BOOKING_REFUSED:   { icon: CalendarX,     color: '#C0392B', bg: '#FDEDEC', border: '#F5B7B1' },
 };
 
 export default function NotificationsPage() {
@@ -43,7 +46,7 @@ export default function NotificationsPage() {
     return (
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ margin: 0, color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+          <p className="animate-pulse" style={{ margin: 0, color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
         </div>
       </PortalLayout>
     );
@@ -76,7 +79,7 @@ export default function NotificationsPage() {
         <div style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF', padding: 64, textAlign: 'center' }}>
           <Bell size={40} color="#DEE2E6" style={{ margin: '0 auto 16px' }} />
           <p style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600, color: '#6C757D' }}>Aucune notification</p>
-          <p style={{ margin: 0, fontSize: 14, color: '#ADB5BD' }}>Tous vos documents sont à jour.</p>
+          <p style={{ margin: 0, fontSize: 14, color: '#ADB5BD' }}>Aucun document à signer ni rendez-vous à venir.</p>
         </div>
       ) : !loadError ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -88,7 +91,7 @@ export default function NotificationsPage() {
                 🔴 Action requise ({high.length})
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {high.map(n => <NotifCard key={n.id} notif={n} onClick={() => router.push(`/documents/${n.projectId}`)} />)}
+                {high.map(n => <NotifCard key={n.id} notif={n} onClick={() => router.push(n.href || `/documents/${n.projectId}`)} />)}
               </div>
             </section>
           )}
@@ -100,7 +103,7 @@ export default function NotificationsPage() {
                 🟢 Nouveautés ({medium.length})
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {medium.map(n => <NotifCard key={n.id} notif={n} onClick={() => router.push(`/documents/${n.projectId}`)} />)}
+                {medium.map(n => <NotifCard key={n.id} notif={n} onClick={() => router.push(n.href || `/documents/${n.projectId}`)} />)}
               </div>
             </section>
           )}
@@ -112,7 +115,7 @@ export default function NotificationsPage() {
                 🟡 Informations ({low.length})
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {low.map(n => <NotifCard key={n.id} notif={n} onClick={() => router.push(`/documents/${n.projectId}`)} />)}
+                {low.map(n => <NotifCard key={n.id} notif={n} onClick={() => router.push(n.href || `/documents/${n.projectId}`)} />)}
               </div>
             </section>
           )}

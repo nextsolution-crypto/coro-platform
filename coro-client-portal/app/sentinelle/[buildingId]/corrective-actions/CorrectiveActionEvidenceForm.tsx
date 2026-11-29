@@ -104,6 +104,6 @@ export default function CorrectiveActionEvidenceForm({ actionId, onSaved }: { ac
       </label>}
     </div>
     {error && <p className={styles.error} role="alert">{error}</p>}
-    <button className={styles.primary} type="submit" disabled={busy}>{busy ? "AJOUT EN COURS..." : "ENREGISTRER LA PREUVE"}</button>
+    <button className={styles.primary} type="submit" disabled={busy}>{busy ? "AJOUT EN COURS…" : "ENREGISTRER LA PREUVE"}</button>
   </form>;
 }

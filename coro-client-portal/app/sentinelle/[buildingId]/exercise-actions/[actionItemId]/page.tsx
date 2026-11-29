@@ -62,7 +62,7 @@ export default function ExerciseActionMaterializationPage() {
       <button type="button" className={styles.linkButton} onClick={() => router.back()}><ArrowLeft size={18} /> Retour</button>
       <button type="button" className={styles.linkButton} onClick={() => void load()}><RefreshCw size={18} /> Actualiser</button>
     </nav>
-    {loading ? <p>Chargement...</p> : source ? <>
+    {loading ? <p>Chargement…</p> : source ? <>
       <header className={styles.header}>
         <span className={styles.eyebrow}>ACTION ISSUE D'UN EXERCICE</span>
         <h1>{source.title}</h1>
@@ -89,7 +89,7 @@ export default function ExerciseActionMaterializationPage() {
             <textarea value={justification} maxLength={2000} onChange={(event) => setJustification(event.target.value)} placeholder="Pourquoi cette action doit-elle être suivie dans le registre canonique?" />
           </label>
           <button className={styles.primary} type="button" disabled={busy || !source.eligible || !source.canMaterialize} onClick={() => void materialize()}>
-            {busy ? "Création..." : "Créer l'action corrective"}
+            {busy ? "Création…" : "Créer l'action corrective"}
           </button>
         </>}
         {error && <p className={styles.error} role="alert">{error}</p>}

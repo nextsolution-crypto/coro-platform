@@ -114,7 +114,7 @@ export default function IntelligencePage() {
   if (loading) return (
     <PortalLayout>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Analyse en cours...</p>
+        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Analyse en cours…</p>
       </div>
     </PortalLayout>
   );
@@ -398,7 +398,7 @@ export default function IntelligencePage() {
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#6C757D', marginBottom: 4, textTransform: 'uppercase' }}>Description</label>
-                  <textarea value={newAction.description} rows={2} placeholder="Détails de l'action à prendre..."
+                  <textarea value={newAction.description} rows={2} placeholder="Détails de l'action à prendre…"
                     onChange={e => setNewAction(prev => ({ ...prev, description: e.target.value }))}
                     style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, resize: 'none', boxSizing: 'border-box' as const }} />
                 </div>
@@ -406,7 +406,7 @@ export default function IntelligencePage() {
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" onClick={handleCreateAction} disabled={savingAction || !newAction.title.trim()}
                   style={{ padding: '10px 20px', borderRadius: 8, border: 'none', backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: savingAction || !newAction.title.trim() ? 0.6 : 1 }}>
-                  {savingAction ? 'Enregistrement...' : '✅ Créer l\'action'}
+                  {savingAction ? 'Enregistrement…' : '✅ Créer l\'action'}
                 </button>
                 <button type="button" onClick={() => setShowAddAction(false)}
                   style={{ padding: '10px 16px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, cursor: 'pointer' }}>
@@ -418,7 +418,7 @@ export default function IntelligencePage() {
 
           {/* Liste actions */}
           {loadingActions ? (
-            <p style={{ color: '#ADB5BD', fontSize: 13, textAlign: 'center', padding: 32 }}>Chargement...</p>
+            <p style={{ color: '#ADB5BD', fontSize: 13, textAlign: 'center', padding: 32 }}>Chargement…</p>
           ) : actions.filter(a => a.status !== 'CANCELLED').length === 0 ? (
             <div style={{ padding: 48, textAlign: 'center', backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF' }}>
               <CheckCircle size={36} color="#27AE60" style={{ margin: '0 auto 16px' }} />

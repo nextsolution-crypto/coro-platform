@@ -447,7 +447,7 @@ export default function IncidentDetailPage() {
   if (loading) return (
     <PortalLayout>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+        <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
       </div>
     </PortalLayout>
   );
@@ -515,7 +515,7 @@ export default function IncidentDetailPage() {
           </div>
           <button type="button" onClick={handleExportPdf} disabled={generating}
             style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '10px 20px', borderRadius: 8, border: 'none', backgroundColor: '#2C3E50', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: generating ? 0.7 : 1 }}>
-            <Download size={15} /> {generating ? 'Préparation...' : 'Imprimer le bilan'}
+            <Download size={15} /> {generating ? 'Préparation…' : 'Imprimer le bilan'}
           </button>
         </div>
         {/* M8-05 : l'urgence (CORO Incident) et le rapport (Poste de sécurité) sont deux objets distincts, reliés explicitement. */}
@@ -542,11 +542,11 @@ export default function IncidentDetailPage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
             {incident.status === 'ACTIVE' && (
               <button type="button" onClick={() => void runTransition('contain')} disabled={Boolean(actionBusy)} style={{ minHeight: 44, padding: '10px 18px', border: 0, borderRadius: 8, background: '#E67E22', color: '#FFF', fontWeight: 700 }}>
-                {actionBusy === 'contain' ? 'Traitement...' : 'Contenir l’incident'}
+                {actionBusy === 'contain' ? 'Traitement…' : 'Contenir l’incident'}
               </button>
             )}
             <button type="button" onClick={() => void runTransition('resolve')} disabled={Boolean(actionBusy)} style={{ minHeight: 44, padding: '10px 18px', border: 0, borderRadius: 8, background: '#2C3E50', color: '#FFF', fontWeight: 700 }}>
-              {actionBusy === 'resolve' ? 'Traitement...' : 'Résoudre l’incident'}
+              {actionBusy === 'resolve' ? 'Traitement…' : 'Résoudre l’incident'}
             </button>
           </div>
         </section>
@@ -716,7 +716,7 @@ export default function IncidentDetailPage() {
               {rexIsEditable ? (
                 <button type="button" onClick={handleSaveRex} disabled={savingRex}
                   style={{ minHeight: 44, padding: '10px 20px', borderRadius: 8, border: 'none', backgroundColor: rexSaved ? '#27AE60' : '#2C3E50', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: savingRex ? 0.7 : 1 }}>
-                  {rexSaved ? '✅ REX sauvegardé' : savingRex ? 'Sauvegarde...' : 'Sauvegarder le REX'}
+                  {rexSaved ? '✅ REX sauvegardé' : savingRex ? 'Sauvegarde…' : 'Sauvegarder le REX'}
                 </button>
               ) : (
                 <p role="status" style={{ margin: 0, color: '#6C757D', fontSize: 12 }}>

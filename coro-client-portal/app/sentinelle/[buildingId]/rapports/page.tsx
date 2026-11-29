@@ -167,7 +167,7 @@ export default function RapportsPage() {
     return (
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
         </div>
       </PortalLayout>
     );
@@ -254,7 +254,7 @@ export default function RapportsPage() {
             </div>
             {loadingDetail ? (
               <div style={{ padding: 40, textAlign: 'center' }}>
-                <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+                <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
               </div>
             ) : (
               <div style={{ padding: 20 }}>

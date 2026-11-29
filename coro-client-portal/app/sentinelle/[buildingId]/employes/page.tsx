@@ -259,7 +259,7 @@ export default function EmployesPage() {
     return (
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement...</p>
+          <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
         </div>
       </PortalLayout>
     );
@@ -403,7 +403,7 @@ export default function EmployesPage() {
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" onClick={handleUpdate} disabled={saving}
               style={{ padding: '10px 20px', borderRadius: 8, border: 'none', backgroundColor: '#2980B9', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}>
-              {saving ? 'Enregistrement...' : '💾 Sauvegarder'}
+              {saving ? 'Enregistrement…' : '💾 Sauvegarder'}
             </button>
             <button type="button" onClick={() => { setEditingId(null); setForm({ ...EMPTY_FORM }); }}
               style={{ padding: '10px 20px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
@@ -525,7 +525,7 @@ export default function EmployesPage() {
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" onClick={handleAdd} disabled={saving}
               style={{ padding: '10px 20px', borderRadius: 8, border: 'none', backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}>
-              {saving ? 'Enregistrement...' : '✅ Enregistrer'}
+              {saving ? 'Enregistrement…' : '✅ Enregistrer'}
             </button>
             <button type="button" onClick={() => { setShowForm(false); setForm({ ...EMPTY_FORM }); }}
               style={{ padding: '10px 20px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
@@ -703,7 +703,7 @@ export default function EmployesPage() {
                     <button type="button" onClick={handleImport} disabled={!csvFile || importing}
                       style={{ flex: 1, padding: '13px', borderRadius: 8, border: 'none', backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: 14, fontWeight: 700,
                         cursor: !csvFile || importing ? 'not-allowed' : 'pointer', opacity: !csvFile || importing ? 0.6 : 1 }}>
-                      {importing ? '⏳ Importation en cours...' : '🚀 Lancer l\'importation'}
+                      {importing ? '⏳ Importation en cours…' : '🚀 Lancer l\'importation'}
                     </button>
                     <button type="button" onClick={() => setShowImport(false)}
                       style={{ padding: '13px 20px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#6C757D', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>

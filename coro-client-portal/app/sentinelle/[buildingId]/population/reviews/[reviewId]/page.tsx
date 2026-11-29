@@ -245,7 +245,7 @@ export default function PopulationReviewPage() {
                   )
                 }
               >
-                {busy === "summary" ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                {busy === "summary" ? "ENREGISTREMENT…" : "ENREGISTRER"}
               </button>
             </div>
           )}

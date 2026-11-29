@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
       {done ? <p role="status">{NEUTRAL}</p> : <form onSubmit={submit}>
         <label htmlFor="reset-email">Adresse courriel</label>
         <input id="reset-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
-        <button type="submit" disabled={busy}>{busy ? 'Envoi...' : 'Envoyer le lien'}</button>
+        <button type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Envoyer le lien'}</button>
       </form>}
       <Link href="/login">Retour à la connexion</Link>
     </section>

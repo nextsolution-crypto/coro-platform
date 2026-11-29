@@ -824,7 +824,7 @@ const mySignature =
                   <textarea
                     value={refuseComment}
                     onChange={(e) => setRefuseComment(e.target.value)}
-                    placeholder="Ex: La section 3.2 doit être mise à jour avec les nouveaux contacts..."
+                    placeholder="Ex: La section 3.2 doit être mise à jour avec les nouveaux contacts…"
                     rows={4}
                     style={{ width: '100%', padding: '12px', borderRadius: 8, border: '1px solid #DEE2E6', fontSize: 14, color: '#2C3E50', resize: 'vertical', fontFamily: 'inherit' }}
                   />
@@ -878,7 +878,7 @@ const mySignature =
                       }}
                     >
                       <Download size={16} />
-                      {downloading ? 'Téléchargement...' : 'Télécharger PDF (FR)'}
+                      {downloading ? 'Téléchargement…' : 'Télécharger PDF (FR)'}
                     </button>
                   )}
 
@@ -907,7 +907,7 @@ const mySignature =
                       }}
                     >
                       <Download size={16} />
-                      {downloading ? 'Downloading...' : 'Download PDF (EN)'}
+                      {downloading ? 'Downloading…' : 'Download PDF (EN)'}
                     </button>
                   )}
                 </div>
@@ -991,7 +991,7 @@ const mySignature =
                         }}
                       >
                         {finalizingSignature
-                          ? 'Relance en cours...'
+                          ? 'Relance en cours…'
                           : 'Relancer la préparation en cas de problème'}
                       </button>
                     </div>
@@ -1624,7 +1624,7 @@ const mySignature =
                 onChange={(e) =>
                   setNewComment(e.target.value)
                 }
-                placeholder="Ajouter un commentaire..."
+                placeholder="Ajouter un commentaire…"
                 rows={3}
                 disabled={project.status === 'ARCHIVED' && pilotPolicy?.archivedProjectMutation === false}
                 style={{
@@ -1689,7 +1689,7 @@ const mySignature =
                 <MessageSquare size={14} />
 
                 {addingComment
-                  ? 'Envoi...'
+                  ? 'Envoi…'
                   : 'Envoyer'}
               </button>
             </div>
@@ -2027,7 +2027,7 @@ const mySignature =
                   cursor: refusing || !refuseComment.trim() ? 'not-allowed' : 'pointer',
                 }}
               >
-                {refusing ? 'Envoi...' : '✕ Refuser'}
+                {refusing ? 'Envoi…' : '✕ Refuser'}
               </button>
             </div>
           </div>
@@ -2271,7 +2271,7 @@ const mySignature =
                   cursor: signing || !signName.trim() ? 'not-allowed' : 'pointer',
                 }}
               >
-                {signing ? '⏳ Traitement...' : '✓ Signer'}
+                {signing ? '⏳ Traitement…' : '✓ Signer'}
               </button>
             </div>
           </div>

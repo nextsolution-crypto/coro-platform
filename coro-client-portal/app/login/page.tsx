@@ -179,7 +179,7 @@ export default function LoginPage() {
                   onMouseEnter={(e) => { if (!loading) e.currentTarget.style.backgroundColor = '#A93226'; }}
                   onMouseLeave={(e) => { if (!loading) e.currentTarget.style.backgroundColor = '#C0392B'; }}
                 >
-                  {loading ? 'Connexion...' : 'Se connecter'}
+                  {loading ? 'Connexion…' : 'Se connecter'}
                 </button>
               </form>
             </>
@@ -225,7 +225,7 @@ export default function LoginPage() {
                 onMouseEnter={(e) => { if (!mfaLoading && mfaCode.length === 6) e.currentTarget.style.backgroundColor = '#A93226'; }}
                 onMouseLeave={(e) => { if (!mfaLoading && mfaCode.length === 6) e.currentTarget.style.backgroundColor = '#C0392B'; }}
               >
-                {mfaLoading ? 'Vérification...' : 'Vérifier le code'}
+                {mfaLoading ? 'Vérification…' : 'Vérifier le code'}
               </button>
 
               <button

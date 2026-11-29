@@ -234,8 +234,8 @@ function MagicLinkHandler() {
           }}
         >
           {validating
-            ? 'Connexion en cours...'
-            : 'Redirection...'}
+            ? 'Connexion en cours…'
+            : 'Redirection…'}
         </p>
 
       </div>

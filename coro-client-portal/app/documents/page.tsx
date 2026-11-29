@@ -242,7 +242,7 @@ export default function DocumentsPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher..."
+              placeholder="Rechercher…"
               aria-label="Rechercher un document"
               className={styles.control}
             />

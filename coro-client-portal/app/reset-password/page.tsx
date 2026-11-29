@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
         <input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" required value={confirm} onChange={e => setConfirm(e.target.value)} />
         <p>8 caractères minimum, dont une majuscule, une minuscule, un chiffre (0-9) et un caractère spécial.</p>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>{busy ? 'Réinitialisation...' : 'Réinitialiser le mot de passe'}</button>
+        <button type="submit" disabled={busy}>{busy ? 'Réinitialisation…' : 'Réinitialiser le mot de passe'}</button>
       </form> : null}
     <Link href="/login">Retour à la connexion</Link>
   </section></main>;

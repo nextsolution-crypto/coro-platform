@@ -41,7 +41,7 @@ export default function OfflineDocumentsPage() {
     try {
       await enrollOfflineVault();
       setVaultReady(true);
-      setMessage("Appareil prêt. WebAuthn PRF protège le coffre hors ligne.");
+      setMessage("Appareil prêt. Les documents sont chiffrés sur cet appareil et s’ouvrent avec sa biométrie ou son code.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Activation refusée");
     } finally {
@@ -69,11 +69,11 @@ export default function OfflineDocumentsPage() {
     setMessage("");
     try {
       const result = await reconcileOfflineDocuments();
-      setMessage(`${result.purge?.length || 0} document(s) purgé(s).`);
+      setMessage(`Mise à jour terminée : ${result.purge?.length || 0} document(s) retiré(s) de l’appareil (version remplacée ou accès retiré).`);
       await refresh();
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Réconciliation refusée",
+        error instanceof Error ? error.message : "Mise à jour refusée",
       );
     } finally {
       setBusy(false);
@@ -90,7 +90,7 @@ export default function OfflineDocumentsPage() {
             Seuls les documents approuvés et explicitement classifiés non
             sensibles peuvent être conservés. L&apos;accès reste valide 30 jours
             après la dernière synchronisation (jamais au-delà de la fin de
-            validité du document) et exige une vérification locale WebAuthn.
+            validité du document) et s’ouvre avec la biométrie ou le code de l’appareil.
             Gardez aussi une copie papier à jour du plan d&apos;urgence. Une révocation
             distante ne peut pas être instantanée pendant une coupure complète.
           </p>
@@ -103,7 +103,7 @@ export default function OfflineDocumentsPage() {
             </strong>
             <span>
               {vaultReady
-                ? "La clé locale est protégée par WebAuthn PRF."
+                ? "La clé de chiffrement est protégée par la biométrie ou le code de cet appareil."
                 : "Activez cet appareil avant de préparer un document."}
             </span>
           </div>
@@ -128,7 +128,7 @@ export default function OfflineDocumentsPage() {
               onClick={reconcile}
               className={styles.secondaryButton}
             >
-              Réconcilier maintenant
+              Mettre à jour maintenant
             </button>
           </div>
         </section>
