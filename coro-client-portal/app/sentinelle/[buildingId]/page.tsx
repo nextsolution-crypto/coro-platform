@@ -16,7 +16,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 const TYPE_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   EMPLOYE:     { label: 'Employé',     color: '#2980B9', bg: '#EBF5FB' },
   VISITEUR:    { label: 'Visiteur',    color: '#8E44AD', bg: '#F5EEF8' },
-  CONTRACTEUR: { label: 'Contracteur', color: '#E67E22', bg: '#FEF5E7' },
+  CONTRACTEUR: { label: 'Entrepreneur', color: '#E67E22', bg: '#FEF5E7' },
 };
 
 export default function SentinelleDashboard() {
@@ -327,7 +327,7 @@ export default function SentinelleDashboard() {
         </button>
         <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}/rapports`)}
           style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#2C3E50' }}>
-          🚨 Rapports évacuation
+          🧾 Rapports d’évacuation
         </button>
         <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}/resilience`)}
           style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: '2px solid #C0392B', backgroundColor: '#FDEDEC', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#C0392B' }}>
@@ -563,10 +563,10 @@ export default function SentinelleDashboard() {
           <Radio size={18} color="#6C757D" style={{ flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase' }}>
-              Pont panneau d&apos;alarme incendie
+              Liaison avec le panneau d&apos;alarme incendie
             </p>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6C757D' }}>
-              Adresse à configurer dans le dispositif IoT relié au panneau — un signal déclenche une pré-alerte automatique.
+              Adresse à configurer dans le module relié au panneau d’alarme : un signal du panneau déclenche une pré-alerte automatique.
             </p>
           </div>
           <button

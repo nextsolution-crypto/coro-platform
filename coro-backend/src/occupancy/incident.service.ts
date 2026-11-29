@@ -179,7 +179,7 @@ const OCCUPANT_MESSAGES: Record<string, { alert: string; alarm: string }> = {
   ACTIVE_THREAT:   { alert: 'Menace en cours. FUYEZ si vous pouvez le faire en sécurité, sinon CACHEZ-VOUS et verrouillez. N\'allez pas au point de rassemblement. Composez le 911 une fois en sécurité.', alarm: 'Menace en cours. FUYEZ si vous pouvez le faire en sécurité, sinon CACHEZ-VOUS et verrouillez. N\'allez pas au point de rassemblement. Composez le 911 une fois en sécurité.' },
   MEDICAL:         { alert: 'Urgence médicale en cours. Dégagez les allées.', alarm: 'Gardez les allées dégagées pour les secours.' },
   HAZMAT:          { alert: 'Incident matières dangereuses. Restez à l\'écart de la zone identifiée.', alarm: 'Évacuez par les sorties éloignées de la zone à risque.' },
-  POWER_OUTAGE:    { alert: 'Coupure de courant. L\'éclairage d\'urgence est actif.', alarm: 'Suivez l\'éclairage d\'urgence pour sortir.' },
+  POWER_OUTAGE:    { alert: 'Panne de courant. L\'éclairage d\'urgence est actif.', alarm: 'Suivez l\'éclairage d\'urgence pour sortir.' },
   ELEVATOR_ENTRAPMENT: { alert: 'Intervention en cours à un ascenseur. N\'utilisez pas l\'ascenseur touché.', alarm: 'Éloignez-vous de l\'ascenseur touché et suivez les directives du personnel.' },
   FIRE_PROTECTION_IMPAIRMENT: { alert: 'Une fonction de protection incendie est compromise. Suivez les mesures compensatoires communiquées.', alarm: 'Suivez immédiatement les directives d\'évacuation du personnel autorisé.' },
   HAZARDOUS_ATMOSPHERE: { alert: 'Une zone est sous restriction. Évitez la zone et attendez les directives.', alarm: 'Évacuez ou confinez-vous selon les directives du personnel autorisé.' },

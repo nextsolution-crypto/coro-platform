@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.1';
+export const MANUAL_VERSION = '2026-11-29.2';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1534,16 +1534,16 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Sentinelle',
     client,
     '/buildings',
-    ['présence', 'registre', 'borne', 'kiosque', 'qr', 'pin', 'nip', 'pointage', 'entrée', 'sortie', 'visiteur', 'contracteur', 'historique'],
+    ['présence', 'registre', 'borne', 'kiosque', 'qr', 'pin', 'nip', 'pointage', 'entrée', 'sortie', 'visiteur', 'contracteur', 'entrepreneur', 'historique'],
     'Savoir qui est dans le bâtiment grâce à la borne d’entrée et au pointage par téléphone.',
     [
       'Dans Sentinelle, copiez l’URL de la borne kiosque et ouvrez-la sur la tablette d’entrée. La borne affiche un QR qui se régénère automatiquement.',
       'Un employé scanne le QR avec son téléphone, puis saisit son PIN personnel (6 chiffres, ou 4 pour un ancien PIN). Il peut faire reconnaître son téléphone personnel pendant 30 jours. Le PIN n’est pas conservé sur le téléphone.',
-      'À la borne, un visiteur ou un contracteur choisit Entrée ou Sortie et s’enregistre avec son prénom et son nom, ou scanne le QR reçu par invitation.',
+      'À la borne, un visiteur ou un entrepreneur choisit Entrée ou Sortie et s’enregistre avec son prénom et son nom, ou scanne le QR reçu par invitation.',
       'Dans Sentinelle, la section Occupants présents se met à jour automatiquement.',
       'Ouvrez Historique des présences pour filtrer par type et par période, et utilisez Exporter CSV.',
     ],
-    'Le registre indique en temps réel les employés, visiteurs et contracteurs présents.',
+    'Le registre indique en temps réel les employés, visiteurs et entrepreneurs présents.',
     [
       'coro-client-portal/app/kiosk/[token]/page.tsx',
       'coro-client-portal/app/presence/[kioskToken]/page.tsx',

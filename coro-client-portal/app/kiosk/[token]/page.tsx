@@ -21,7 +21,7 @@ const TYPE_OPTIONS = [
   },
   {
     value: 'CONTRACTEUR',
-    label: 'Contracteur',
+    label: 'Entrepreneur',
     emoji: '🔧',
     color: '#E67E22',
     bg: '#FEF5E7',

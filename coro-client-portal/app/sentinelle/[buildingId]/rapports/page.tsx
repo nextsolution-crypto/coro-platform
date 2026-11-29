@@ -21,6 +21,9 @@ const statusColor = (c: any) =>
 const esc = (value: unknown) =>
   String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 
+
+const TYPE_LABELS: Record<string, string> = { EMPLOYE: 'Employé', VISITEUR: 'Visiteur', CONTRACTEUR: 'Entrepreneur' };
+
 export default function RapportsPage() {
   const router = useRouter();
   const params = useParams();
@@ -226,7 +229,7 @@ export default function RapportsPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <div>
                       <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#2C3E50' }}>🚨 {date} à {time}</p>
-                      <p style={{ margin: '3px 0 0', fontSize: 11, color: '#ADB5BD' }}>{evac.totalPresent} personnes présentes</p>
+                      <p style={{ margin: '3px 0 0', fontSize: 11, color: '#ADB5BD' }}>{evac.totalPresent} {evac.totalPresent > 1 ? 'personnes présentes' : 'personne présente'}</p>
                     </div>
                     <span style={{
                       fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
@@ -263,7 +266,7 @@ export default function RapportsPage() {
                     { label: 'Présents', value: selected.totalPresent, color: '#2C3E50' },
                     { label: 'Comptabilisés', value: selected.accounted, color: '#27AE60' },
                     { label: 'Manquants', value: selected.missing, color: '#C0392B' },
-                    { label: 'Durée', value: selected.durationMinutes !== null && selected.durationMinutes !== undefined ? `${selected.durationMinutes}m` : '—', color: '#6C757D' },
+                    { label: 'Durée', value: selected.durationMinutes !== null && selected.durationMinutes !== undefined ? (selected.durationMinutes < 1 ? 'moins d’1 min' : `${selected.durationMinutes} min`) : '—', color: '#6C757D' },
                   ].map(s => (
                     <div key={s.label} style={{ backgroundColor: '#F8F9FA', borderRadius: 10, padding: '12px', textAlign: 'center' }}>
                       <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: s.color, lineHeight: 1 }}>{s.value}</p>
@@ -287,7 +290,7 @@ export default function RapportsPage() {
                         }
                         <div style={{ flex: '1 1 150px', minWidth: 0 }}>
                           <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#2C3E50' }}>{r.firstName} {r.lastName}</p>
-                          <p style={{ margin: '2px 0 0', fontSize: 11, color: '#6C757D' }}>{r.type}{r.company ? ` · ${r.company}` : ''}</p>
+                          <p style={{ margin: '2px 0 0', fontSize: 11, color: '#6C757D' }}>{TYPE_LABELS[r.type] ?? r.type}{r.company ? ` · ${r.company}` : ''}</p>
                         </div>
                         <p style={{ margin: 0, fontSize: 11, color: statusColor(c), fontWeight: 700 }}>
                           {statusLabel(c)}{c.lastKnownLocation ? ` — ${c.lastKnownLocation}` : ''}{c.checkedBy && statusOf(c) !== 'PENDING' ? ` · par ${c.checkedBy}` : ''}
