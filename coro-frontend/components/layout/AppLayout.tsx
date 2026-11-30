@@ -153,7 +153,6 @@ const SUPER_ADMIN_OTHER_GROUP = {
     { label: 'Rapports REX', path: '/admin/rex-reports', icon: '📄' },
     { label: 'Recommandations', path: '/admin/referrals',     icon: '🎁' },
     { label: 'Carte globale',    path: '/admin/map',           icon: '🌍' },
-    { label: 'Indice de santé',    path: '/admin/health',         icon: '🏥' },
     { label: 'Tous les projets', path: '/admin/projects',      icon: '📁' },
     { label: 'Procédures',      path: '/admin/procedures',     icon: '📋' },
     { label: 'Tâches globales', path: '/admin/task-templates', icon: '✅' },

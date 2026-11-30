@@ -3,6 +3,7 @@ import { Interval } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { KnowledgeConfig } from './knowledge.config';
 import { SemanticEmbeddingService } from './semantic-embedding.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 /**
  * Rattrapage des vecteurs CORO Knowledge.
@@ -25,6 +26,12 @@ export class KnowledgeEmbeddingBackfillService {
 
   @Interval(60_000)
   async tick() {
+    return PlatformMonitor.track('knowledge.embeddings', () =>
+      this.tickRun(),
+    );
+  }
+
+  async tickRun() {
     if (this.running || !this.semantic.semanticAvailable()) return;
     if (this.config.embeddingBackfillBatch === 0) return;
     this.running = true;

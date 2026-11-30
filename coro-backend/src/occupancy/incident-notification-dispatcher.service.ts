@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { PopulationDeliveryService, PopulationProviderError } from '../population/population-delivery.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 type IncidentEnvelope = {
   destination: string;
@@ -103,6 +104,12 @@ export class IncidentNotificationDispatcherService {
    */
   @Cron('*/15 * * * * *')
   async dispatchDue() {
+    return PlatformMonitor.track('incident.notifications', () =>
+      this.dispatchDueRun(),
+    );
+  }
+
+  async dispatchDueRun() {
     const due = await this.prisma.incidentNotificationDelivery.findMany({ where: { status: { in: ['QUEUED', 'FAILED'] }, nextAttemptAt: { lte: new Date() }, attemptCount: { lt: 3 } }, orderBy: { createdAt: 'asc' }, take: 200, select: { id: true, purpose: true, createdAt: true } });
     await this.dispatchInParallel(due);
   }

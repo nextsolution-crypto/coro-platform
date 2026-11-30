@@ -133,6 +133,7 @@ export const PROCEDURE_MAP: Record<string, ProcedureTemplate> = {
 
 import { INCIDENT_LABELS } from './incident-labels';
 import { computeAlertFloors, isInAlertZone, isTwoStage } from './fire-alarm-zones';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 export { INCIDENT_LABELS };
 
 // Fenêtre de confirmation avant qu'une pré-alerte (panneau d'alarme incendie)
@@ -1799,6 +1800,12 @@ export class IncidentService {
 
   @Cron('*/15 * * * * *')
   async dispatchDueTaskEscalations() {
+    return PlatformMonitor.track('incident.task-escalations', () =>
+      this.dispatchDueTaskEscalationsRun(),
+    );
+  }
+
+  async dispatchDueTaskEscalationsRun() {
     const due = await this.prisma.incidentTask.findMany({
       where: { status: 'PENDING', escalationStatus: { in: ['PENDING', 'LEVEL_1', 'LEVEL_2'] }, nextEscalationAt: { lte: new Date() }, incidentEvent: { isActive: true, status: { in: ['PRE_ALERT', 'ACTIVE', 'CONTAINED'] } } },
       select: { id: true }, orderBy: { nextEscalationAt: 'asc' }, take: 25,

@@ -12,6 +12,7 @@ import type {
   PublicAssistantProviderInput,
   PublicAssistantProviderOutput,
 } from './public-assistant.types';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 type BedrockClient = Pick<BedrockRuntimeClient, 'send'>;
 
@@ -195,5 +196,8 @@ export class BedrockWebPublicProvider implements PublicAssistantProvider {
         failure,
       })}\n`,
     );
+    PlatformMonitor.count(error ? 'ai.web.failures' : 'ai.web.calls');
+    PlatformMonitor.count('ai.web.input_tokens', response?.usage?.inputTokens ?? 0);
+    PlatformMonitor.count('ai.web.output_tokens', response?.usage?.outputTokens ?? 0);
   }
 }

@@ -14,6 +14,7 @@ import { requirePlatformMfaSecret } from './auth-security.config';
 import { renderPlatformMfaEmail } from './platform-mfa-email';
 import { MfaDeliveryService } from './mfa-delivery.service';
 import { DisplayPermission, User, UserRole } from '@prisma/client';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const MFA_TTL_MS = 10 * 60 * 1000;
 export const PLATFORM_MFA_MAX_ATTEMPTS = 5;
@@ -82,6 +83,7 @@ export class AuthService {
     const user = await this.usersService.findByEmail(email);
     if (!user?.isActive || !(await bcrypt.compare(password, user.password))) {
       this.logger.warn('[AUTH] Login rejected.');
+      PlatformMonitor.count('auth.platform.login_failed');
       throw new UnauthorizedException('Identifiants invalides');
     }
     if (trustedToken) {
@@ -155,6 +157,7 @@ export class AuthService {
         },
         data: { attemptCount: { increment: 1 } },
       });
+      PlatformMonitor.count('auth.platform.mfa_failed');
       throw new UnauthorizedException('Code MFA invalide.');
     }
     const consumed = await this.prisma.platformMfaChallenge.updateMany({
@@ -181,6 +184,7 @@ export class AuthService {
   }
 
   private async issueSession(user: User) {
+    PlatformMonitor.count('auth.platform.session', 1, user.organizationId ?? '');
     const refreshToken = await this.generateRefreshToken(
       user.id,
       user.authVersion,

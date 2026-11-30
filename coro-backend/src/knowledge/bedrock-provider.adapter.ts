@@ -8,6 +8,7 @@ import { fromIni } from '@aws-sdk/credential-providers';
 import { GroundedAnswer } from './knowledge-grounding.service';
 import { KnowledgeConfig } from './knowledge.config';
 import { KnowledgeSearchHit } from './knowledge.types';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 type BedrockClient = Pick<BedrockRuntimeClient, 'send'>;
 
@@ -144,6 +145,9 @@ export class BedrockProviderAdapter {
           outputTokens: response.usage?.outputTokens ?? null,
         }) + '\n',
       );
+      PlatformMonitor.count('ai.coro.calls');
+      PlatformMonitor.count('ai.coro.input_tokens', response.usage?.inputTokens ?? 0);
+      PlatformMonitor.count('ai.coro.output_tokens', response.usage?.outputTokens ?? 0);
       return parsed;
     } catch (error) {
       const failure = error as {
@@ -168,6 +172,7 @@ export class BedrockProviderAdapter {
               : 'PROVIDER_REQUEST_FAILED',
         }) + '\n',
       );
+      PlatformMonitor.count('ai.coro.failures');
       throw error;
     }
   }

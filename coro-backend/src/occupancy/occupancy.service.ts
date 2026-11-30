@@ -442,9 +442,15 @@ export class OccupancyService {
   async resolveBuildingFromToken(token: string) {
     const kiosk = await this.prisma.buildingKioskToken.findFirst({
       where: { token, isActive: true },
-      select: { buildingId: true },
+      select: { id: true, buildingId: true, lastSeenAt: true },
     });
     if (!kiosk) throw new NotFoundException('Token invalide');
+    // Passage de la borne (centre de contrôle) : au plus une écriture par minute.
+    if (!kiosk.lastSeenAt || Date.now() - kiosk.lastSeenAt.getTime() > 60_000) {
+      void this.prisma.buildingKioskToken
+        .updateMany({ where: { id: kiosk.id }, data: { lastSeenAt: new Date() } })
+        .catch(() => undefined);
+    }
     return { buildingId: kiosk.buildingId };
   }
 

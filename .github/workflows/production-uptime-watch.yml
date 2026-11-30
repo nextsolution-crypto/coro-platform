@@ -1,0 +1,92 @@
+name: Production uptime watch
+
+# Surveillance externe gratuite : si CORO ne répond plus, un SMS part au fondateur
+# (au plus un par tranche de 3 heures). Aucun nom de client ni secret dans les journaux.
+# Secrets requis (Settings → Secrets → Actions) : CORO_UPTIME_BREVO_API_KEY,
+# CORO_UPTIME_SMS_SENDER, CORO_UPTIME_ALERT_PHONE. Sans eux, la surveillance tourne
+# mais n'envoie rien.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-uptime-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check public endpoints
+        id: check
+        shell: bash
+        run: |
+          set -u
+          down=()
+          check() {
+            local name="$1" url="$2" code
+            for attempt in 1 2 3; do
+              code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "$url" || true)"
+              if [[ "$code" =~ ^(2|3)[0-9][0-9]$ ]]; then echo "$name: OK ($code)"; return 0; fi
+              sleep 20
+            done
+            echo "$name: DOWN ($code)"
+            down+=("$name")
+          }
+          check "API" "https://api.getcoro.io/api/public/status"
+          check "Application" "https://app.getcoro.io/login"
+          check "Portail client" "https://client.getcoro.io/login"
+          check "Site" "https://getcoro.io/"
+          if (( ${#down[@]} )); then
+            echo "down=$(IFS=', '; echo "${down[*]}")" >> "$GITHUB_OUTPUT"
+            echo "window=$(( $(date -u +%s) / 10800 ))" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Look for an alert already sent in this window
+        if: steps.check.outputs.down != ''
+        id: sent
+        uses: actions/cache/restore@v4
+        with:
+          path: .uptime-alert
+          key: uptime-alert-${{ steps.check.outputs.window }}
+
+      - name: Send critical SMS
+        if: steps.check.outputs.down != '' && steps.sent.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          BREVO_API_KEY: ${{ secrets.CORO_UPTIME_BREVO_API_KEY }}
+          SMS_SENDER: ${{ secrets.CORO_UPTIME_SMS_SENDER }}
+          ALERT_PHONE: ${{ secrets.CORO_UPTIME_ALERT_PHONE }}
+          DOWN: ${{ steps.check.outputs.down }}
+        run: |
+          set -u
+          mkdir -p .uptime-alert && date -u > .uptime-alert/sent
+          if [[ -z "$BREVO_API_KEY" || -z "$SMS_SENDER" || -z "$ALERT_PHONE" ]]; then
+            echo "Secrets d'alerte absents : aucun SMS envoyé."
+            exit 0
+          fi
+          content="CORO - CRITIQUE : ne repond plus ($DOWN). Verifier le serveur. https://app.getcoro.io"
+          body="$(jq -n --arg s "$SMS_SENDER" --arg r "$ALERT_PHONE" --arg c "$content" '{sender:$s,recipient:$r,content:$c,type:"transactional"}')"
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+            -H 'Content-Type: application/json' -H "api-key: $BREVO_API_KEY" \
+            -d "$body" https://api.brevo.com/v3/transactionalSMS/send || true)"
+          echo "SMS d'alerte : HTTP $code"
+
+      - name: Remember the alert for this window
+        if: steps.check.outputs.down != '' && steps.sent.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .uptime-alert
+          key: uptime-alert-${{ steps.check.outputs.window }}
+
+      - name: Fail visibly when CORO is down
+        if: steps.check.outputs.down != ''
+        run: |
+          echo "Indisponible : ${{ steps.check.outputs.down }}"
+          exit 1

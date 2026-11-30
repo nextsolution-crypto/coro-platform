@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { CapabilityCode, CommercialRelationship } from '@prisma/client';
@@ -42,4 +43,12 @@ export class ScopeTreeQueryDto extends OrganizationReadQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) clientPage = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) clientPageSize =
     25;
+}
+
+export class ControlCenterSettingsDto {
+  @IsOptional() @IsBoolean() digestEnabled?: boolean;
+  @IsOptional() @IsInt() @Min(0) @Max(23) digestHourLocal?: number;
+  @IsOptional() @IsBoolean() criticalSmsEnabled?: boolean;
+  /** Cellulaire du super admin connecté pour les SMS critiques ; chaîne vide = retirer. */
+  @IsOptional() @IsString() @MaxLength(30) myMobilePhone?: string;
 }

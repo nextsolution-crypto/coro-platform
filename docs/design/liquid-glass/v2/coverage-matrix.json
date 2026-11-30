@@ -1,18 +1,18 @@
 {
   "summary": {
     "app": {
-      "total": 83,
-      "active": 82,
-      "validated": 82,
-      "activePct": 98.8,
-      "validatedPct": 98.8
+      "total": 105,
+      "active": 2,
+      "validated": 2,
+      "activePct": 1.9,
+      "validatedPct": 1.9
     },
     "portal": {
-      "total": 36,
-      "active": 35,
-      "validated": 35,
-      "activePct": 97.2,
-      "validatedPct": 97.2
+      "total": 56,
+      "active": 0,
+      "validated": 0,
+      "activePct": 0,
+      "validatedPct": 0
     }
   },
   "rows": [
@@ -33,16 +33,9 @@
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE (redirection, sans interface)",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "app-demo",
-        "issues": [
-          "inaccessible (ECHEC:/dashboard) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -62,17 +55,49 @@
       "registryStatus": "beta",
       "render": "Glass natif",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-native",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/activities/portfolio/portfolio-glass.contract.test.cjs"
       ]
+    },
+    {
+      "app": "app",
+      "route": "/admin/capability-coverage",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 1,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 0,
+      "sensitivity": [
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:capability-entitlements",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
     },
     {
       "app": "app",
@@ -96,21 +121,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -136,21 +156,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -175,25 +190,20 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs"
       ]
@@ -203,14 +213,12 @@
       "route": "/admin/commercial/assumptions/cost",
       "layout": "AppLayout",
       "style": [
-        "inline-hex",
-        "tailwind",
-        "css-module"
+        "tailwind"
       ],
-      "components": 16,
+      "components": 0,
       "forms": 2,
       "tables": 0,
-      "modals": 1,
+      "modals": 0,
       "destructive": 0,
       "responsive": 2,
       "sensitivity": [
@@ -222,29 +230,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-assumptions",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/assumptions/assumptions.contract.test.cjs",
         "app/admin/commercial/commercial-center.contract.test.cjs"
@@ -272,31 +275,66 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-assumptions",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/assumptions/assumptions.contract.test.cjs",
+        "app/admin/commercial/commercial-center.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/admin/commercial/billing/[organizationId]",
+      "layout": "AppLayout",
+      "style": [
+        "tailwind"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 5,
+      "sensitivity": [
+        "financial-legal",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:commercial-contracts",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs"
       ]
     },
@@ -322,29 +360,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-clauses",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/clauses/clauses.contract.test.cjs",
         "app/admin/commercial/commercial-center.contract.test.cjs"
@@ -373,25 +406,20 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/configuration/configuration.contract.test.cjs"
@@ -402,6 +430,7 @@
       "route": "/admin/commercial/configurator",
       "layout": "AppLayout",
       "style": [
+        "inline-hex",
         "tailwind"
       ],
       "components": 0,
@@ -409,7 +438,7 @@
       "tables": 2,
       "modals": 2,
       "destructive": 0,
-      "responsive": 31,
+      "responsive": 35,
       "sensitivity": [
         "financial-legal",
         "permissions"
@@ -419,29 +448,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-configurator",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/configurator/configurator.contract.test.cjs"
@@ -469,29 +493,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-content",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/content/content.contract.test.cjs"
@@ -519,29 +538,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:organization-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs"
       ]
@@ -569,25 +583,20 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/dossier/dossier.contract.test.cjs"
@@ -615,29 +624,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:capability-entitlements",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/entitlements/capability-operations.contract.test.cjs"
@@ -665,29 +669,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:capability-entitlements",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/entitlements/capability-operations.contract.test.cjs"
@@ -715,25 +714,20 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/journey/journey.contract.test.cjs",
@@ -762,29 +756,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-legal-issuer",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/legal-issuer/legal-issuer.contract.test.cjs"
@@ -812,29 +801,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-proposals",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/proposals/commercial-proposals.contract.test.cjs"
@@ -863,29 +847,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-proposals",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/proposals/[proposalId]/proposal-document-workspace.contract.test.cjs",
@@ -914,29 +893,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-proposals",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/proposals/commercial-proposals.contract.test.cjs"
@@ -964,25 +938,20 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/prospects/prospects.contract.test.cjs"
@@ -1010,25 +979,20 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs"
       ]
@@ -1055,29 +1019,24 @@
       "tests": [
         {
           "script": "test:commercial-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:commercial-simulator",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/commercial/commercial-center.contract.test.cjs",
         "app/admin/commercial/simulator/simulator.contract.test.cjs"
@@ -1085,17 +1044,57 @@
     },
     {
       "app": "app",
-      "route": "/admin/control-center",
+      "route": "/admin/commercial/subscriptions/[organizationId]",
       "layout": "AppLayout",
       "style": [
         "tailwind"
       ],
-      "components": 1,
+      "components": 0,
       "forms": 0,
-      "tables": 1,
+      "tables": 0,
       "modals": 0,
       "destructive": 0,
-      "responsive": 5,
+      "responsive": 6,
+      "sensitivity": [
+        "financial-legal",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:commercial-contracts",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/admin/commercial/commercial-center.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/admin/control-center",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 1,
+      "forms": 1,
+      "tables": 1,
+      "modals": 1,
+      "destructive": 0,
+      "responsive": 2,
       "sensitivity": [
         "permissions",
         "supervision"
@@ -1105,25 +1104,20 @@
       "tests": [
         {
           "script": "test:control-center",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/control-center/control-center.contract.test.cjs"
       ]
@@ -1131,46 +1125,29 @@
     {
       "app": "app",
       "route": "/admin/feedback",
-      "layout": "AppLayout",
+      "layout": "aucun (plein écran)",
       "style": [
-        "inline-hex"
+        "none"
       ],
       "components": 0,
-      "forms": 1,
+      "forms": 0,
       "tables": 0,
       "modals": 0,
-      "destructive": 1,
-      "responsive": 9,
-      "sensitivity": [
-        "destructive",
-        "permissions"
-      ],
+      "destructive": 0,
+      "responsive": 0,
+      "sensitivity": [],
       "registryStatus": "beta",
-      "render": "skin + shell Glass",
-      "tests": [
-        {
-          "script": "test:skin",
-          "result": "PASS"
-        },
-        {
-          "script": "test:design-system",
-          "result": "PASS"
-        }
-      ],
-      "status": "MIGRÉE",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
       "app": "app",
       "route": "/admin/health",
-      "layout": "AppLayout",
+      "layout": "aucun (plein écran)",
       "style": [
         "inline-hex"
       ],
@@ -1179,31 +1156,26 @@
       "tables": 0,
       "modals": 0,
       "destructive": 0,
-      "responsive": 31,
+      "responsive": 0,
       "sensitivity": [
         "permissions",
         "supervision"
       ],
       "registryStatus": "beta",
-      "render": "skin + shell Glass",
+      "render": "skin (plein écran)",
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1229,21 +1201,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1267,21 +1234,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1307,25 +1269,20 @@
       "tests": [
         {
           "script": "test:metering",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/metering/metering.contract.test.cjs"
       ]
@@ -1354,33 +1311,28 @@
       "tests": [
         {
           "script": "test:organization360",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:organization-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:capability-entitlements",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1391,13 +1343,14 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 1,
-      "forms": 1,
-      "tables": 2,
-      "modals": 0,
-      "destructive": 0,
-      "responsive": 8,
+      "components": 2,
+      "forms": 3,
+      "tables": 3,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 10,
       "sensitivity": [
+        "destructive",
         "financial-legal",
         "permissions"
       ],
@@ -1406,33 +1359,28 @@
       "tests": [
         {
           "script": "test:organization360",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:organization-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:capability-entitlements",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/organizations/[organizationId]/capability-entitlements.contract.test.cjs",
         "app/admin/organizations/[organizationId]/organization-contracts.contract.test.cjs",
@@ -1448,12 +1396,13 @@
         "tailwind"
       ],
       "components": 0,
-      "forms": 1,
+      "forms": 2,
       "tables": 0,
-      "modals": 0,
-      "destructive": 0,
-      "responsive": 3,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 8,
       "sensitivity": [
+        "destructive",
         "financial-legal",
         "permissions"
       ],
@@ -1462,33 +1411,28 @@
       "tests": [
         {
           "script": "test:organization360",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:organization-contracts",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:capability-entitlements",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/organizations/[organizationId]/capability-entitlements.contract.test.cjs",
         "app/admin/organizations/[organizationId]/organization-contracts.contract.test.cjs",
@@ -1500,14 +1444,16 @@
       "route": "/admin/platform-permission-grants",
       "layout": "AppLayout",
       "style": [
-        "tailwind"
+        "inline-hex",
+        "tailwind",
+        "css-module"
       ],
       "components": 0,
       "forms": 1,
       "tables": 0,
-      "modals": 0,
+      "modals": 1,
       "destructive": 1,
-      "responsive": 11,
+      "responsive": 10,
       "sensitivity": [
         "destructive",
         "financial-legal",
@@ -1518,25 +1464,20 @@
       "tests": [
         {
           "script": "test:platform-permission-grants",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 12
-      },
+      "visual": null,
       "localTests": [
         "app/admin/platform-permission-grants/platform-permission-grants.contract.test.cjs"
       ]
@@ -1564,21 +1505,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1605,21 +1541,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1646,21 +1577,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1685,25 +1611,20 @@
       "tests": [
         {
           "script": "test:commercial-catalog",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/product-catalog/product-catalog.contract.test.cjs"
       ]
@@ -1730,25 +1651,20 @@
       "tests": [
         {
           "script": "test:commercial-catalog",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/product-catalog/product-catalog.contract.test.cjs"
       ]
@@ -1776,25 +1692,20 @@
       "tests": [
         {
           "script": "test:commercial-catalog",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/admin/product-catalog/product-catalog.contract.test.cjs"
       ]
@@ -1820,21 +1731,40 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/admin/qr-codes",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 3,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 0,
+      "responsive": 0,
+      "sensitivity": [
+        "permissions"
+      ],
+      "registryStatus": "legacy-only",
+      "render": "Legacy",
+      "tests": [],
+      "status": "EXCLUE",
+      "exception": false,
+      "visual": null,
       "localTests": []
     },
     {
@@ -1859,21 +1789,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1897,21 +1822,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -1937,22 +1857,90 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-founder",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/admin/test-scenario-pilots",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 2,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 0,
+      "responsive": 3,
+      "sensitivity": [
+        "permissions",
+        "supervision"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:pilot-scenarios",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/admin/test-scenario-pilots/pilot-scenario.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/admin/web-ai",
+      "layout": "AppLayout",
+      "style": [
+        "tailwind"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 2,
+      "sensitivity": [
+        "permissions",
+        "supervision"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/admin/web-ai/web-ai.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -1974,14 +1962,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2004,14 +1987,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2034,14 +2012,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2067,25 +2040,20 @@
       "tests": [
         {
           "script": "test:bookings",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/bookings/booking-commitment.contract.test.mjs"
       ]
@@ -2103,21 +2071,16 @@
       "tables": 0,
       "modals": 1,
       "destructive": 1,
-      "responsive": 17,
+      "responsive": 18,
       "sensitivity": [
         "destructive"
       ],
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2126,27 +2089,33 @@
       "layout": "AppLayout",
       "style": [
         "inline-hex",
-        "tailwind"
+        "tailwind",
+        "css-module"
       ],
-      "components": 0,
-      "forms": 2,
-      "tables": 0,
+      "components": 2,
+      "forms": 6,
+      "tables": 1,
       "modals": 1,
-      "destructive": 0,
-      "responsive": 23,
-      "sensitivity": [],
+      "destructive": 1,
+      "responsive": 29,
+      "sensitivity": [
+        "destructive",
+        "documents"
+      ],
       "registryStatus": "beta",
       "render": "skin + shell Glass",
-      "tests": [],
-      "status": "MIGRÉE",
+      "tests": [
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/buildings/[id]/building-display-navigation.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2158,22 +2127,17 @@
       ],
       "components": 0,
       "forms": 1,
-      "tables": 1,
+      "tables": 0,
       "modals": 0,
       "destructive": 0,
-      "responsive": 8,
+      "responsive": 11,
       "sensitivity": [],
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2193,15 +2157,12 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/buildings/map/map-safety.test.mjs"
+      ]
     },
     {
       "app": "app",
@@ -2216,21 +2177,16 @@
       "tables": 0,
       "modals": 1,
       "destructive": 1,
-      "responsive": 19,
+      "responsive": 20,
       "sensitivity": [
         "destructive"
       ],
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2241,13 +2197,14 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 0,
-      "forms": 2,
+      "components": 1,
+      "forms": 4,
       "tables": 0,
-      "modals": 0,
-      "destructive": 0,
-      "responsive": 19,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 27,
       "sensitivity": [
+        "destructive",
         "permissions"
       ],
       "registryStatus": "beta",
@@ -2255,21 +2212,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2290,14 +2242,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2313,7 +2260,7 @@
       "tables": 1,
       "modals": 1,
       "destructive": 2,
-      "responsive": 49,
+      "responsive": 60,
       "sensitivity": [
         "destructive",
         "documents",
@@ -2324,21 +2271,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2365,21 +2307,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2395,20 +2332,16 @@
       "tables": 1,
       "modals": 0,
       "destructive": 0,
-      "responsive": 70,
+      "responsive": 78,
       "sensitivity": [],
       "registryStatus": "ga",
       "render": "Glass natif",
       "tests": [],
       "status": "GA (pilote)",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-native",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/dashboard/dashboard-resilience.contract.test.cjs",
         "app/dashboard/pending-approvals.contract.test.cjs"
       ]
     },
@@ -2419,12 +2352,12 @@
       "style": [
         "tailwind"
       ],
-      "components": 0,
-      "forms": 0,
-      "tables": 1,
+      "components": 4,
+      "forms": 2,
+      "tables": 6,
       "modals": 0,
       "destructive": 0,
-      "responsive": 2,
+      "responsive": 3,
       "sensitivity": [
         "financial-legal",
         "permissions"
@@ -2434,29 +2367,68 @@
       "tests": [
         {
           "script": "test:rendement",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/dashboard/dashboard-resilience.contract.test.cjs",
         "app/dashboard/pending-approvals.contract.test.cjs",
         "app/dashboard/rendement/financial-money.test.cjs",
         "app/dashboard/rendement/rendement.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/display",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 3,
+      "tables": 1,
+      "modals": 2,
+      "destructive": 3,
+      "responsive": 10,
+      "sensitivity": [
+        "destructive",
+        "documents",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:display-manager",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/display/display-manager.contract.test.cjs",
+        "app/display/observation-manager.contract.test.cjs"
       ]
     },
     {
@@ -2467,12 +2439,12 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 16,
-      "forms": 15,
+      "components": 17,
+      "forms": 17,
       "tables": 16,
-      "modals": 5,
-      "destructive": 7,
-      "responsive": 41,
+      "modals": 6,
+      "destructive": 8,
+      "responsive": 42,
       "sensitivity": [
         "destructive",
         "documents",
@@ -2483,21 +2455,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2508,12 +2475,12 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 0,
-      "forms": 1,
+      "components": 2,
+      "forms": 2,
       "tables": 0,
-      "modals": 0,
+      "modals": 1,
       "destructive": 1,
-      "responsive": 37,
+      "responsive": 40,
       "sensitivity": [
         "destructive",
         "documents",
@@ -2524,22 +2491,93 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/exercise-reports",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [
+        "documents",
+        "emergency-content",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/exercise-reports/exercise-report.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/exercise-reports/[id]",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [
+        "documents",
+        "emergency-content",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/exercise-reports/exercise-report.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2565,18 +2603,54 @@
     },
     {
       "app": "app",
-      "route": "/library",
+      "route": "/incident-reports",
       "layout": "AppLayout",
       "style": [
-        "inline-hex"
+        "inline-hex",
+        "css-module"
       ],
       "components": 0,
-      "forms": 0,
+      "forms": 1,
       "tables": 0,
       "modals": 0,
       "destructive": 0,
-      "responsive": 21,
+      "responsive": 1,
       "sensitivity": [
+        "documents",
+        "emergency-content",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/incident-reports/incident-reports.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/library",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "tailwind"
+      ],
+      "components": 0,
+      "forms": 2,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 24,
+      "sensitivity": [
+        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -2584,21 +2658,52 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/library/procedures/[procedureId]",
+      "layout": "aucun (plein écran)",
+      "style": [
+        "inline-hex",
+        "tailwind"
+      ],
+      "components": 2,
+      "forms": 2,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 40,
+      "sensitivity": [
+        "destructive",
+        "documents",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
       "localTests": []
     },
     {
@@ -2623,25 +2728,67 @@
       "tests": [
         {
           "script": "test:auth-hydration",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/manual",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/manual/manual-navigation.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/network-setup",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 2,
+      "tables": 1,
+      "modals": 1,
+      "destructive": 0,
+      "responsive": 0,
+      "sensitivity": [],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
       "localTests": []
     },
     {
@@ -2663,14 +2810,95 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/operational-directives",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 2,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/operational-shifts",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/partner-mandates",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
       "localTests": []
     },
     {
@@ -2681,7 +2909,7 @@
         "inline-hex",
         "css-module"
       ],
-      "components": 0,
+      "components": 1,
       "forms": 7,
       "tables": 0,
       "modals": 2,
@@ -2693,14 +2921,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/planning/planning.test.cjs"
       ]
@@ -2727,12 +2950,7 @@
       "tests": [],
       "status": "GA (pilote)",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-native",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2742,12 +2960,12 @@
       "style": [
         "tailwind"
       ],
-      "components": 0,
-      "forms": 1,
-      "tables": 0,
+      "components": 4,
+      "forms": 2,
+      "tables": 6,
       "modals": 0,
       "destructive": 0,
-      "responsive": 2,
+      "responsive": 5,
       "sensitivity": [
         "financial-legal"
       ],
@@ -2756,21 +2974,16 @@
       "tests": [
         {
           "script": "test:rendement",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -2785,23 +2998,18 @@
       "forms": 1,
       "tables": 0,
       "modals": 1,
-      "destructive": 1,
-      "responsive": 0,
-      "sensitivity": [
-        "destructive"
-      ],
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [],
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/projects/project-progress-declared.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2812,11 +3020,11 @@
         "tailwind"
       ],
       "components": 4,
-      "forms": 3,
+      "forms": 4,
       "tables": 0,
-      "modals": 3,
+      "modals": 4,
       "destructive": 2,
-      "responsive": 29,
+      "responsive": 36,
       "sensitivity": [
         "destructive",
         "documents"
@@ -2826,22 +3034,19 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/projects/project-progress-declared.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2852,27 +3057,24 @@
         "tailwind",
         "css-module"
       ],
-      "components": 0,
-      "forms": 3,
-      "tables": 0,
-      "modals": 1,
+      "components": 2,
+      "forms": 4,
+      "tables": 1,
+      "modals": 3,
       "destructive": 1,
-      "responsive": 3,
+      "responsive": 6,
       "sensitivity": [
         "destructive"
       ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/projects/project-progress-declared.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2882,7 +3084,7 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 0,
+      "components": 1,
       "forms": 7,
       "tables": 1,
       "modals": 3,
@@ -2897,22 +3099,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/projects/[id]/mandate/archive-readonly.contract.test.cjs",
+        "app/projects/project-progress-declared.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2922,10 +3122,10 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 0,
-      "forms": 1,
+      "components": 1,
+      "forms": 2,
       "tables": 0,
-      "modals": 1,
+      "modals": 2,
       "destructive": 1,
       "responsive": 0,
       "sensitivity": [
@@ -2937,22 +3137,19 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/projects/project-progress-declared.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -2972,14 +3169,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3004,28 +3196,63 @@
       "tests": [
         {
           "script": "test:auth-hydration",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE (redirection, sans interface)",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "app-demo",
-        "issues": [
-          "inaccessible (ECHEC:/login) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
+      "visual": null,
       "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/security-workstation",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 3,
+      "sensitivity": [
+        "documents",
+        "emergency-content",
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:security-workstation",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/security-workstation/security-workstation.contract.test.cjs"
+      ]
     },
     {
       "app": "app",
@@ -3046,14 +3273,9 @@
       "registryStatus": "beta",
       "render": "Glass natif",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-native",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3079,14 +3301,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/settings/activity-types/activity-types.test.cjs",
         "app/settings/settings-glass.contract.test.cjs"
@@ -3095,29 +3312,23 @@
     {
       "app": "app",
       "route": "/settings/feedback",
-      "layout": "AppLayout",
+      "layout": "aucun (plein écran)",
       "style": [
-        "inline-hex",
-        "tailwind"
+        "none"
       ],
       "components": 0,
-      "forms": 1,
+      "forms": 0,
       "tables": 0,
       "modals": 0,
       "destructive": 0,
-      "responsive": 3,
+      "responsive": 0,
       "sensitivity": [],
       "registryStatus": "beta",
-      "render": "skin + shell Glass",
+      "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3140,14 +3351,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3160,12 +3366,12 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 1,
-      "forms": 2,
+      "components": 2,
+      "forms": 4,
       "tables": 0,
       "modals": 0,
       "destructive": 1,
-      "responsive": 28,
+      "responsive": 32,
       "sensitivity": [
         "destructive",
         "permissions"
@@ -3175,21 +3381,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3211,16 +3412,9 @@
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE (redirection, sans interface)",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "app-demo",
-        "issues": [
-          "inaccessible (ECHEC:/profile) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3245,14 +3439,9 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3277,14 +3466,37 @@
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
+      "localTests": [
+        "app/settings/settings-glass.contract.test.cjs"
+      ]
+    },
+    {
+      "app": "app",
+      "route": "/settings/training-questionnaires",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex",
+        "tailwind"
+      ],
+      "components": 0,
+      "forms": 2,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive",
+        "permissions"
+      ],
+      "registryStatus": "legacy-only",
+      "render": "Legacy",
+      "tests": [],
+      "status": "EXCLUE",
+      "exception": false,
+      "visual": null,
       "localTests": [
         "app/settings/settings-glass.contract.test.cjs"
       ]
@@ -3297,12 +3509,12 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 2,
-      "forms": 2,
+      "components": 3,
+      "forms": 3,
       "tables": 1,
-      "modals": 1,
+      "modals": 2,
       "destructive": 2,
-      "responsive": 19,
+      "responsive": 25,
       "sensitivity": [
         "destructive",
         "permissions"
@@ -3312,24 +3524,131 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:design-system",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
-        "app/settings/settings-glass.contract.test.cjs"
+        "app/settings/settings-glass.contract.test.cjs",
+        "app/settings/users/deactivation-reason.contract.test.cjs",
+        "app/settings/users/display-authority.contract.test.cjs"
       ]
+    },
+    {
+      "app": "app",
+      "route": "/support",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/support/[id]",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 1,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/support/console",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 1,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:ui-units",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "app",
+      "route": "/support/console/[id]",
+      "layout": "AppLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 1,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 1,
+      "sensitivity": [
+        "permissions"
+      ],
+      "registryStatus": "beta",
+      "render": "skin + shell Glass",
+      "tests": [
+        {
+          "script": "test:ui-units",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:design-system",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
     },
     {
       "app": "app",
@@ -3339,27 +3658,24 @@
         "inline-hex",
         "tailwind"
       ],
-      "components": 0,
-      "forms": 1,
+      "components": 1,
+      "forms": 3,
       "tables": 1,
-      "modals": 1,
+      "modals": 2,
       "destructive": 1,
-      "responsive": 20,
+      "responsive": 22,
       "sensitivity": [
         "destructive"
       ],
       "registryStatus": "beta",
       "render": "skin + shell Glass",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "app-demo",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/timelog/timelog.contract.test.cjs"
+      ]
     },
     {
       "app": "portal",
@@ -3372,22 +3688,17 @@
       "forms": 0,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
-      "sensitivity": [],
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE (redirection, sans interface)",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "portal",
-        "issues": [
-          "inaccessible (ECHEC:/dashboard) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3401,20 +3712,44 @@
       "forms": 1,
       "tables": 0,
       "modals": 0,
+      "destructive": 1,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/alerte/[token]",
+      "layout": "aucun (plein écran)",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
       "destructive": 0,
       "responsive": 0,
       "sensitivity": [],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
-      "tests": [],
-      "status": "MIGRÉE",
+      "tests": [
+        {
+          "script": "test:panic-outcome",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3428,7 +3763,7 @@
       "components": 0,
       "forms": 1,
       "tables": 0,
-      "modals": 0,
+      "modals": 1,
       "destructive": 1,
       "responsive": 20,
       "sensitivity": [
@@ -3439,21 +3774,16 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:bookings",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/bookings/bookings.contract.test.mjs"
       ]
@@ -3463,27 +3793,97 @@
       "route": "/buildings",
       "layout": "PortalLayout",
       "style": [
-        "inline-hex"
+        "inline-hex",
+        "css-module"
       ],
       "components": 0,
       "forms": 0,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
-      "responsive": 0,
-      "sensitivity": [],
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/buildings/building-projects.test.cjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/buildings/[id]",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 1,
+      "forms": 3,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 2,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:offline-documents",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/buildings/building-projects.test.cjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/d/[publicDisplayId]",
+      "layout": "aucun (plein écran)",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 2,
+      "sensitivity": [],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:display-client",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/d/display-web-player.contract.test.mjs"
+      ]
     },
     {
       "app": "portal",
@@ -3496,52 +3896,83 @@
       "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
-      "sensitivity": [],
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/display",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 1,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 3,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:display-client",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/display/display.contract.test.mjs"
+      ]
     },
     {
       "app": "portal",
       "route": "/documents",
       "layout": "PortalLayout",
       "style": [
-        "inline-hex"
+        "inline-hex",
+        "css-module"
       ],
       "components": 0,
       "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
-      "responsive": 0,
-      "sensitivity": [],
+      "destructive": 1,
+      "responsive": 3,
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3549,31 +3980,29 @@
       "route": "/documents/[id]",
       "layout": "PortalLayout",
       "style": [
-        "inline-hex"
+        "inline-hex",
+        "css-module"
       ],
       "components": 0,
       "forms": 1,
       "tables": 0,
-      "modals": 1,
-      "destructive": 0,
-      "responsive": 0,
-      "sensitivity": [],
+      "modals": 2,
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3581,34 +4010,32 @@
       "route": "/files/[id]",
       "layout": "PortalLayout",
       "style": [
-        "inline-hex"
+        "inline-hex",
+        "css-module"
       ],
       "components": 0,
       "forms": 1,
       "tables": 0,
       "modals": 1,
-      "destructive": 0,
-      "responsive": 22,
-      "sensitivity": [],
+      "destructive": 1,
+      "responsive": 24,
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
       "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "portal",
-        "issues": [
-          "inaccessible (ECHEC:/login) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/files/[id]/project-files-private-storage.contract.test.mjs"
+      ]
     },
     {
       "app": "portal",
@@ -3631,17 +4058,12 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3655,21 +4077,20 @@
       "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
-      "sensitivity": [],
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/intelligence/error-state.test.mjs"
+      ]
     },
     {
       "app": "portal",
@@ -3692,17 +4113,12 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3715,11 +4131,10 @@
       "components": 0,
       "forms": 1,
       "tables": 0,
-      "modals": 0,
-      "destructive": 1,
+      "modals": 1,
+      "destructive": 0,
       "responsive": 0,
       "sensitivity": [
-        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -3727,17 +4142,12 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3761,19 +4171,100 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE (redirection, sans interface)",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "portal",
-        "issues": [
-          "inaccessible (ECHEC:/dashboard) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/knowledge",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/knowledge/library-sources/[id]",
+      "layout": "PortalLayout",
+      "style": [
+        "none"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/knowledge/sources/[id]",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
       "localTests": []
     },
     {
@@ -3787,27 +4278,23 @@
       "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
       "sensitivity": [
-        "auth"
+        "auth",
+        "destructive"
       ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3832,20 +4319,71 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE (redirection, sans interface)",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "inaccessible",
-        "profile": "portal",
-        "issues": [
-          "inaccessible (ECHEC:/login) — redirection ou erreur"
-        ],
-        "measures": 0
-      },
+      "visual": null,
       "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/magic-link",
+      "layout": "aucun (plein écran)",
+      "style": [
+        "none"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 0,
+      "responsive": 0,
+      "sensitivity": [
+        "auth"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/magic-link/magic-link-request.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/manual",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/manual/manual-navigation.contract.test.mjs"
+      ]
     },
     {
       "app": "portal",
@@ -3858,21 +4396,135 @@
       "forms": 0,
       "tables": 0,
       "modals": 1,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
-      "sensitivity": [],
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/map/map-provider.contract.test.mjs",
+        "app/map/map-safety.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/network",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/network/networkAdministration.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/network/administration",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 2,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/network/networkAdministration.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/network/analytics",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 3,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/network/analytics/portfolioAnalytics.contract.test.mjs",
+        "app/network/networkAdministration.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/network/buildings/[id]",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/network/networkAdministration.contract.test.mjs"
+      ]
     },
     {
       "app": "portal",
@@ -3885,20 +4537,17 @@
       "forms": 0,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
-      "sensitivity": [],
+      "sensitivity": [
+        "destructive"
+      ],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -3918,14 +4567,70 @@
       "registryStatus": "beta",
       "render": "skin (plein écran)",
       "tests": [],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/offline-documents",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 3,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:offline-documents",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/offline-documents/offline-security.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/partner-mandates",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 2,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
       "localTests": []
     },
     {
@@ -3937,7 +4642,7 @@
         "css-module"
       ],
       "components": 0,
-      "forms": 7,
+      "forms": 8,
       "tables": 0,
       "modals": 0,
       "destructive": 0,
@@ -3950,33 +4655,28 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:population-identity",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:population-profile",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:population-sharing",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sms-compliance",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/population/populationContactProfile.contract.test.mjs",
         "app/population/populationIdentity.contract.test.mjs"
@@ -3990,12 +4690,13 @@
         "inline-hex"
       ],
       "components": 0,
-      "forms": 0,
+      "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
       "sensitivity": [
+        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -4003,18 +4704,15 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": []
+      "visual": null,
+      "localTests": [
+        "app/presence/presence-flow.contract.test.mjs"
+      ]
     },
     {
       "app": "portal",
@@ -4027,20 +4725,44 @@
       "forms": 1,
       "tables": 0,
       "modals": 0,
+      "destructive": 1,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": []
+    },
+    {
+      "app": "portal",
+      "route": "/questionnaire/[token]",
+      "layout": "aucun (plein écran)",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
       "destructive": 0,
       "responsive": 0,
       "sensitivity": [],
       "registryStatus": "beta",
       "render": "skin (plein écran)",
-      "tests": [],
-      "status": "MIGRÉE",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": []
     },
     {
@@ -4064,19 +4786,51 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
         "app/reset-password/passwordPolicy.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/security-workstation",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 2,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:client-operations",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/security-workstation/reportReviewActions.test.mjs",
+        "app/security-workstation/security-workstation.contract.test.mjs"
       ]
     },
     {
@@ -4089,7 +4843,7 @@
       "components": 0,
       "forms": 0,
       "tables": 0,
-      "modals": 1,
+      "modals": 3,
       "destructive": 1,
       "responsive": 0,
       "sensitivity": [
@@ -4101,22 +4855,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4131,7 +4883,7 @@
       "components": 0,
       "forms": 2,
       "tables": 0,
-      "modals": 0,
+      "modals": 1,
       "destructive": 1,
       "responsive": 1,
       "sensitivity": [
@@ -4143,22 +4895,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4172,6 +4922,46 @@
       "components": 0,
       "forms": 1,
       "tables": 1,
+      "modals": 2,
+      "destructive": 2,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:sentinelle-auth",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/sentinelle/[buildingId]/employes/pinEmailPresentation.test.mjs",
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
+        "app/sentinelle/sentinelleAuth.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/sentinelle/[buildingId]/evacuation",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
       "modals": 1,
       "destructive": 1,
       "responsive": 0,
@@ -4184,38 +4974,37 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
     {
       "app": "portal",
-      "route": "/sentinelle/[buildingId]/evacuation",
+      "route": "/sentinelle/[buildingId]/exercise-actions/[actionItemId]",
       "layout": "PortalLayout",
       "style": [
-        "inline-hex"
+        "inline-hex",
+        "css-module"
       ],
       "components": 0,
-      "forms": 0,
+      "forms": 1,
       "tables": 0,
       "modals": 0,
       "destructive": 1,
-      "responsive": 0,
+      "responsive": 2,
       "sensitivity": [
         "destructive",
         "emergency-content"
@@ -4225,22 +5014,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4255,9 +5042,10 @@
       "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
       "sensitivity": [
+        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -4265,22 +5053,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4306,22 +5092,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4333,12 +5117,13 @@
         "inline-hex"
       ],
       "components": 0,
-      "forms": 0,
+      "forms": 1,
       "tables": 0,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
       "sensitivity": [
+        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -4346,218 +5131,27 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/incidents/incidentHistoryState.test.ts",
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
     {
       "app": "portal",
       "route": "/sentinelle/[buildingId]/incidents/[incidentId]",
-      "layout": "PortalLayout",
-      "style": [
-        "inline-hex"
-      ],
-      "components": 0,
-      "forms": 1,
-      "tables": 0,
-      "modals": 0,
-      "destructive": 0,
-      "responsive": 0,
-      "sensitivity": [
-        "emergency-content"
-      ],
-      "registryStatus": "beta",
-      "render": "skin (plein écran)",
-      "tests": [
-        {
-          "script": "test:skin",
-          "result": "PASS"
-        },
-        {
-          "script": "test:sentinelle-auth",
-          "result": "PASS"
-        }
-      ],
-      "status": "MIGRÉE",
-      "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": [
-        "app/sentinelle/sentinelleAuth.contract.test.mjs"
-      ]
-    },
-    {
-      "app": "portal",
-      "route": "/sentinelle/[buildingId]/invitations",
-      "layout": "PortalLayout",
-      "style": [
-        "inline-hex"
-      ],
-      "components": 0,
-      "forms": 1,
-      "tables": 0,
-      "modals": 0,
-      "destructive": 0,
-      "responsive": 0,
-      "sensitivity": [
-        "emergency-content"
-      ],
-      "registryStatus": "beta",
-      "render": "skin (plein écran)",
-      "tests": [
-        {
-          "script": "test:skin",
-          "result": "PASS"
-        },
-        {
-          "script": "test:sentinelle-auth",
-          "result": "PASS"
-        }
-      ],
-      "status": "MIGRÉE",
-      "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": [
-        "app/sentinelle/sentinelleAuth.contract.test.mjs"
-      ]
-    },
-    {
-      "app": "portal",
-      "route": "/sentinelle/[buildingId]/population",
-      "layout": "PortalLayout",
-      "style": [
-        "inline-hex",
-        "css-module"
-      ],
-      "components": 0,
-      "forms": 1,
-      "tables": 0,
-      "modals": 2,
-      "destructive": 1,
-      "responsive": 11,
-      "sensitivity": [
-        "destructive",
-        "emergency-content"
-      ],
-      "registryStatus": "beta",
-      "render": "skin (plein écran)",
-      "tests": [
-        {
-          "script": "test:skin",
-          "result": "PASS"
-        },
-        {
-          "script": "test:sentinelle-auth",
-          "result": "PASS"
-        },
-        {
-          "script": "test:population-sharing",
-          "result": "PASS"
-        },
-        {
-          "script": "test:population-identity",
-          "result": "PASS"
-        },
-        {
-          "script": "test:population-profile",
-          "result": "PASS"
-        }
-      ],
-      "status": "MIGRÉE",
-      "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": [
-        "app/sentinelle/[buildingId]/population/publicPortalSharing.test.mjs",
-        "app/sentinelle/sentinelleAuth.contract.test.mjs"
-      ]
-    },
-    {
-      "app": "portal",
-      "route": "/sentinelle/[buildingId]/population/evidence/[evidenceId]",
-      "layout": "PortalLayout",
-      "style": [
-        "inline-hex",
-        "css-module"
-      ],
-      "components": 0,
-      "forms": 0,
-      "tables": 2,
-      "modals": 0,
-      "destructive": 1,
-      "responsive": 3,
-      "sensitivity": [
-        "destructive",
-        "emergency-content"
-      ],
-      "registryStatus": "beta",
-      "render": "skin (plein écran)",
-      "tests": [
-        {
-          "script": "test:skin",
-          "result": "PASS"
-        },
-        {
-          "script": "test:sentinelle-auth",
-          "result": "PASS"
-        },
-        {
-          "script": "test:population-sharing",
-          "result": "PASS"
-        },
-        {
-          "script": "test:population-identity",
-          "result": "PASS"
-        },
-        {
-          "script": "test:population-profile",
-          "result": "PASS"
-        }
-      ],
-      "status": "MIGRÉE",
-      "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
-      "localTests": [
-        "app/sentinelle/[buildingId]/population/publicPortalSharing.test.mjs",
-        "app/sentinelle/sentinelleAuth.contract.test.mjs"
-      ]
-    },
-    {
-      "app": "portal",
-      "route": "/sentinelle/[buildingId]/population/reviews/[reviewId]",
       "layout": "PortalLayout",
       "style": [
         "inline-hex",
@@ -4578,36 +5172,225 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/sentinelle/[buildingId]/incidents/[incidentId]/incidentDetailCapabilities.test.ts",
+        "app/sentinelle/[buildingId]/incidents/[incidentId]/incidentPrintHtml.test.ts",
+        "app/sentinelle/[buildingId]/incidents/incidentHistoryState.test.ts",
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
+        "app/sentinelle/sentinelleAuth.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/sentinelle/[buildingId]/invitations",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 0,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:sentinelle-auth",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
+        "app/sentinelle/sentinelleAuth.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/sentinelle/[buildingId]/population",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 3,
+      "tables": 1,
+      "modals": 3,
+      "destructive": 1,
+      "responsive": 12,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:sentinelle-auth",
+          "result": "ABSENT"
         },
         {
           "script": "test:population-sharing",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:population-identity",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:population-profile",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/[buildingId]/population/dispersionGovernance.contract.test.mjs",
+        "app/sentinelle/[buildingId]/population/publicPortalSharing.test.mjs",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
+        "app/sentinelle/sentinelleAuth.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/sentinelle/[buildingId]/population/evidence/[evidenceId]",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 0,
+      "tables": 2,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 3,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:sentinelle-auth",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:population-sharing",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:population-identity",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:population-profile",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/[buildingId]/population/dispersionGovernance.contract.test.mjs",
+        "app/sentinelle/[buildingId]/population/publicPortalSharing.test.mjs",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
+        "app/sentinelle/sentinelleAuth.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/sentinelle/[buildingId]/population/reviews/[reviewId]",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex",
+        "css-module"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 1,
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive",
+        "emergency-content"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [
+        {
+          "script": "test:skin",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:sentinelle-auth",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:population-sharing",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:population-identity",
+          "result": "ABSENT"
+        },
+        {
+          "script": "test:population-profile",
+          "result": "ABSENT"
+        }
+      ],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/[buildingId]/population/dispersionGovernance.contract.test.mjs",
         "app/sentinelle/[buildingId]/population/publicPortalSharing.test.mjs",
         "app/sentinelle/[buildingId]/population/reviews/trackingPresentation.test.mjs",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4622,9 +5405,10 @@
       "forms": 0,
       "tables": 2,
       "modals": 0,
-      "destructive": 0,
-      "responsive": 0,
+      "destructive": 1,
+      "responsive": 1,
       "sensitivity": [
+        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -4632,22 +5416,20 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
       ]
     },
@@ -4660,11 +5442,12 @@
       ],
       "components": 0,
       "forms": 0,
-      "tables": 0,
+      "tables": 1,
       "modals": 0,
-      "destructive": 0,
+      "destructive": 1,
       "responsive": 0,
       "sensitivity": [
+        "destructive",
         "emergency-content"
       ],
       "registryStatus": "beta",
@@ -4672,23 +5455,73 @@
       "tests": [
         {
           "script": "test:skin",
-          "result": "PASS"
+          "result": "ABSENT"
         },
         {
           "script": "test:sentinelle-auth",
-          "result": "PASS"
+          "result": "ABSENT"
         }
       ],
-      "status": "MIGRÉE",
+      "status": "NON VALIDÉE",
       "exception": false,
-      "visual": {
-        "status": "ok",
-        "profile": "portal",
-        "issues": [],
-        "measures": 8
-      },
+      "visual": null,
       "localTests": [
+        "app/sentinelle/[buildingId]/panicOutcome.test.ts",
+        "app/sentinelle/incidentOperationalEvents.contract.test.mjs",
+        "app/sentinelle/sentinelle-error-states.contract.test.mjs",
         "app/sentinelle/sentinelleAuth.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/support",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/support/support.contract.test.mjs"
+      ]
+    },
+    {
+      "app": "portal",
+      "route": "/support/[id]",
+      "layout": "PortalLayout",
+      "style": [
+        "inline-hex"
+      ],
+      "components": 0,
+      "forms": 1,
+      "tables": 0,
+      "modals": 0,
+      "destructive": 1,
+      "responsive": 1,
+      "sensitivity": [
+        "destructive"
+      ],
+      "registryStatus": "beta",
+      "render": "skin (plein écran)",
+      "tests": [],
+      "status": "NON VALIDÉE",
+      "exception": false,
+      "visual": null,
+      "localTests": [
+        "app/support/support.contract.test.mjs"
       ]
     }
   ]

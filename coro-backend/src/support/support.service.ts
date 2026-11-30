@@ -29,6 +29,7 @@ import {
   SupportType,
   ticketReference,
 } from './support-sla';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 /** Qui agit : un utilisateur de l'app conseiller ou un client du portail. */
 export type SupportActor =
@@ -383,6 +384,12 @@ export class SupportService {
   /** Une demande résolue sans nouvelle du demandeur se ferme après 14 jours. */
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async closeStaleResolved(now = new Date()) {
+    return PlatformMonitor.track('support.close-stale', () =>
+      this.closeStaleResolvedRun(now),
+    );
+  }
+
+  async closeStaleResolvedRun(now = new Date()) {
     const limit = new Date(now.getTime() - AUTO_CLOSE_RESOLVED_DAYS * 24 * 3600_000);
     const stale = await this.prisma.supportTicket.findMany({
       where: { status: 'RESOLVED', resolvedAt: { lt: limit } },

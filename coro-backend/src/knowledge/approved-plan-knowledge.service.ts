@@ -3,6 +3,7 @@ import { Interval } from '@nestjs/schedule';
 import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 /** Catégorie des copies de plan approuvé publiées pour CORO AI. */
 export const APPROVED_PLAN_CATEGORY = 'plan_approuve';
@@ -35,6 +36,12 @@ export class ApprovedPlanKnowledgeService {
 
   @Interval(120_000)
   async synchronize() {
+    return PlatformMonitor.track('knowledge.sync', () =>
+      this.synchronizeRun(),
+    );
+  }
+
+  async synchronizeRun() {
     if (this.running) return;
     this.running = true;
     try {
