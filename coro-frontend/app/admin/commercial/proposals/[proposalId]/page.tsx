@@ -942,7 +942,11 @@ export default function ProposalDetailPage({
                         {binding.deliveryMaturity === "FUTURE" ||
                         binding.commercialIntent === "FUTURE"
                           ? "À venir — non disponible"
-                          : binding.deliveryMaturity}
+                          : binding.deliveryMaturity === "AVAILABLE"
+                            ? "Disponible"
+                            : binding.deliveryMaturity === "LIMITED"
+                              ? "Déploiement progressif"
+                              : "Disponibilité à confirmer"}
                       </p>
                     </div>
                   ))

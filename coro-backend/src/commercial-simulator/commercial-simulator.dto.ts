@@ -73,8 +73,18 @@ export class GuidedCostEffortDto {
   @IsOptional() @IsString() justification?: string;
 }
 
+export class ExclusivityScopeDto {
+  @IsArray() @ArrayNotEmpty() @IsString({ each: true }) domains!: string[];
+  @IsString() territory!: string;
+  @IsInt() @Min(1) termYears!: number;
+}
+
 export class GuidedCatalogLineDto {
   @IsUUID() priceComponentId!: string;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ExclusivityScopeDto)
+  exclusivityScope?: ExclusivityScopeDto;
   @IsOptional()
   @Matches(/^(?=.*[1-9])\d+(?:\.\d{1,6})?$/)
   quantity?: string;

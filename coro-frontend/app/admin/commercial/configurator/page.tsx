@@ -90,7 +90,9 @@ export default function CommercialConfiguratorPage() {
   const [audience, setAudience] = useState<Audience>("DIRECT");
   const [books, setBooks] = useState<PriceBookOption[]>([]);
   const [bookId, setBookId] = useState("");
-  const [familyCode, setFamilyCode] = useState("COMPLIANCE");
+  const [familyCode, setFamilyCode] = useState("PROFESSIONAL");
+  const [newProspectName, setNewProspectName] = useState("");
+  const [creatingProspect, setCreatingProspect] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -215,6 +217,40 @@ export default function CommercialConfiguratorPage() {
     setQuery(item.displayName);
     setMessage("");
     setTitle(`${item.displayName} — Nouvelle configuration`);
+  }
+
+  // Création rapide d'un prospect sans quitter le configurateur.
+  async function createProspect() {
+    const name = newProspectName.trim();
+    if (!name || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const reference = `P-${Date.now().toString(36).toUpperCase()}`;
+      const response = await api.post("/admin/v1/commercial/prospects", {
+        reference,
+        legalName: name,
+        displayName: name,
+        preferredLanguage: "FR",
+        country: "CA",
+      });
+      setCreatingProspect(false);
+      setNewProspectName("");
+      chooseTarget({
+        id: response.data.id,
+        reference,
+        type: "PROSPECT",
+        displayName: name,
+        secondaryLabel: reference,
+        status: "ACTIVE",
+        selectable: true,
+      });
+      setMessage("Prospect créé et sélectionné.");
+    } catch {
+      setMessage("Le prospect n’a pas pu être créé.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function createWorkspace(event: FormEvent) {
@@ -362,7 +398,9 @@ export default function CommercialConfiguratorPage() {
                           <span className="font-medium">
                             {item.displayName}
                           </span>
-                          <span className="ml-2 text-xs">{item.status}</span>
+                          <span className="ml-2 text-xs">
+                            {statusLabel(item.status)}
+                          </span>
                           {item.secondaryLabel && (
                             <p
                               className="text-xs"
@@ -390,10 +428,47 @@ export default function CommercialConfiguratorPage() {
                       </p>
                     )}
                   </div>
+                  {targetType === "PROSPECT" &&
+                    (creatingProspect ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <input
+                          aria-label="Nom du nouveau prospect"
+                          value={newProspectName}
+                          onChange={(event) =>
+                            setNewProspectName(event.target.value)
+                          }
+                          placeholder="Nom du prospect"
+                          className="min-w-64 flex-1 rounded-lg border p-2"
+                        />
+                        <button
+                          type="button"
+                          disabled={busy || !newProspectName.trim()}
+                          onClick={createProspect}
+                          className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+                        >
+                          Créer
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCreatingProspect(false)}
+                          className="rounded-lg border px-3 py-2 text-sm"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCreatingProspect(true)}
+                        className="mt-3 text-sm font-medium text-emerald-700 underline"
+                      >
+                        + Nouveau prospect
+                      </button>
+                    ))}
                   {target && (
                     <p className="mt-3 rounded bg-emerald-50 p-3 text-sm">
                       <strong>Sélection :</strong> {target.displayName} ·{" "}
-                      {target.status}
+                      {statusLabel(target.status)}
                     </p>
                   )}
                 </div>

@@ -6,6 +6,7 @@ import { CONFIGURATOR_API_BASE } from "./configurator-contract.mjs";
 import {
   additionalSites,
   buildProfessionalDraftRequest,
+  exclusivityEstimateCad,
   capacityBusinessBounds,
   hasComponent,
   includedSiteLimit,
@@ -13,6 +14,7 @@ import {
   professionalDraftFromScenario,
 } from "./professional-offer-builder.mjs";
 import type {
+  ExclusivityGrid,
   CatalogComponent,
   GuidedScenario,
   TransientEvaluation,
@@ -26,6 +28,9 @@ type DraftState = {
   exclusivity: boolean;
   sentinelleSites: string;
   sentinelleActivation: boolean;
+  exclusivityDomains: string[];
+  exclusivityTerritory: string;
+  exclusivityTermYears: string;
 };
 
 const validSiteCount = (value: string) =>
@@ -66,6 +71,7 @@ export function ProfessionalOfferBuilder({
   onDirtyChange,
   onOpenTechnical,
   onRename,
+  exclusivityGrid,
 }: {
   workspaceId: string;
   scenario: GuidedScenario;
@@ -81,6 +87,7 @@ export function ProfessionalOfferBuilder({
   onDirtyChange: (dirty: boolean) => void;
   onOpenTechnical: () => void;
   onRename?: (name: string) => Promise<void>;
+  exclusivityGrid?: ExclusivityGrid | null;
 }) {
   const initial = useMemo(
     () => professionalDraftFromScenario(scenario, catalog) as DraftState,
@@ -128,7 +135,8 @@ export function ProfessionalOfferBuilder({
     validPositiveInteger(draft.capacity) &&
     validHours(draft.deliveryHours) &&
     validHours(draft.seniorHours) &&
-    validSiteCount(draft.sentinelleSites);
+    validSiteCount(draft.sentinelleSites) &&
+    (!draft.exclusivity || draft.exclusivityDomains.length > 0);
 
   useEffect(() => {
     if (!valid || !request) {
@@ -400,21 +408,113 @@ export function ProfessionalOfferBuilder({
                     setDraft({ ...draft, exclusivity: event.target.checked })
                   }
                 />
-                Inclure l’exclusivité (
-                {moneyCad(
-                  catalogComponent(PROFESSIONAL_COMPONENTS.exclusivity)
-                    ?.catalogAmountCad,
-                )}{" "}
-                / an)
+                Inclure une exclusivité
               </label>
-              {draft.exclusivity && (
-                <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-900">
-                  Précisez le secteur, le territoire, la durée et l’engagement
-                  minimum dans les conditions de la proposition.
-                  {exclusivityLine
-                    ? ` Montant : ${moneyMinor(exclusivityLine.offeredExtendedAmountMinor)} / an.`
-                    : ""}
-                </p>
+              {draft.exclusivity && exclusivityGrid && (
+                <div className="mt-3 space-y-3">
+                  <fieldset>
+                    <legend className="text-xs font-semibold uppercase text-slate-500">
+                      Domaines
+                    </legend>
+                    {exclusivityGrid.domains.map((domain) => (
+                      <label
+                        key={domain.code}
+                        className="mt-1 flex items-center justify-between gap-2"
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={draft.exclusivityDomains.includes(
+                              domain.code,
+                            )}
+                            onChange={(event) =>
+                              setDraft({
+                                ...draft,
+                                exclusivityDomains: event.target.checked
+                                  ? [...draft.exclusivityDomains, domain.code]
+                                  : draft.exclusivityDomains.filter(
+                                      (code) => code !== domain.code,
+                                    ),
+                              })
+                            }
+                          />
+                          {domain.labelFr}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          {moneyCad(
+                            String(
+                              domain.annualCad[draft.exclusivityTerritory] ??
+                                0,
+                            ),
+                          )}{" "}
+                          / an
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="text-xs font-semibold uppercase text-slate-500">
+                      Territoire
+                      <select
+                        value={draft.exclusivityTerritory}
+                        onChange={(event) =>
+                          setDraft({
+                            ...draft,
+                            exclusivityTerritory: event.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded border p-2 text-sm normal-case text-slate-900"
+                      >
+                        {exclusivityGrid.territories.map((territory) => (
+                          <option key={territory.code} value={territory.code}>
+                            {territory.labelFr}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="text-xs font-semibold uppercase text-slate-500">
+                      Durée
+                      <select
+                        value={draft.exclusivityTermYears}
+                        onChange={(event) =>
+                          setDraft({
+                            ...draft,
+                            exclusivityTermYears: event.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded border p-2 text-sm normal-case text-slate-900"
+                      >
+                        {exclusivityGrid.terms.map((term) => (
+                          <option key={term.years} value={String(term.years)}>
+                            {term.labelFr} (×{" "}
+                            {(term.factorPercent / 100).toLocaleString("fr-CA", {
+                              minimumFractionDigits: 2,
+                            })}
+                            )
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <p className="rounded bg-amber-50 p-2 text-xs text-amber-900">
+                    {draft.exclusivityDomains.length === 0
+                      ? "Choisissez au moins un domaine."
+                      : `Prix de l’exclusivité : ${
+                          exclusivityLine
+                            ? moneyMinor(
+                                exclusivityLine.offeredExtendedAmountMinor,
+                              )
+                            : moneyCad(
+                                String(
+                                  exclusivityEstimateCad(
+                                    exclusivityGrid,
+                                    draft,
+                                  ) ?? 0,
+                                ),
+                              )
+                        } / an, calculé selon la grille. La portée sera reprise dans les conditions de la proposition.`}
+                  </p>
+                </div>
               )}
             </div>
           )}
@@ -487,6 +587,39 @@ export function ProfessionalOfferBuilder({
                 prominent
               />
             </div>
+            {(extraSitesLine ||
+              exclusivityLine ||
+              sentinelleLine ||
+              activationLine) && (
+              <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                {extraSitesLine && (
+                  <Summary
+                    label={`Sites additionnels (${extraSites}) · annuel`}
+                    value={moneyMinor(extraSitesLine.offeredExtendedAmountMinor)}
+                  />
+                )}
+                {sentinelleLine && (
+                  <Summary
+                    label={`CORO Sentinelle (${draft.sentinelleSites} sites) · annuel`}
+                    value={moneyMinor(sentinelleLine.offeredExtendedAmountMinor)}
+                  />
+                )}
+                {activationLine && (
+                  <Summary
+                    label="Mise en service Sentinelle"
+                    value={moneyMinor(activationLine.offeredExtendedAmountMinor)}
+                  />
+                )}
+                {exclusivityLine && (
+                  <Summary
+                    label="Exclusivité · annuel"
+                    value={moneyMinor(
+                      exclusivityLine.offeredExtendedAmountMinor,
+                    )}
+                  />
+                )}
+              </div>
+            )}
             <p className="mt-3 text-sm">
               Récurrent annuel :{" "}
               <strong>

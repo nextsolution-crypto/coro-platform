@@ -1,3 +1,4 @@
+import { COMMERCIAL_FEATURE_FAMILY } from '../commercial-content/commercial-content.registry';
 import {
   BadRequestException,
   Injectable,
@@ -472,26 +473,51 @@ export class ProposalDocumentCompositionService {
         });
         continue;
       }
-      const bindings = version.bindings
-        .filter(
-          (binding) =>
-            binding.commercialIntent === 'INCLUDED' &&
-            !['FUTURE', 'UNVERIFIED'].includes(binding.deliveryMaturity) &&
-            (binding.targetType === 'FUNCTIONAL_FEATURE' ||
-              (binding.targetType === 'FAMILY' &&
-                composition.familyCodes.includes(binding.targetCode)) ||
-              (binding.targetType === 'COMPONENT' &&
-                composition.componentCodes.includes(binding.targetCode)) ||
-              (binding.targetType === 'CAPABILITY' &&
-                composition.capabilityCodes.includes(binding.targetCode))),
-        )
-        .map((binding) => ({
-          targetType: binding.targetType,
-          targetCode: binding.targetCode,
-          label:
-            language === 'FR' ? binding.labelFR : (binding.labelEN ?? null),
-          deliveryMaturity: binding.deliveryMaturity,
-        }));
+      const inComposition = (binding: {
+        targetType: string;
+        targetCode: string;
+      }) =>
+        binding.targetType === 'FUNCTIONAL_FEATURE'
+          ? !COMMERCIAL_FEATURE_FAMILY[binding.targetCode] ||
+            composition.familyCodes.includes(
+              COMMERCIAL_FEATURE_FAMILY[binding.targetCode],
+            )
+          : (binding.targetType === 'FAMILY' &&
+              composition.familyCodes.includes(binding.targetCode)) ||
+            (binding.targetType === 'COMPONENT' &&
+              composition.componentCodes.includes(binding.targetCode)) ||
+            (binding.targetType === 'CAPABILITY' &&
+              composition.capabilityCodes.includes(binding.targetCode));
+      const project = (
+        binding: (typeof version.bindings)[number],
+        status: 'INCLUDED' | 'NOT_INCLUDED',
+      ) => ({
+        targetType: binding.targetType,
+        targetCode: binding.targetCode,
+        label: language === 'FR' ? binding.labelFR : (binding.labelEN ?? null),
+        deliveryMaturity: binding.deliveryMaturity,
+        status,
+      });
+      const bindings = [
+        ...version.bindings
+          .filter(
+            (binding) =>
+              binding.commercialIntent === 'INCLUDED' &&
+              !['FUTURE', 'UNVERIFIED'].includes(binding.deliveryMaturity) &&
+              inComposition(binding),
+          )
+          .map((binding) => project(binding, 'INCLUDED')),
+        // « Non compris » : exclusions explicites, et options ou offres
+        // autonomes qui ne font pas partie de cette offre.
+        ...version.bindings
+          .filter(
+            (binding) =>
+              binding.commercialIntent === 'NOT_INCLUDED' ||
+              (['OPTIONAL', 'AUTONOMOUS'].includes(binding.commercialIntent) &&
+                !inComposition(binding)),
+          )
+          .map((binding) => project(binding, 'NOT_INCLUDED')),
+      ];
       if (bindings.some(({ label }) => !label))
         diagnostics.push({
           code: 'COMMERCIAL_BINDING_LANGUAGE_INCOMPLETE',
