@@ -29,11 +29,19 @@ jobs:
         run: |
           set -u
           down=()
+          blocked=()
           check() {
-            local name="$1" url="$2" code
+            local name="$1" url="$2" code mitigated
             for attempt in 1 2 3; do
-              code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "$url" || true)"
+              code="$(curl --silent --output /dev/null --dump-header /tmp/h --write-out '%{http_code}' --max-time 15 \
+                -A 'CORO-uptime-watch/1.0 (+https://getcoro.io)' "$url" || true)"
               if [[ "$code" =~ ^(2|3)[0-9][0-9]$ ]]; then echo "$name: OK ($code)"; return 0; fi
+              mitigated="$(grep -i '^cf-mitigated:' /tmp/h | tr -d '\r' | cut -d' ' -f2 || true)"
+              # Défi ou blocage de Cloudflare : le site n'est pas en panne, la sonde est filtrée.
+              if [[ "$code" == 403 || -n "$mitigated" ]]; then
+                echo "$name: FILTRÉ PAR CLOUDFLARE ($code${mitigated:+, $mitigated})"
+                blocked+=("$name"); return 0
+              fi
               sleep 20
             done
             echo "$name: DOWN ($code)"
@@ -43,6 +51,9 @@ jobs:
           check "Application" "https://app.getcoro.io/login"
           check "Portail client" "https://client.getcoro.io/login"
           check "Site" "https://getcoro.io/"
+          if (( ${#blocked[@]} )); then
+            echo "::warning::Sonde filtrée par Cloudflare (${blocked[*]}) : ajouter une règle d'exception pour l'agent CORO-uptime-watch."
+          fi
           if (( ${#down[@]} )); then
             echo "down=$(IFS=', '; echo "${down[*]}")" >> "$GITHUB_OUTPUT"
             echo "window=$(( $(date -u +%s) / 10800 ))" >> "$GITHUB_OUTPUT"
@@ -73,10 +84,12 @@ jobs:
           fi
           content="CORO - CRITIQUE : ne repond plus ($DOWN). Verifier le serveur. https://app.getcoro.io"
           body="$(jq -n --arg s "$SMS_SENDER" --arg r "$ALERT_PHONE" --arg c "$content" '{sender:$s,recipient:$r,content:$c,type:"transactional"}')"
-          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+          code="$(curl --silent --output /tmp/brevo --write-out '%{http_code}' --max-time 15 \
             -H 'Content-Type: application/json' -H "api-key: $BREVO_API_KEY" \
             -d "$body" https://api.brevo.com/v3/transactionalSMS/send || true)"
           echo "SMS d'alerte : HTTP $code"
+          # Message d'erreur Brevo (aucun secret : code et motif seulement).
+          [[ "$code" =~ ^2 ]] || jq -r '"Brevo : " + ((.code // "") + " " + (.message // "")) ' /tmp/brevo 2>/dev/null || true
 
       - name: Remember the alert for this window
         if: steps.check.outputs.down != '' && steps.sent.outputs.cache-hit != 'true'
@@ -87,17 +100,20 @@ jobs:
 
       - name: Keep the Brevo monitoring key active (daily read, no SMS)
         # Une clé Brevo inutilisée 90 jours expire : une lecture par jour la garde active.
-        if: github.event_name == 'schedule'
+        if: always()
         shell: bash
         env:
           BREVO_API_KEY: ${{ secrets.CORO_UPTIME_BREVO_API_KEY }}
         run: |
           [[ -n "$BREVO_API_KEY" ]] || exit 0
-          [[ "$(date -u +%H)" == "12" && "$(date -u +%M)" < "10" ]] || exit 0
-          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            [[ "$(date -u +%H)" == "12" && "$(date -u +%M)" < "10" ]] || exit 0
+          fi
+          code="$(curl --silent --output /tmp/brevo --write-out '%{http_code}' --max-time 15 \
             -H "api-key: $BREVO_API_KEY" -H 'accept: application/json' \
             'https://api.brevo.com/v3/transactionalSMS/statistics/aggregatedReport?days=1' || true)"
           echo "Lecture quotidienne Brevo : HTTP $code"
+          [[ "$code" =~ ^2 ]] || jq -r '"Brevo : " + ((.code // "") + " " + (.message // ""))' /tmp/brevo 2>/dev/null || true
 
       - name: Fail visibly when CORO is down
         if: steps.check.outputs.down != ''
