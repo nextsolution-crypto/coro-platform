@@ -177,9 +177,16 @@ export class TrainingQuestionnairesService {
         id: true,
         type: true,
         label: true,
+        customLabel: true,
+        scheduledDate: true,
         assigneeEmail: true,
         projectId: true,
-        project: { select: { buildingId: true } },
+        project: {
+          select: {
+            buildingId: true,
+            building: { select: { name: true, address: true, city: true } },
+          },
+        },
         activityType: { select: { code: true } },
       },
     });
@@ -238,9 +245,18 @@ export class TrainingQuestionnairesService {
       include: { responses: { orderBy: { submittedAt: 'asc' } } },
     });
     const available = await this.effective(actor.organizationId, code);
+    const building = activity.project.building;
     return {
       trainingType: isTrainingType(code),
       available: Boolean(available),
+      context: {
+        activityLabel: activity.customLabel || activity.label,
+        scheduledDate: activity.scheduledDate,
+        buildingName: building?.name ?? null,
+        buildingAddress: building
+          ? [building.address, building.city].filter(Boolean).join(', ')
+          : null,
+      },
       canManage: await this.canManage(actor, activity),
       session: session
         ? {
@@ -267,7 +283,17 @@ export class TrainingQuestionnairesService {
     };
   }
 
-  async open(actor: AdviserActor, activityId: string) {
+  /** Prépare la séance (code QR fixe) sans l’ouvrir aux réponses : fiche imprimable la veille. */
+  async prepare(actor: AdviserActor, activityId: string) {
+    return this.open(actor, activityId, { openForResponses: false });
+  }
+
+  async open(
+    actor: AdviserActor,
+    activityId: string,
+    options: { openForResponses?: boolean } = {},
+  ) {
+    const openForResponses = options.openForResponses ?? true;
     const activity = await this.activityFor(actor, activityId);
     if (!(await this.canManage(actor, activity)))
       throw new ForbiddenException('Seuls le responsable du projet ou le conseiller affecté peuvent ouvrir le questionnaire.');
@@ -278,6 +304,7 @@ export class TrainingQuestionnairesService {
       select: { id: true },
     });
     if (existing) {
+      if (!openForResponses) return this.getForActivity(actor, activityId);
       await this.prisma.trainingQuestionnaireSession.update({
         where: { id: existing.id },
         data: { isOpen: true, closedAt: null },
@@ -298,6 +325,7 @@ export class TrainingQuestionnairesService {
         questions: questionnaire.questions as unknown as Prisma.InputJsonValue,
         token: randomBytes(18).toString('base64url'),
         createdById: actor.userId,
+        isOpen: openForResponses,
       },
     });
     return this.getForActivity(actor, activityId);
@@ -326,7 +354,12 @@ export class TrainingQuestionnairesService {
   /** Questions sans les bonnes réponses. */
   async publicGet(token: string) {
     const session = await this.sessionByToken(token);
-    if (!session.isOpen) throw new GoneException('Ce questionnaire est fermé.');
+    if (!session.isOpen)
+      throw new GoneException(
+        session.closedAt
+          ? 'Ce questionnaire est fermé. / This questionnaire is closed.'
+          : 'Ce questionnaire n’est pas encore ouvert : il le sera à la fin de la formation. / This questionnaire is not open yet: it will open at the end of the training.',
+      );
     const questions = session.questions as unknown as QuestionnaireQuestion[];
     return {
       title: session.title,

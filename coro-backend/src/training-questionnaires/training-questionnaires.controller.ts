@@ -35,6 +35,11 @@ export class TrainingQuestionnairesController {
     return this.service.open(req.user, activityId);
   }
 
+  @Post('activities/:activityId/questionnaire/prepare')
+  prepare(@Param('activityId') activityId: string, @Request() req: { user: AdviserActor }) {
+    return this.service.prepare(req.user, activityId);
+  }
+
   @Post('activities/:activityId/questionnaire/close')
   close(@Param('activityId') activityId: string, @Request() req: { user: AdviserActor }) {
     return this.service.close(req.user, activityId);
