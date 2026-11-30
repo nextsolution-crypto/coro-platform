@@ -48,17 +48,22 @@ export class FamilyEntitlementService {
         if (building) scopes.push({ clientId: input.clientId, buildingId: building.id });
       }
       scopes.push({ clientId: input.clientId }, {});
-      for (const scope of scopes) {
-        const resolution = await this.resolver.resolve({
-          organizationId: input.organizationId,
-          capabilityCode: input.family,
-          ...scope,
-        });
-        if (effective(resolution)) {
-          value = true;
-          break;
+      // CORO Sentinelle comprend la gestion d'incident : un droit Sentinelle
+      // ouvre aussi la famille Incident (décision commerciale, nov. 2026).
+      const codes: EnforcedFamily[] =
+        input.family === 'INCIDENT' ? ['INCIDENT', 'SENTINELLE'] : [input.family];
+      search: for (const code of codes)
+        for (const scope of scopes) {
+          const resolution = await this.resolver.resolve({
+            organizationId: input.organizationId,
+            capabilityCode: code,
+            ...scope,
+          });
+          if (effective(resolution)) {
+            value = true;
+            break search;
+          }
         }
-      }
     } catch (error) {
       this.logger.warn(
         `Résolution du droit ${input.family} impossible : ${error instanceof Error ? error.message : String(error)}`,

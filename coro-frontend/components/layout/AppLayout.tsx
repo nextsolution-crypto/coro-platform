@@ -55,6 +55,7 @@ const NAV_GROUPS = [
       { label: 'Carte',     path: '/buildings/map',          icon: '🗺️' },
       { label: 'Conformité', path: '/buildings/compliance', icon: '✅' },
       { label: 'Mandats partenaires', path: '/partner-mandates', icon: '🤝' },
+      { label: 'CORO Network', path: '/network-setup', icon: '🕸' },
       { label: 'CORO Display', path: '/display', icon: '▣', displayPermission: 'DISPLAY_READ' },
     ],
   },

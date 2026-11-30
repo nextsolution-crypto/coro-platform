@@ -282,6 +282,193 @@ export class CustomerNetworkService {
     });
   }
 
+  /** Super admin : état de l'autorité Network et responsables possibles. */
+  async authorityOverview(actor: InternalActor, organizationId: string) {
+    await this.platformIdentity.requireFounderAuthority(actor);
+    const [authority, users] = await Promise.all([
+      this.prisma.customerNetworkAuthorityConfiguration.findUnique({
+        where: { organizationId },
+      }),
+      this.prisma.user.findMany({
+        where: { organizationId, isActive: true },
+        select: { id: true, firstName: true, lastName: true, email: true },
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      }),
+    ]);
+    const name = (user?: { firstName: string; lastName: string } | null) =>
+      user ? `${user.firstName} ${user.lastName}`.trim() : null;
+    return {
+      authority: authority
+        ? {
+            id: authority.id,
+            status: authority.status,
+            mandateReference: authority.mandateReference,
+            responsibleUserId: authority.responsibleUserId,
+            responsibleName: name(
+              users.find((user) => user.id === authority.responsibleUserId),
+            ),
+            activatedAt: authority.activatedAt,
+            lockVersion: authority.lockVersion,
+          }
+        : null,
+      users: users.map((user) => ({
+        id: user.id,
+        name: name(user),
+        email: user.email,
+      })),
+    };
+  }
+
+  /**
+   * Organisation : tout ce qu'il faut pour amorcer et entretenir le parc
+   * (portefeuilles, régions, bâtiments, délégations) depuis l'application.
+   */
+  async setupOverview(actor: InternalActor, organizationId: string) {
+    const member = await this.prisma.user.findFirst({
+      where: { id: actor.userId, organizationId, isActive: true },
+      select: { id: true },
+    });
+    if (!member) throw new ForbiddenException('Organisation hors portée.');
+    const now = new Date();
+    const [authority, portfolios, regions, links, memberships, assignments, mine] =
+      await Promise.all([
+        this.prisma.customerNetworkAuthorityConfiguration.findUnique({
+          where: { organizationId },
+        }),
+        this.prisma.customerPortfolio.findMany({
+          where: { organizationId, isActive: true },
+          orderBy: { name: 'asc' },
+        }),
+        this.prisma.customerPortfolioRegion.findMany({
+          where: { organizationId, isActive: true },
+          orderBy: { name: 'asc' },
+        }),
+        this.prisma.customerPortfolioRegionLink.findMany({
+          where: { organizationId },
+        }),
+        this.prisma.customerPortfolioBuildingMembership.findMany({
+          where: { organizationId },
+        }),
+        this.prisma.customerPortfolioAssignment.findMany({
+          where: { organizationId, status: 'ACTIVE' },
+          orderBy: { createdAt: 'asc' },
+        }),
+        this.prisma.customerPortfolioAssignment.findMany({
+          where: {
+            organizationId,
+            subjectType: 'INTERNAL_USER',
+            userId: actor.userId,
+            status: 'ACTIVE',
+            effectiveFrom: { lte: now },
+            OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+          },
+          select: { permissions: true },
+        }),
+      ]);
+    const [buildings, clientUsers, users] = await Promise.all([
+      this.prisma.building.findMany({
+        where: { organizationId, isActive: true },
+        select: { id: true, name: true, client: { select: { name: true } } },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.clientUser.findMany({
+        where: { organizationId, isActive: true },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          client: { select: { name: true } },
+        },
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      }),
+      this.prisma.user.findMany({
+        where: { organizationId, isActive: true },
+        select: { id: true, firstName: true, lastName: true },
+      }),
+    ]);
+    const permissions = new Set(mine.flatMap((item) => item.permissions));
+    const buildingName = new Map(buildings.map((b) => [b.id, b.name]));
+    const subjectName = (assignment: (typeof assignments)[number]) => {
+      if (assignment.clientUserId) {
+        const user = clientUsers.find((u) => u.id === assignment.clientUserId);
+        return user
+          ? `${user.firstName} ${user.lastName} (${user.client.name})`
+          : 'Utilisateur client';
+      }
+      const user = users.find((u) => u.id === assignment.userId);
+      return user ? `${user.firstName} ${user.lastName}` : 'Utilisateur interne';
+    };
+    const targetName = (assignment: (typeof assignments)[number]) =>
+      assignment.portfolioId
+        ? (portfolios.find((p) => p.id === assignment.portfolioId)?.name ??
+          'Portefeuille')
+        : assignment.regionId
+          ? (regions.find((r) => r.id === assignment.regionId)?.name ??
+            'Région')
+          : (buildingName.get(assignment.buildingId ?? '') ?? 'Bâtiment');
+    return {
+      authority: authority
+        ? {
+            status: authority.status,
+            isResponsible: authority.responsibleUserId === actor.userId,
+          }
+        : null,
+      permissions: {
+        hierarchy: permissions.has('NETWORK_HIERARCHY_MANAGE'),
+        assignments: permissions.has('NETWORK_ASSIGNMENT_MANAGE'),
+      },
+      portfolios: portfolios.map((portfolio) => ({
+        id: portfolio.id,
+        code: portfolio.code,
+        name: portfolio.name,
+        regions: links
+          .filter((link) => link.portfolioId === portfolio.id)
+          .map((link) => regions.find((r) => r.id === link.regionId))
+          .filter((region) => !!region)
+          .map((region) => ({
+            id: region!.id,
+            name: region!.name,
+            buildings: memberships
+              .filter(
+                (m) => m.portfolioId === portfolio.id && m.regionId === region!.id,
+              )
+              .map((m) => ({
+                id: m.buildingId,
+                name: buildingName.get(m.buildingId) ?? 'Bâtiment',
+              })),
+          })),
+      })),
+      regions: regions.map((region) => ({
+        id: region.id,
+        code: region.code,
+        name: region.name,
+      })),
+      assignments: assignments.map((assignment) => ({
+        id: assignment.id,
+        subjectType: assignment.subjectType,
+        subjectName: subjectName(assignment),
+        scope: assignment.scope,
+        targetName: targetName(assignment),
+        permissions: assignment.permissions,
+        lockVersion: assignment.lockVersion,
+      })),
+      candidates: {
+        buildings: buildings.map((b) => ({
+          id: b.id,
+          name: b.name,
+          clientName: b.client.name,
+        })),
+        clientUsers: clientUsers.map((u) => ({
+          id: u.id,
+          name: `${u.firstName} ${u.lastName}`.trim(),
+          email: u.email,
+          clientName: u.client.name,
+        })),
+      },
+    };
+  }
+
   private async activeAuthority(organizationId: string) {
     const authority =
       await this.prisma.customerNetworkAuthorityConfiguration.findUnique({

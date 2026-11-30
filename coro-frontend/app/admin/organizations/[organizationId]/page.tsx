@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import { NetworkAuthorityPanel } from "@/components/admin/network/NetworkAuthorityPanel";
 import api from "@/lib/api";
 import { ORGANIZATION_360_TABS } from "./organization360-contract.mjs";
 import {
@@ -371,6 +372,7 @@ function CapabilitiesPanel({
   const items: JsonRecord[] = [];
   return (
     <section>
+      <NetworkAuthorityPanel organizationId={organizationId} />
       <Title
         title="Fonctions"
         subtitle="Proposé, contracté, accordé, configuré et observé restent distincts."

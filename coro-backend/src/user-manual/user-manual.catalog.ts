@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-29.8';
+export const MANUAL_VERSION = '2026-11-30.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -51,6 +51,30 @@ const article = (
 
 // Versioned product instructions only. Never a second authority for client plans.
 export const MANUAL_ARTICLES: readonly ManualArticle[] = [
+  article(
+    'network-conseiller',
+    'CORO Network : organiser un parc et déléguer sa supervision',
+    'Portefeuille',
+    internal,
+    '/network-setup',
+    ['network', 'parc', 'portefeuille', 'région', 'délégation', 'supervision', 'multi-sites', 'gestionnaire immobilier'],
+    'Regroupez les bâtiments de vos clients en parc et en régions, puis déléguez leur supervision aux utilisateurs des clients.',
+    [
+      'CORO active CORO Network pour votre organisation et désigne un responsable (super admin : fiche Organisation, Droits d’accès).',
+      'Le responsable ouvre CORO Network dans le menu, nomme le parc et clique Créer le parc.',
+      'Ajoutez des régions (par exemple Montréal, Québec) au parc, puis rangez chaque bâtiment dans une région.',
+      'Dans Délégations, choisissez un utilisateur du client, la portée (tout le parc, une région ou un bâtiment) puis Déléguer. Cochez Peut déléguer à son tour pour un gestionnaire.',
+      'Retirer met fin à une délégation ; l’utilisateur ne voit plus ce périmètre dans le portail.',
+    ],
+    'Les personnes déléguées voient leur parc dans le portail client, menu CORO Network : incidents, occupants présents, actions ouvertes et analyse des risques.',
+    [
+      'coro-backend/src/customer-network/customer-network.service.ts',
+      'coro-frontend/app/network-setup/page.tsx',
+      'coro-frontend/components/admin/network/NetworkAuthorityPanel.tsx',
+    ],
+    ['Créer le parc : responsable désigné par CORO. Régions, bâtiments et délégations : utilisateurs ayant les droits du parc.'],
+    ['Un bâtiment n’apparaît dans le portail que s’il est rangé dans une région et couvert par une délégation.'],
+  ),
   article(
     'mandats-partenaires-conseiller',
     'Mandats partenaires : confier ou recevoir la production de documents',

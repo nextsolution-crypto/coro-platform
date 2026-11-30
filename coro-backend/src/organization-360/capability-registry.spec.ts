@@ -19,7 +19,13 @@ describe('Capability registry', () => {
     );
   });
 
-  it.each(['NETWORK', 'CAMPUS'])('marque %s FUTURE et indisponible', (code) => {
+  it('marque CORO Network disponible (livré en 2026)', () => {
+    expect(
+      CAPABILITY_REGISTRY.find((item) => item.code === 'NETWORK'),
+    ).toMatchObject({ lifecycle: 'CURRENT', platformAvailability: 'AVAILABLE' });
+  });
+
+  it.each(['CAMPUS'])('marque %s FUTURE et indisponible', (code) => {
     expect(
       CAPABILITY_REGISTRY.find((item) => item.code === code),
     ).toMatchObject({

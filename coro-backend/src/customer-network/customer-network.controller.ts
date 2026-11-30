@@ -38,6 +38,22 @@ type ClientRequest = {
 export class CustomerNetworkAdminController {
   constructor(private readonly service: CustomerNetworkService) {}
 
+  @Get('authority')
+  authorityOverview(
+    @Req() req: InternalRequest,
+    @Param('organizationId') organizationId: string,
+  ) {
+    return this.service.authorityOverview(req.user, organizationId);
+  }
+
+  @Get('setup')
+  setupOverview(
+    @Req() req: InternalRequest,
+    @Param('organizationId') organizationId: string,
+  ) {
+    return this.service.setupOverview(req.user, organizationId);
+  }
+
   @Post('authority/draft')
   createDraft(
     @Req() req: InternalRequest,

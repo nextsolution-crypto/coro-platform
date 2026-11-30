@@ -1,5 +1,6 @@
 import {
   Handshake,
+  Network,
   Activity, ArrowLeftRight, BadgeCheck, BarChart3, Bell, BookOpen, Building2, Calculator, CalendarCheck, CalendarDays,
   CalendarRange, ChevronDown, ClipboardList, Circle, Coins, FilePlus2, FileSignature, FileText, FileWarning,
   Files, FolderKanban, FolderTree, Gauge, Gem, Gift, Globe, HeartPulse, History, Landmark, LayoutDashboard,
@@ -26,6 +27,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/buildings/map': MapIcon,
   '/buildings/compliance': ShieldCheck,
   '/partner-mandates': Handshake,
+  '/network-setup': Network,
   '/display': LayoutDashboard,
   '/library': Library,
   '/manual': BookOpen,

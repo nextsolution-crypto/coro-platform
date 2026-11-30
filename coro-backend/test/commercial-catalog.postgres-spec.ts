@@ -200,15 +200,15 @@ describe('Phase 2A PostgreSQL invariants', () => {
     ).resolves.toMatchObject({ status: 'CANCELLED' });
   });
 
-  it('refuse de publier NETWORK tant que la capability est indisponible', async () => {
+  it('refuse de publier CAMPUS tant que la capability est indisponible', async () => {
     const version = await service.createVersion(bookId, {}, actor);
     await service.createComponent(
       version.id,
       {
-        code: 'NETWORK',
-        capabilityCode: 'NETWORK',
-        nameFr: 'Network',
-        nameEn: 'Network',
+        code: 'CAMPUS',
+        capabilityCode: 'CAMPUS',
+        nameFr: 'Campus',
+        nameEn: 'Campus',
         pricingModel: 'FLAT',
         chargeType: 'RECURRING',
         revenueCategory: 'OTHER_RECURRING',
