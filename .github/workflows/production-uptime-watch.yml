@@ -1,15 +1,21 @@
 name: Production uptime watch
 
-# Surveillance externe gratuite : si CORO ne répond plus, un SMS part au fondateur
-# (au plus un par tranche de 3 heures). Aucun nom de client ni secret dans les journaux.
-# Secrets requis (Settings → Secrets → Actions) : CORO_UPTIME_BREVO_API_KEY,
-# CORO_UPTIME_SMS_SENDER, CORO_UPTIME_ALERT_PHONE. Sans eux, la surveillance tourne
-# mais n'envoie rien.
+# Surveillance externe gratuite : si CORO ne répond plus, une notification
+# urgente part sur le téléphone du fondateur (application ntfy), au plus une
+# par tranche de 3 heures, et l'exécution échoue (courriel de GitHub).
+# Secret requis : CORO_UPTIME_NTFY_TOPIC (sujet privé ntfy). Sans lui, la
+# surveillance tourne et seul le courriel d'échec de GitHub prévient.
+# Journaux publics : aucun nom de client ni secret n'y est écrit.
 
 on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      test_notification:
+        description: 'Envoyer une notification d’essai sur le téléphone'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,29 +73,21 @@ jobs:
           path: .uptime-alert
           key: uptime-alert-${{ steps.check.outputs.window }}
 
-      - name: Send critical SMS
+      - name: Send urgent phone notification
         if: steps.check.outputs.down != '' && steps.sent.outputs.cache-hit != 'true'
         shell: bash
         env:
-          BREVO_API_KEY: ${{ secrets.CORO_UPTIME_BREVO_API_KEY }}
-          SMS_SENDER: ${{ secrets.CORO_UPTIME_SMS_SENDER }}
-          ALERT_PHONE: ${{ secrets.CORO_UPTIME_ALERT_PHONE }}
+          NTFY_TOPIC: ${{ secrets.CORO_UPTIME_NTFY_TOPIC }}
           DOWN: ${{ steps.check.outputs.down }}
         run: |
           set -u
           mkdir -p .uptime-alert && date -u > .uptime-alert/sent
-          if [[ -z "$BREVO_API_KEY" || -z "$SMS_SENDER" || -z "$ALERT_PHONE" ]]; then
-            echo "Secrets d'alerte absents : aucun SMS envoyé."
-            exit 0
-          fi
-          content="CORO - CRITIQUE : ne repond plus ($DOWN). Verifier le serveur. https://app.getcoro.io"
-          body="$(jq -n --arg s "$SMS_SENDER" --arg r "$ALERT_PHONE" --arg c "$content" '{sender:$s,recipient:$r,content:$c,type:"transactional"}')"
-          code="$(curl --silent --output /tmp/brevo --write-out '%{http_code}' --max-time 15 \
-            -H 'Content-Type: application/json' -H "api-key: $BREVO_API_KEY" \
-            -d "$body" https://api.brevo.com/v3/transactionalSMS/send || true)"
-          echo "SMS d'alerte : HTTP $code"
-          # Message d'erreur Brevo (aucun secret : code et motif seulement).
-          [[ "$code" =~ ^2 ]] || jq -r '"Brevo : " + ((.code // "") + " " + (.message // "")) ' /tmp/brevo 2>/dev/null || true
+          if [[ -z "$NTFY_TOPIC" ]]; then echo "Sujet ntfy absent : aucune notification."; exit 0; fi
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+            -H 'Title: CORO ne répond plus' -H 'Priority: urgent' -H 'Tags: rotating_light' \
+            -H 'Click: https://app.getcoro.io/admin/control-center' \
+            -d "Indisponible : $DOWN. Vérifier le serveur." "https://ntfy.sh/$NTFY_TOPIC" || true)"
+          echo "Notification : HTTP $code"
 
       - name: Remember the alert for this window
         if: steps.check.outputs.down != '' && steps.sent.outputs.cache-hit != 'true'
@@ -98,22 +96,18 @@ jobs:
           path: .uptime-alert
           key: uptime-alert-${{ steps.check.outputs.window }}
 
-      - name: Keep the Brevo monitoring key active (daily read, no SMS)
-        # Une clé Brevo inutilisée 90 jours expire : une lecture par jour la garde active.
-        if: always()
+      - name: Test phone notification
+        if: github.event_name == 'workflow_dispatch' && inputs.test_notification
         shell: bash
         env:
-          BREVO_API_KEY: ${{ secrets.CORO_UPTIME_BREVO_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.CORO_UPTIME_NTFY_TOPIC }}
         run: |
-          [[ -n "$BREVO_API_KEY" ]] || exit 0
-          if [[ "${{ github.event_name }}" == "schedule" ]]; then
-            [[ "$(date -u +%H)" == "12" && "$(date -u +%M)" < "10" ]] || exit 0
-          fi
-          code="$(curl --silent --output /tmp/brevo --write-out '%{http_code}' --max-time 15 \
-            -H "api-key: $BREVO_API_KEY" -H 'accept: application/json' \
-            'https://api.brevo.com/v3/transactionalSMS/statistics/aggregatedReport?days=1' || true)"
-          echo "Lecture quotidienne Brevo : HTTP $code"
-          [[ "$code" =~ ^2 ]] || jq -r '"Brevo : " + ((.code // "") + " " + (.message // ""))' /tmp/brevo 2>/dev/null || true
+          if [[ -z "$NTFY_TOPIC" ]]; then echo "Sujet ntfy absent."; exit 1; fi
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+            -H 'Title: CORO — essai de surveillance' -H 'Priority: high' -H 'Tags: white_check_mark' \
+            -d "Essai réussi : vous serez prévenu ici si CORO ne répond plus." "https://ntfy.sh/$NTFY_TOPIC" || true)"
+          echo "Notification d'essai : HTTP $code"
+          [[ "$code" =~ ^2 ]]
 
       - name: Fail visibly when CORO is down
         if: steps.check.outputs.down != ''
