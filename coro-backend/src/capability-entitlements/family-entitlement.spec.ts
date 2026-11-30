@@ -48,4 +48,17 @@ describe('M11-01 — contrôle de droit par famille', () => {
     const service = new FamilyEntitlementService({ building: { findFirst: jest.fn() } } as any, resolver as any);
     await expect(service.isEntitled({ organizationId: 'o', clientId: 'c', family: 'INCIDENT' })).resolves.toBe(false);
   });
+
+  it('ouvre la famille Incident à un client qui a Sentinelle', async () => {
+    const effective = { availability: { isAvailable: true }, licensed: true, enabled: true, effectiveState: 'EFFECTIVE' };
+    const none = { availability: { isAvailable: true }, licensed: false, enabled: false, effectiveState: 'EXPIRED' };
+    const resolver = {
+      resolve: jest.fn(async (input: { capabilityCode: string }) =>
+        input.capabilityCode === 'SENTINELLE' ? effective : none,
+      ),
+    };
+    const service = new FamilyEntitlementService({ building: { findFirst: jest.fn() } } as any, resolver as any);
+    await expect(service.isEntitled({ organizationId: 'o', clientId: 'c2', family: 'INCIDENT' })).resolves.toBe(true);
+    await expect(service.isEntitled({ organizationId: 'o', clientId: 'c2', family: 'SENTINELLE_POPULATION' })).resolves.toBe(false);
+  });
 });

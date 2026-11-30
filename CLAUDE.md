@@ -32,7 +32,7 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 - **Déploiement** (workflow `deploy.yml`) : toujours `incident_report_file_security_mode=CLAMAV_ON_DEMAND` (ClamAV démarré seulement quand une pièce jointe attend son analyse ; `DISABLED` retire le minuteur et coupe les pièces jointes).
 - Prod : `app.getcoro.io` / `api.getcoro.io` / `client.getcoro.io` / `getcoro.io` — VPS DigitalOcean Toronto, déploiement auto CI/CD sur push `main`, Prisma épinglé à `6.19.3` (v7 casse le schema).
 
-## 3. État d'avancement réel des modules (scan du code — 13 sept. 2026)
+## 3. État d'avancement réel des modules (scan du code — 13 sept. 2026, revue complète le 30 nov. 2026)
 
 **Documentaires** : PMU/PSI/PCA = 100% fonctionnels (configurateur + export PDF). **PGC/PRA/PUE = pages marketing "Phase 2" seulement**, aucun configurateur applicatif — ne pas supposer qu'ils sont fonctionnels comme PMU/PSI/PCA.
 
@@ -48,6 +48,20 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 - **Consentement SMS LPCAP ✅** : SMS filtré si pas de consentement (`smsConsent`), envoi via Brevo.
 - **CRON fermeture check-ins oubliés ✅** : job horaire, ferme après 16h les check-ins restés ouverts.
 - Plus : substitution automatique des rôles, carte interactive bâtiments.
+- **Alarme incendie simple ou double étape** ✅ (dénombrement par étage ou par locataire, responsables d'étage).
+
+**Ajouts livrés (revue du 30 nov. 2026)** :
+- **Mandats partenaires** ✅ : un client confie la production de ses documents à une autre organisation (code d'invitation, publication automatique, le plan approuvé le plus récent fait foi).
+- **Approbation des documents déposés par le client** ✅ (réglage par client, désactivé par défaut).
+- **CORO Network** ✅ : supervision consolidée d'un parc (portefeuilles, régions, délégations, analyse) dans le portail client. Activation : super admin → fiche Organisation → Droits d'accès ; le responsable désigné amorce ensuite le parc dans l'application, menu « CORO Network » (`/network-setup`).
+- **CORO Display** ✅ (plans d'évacuation sur écrans, mode urgence), **Bibliothèque centrale**, **duplication de projet pour l'année suivante et modèles** ✅ (existe, documentée au manuel), documents hors ligne (PWA), relevés et inspections, questionnaires post-formation, rendement de l'équipe.
+- **CORO Report et Poste de sécurité** : existent (v1) mais sont vendus à part ; pas encore de prix au simulateur (CORO Report 2.0 en cours par Codex).
+
+**Commercial (simulateur et offres)** :
+- Grille `professional-direct/v2` publiée le 30 nov. 2026 : paliers 1-3 à 176-200 sites, site additionnel à 100 $/an au-delà de 200, Sentinelle par site (99/79/59 $ par mois), mise en service Sentinelle 400 $/site.
+- Exclusivité : grille domaines × territoire × durée (`exclusivity-pricing.registry.ts`), prix vérifié côté serveur ; référence sécurité commerciale, Québec, 3 ans = 50 000 $/an.
+- Ce que l'offre « comprend / ne comprend pas » vient de la fiche **Contenus et clauses → CORO Professional** (version approuvée la plus récente) ; les fonctions Sentinelle n'y apparaissent que si Sentinelle est vendue.
+- Activation automatique : à l'activation d'un contrat, chaque abonnement ouvre son droit d'accès (organisation). Un droit Sentinelle couvre aussi Incident. Le contrôle des droits est en mode `AUDIT` (rien n'est bloqué) tant que `CAPABILITY_ENFORCEMENT` n'est pas à `ENFORCE`.
 
 **Backend actif** (`app.module.ts`) : ~35 modules NestJS. Point d'entrée central du portail client = `client-portal.controller.ts` (~39 endpoints, y compris Sentinelle/Résilience/Intelligence/Actions correctives).
 
@@ -91,7 +105,7 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 2. **Intégration systèmes d'alarme physiques** — déclenchement d'incident depuis un système d'alarme tiers.
 3. **Carte GIS pendant incident** — visualisation géographique temps réel de l'événement.
 4. **Plan particulier OPI (ROPI)** — deadline municipale mars 2027, aucune trace au code encore.
-5. **Versioning documentaire** — duplication de projet pour l'année suivante (pas encore fait, seul le versioning de signature existe).
+5. **Versioning documentaire** — la duplication de projet pour l'année suivante existe ; reste à évaluer un historique de versions plus complet si besoin.
 6. **CRUD bibliothèque complet** — actuellement partiel (procédures GET/POST/PUT seulement, rien pour rôles/codes incident, pas de DELETE).
 7. **Traduction automatique FR/EN** (API DeepL).
 8. **Haute disponibilité** — Read Replica DigitalOcean.

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   ContractRevisionStatus,
@@ -16,6 +17,7 @@ import {
   governedOptionalCurrency,
 } from '../common/financial-currency';
 import { StorageService } from '../storage/storage.service';
+import { EntitlementCommandService } from '../capability-entitlements/entitlement-command.service';
 import * as crypto from 'crypto';
 import {
   AdjustmentDto,
@@ -63,6 +65,7 @@ export class OrganizationContractsService {
     private readonly prisma: PrismaService,
     private readonly audit: AdminAuditService,
     private readonly storage: StorageService,
+    @Optional() private readonly entitlements?: EntitlementCommandService,
   ) {}
   private json(v: unknown) {
     return JSON.parse(
@@ -346,7 +349,27 @@ export class OrganizationContractsService {
         return this.serialize(after);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    ).then(async (after) => {
+      if (action !== 'activate') return after;
+      // La révision signée en vigueur ouvre ses droits d'accès.
+      const now = new Date();
+      const current = await this.prisma.organizationContractRevision.findFirst({
+        where: {
+          contractId: id,
+          status: 'SIGNED',
+          effectiveFrom: { lte: now },
+          OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+        },
+        orderBy: { revisionNumber: 'desc' },
+        select: { id: true },
+      });
+      return {
+        ...after,
+        provisioning: current
+          ? await this.provisionSignedRevision(o, id, current.id, a)
+          : [],
+      };
+    });
   }
   async createRevision(o: string, id: string, d: CreateRevisionDto, a: Actor) {
     if (!['AMENDMENT', 'RENEWAL'].includes(d.revisionType))
@@ -1191,5 +1214,88 @@ export class OrganizationContractsService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+  }
+
+  /**
+   * Activation automatique des fonctions vendues : à l'activation du
+   * contrat, chaque
+   * abonnement (ligne SaaS récurrente liée à une fonction) ouvre son droit
+   * d'accès au niveau de l'organisation, selon l'usage interne et la
+   * distribution prévus au contrat. Un échec n'annule jamais l'activation :
+   * il est rapporté pour une reprise manuelle.
+   */
+  async provisionSignedRevision(o: string, cid: string, rid: string, a: Actor) {
+    if (!this.entitlements) return [];
+    const revision = await this.prisma.organizationContractRevision.findFirst({
+      where: { id: rid, contractId: cid, status: 'SIGNED' },
+      include: {
+        priceLines: { include: { capability: { select: { code: true } } } },
+      },
+    });
+    if (!revision) return [];
+    const results: Array<{
+      componentCode: string;
+      capabilityCode: string | null;
+      status: 'PROVISIONED' | 'SKIPPED' | 'FAILED';
+      detail?: string;
+    }> = [];
+    const effectiveFrom = new Date(
+      Math.max(Date.now(), revision.effectiveFrom.getTime()),
+    );
+    for (const line of revision.priceLines) {
+      if (
+        !line.capability ||
+        line.chargeType !== 'RECURRING' ||
+        line.revenueCategory !== 'SAAS'
+      ) {
+        continue;
+      }
+      if (line.internalUse !== true && line.distributable !== true) {
+        results.push({
+          componentCode: line.componentCode,
+          capabilityCode: line.capability.code,
+          status: 'SKIPPED',
+          detail: 'CONTRACT_LINE_NOT_USABLE',
+        });
+        continue;
+      }
+      const command = {
+        operation: 'PROVISION_CONTRACT' as const,
+        organizationId: o,
+        scope: 'ORGANIZATION' as const,
+        source: 'CONTRACT' as const,
+        sourceContractId: cid,
+        sourceContractRevisionId: rid,
+        sourceSnapshotLineId: line.id,
+        effectiveFrom,
+        effectiveUntil: revision.effectiveUntil,
+        reason: 'Activation automatique à l’activation du contrat',
+        acknowledgedWarningCodes: [] as string[],
+        capabilityCode: '',
+      };
+      try {
+        const preview = await this.entitlements.preview({ ...command });
+        await this.entitlements.execute(
+          {
+            ...command,
+            acknowledgedWarningCodes: preview.requiredConfirmations,
+          },
+          a,
+        );
+        results.push({
+          componentCode: line.componentCode,
+          capabilityCode: line.capability.code,
+          status: 'PROVISIONED',
+        });
+      } catch (error) {
+        results.push({
+          componentCode: line.componentCode,
+          capabilityCode: line.capability.code,
+          status: 'FAILED',
+          detail: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    return results;
   }
 }

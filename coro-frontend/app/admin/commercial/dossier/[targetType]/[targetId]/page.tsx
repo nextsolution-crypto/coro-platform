@@ -277,11 +277,16 @@ export default function CommercialDossierPage({
     const confirmed = window.confirm(
       action === "sign"
         ? "Enregistrer explicitement cette signature? Le contrat ne sera pas activé automatiquement."
-        : "Activer explicitement ce contrat? Aucun droit ne sera provisionné automatiquement.",
+        : "Activer explicitement ce contrat? Les fonctions vendues (abonnements) seront activées automatiquement pour cette organisation.",
     );
     if (!confirmed) return;
     setBusyContractId(contract.id);
     setActionMessage("");
+    let provisioning: Array<{
+      componentCode: string;
+      status: "PROVISIONED" | "SKIPPED" | "FAILED";
+      detail?: string;
+    }> = [];
     try {
       if (action === "sign") {
         await api.post(
@@ -294,19 +299,34 @@ export default function CommercialDossierPage({
           },
         );
       } else {
-        await api.post(
+        const { data } = await api.post(
           `/admin/v1/organizations/${targetId}/contracts/${contract.id}/activate`,
           {
             lockVersion: contract.lockVersion,
             reason: "Activation contractuelle explicite",
           },
         );
+        provisioning = (data?.provisioning ?? []) as Array<{
+          componentCode: string;
+          status: "PROVISIONED" | "SKIPPED" | "FAILED";
+          detail?: string;
+        }>;
       }
       await load();
+      const activated = provisioning.filter(
+        (item) => item.status === "PROVISIONED",
+      ).length;
+      const failed = provisioning.filter((item) => item.status === "FAILED");
       setActionMessage(
         action === "sign"
           ? "Signature enregistrée. Le contrat reste à activer explicitement."
-          : "Contrat activé. Les droits restent à prévisualiser et provisionner explicitement.",
+          : `Contrat activé. ${activated} fonction${activated > 1 ? "s" : ""} activée${activated > 1 ? "s" : ""} automatiquement.${
+              failed.length
+                ? ` À reprendre manuellement : ${failed
+                    .map((item) => `${item.componentCode} (${item.detail ?? "erreur"})`)
+                    .join(", ")}.`
+                : ""
+            }`,
       );
     } catch (error) {
       const detail = (error as { response?: { data?: { message?: string } } })

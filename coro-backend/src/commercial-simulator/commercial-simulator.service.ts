@@ -1661,6 +1661,7 @@ export class CommercialSimulatorService {
         justification: exclusivity?.justification ?? input.justification,
         commercialRuleCode: exclusivity?.commercialRuleCode,
         commercialRuleVersion: exclusivity?.commercialRuleVersion,
+        internalUse: true,
         displayOrder: input.displayOrder ?? index,
         costEfforts: input.costEfforts?.map((effort) => ({
           roleCode: effort.role,
@@ -2617,7 +2618,9 @@ export class CommercialSimulatorService {
           : input.proposedUnitAmountCad == null
             ? null
             : BigInt(cadToMinor(input.proposedUnitAmountCad)),
-        internalUse: null,
+        // Abonnement utilisé par l'organisation cliente : à la signature,
+        // il ouvre automatiquement ses droits d'accès.
+        internalUse: true,
         distributable: null,
         distributionLimit: null,
         distributionMetric: null,

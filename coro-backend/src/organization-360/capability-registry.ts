@@ -52,8 +52,8 @@ export const CAPABILITY_REGISTRY: readonly CapabilityDefinition[] =
     {
       code: 'NETWORK',
       label: 'Network',
-      platformAvailability: 'NOT_AVAILABLE',
-      lifecycle: 'FUTURE',
+      platformAvailability: 'AVAILABLE',
+      lifecycle: 'CURRENT',
     },
     {
       code: 'SENTINELLE',
