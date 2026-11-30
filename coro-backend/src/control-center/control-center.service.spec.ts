@@ -4,29 +4,34 @@ import { ControlCenterService } from './control-center.service';
 describe('ControlCenterService', () => {
   it('returns observation-only, non-enforcing read models with one asOf', async () => {
     const prisma = {
-      $transaction: jest
-        .fn()
-        .mockResolvedValue([
-          1,
-          2,
-          [],
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16,
-          [],
-          [],
-        ]),
+      $transaction: jest.fn().mockResolvedValue([
+        1,
+        2,
+        [],
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        [
+          {
+            id: 'o1',
+            name: 'Org',
+            isActive: false,
+            commercialRelationship: null,
+            _count: { contracts: 1 },
+          },
+        ],
+        [],
+      ]),
       organization: {
         count: jest.fn(),
         groupBy: jest.fn(),
@@ -62,6 +67,19 @@ describe('ControlCenterService', () => {
       prisma,
       operationalState,
     ).overview(asOf, 10, 30);
+    expect(result.attentionItems).toEqual([
+      {
+        id: 'o1',
+        name: 'Org',
+        isActive: false,
+        commercialRelationship: null,
+        reasons: [
+          'SUSPENDED',
+          'RELATIONSHIP_NOT_CONFIGURED',
+          'CONTRACT_WITHOUT_ENTITLEMENT',
+        ],
+      },
+    ]);
     expect(result).toMatchObject({
       asOf,
       observationOnly: true,

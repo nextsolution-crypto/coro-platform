@@ -100,6 +100,13 @@ export class ControlCenterService {
           name: true,
           isActive: true,
           commercialRelationship: true,
+          _count: {
+            select: {
+              contracts: {
+                where: { status: 'ACTIVE', entitlementSources: { none: {} } },
+              },
+            },
+          },
         },
       }),
       this.prisma.adminAuditEvent.findMany({
@@ -110,6 +117,7 @@ export class ControlCenterService {
           action: true,
           targetType: true,
           targetId: true,
+          targetLabel: true,
           organizationId: true,
           createdAt: true,
         },
@@ -206,7 +214,18 @@ export class ControlCenterService {
         organizationsWithMeasurements: measuredOrganizations,
         billingStatus: 'NOT_EVALUATED',
       },
-      attentionItems: attention,
+      attentionItems: attention.map(({ _count, ...organization }) => ({
+        ...organization,
+        reasons: [
+          ...(organization.isActive ? [] : ['SUSPENDED']),
+          ...(organization.commercialRelationship
+            ? []
+            : ['RELATIONSHIP_NOT_CONFIGURED']),
+          ...((_count?.contracts ?? 0) > 0
+            ? ['CONTRACT_WITHOUT_ENTITLEMENT']
+            : []),
+        ],
+      })),
       recentAdministrativeActivity: recentAudit,
     };
   }
