@@ -781,7 +781,7 @@ export class ControlCenterCockpitService {
   // ── Support ─────────────────────────────────────────────────────────────
   async support(now = new Date()) {
     const open = { notIn: ['RESOLVED', 'CLOSED'] };
-    const [openCount, overdueFirst, waitingUs, newFeedback, series] =
+    const [openCount, overdueFirst, waitingUs, newFeedback, series, webLeads7d] =
       await Promise.all([
         this.prisma.supportTicket.count({
           where: { status: open, archivedAt: null },
@@ -806,6 +806,14 @@ export class ControlCenterCockpitService {
         this.prisma.$queryRaw<Array<{ day: Date; opened: bigint }>>`
         SELECT date_trunc('day', "createdAt") AS day, COUNT(*) AS opened FROM "SupportTicket"
         WHERE "createdAt" >= ${new Date(now.getTime() - 30 * DAY)} GROUP BY 1`,
+        this.prisma.webAICommercialRequest
+          .count({
+            where: {
+              status: 'PROCESSED',
+              createdAt: { gte: new Date(now.getTime() - 7 * DAY) },
+            },
+          })
+          .catch(() => 0),
       ]);
     const m = new Map(
       series.map((r) => [dayKey(new Date(r.day)), num(r.opened)]),
@@ -815,6 +823,7 @@ export class ControlCenterCockpitService {
       overdueFirstResponse: overdueFirst,
       waitingOnUs24h: waitingUs,
       newFeedback,
+      webLeads7d,
       series30d: this.daysBack(30, now).map((day) => ({
         day,
         opened: m.get(day) ?? 0,
@@ -1153,6 +1162,16 @@ export class ControlCenterCockpitService {
         category: 'SUPPORT',
         title: `${support.waitingOnUs24h} billet(s) attendent une réponse depuis plus de 24 h`,
         href: '/support/console',
+      });
+    if (support.webLeads7d)
+      push({
+        key: 'support.web-leads',
+        severity: 'HIGH',
+        category: 'ARGENT',
+        title: `${support.webLeads7d} demande(s) commerciale(s) reçue(s) par Sophie en 7 jours`,
+        detail: 'Prospects créés depuis l’assistant du site : à rappeler.',
+        href: '/admin/commercial/prospects',
+        count: support.webLeads7d,
       });
     if (support.newFeedback)
       push({

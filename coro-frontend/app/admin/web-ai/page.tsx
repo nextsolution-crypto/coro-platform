@@ -85,6 +85,7 @@ export default function WebAIDashboardPage() {
                 <Metric label="Questions posées" value={String(asked)} hint={`${data.totals.sessions} visiteur(s) distinct(s)`} />
                 <Metric label="Taux de réponse" value={asked ? `${Math.round((answered / asked) * 100)} %` : "—"} hint="réponses avec sources" tone={asked && answered / asked < 0.6 ? "warning" : undefined} />
                 <Metric label="Temps de réponse" value={data.latency.p50Ms === null ? "—" : `${(data.latency.p50Ms / 1000).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} s`} hint={data.latency.p95Ms === null ? "médiane" : `médiane · 95 % sous ${(data.latency.p95Ms / 1000).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} s`} />
+                <Metric label="Demandes commerciales" value={String(data.commercial.find((c) => c.status === "PROCESSED")?._count._all ?? 0)} hint={data.commercial.some((c) => c.status === "FAILED") ? `${data.commercial.find((c) => c.status === "FAILED")?._count._all} en échec` : "prospects créés (30 j)"} />
                 <Metric label="Coût estimé (30 j)" value={data.usage ? `${data.usage.estimatedCostUsd.toLocaleString("fr-CA", { style: "currency", currency: "USD", maximumFractionDigits: 2 })}` : "—"} hint={data.usage ? `${(data.usage.inputTokens + data.usage.outputTokens).toLocaleString("fr-CA")} jetons · ${data.usage.calls} appel(s)` : undefined} />
               </section>
 
@@ -124,7 +125,7 @@ export default function WebAIDashboardPage() {
               </section>
 
               <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
-                Sophie ne donne aucun prix : pour une démo ou une offre, elle renvoie vers la page Contact. Ce tableau de bord ne permet pas d’activer Bedrock, de modifier le corpus public ni de consulter des conversations individuelles.
+                Sophie ne donne aucun prix. Quand un visiteur veut une démo ou une offre, elle lui propose un court formulaire (consentement obligatoire) qui crée un prospect dans Commercial → Prospects. Ce tableau de bord ne permet pas d’activer Bedrock, de modifier le corpus public ni de consulter des conversations individuelles.
               </p>
             </>
           )}
