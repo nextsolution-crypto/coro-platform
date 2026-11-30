@@ -1,5 +1,6 @@
 "use client";
 
+import { promptAction } from '@/lib/confirm-dialog';
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -19,14 +20,14 @@ export default function BillingOperationsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const transition = async (invoice: Invoice, action: string) => {
-    const reason = window.prompt("Justification obligatoire"); if (!reason) return;
+    const reason = await promptAction({ message: "Justification obligatoire", required: true }); if (!reason) return;
     const body: Record<string, unknown> = { lockVersion: invoice.lockVersion, reason };
-    if (action === "issue") { const invoiceNumber = window.prompt("Numéro de facture officiel"); if (!invoiceNumber) return; body.invoiceNumber = invoiceNumber; }
+    if (action === "issue") { const invoiceNumber = await promptAction({ message: "Numéro de facture officiel", required: true }); if (!invoiceNumber) return; body.invoiceNumber = invoiceNumber; }
     try { await api.post(`/admin/v1/organizations/${organizationId}/billing/invoices/${invoice.id}/${action}`, body); await load(); }
     catch { setError("Opération refusée. Vérifiez la permission, le statut et la version."); }
   };
   const payment = async (invoice: Invoice) => {
-    const amountMinor = window.prompt("Montant reçu en cents CAD"); const evidenceReference = window.prompt("Référence de preuve"); const reason = window.prompt("Justification");
+    const amountMinor = await promptAction({ message: "Montant reçu en cents CAD", required: true }); const evidenceReference = await promptAction({ message: "Référence de preuve", required: true }); const reason = await promptAction({ message: "Justification", required: true });
     if (!amountMinor || !evidenceReference || !reason) return;
     try { await api.post(`/admin/v1/organizations/${organizationId}/billing/invoices/${invoice.id}/payments`, { amountMinor, evidenceReference, reason, paidAt: new Date().toISOString(), idempotencyKey: crypto.randomUUID() }); await load(); }
     catch { setError("Paiement manuel refusé."); }

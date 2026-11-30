@@ -1,5 +1,6 @@
 "use client";
 
+import { promptAction } from '@/lib/confirm-dialog';
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -23,7 +24,7 @@ export default function SubscriptionOperationsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const transition = async (subscription: Subscription, action: string) => {
-    const reason = window.prompt("Justification obligatoire");
+    const reason = await promptAction({ message: "Justification obligatoire", required: true });
     if (!reason) return;
     try {
       await api.post(`/admin/v1/organizations/${organizationId}/subscriptions/${subscription.id}/${action}`, { lockVersion: subscription.lockVersion, reason });

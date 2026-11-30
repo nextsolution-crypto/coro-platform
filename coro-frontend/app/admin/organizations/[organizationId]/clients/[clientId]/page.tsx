@@ -14,16 +14,20 @@ export default function PlatformClientPermissionsPage() {
   const router = useRouter();
   const { user, isAuthenticated, initAuth } = useAuthStore();
   const [client, setClient] = useState<PlatformClient | null>(null);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => { initAuth(); }, [initAuth]);
   useEffect(() => {
     if (!isAuthenticated) return;
     if (user?.role !== 'SUPER_ADMIN') { router.replace('/dashboard'); return; }
-    api.get(`/admin/organizations/${organizationId}/clients/${clientId}`).then(({ data }) => setClient(data));
+    setLoadError('');
+    api.get(`/admin/organizations/${organizationId}/clients/${clientId}`)
+      .then(({ data }) => setClient(data))
+      .catch(() => setLoadError('Impossible de charger ce client. Vérifiez votre connexion puis réessayez.'));
   }, [clientId, isAuthenticated, organizationId, router, user?.role]);
 
   return <AppLayout>
-    {!client ? <p className="py-12 text-center text-sm" style={{ color: '#6C757D' }}>Chargement...</p> : <>
+    {loadError ? <p role="alert" className="py-12 text-center text-sm" style={{ color: '#C0392B' }}>{loadError}</p> : !client ? <p className="py-12 text-center text-sm" style={{ color: '#6C757D' }}>Chargement…</p> : <>
       <div className="mb-7">
         <button type="button" onClick={() => router.push(`/admin/organizations/${organizationId}`)} className="text-sm mb-3" style={{ color: '#C0392B' }}>← {client.organization.name}</button>
         <p className="text-xs font-semibold uppercase" style={{ color: '#6C757D' }}>Organisation cible · {client.organization.name}</p>

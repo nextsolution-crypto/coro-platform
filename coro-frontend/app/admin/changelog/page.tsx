@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '@/lib/confirm-dialog';
 import { sessionMarker } from '@/lib/session';
 
 import { useState, useEffect } from 'react';
@@ -213,11 +214,9 @@ export default function ChangelogAdminPage() {
                   </span>
 
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        confirm(
-                          `Supprimer l'entrée "${entry.title}" ?`
-                        )
+                        await confirmAction({ message: `Supprimer l'entrée "${entry.title}" ?` })
                       ) {
                         handleDelete(entry.id);
                       }

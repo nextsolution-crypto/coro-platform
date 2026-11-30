@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction, promptAction } from '@/lib/confirm-dialog';
 import { sessionMarker } from '@/lib/session';
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -167,12 +168,10 @@ export default function OrganizationsAdminPage() {
 
   const handleChangeLicense = async (orgId: string, licenseType: string) => {
     if (
-      !window.confirm(
-        `Confirmer le changement de licence vers ${licenseType} ?`,
-      )
+      !(await confirmAction({ message: `Confirmer le changement de licence vers ${licenseType} ?`, danger: false }))
     )
       return;
-    const reason = window.prompt("Raison du changement de licence :")?.trim();
+    const reason = (await promptAction({ message: "Raison du changement de licence :", required: true }))?.trim();
     if (!reason) return;
     try {
       await api.put(`/organizations/${orgId}/license`, { licenseType, reason });
@@ -185,11 +184,11 @@ export default function OrganizationsAdminPage() {
   const handleToggleActive = async (orgId: string, isActive: boolean) => {
     if (
       !isActive &&
-      !window.confirm("Confirmer la désactivation de cette organisation ?")
+      !(await confirmAction({ message: "Confirmer la désactivation de cette organisation ?" }))
     )
       return;
     const reason = !isActive
-      ? window.prompt("Raison de la désactivation :")?.trim()
+      ? (await promptAction({ message: "Raison de la désactivation :", required: true }))?.trim()
       : undefined;
     if (!isActive && !reason) return;
     try {

@@ -484,7 +484,7 @@ export default function EditBlogPostPage() {
                 </button>
                 {form.scheduledAt && (
                   <button
-                    onClick={() => api.post(`/blog/${postId}/unpublish`).then(() => setForm({ ...form, scheduledAt: null }))}
+                    onClick={() => api.post(`/blog/${postId}/unpublish`).then(() => { setForm({ ...form, scheduledAt: null }); toast('Planification annulée'); }).catch(() => toast('La planification n’a pas pu être annulée. Réessayez.', 'error'))}
                     className="w-full mt-2 py-1.5 rounded text-xs"
                     style={{ color: '#C0392B', border: '1px solid #F1948A' }}
                     onMouseEnter={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}

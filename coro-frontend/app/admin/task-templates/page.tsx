@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/lib/confirm-dialog';
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Pencil, Check, X, ChevronDown, ChevronUp } from 'lucide-react';
 import api from '@/lib/api';
@@ -66,7 +67,7 @@ export default function TaskTemplatesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Désactiver ce template de tâche ?')) return;
+    if (!await confirmAction({ message: 'Désactiver ce template de tâche ?' })) return;
     try {
       await api.delete(`/task-templates/${id}`);
       fetchTemplates();
