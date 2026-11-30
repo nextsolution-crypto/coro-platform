@@ -179,6 +179,29 @@ function Unavailable({ reason }: { reason: string }) {
   return <span style={{ color: C.faint, fontWeight: 400 }} title={reason}>non mesuré</span>;
 }
 
+function JobList({ jobs }: { jobs: Job[] }) {
+  return (
+    <div className="cc-jobs">
+      {jobs.map((j) => {
+        const s = JOB_STATUS[j.status];
+        return (
+          <div key={j.key} title={j.lastError ?? undefined} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "4px 0", borderBottom: "1px solid #F1F3F5", fontSize: 12 }}>
+            <span aria-hidden="true" style={{ flexShrink: 0, width: 16, height: 16, borderRadius: 8, background: s.color, color: "#fff", fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{s.icon}</span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "block", color: C.text, fontWeight: j.critical ? 600 : 400 }}>{j.label}{j.critical ? " ★" : ""}</span>
+              <span style={{ color: j.status === "OK" ? C.muted : s.color }}>
+                {s.label}
+                {j.status === "WAITING" ? " (depuis le redémarrage)" : ` · ${ago(j.lastSucceededAt)}`}
+              </span>
+              {j.status === "FAILING" && j.lastError && <span style={{ display: "block", color: CHART.critical }}>{j.lastError}</span>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ─── Réglages de la veille ───────────────────────────────────────────────── */
 function WatchPanel({ onClose }: { onClose: () => void }) {
   const [data, setData] = useState<WatchSettings | null>(null);
@@ -334,10 +357,15 @@ export default function ControlCenterPage() {
     const equipped = d.alerts.kiosks.active + d.alerts.displays.active;
     const storageRatio = d.platform.storage.available ? d.platform.storage.usedBytes / d.platform.storage.limitBytes : null;
     const jobs = [...d.alerts.jobs].sort((a, b) => {
-      const rank = { FAILING: 0, LATE: 1, WAITING: 2, OK: 3 } as const;
+      const rank = { FAILING: 0, LATE: 1, OK: 2, WAITING: 3 } as const;
       return rank[a.status] - rank[b.status] || Number(b.critical) - Number(a.critical);
     });
-    return { critical, offline, equipped, storageRatio, jobs };
+    const jobsToShow = jobs.filter((j) => j.status === "FAILING" || j.status === "LATE" || j.critical);
+    const jobsOther = jobs.filter((j) => !jobsToShow.includes(j));
+    const jobsOk = jobs.filter((j) => j.status === "OK").length;
+    const jobsWaiting = jobs.filter((j) => j.status === "WAITING").length;
+    const jobsBad = jobs.length - jobsOk - jobsWaiting;
+    return { critical, offline, equipped, storageRatio, jobs, jobsToShow, jobsOther, jobsOk, jobsWaiting, jobsBad };
   }, [data]);
 
   return (
@@ -355,7 +383,7 @@ export default function ControlCenterPage() {
         .cc-table td { padding: 7px 8px; border-bottom: 1px solid #F1F3F5; color: ${C.text}; white-space: nowrap; }
         .cc-table tr:hover td { background: #FAFBFC; }
         .cc-num { text-align: right !important; font-variant-numeric: tabular-nums; }
-        .cc-jobs { display: grid; gap: 6px 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+        .cc-jobs { display: grid; gap: 2px 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
         @media (max-width: 1599px) {
           .cc-s3, .cc-s4, .cc-s5 { grid-column: span 6; } .cc-s7, .cc-s8 { grid-column: span 12; }
         }
@@ -488,21 +516,20 @@ export default function ControlCenterPage() {
 
               {/* ── Tâches automatiques ───────────────────────────── */}
               <Card className="cc-s4" title="Tâches automatiques" subtitle="Dernière exécution réussie de chaque tâche du serveur">
-                <div className="cc-jobs">
-                  {derived.jobs.map((j) => {
-                    const s = JOB_STATUS[j.status];
-                    return (
-                      <div key={j.key} title={j.lastError ?? undefined} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "5px 0", borderBottom: "1px solid #F1F3F5", fontSize: 12 }}>
-                        <span aria-hidden="true" style={{ flexShrink: 0, width: 18, height: 18, borderRadius: 9, background: s.color, color: "#fff", fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{s.icon}</span>
-                        <span style={{ minWidth: 0 }}>
-                          <span style={{ display: "block", color: C.text, fontWeight: j.critical ? 600 : 400 }}>{j.label}{j.critical ? " ★" : ""}</span>
-                          <span style={{ color: j.status === "OK" ? C.muted : s.color }}>{s.label} · {ago(j.lastSucceededAt)}</span>
-                          {j.status === "FAILING" && j.lastError && <span style={{ display: "block", color: CHART.critical }}>{j.lastError}</span>}
-                        </span>
-                      </div>
-                    );
-                  })}
+                <div className="cc-stats">
+                  <Stat label="À l’heure" value={String(derived.jobsOk)} tone="good" />
+                  <Stat label="En retard ou en échec" value={String(derived.jobsBad)} tone={derived.jobsBad ? "critical" : undefined} />
+                  <Stat label="Pas encore exécutées" value={String(derived.jobsWaiting)} />
                 </div>
+                <JobList jobs={derived.jobsToShow} />
+                {derived.jobsOther.length > 0 && (
+                  <details style={{ marginTop: 8 }}>
+                    <summary style={{ cursor: "pointer", fontSize: 12, color: C.muted }}>Voir les {derived.jobsOther.length} autres tâches</summary>
+                    <div style={{ marginTop: 6 }}>
+                      <JobList jobs={derived.jobsOther} />
+                    </div>
+                  </details>
+                )}
                 <p style={{ margin: "10px 0 0", fontSize: 11, color: C.faint }}>★ tâche critique : un retard déclenche un SMS. « En attente » : pas encore exécutée depuis le dernier redémarrage.</p>
               </Card>
 
@@ -543,7 +570,7 @@ export default function ControlCenterPage() {
               <Card className="cc-s6" id="clients" title="Mes clients utilisent-ils CORO ?" subtitle="Activité des conseillers et des clients, 90 derniers jours">
                 <div className="cc-stats">
                   {(["ACTIF", "RALENTI", "NOUVEAU", "DÉCROCHE"] as const).map((s) => (
-                    <Stat key={s} label={`Organisations : ${ORG_STATUS[s].label.toLowerCase()}`} value={String(data.clients.byStatus[s] ?? 0)} tone={s === "DÉCROCHE" && data.clients.byStatus[s] ? "critical" : s === "ACTIF" ? "good" : undefined} />
+                    <Stat key={s} label={`Organisations : ${ORG_STATUS[s].label.toLowerCase()}`} value={String(data.clients.byStatus[s] ?? 0)} tone={s === "DÉCROCHE" && data.clients.organizations.some((o) => o.status === "DÉCROCHE" && o.relationship !== "INTERNAL") ? "critical" : s === "ACTIF" ? "good" : undefined} />
                   ))}
                 </div>
                 <div className="cc-two">
@@ -597,7 +624,13 @@ export default function ControlCenterPage() {
                             <Link href={`/admin/organizations/${o.id}`} style={{ color: C.text, fontWeight: 600 }}>{o.name}</Link>
                             {o.relationship === "INTERNAL" && <span style={{ marginLeft: 6, fontSize: 11, color: C.faint }}>interne</span>}
                           </td>
-                          <td><span style={{ background: ORG_STATUS[o.status].bg, color: ORG_STATUS[o.status].color, borderRadius: 4, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{ORG_STATUS[o.status].label}</span></td>
+                          <td>
+                            {o.status === "DÉCROCHE" && o.relationship === "INTERNAL" ? (
+                              <span style={{ background: "#F1F3F5", color: C.muted, borderRadius: 4, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>Inactive (interne)</span>
+                            ) : (
+                              <span style={{ background: ORG_STATUS[o.status].bg, color: ORG_STATUS[o.status].color, borderRadius: 4, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{ORG_STATUS[o.status].label}</span>
+                            )}
+                          </td>
                           <td>{ago(o.lastAdvisorActivityAt)}</td>
                           <td>{ago(o.lastClientActivityAt)}</td>
                           <td className="cc-num">{o.activeAdvisors30d}</td>
