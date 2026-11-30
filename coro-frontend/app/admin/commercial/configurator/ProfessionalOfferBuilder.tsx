@@ -65,6 +65,7 @@ export function ProfessionalOfferBuilder({
   onSelect,
   onDirtyChange,
   onOpenTechnical,
+  onRename,
 }: {
   workspaceId: string;
   scenario: GuidedScenario;
@@ -79,11 +80,13 @@ export function ProfessionalOfferBuilder({
   onSelect: () => Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
   onOpenTechnical: () => void;
+  onRename?: (name: string) => Promise<void>;
 }) {
   const initial = useMemo(
     () => professionalDraftFromScenario(scenario, catalog) as DraftState,
     [catalog, scenario],
   );
+  const [scenarioName, setScenarioName] = useState(scenario.name);
   const [draft, setDraft] = useState<DraftState>(initial);
   const [result, setResult] = useState<TransientEvaluation>();
   const [loading, setLoading] = useState(false);
@@ -222,6 +225,28 @@ export function ProfessionalOfferBuilder({
             <p className="text-sm text-slate-500">
               Configurez l’offre avec les concepts commerciaux usuels.
             </p>
+            {onRename && (
+              <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">Nom du scénario</span>
+                <input
+                  aria-label="Nom du scénario"
+                  value={scenarioName}
+                  onChange={(event) => setScenarioName(event.target.value)}
+                  className="min-w-64 rounded border p-2"
+                />
+                {scenarioName.trim() &&
+                  scenarioName.trim() !== scenario.name && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onRename(scenarioName.trim())}
+                      className="rounded border px-3 py-2"
+                    >
+                      Renommer
+                    </button>
+                  )}
+              </label>
+            )}
           </div>
           {scenario.selected && (
             <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900">
@@ -235,12 +260,13 @@ export function ProfessionalOfferBuilder({
             confirmera explicitement l’intention CORO Professional.
           </p>
         )}
-        {scenario.familyAuthoritySource === "REVIEW_REQUIRED" && (
-          <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-900">
-            La solution commerciale est ambiguë. Confirmez-la avant toute
-            évaluation.
-          </p>
-        )}
+        {scenario.familyAuthoritySource === "REVIEW_REQUIRED" &&
+          scenario.lines.length > 0 && (
+            <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-900">
+              La solution commerciale est ambiguë. Confirmez-la avant toute
+              évaluation.
+            </p>
+          )}
       </section>
 
       <section className="grid gap-4 rounded-xl border bg-white p-5 lg:grid-cols-3">
@@ -383,8 +409,8 @@ export function ProfessionalOfferBuilder({
               </label>
               {draft.exclusivity && (
                 <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-900">
-                  Précisez le secteur, le territoire, la durée et
-                  l’engagement minimum dans les conditions de la proposition.
+                  Précisez le secteur, le territoire, la durée et l’engagement
+                  minimum dans les conditions de la proposition.
                   {exclusivityLine
                     ? ` Montant : ${moneyMinor(exclusivityLine.offeredExtendedAmountMinor)} / an.`
                     : ""}

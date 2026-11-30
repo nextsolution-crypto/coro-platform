@@ -1,5 +1,6 @@
 "use client";
 
+import { statusLabel } from "./configurator-labels";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/api";
@@ -181,7 +182,14 @@ export function GuidedWorkspace({
   const recoveredProposal =
     scenario?.latestResult?.proposalConversion?.proposal;
   const visibleProposal = proposalResult ?? recoveredProposal;
-  const professionalScenario = scenario?.familyCodes.includes("PROFESSIONAL");
+  // Un scénario neuf (sans solution ni ligne) s'ouvre directement dans le
+  // constructeur CORO Professional quand le catalogue le permet.
+  const professionalScenario =
+    scenario?.familyCodes.includes("PROFESSIONAL") ||
+    (!!scenario &&
+      scenario.familyCodes.length === 0 &&
+      scenario.lines.length === 0 &&
+      catalog.some((item) => item.code === "CORO_PROFESSIONAL_ANNUAL"));
   const proposalBlockedReason = !scenario
     ? "Ouvrez un scénario pour préparer une proposition."
     : draftDirty
@@ -313,8 +321,11 @@ export function GuidedWorkspace({
             <h1 className="mt-2 text-2xl font-semibold">{workspace.title}</h1>
             <p className="text-sm text-slate-500">
               {workspace.target.name} · {workspace.catalog.name} v
-              {workspace.catalog.versionNumber} · {workspace.catalog.audience} ·{" "}
-              {workspace.currency}
+              {workspace.catalog.versionNumber} ·{" "}
+              {workspace.catalog.audience === "DIRECT"
+                ? "Direct"
+                : workspace.catalog.audience}{" "}
+              · {workspace.currency}
             </p>
           </div>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
@@ -445,6 +456,21 @@ export function GuidedWorkspace({
                   busy={busy}
                   onDirtyChange={handleDirtyChange}
                   onOpenTechnical={() => setTechnicalMode(true)}
+                  onRename={(name) =>
+                    action(
+                      () =>
+                        api.put(
+                          `${CONFIGURATOR_API_BASE}/workspaces/${workspaceId}/scenarios/${scenario.id}/metadata`,
+                          {
+                            name,
+                            description: scenario.description || undefined,
+                            lockVersion: scenario.lockVersion,
+                          },
+                        ),
+                      "Scénario renommé.",
+                      scenario.id,
+                    )
+                  }
                   onSave={(payload) =>
                     action(
                       () =>
@@ -714,8 +740,8 @@ export function GuidedWorkspace({
                 Créer ou ouvrir un scénario
               </h2>
               <p className="mt-2 text-sm text-slate-500">
-                The guided editor keeps catalog semantics server-controlled and
-                calculation evidence in the existing simulator.
+                Les prix viennent du catalogue et chaque calcul officiel est
+                conservé dans le simulateur.
               </p>
             </section>
           )}
@@ -762,15 +788,15 @@ export function LegacyReadinessPanel({
             </strong>
             <div className="mt-2 grid grid-cols-2 gap-1 text-xs">
               <span>Prix</span>
-              <b>{item.price.status}</b>
+              <b>{statusLabel(item.price.status)}</b>
               <span>Quantités</span>
-              <b>{item.quantity.status}</b>
-              <span>Drivers</span>
-              <b>{item.drivers.status}</b>
+              <b>{statusLabel(item.quantity.status)}</b>
+              <span>Données</span>
+              <b>{statusLabel(item.drivers.status)}</b>
               <span>Coûts</span>
-              <b>{item.cost.status}</b>
+              <b>{statusLabel(item.cost.status)}</b>
               <span>Valeur</span>
-              <b>{item.value.status}</b>
+              <b>{statusLabel(item.value.status)}</b>
             </div>
             {item.blockers.length > 0 && (
               <p className="mt-2 text-xs text-red-700">
@@ -840,15 +866,15 @@ function ReadinessPanel({
             </strong>
             <div className="mt-2 grid grid-cols-2 gap-1 text-xs">
               <span>Prix</span>
-              <b>{item.price.status}</b>
+              <b>{statusLabel(item.price.status)}</b>
               <span>Quantités</span>
-              <b>{item.quantity.status}</b>
-              <span>Drivers</span>
-              <b>{item.drivers.status}</b>
+              <b>{statusLabel(item.quantity.status)}</b>
+              <span>Données</span>
+              <b>{statusLabel(item.drivers.status)}</b>
               <span>Coûts</span>
-              <b>{item.cost.status}</b>
+              <b>{statusLabel(item.cost.status)}</b>
               <span>Valeur</span>
-              <b>{item.value.status}</b>
+              <b>{statusLabel(item.value.status)}</b>
             </div>
             {item.blockers.length > 0 && (
               <p className="mt-2 text-xs text-red-700">

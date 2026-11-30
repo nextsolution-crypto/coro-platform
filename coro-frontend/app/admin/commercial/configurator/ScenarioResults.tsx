@@ -30,18 +30,18 @@ export function ScenarioResults({ scenario }: { scenario: GuidedScenario }) {
           <strong>{money(result?.contributionCad ?? null)}</strong>
           {result?.marginPercent && (
             <span className="ml-2 text-xs text-slate-500">
-              {result.marginPercent}% margin
+              {result.marginPercent} % de marge
             </span>
           )}
         </div>
         <div className="rounded-lg border p-3">
-          <p className="text-xs text-slate-500">First-year price</p>
+          <p className="text-xs text-slate-500">Prix de première année</p>
           <strong>{money(result?.firstYearCommitmentCad ?? null)}</strong>
         </div>
         <div className="rounded-lg border p-3">
           <p className="text-xs text-slate-500">
             {result?.costStatus === "COMPLETE"
-              ? "First-year direct cost"
+              ? "Coût direct de première année"
               : "Coût direct modélisé connu"}
           </p>
           <strong>
@@ -55,20 +55,22 @@ export function ScenarioResults({ scenario }: { scenario: GuidedScenario }) {
             "COST_PARTIAL_RECURRING_SAAS_NOT_CONFIGURED",
           ) && (
             <p className="mt-1 text-xs text-amber-700">
-              Recurring SaaS cost: not configured.
+              Coût SaaS récurrent : non configuré.
             </p>
           )}
         </div>
         <div className="rounded-lg border p-3">
           <p className="text-xs text-slate-500">Analyse de valeur</p>
           <strong>
-            {result?.valueStatus === "COMPLETE" ? "Disponible" : "Non disponible"}
+            {result?.valueStatus === "COMPLETE"
+              ? "Disponible"
+              : "Non disponible"}
           </strong>
         </div>
       </div>
       {!!result?.warningCodes.length && (
         <p className="mt-3 text-sm text-amber-800">
-          Warnings: {result.warningCodes.join(" · ")}
+          Avertissements : {result.warningCodes.join(" · ")}
         </p>
       )}
     </section>

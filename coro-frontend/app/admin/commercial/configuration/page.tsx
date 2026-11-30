@@ -77,11 +77,18 @@ const statusLabels: Record<string, string> = {
   REUSE: "Conserver",
   CREATE: "Créer",
   CREATE_DRAFT: "Créer le brouillon",
+  REPLACE: "Remplacer",
+  REMOVE: "Retirer",
   BLOCK: "Bloquer",
 };
 const itemLabels: Record<string, string> = {
   CORO_PROFESSIONAL_DIRECT_CAD: "Catalogue CORO Professional — Client direct",
   v1: "Version tarifaire 1",
+  v2: "Version tarifaire 2",
+  CORO_PROFESSIONAL_ADDITIONAL_SITE: "Site additionnel au-delà de 200",
+  CORO_EXCLUSIVITY_ANNUAL: "Exclusivité sectorielle et territoriale",
+  CORO_SENTINELLE_SITE_ANNUAL: "CORO Sentinelle — par site",
+  CORO_SENTINELLE_ACTIVATION: "Mise en service Sentinelle — par site",
   CORO_PROFESSIONAL_ANNUAL: "Abonnement CORO Professional",
   CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD: "Implantation Standard",
   CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED: "Implantation avancée",

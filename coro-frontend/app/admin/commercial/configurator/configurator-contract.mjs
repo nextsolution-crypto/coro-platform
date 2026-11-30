@@ -30,4 +30,4 @@ export const GUIDED_SCENARIO_ACTIONS = Object.freeze([
   "calculate",
 ]);
 export const CONFIGURATOR_BOUNDARY_NOTICE =
-  "Guided scenario configuration — catalog pricing remains owned by PriceBookVersion and calculation remains owned by the existing Simulator engine.";
+  "Configuration guidée des scénarios : les prix viennent du catalogue tarifaire actif et les calculs, du moteur du simulateur.";
