@@ -98,8 +98,10 @@ export const COMMERCIAL_FAMILY_REGISTRY = Object.freeze([
     code: 'INCIDENT_OPS',
     labelFr: 'CORO Incident et opérations',
     labelEn: 'CORO Incident & Operations',
-    descriptionFr: 'Gestion d’incident et contexte opérationnel associé.',
-    descriptionEn: 'Incident management and related operational context.',
+    descriptionFr:
+      'Gestion d’incident et contexte opérationnel associé. Incluse dans CORO Sentinelle.',
+    descriptionEn:
+      'Incident management and related operational context. Included in CORO Sentinelle.',
     displayOrder: 30,
     availability: 'LIMITED',
     capabilityCodes: ['INCIDENT'],
@@ -148,8 +150,8 @@ export const COMMERCIAL_FAMILY_REGISTRY = Object.freeze([
     code: 'KNOWLEDGE_AI',
     labelFr: 'CORO Knowledge et IA',
     labelEn: 'CORO Knowledge & AI',
-    descriptionFr: 'Fonctions Knowledge et IA selon leur disponibilité.',
-    descriptionEn: 'Knowledge and AI functions when available.',
+    descriptionFr: 'CORO Knowledge et CORO AI. Inclus dans CORO Professional.',
+    descriptionEn: 'CORO Knowledge and CORO AI. Included in CORO Professional.',
     displayOrder: 60,
     availability: 'LIMITED',
     capabilityCodes: ['KNOWLEDGE', 'AI'],
@@ -161,8 +163,10 @@ export const COMMERCIAL_FAMILY_REGISTRY = Object.freeze([
     code: 'NETWORK',
     labelFr: 'CORO Network',
     labelEn: 'CORO Network',
-    descriptionFr: 'Capacité future, non commercialisable actuellement.',
-    descriptionEn: 'Future capability, not currently sellable.',
+    descriptionFr:
+      'Supervision consolidée d’un parc de bâtiments. Incluse dans CORO Professional, non vendue séparément.',
+    descriptionEn:
+      'Consolidated building-portfolio supervision. Included in CORO Professional, not sold separately.',
     displayOrder: 70,
     availability: 'FUTURE',
     capabilityCodes: ['NETWORK'],
