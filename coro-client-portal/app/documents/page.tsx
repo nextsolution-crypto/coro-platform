@@ -78,6 +78,8 @@ const DOC_COLORS: Record<string, string> = {
 export default function DocumentsPage() {
   const router = useRouter();
 
+  // Plans publiés par des partenaires mandatés (mandats partenaires).
+  const [partnerPlans, setPartnerPlans] = useState<Array<{ id: string; name: string; buildingId: string; buildingName: string; producedBy: string | null; approvedAt: string | null }>>([]);
   const [user, setUser] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,6 +101,7 @@ export default function DocumentsPage() {
     setUser(currentUser);
     setBuildingFilter(new URLSearchParams(window.location.search).get("building") || "");
     apiGet("/client-portal/buildings").then(value => setBuildings(value || [])).catch(console.error);
+    apiGet("/client-portal/partner-mandates/plans").then(value => setPartnerPlans(Array.isArray(value) ? value : [])).catch(() => setPartnerPlans([]));
     fetchProjects();
   }, [router]);
 
@@ -378,6 +381,41 @@ export default function DocumentsPage() {
               </section>
             ))}
           </div>
+        )}
+
+        {partnerPlans.length > 0 && (
+          <section className={styles.category} aria-label="Plans produits par vos partenaires">
+            <header className={styles.categoryHeader}>
+              <div>
+                <FolderOpen size={18} aria-hidden="true" />
+                <h2>Plans produits par vos partenaires</h2>
+              </div>
+              <span>
+                {partnerPlans.length} document{partnerPlans.length === 1 ? "" : "s"}
+              </span>
+            </header>
+            <div className={styles.list}>
+              {partnerPlans.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => router.push(`/buildings/${plan.buildingId}`)}
+                  className={styles.documentCard}
+                >
+                  <div className={styles.typeBadge} style={{ backgroundColor: "#6C757D" }}>
+                    <span>{/^Plan de mesures/.test(plan.name) ? "PMU" : /^Plan de continuité/.test(plan.name) ? "PCA" : /^Plan de sécurité incendie/.test(plan.name) ? "PSI" : "Plan"}</span>
+                  </div>
+                  <div className={styles.documentInfo}>
+                    <p className={styles.documentName}>{plan.name}</p>
+                    <p className={styles.documentMeta}>
+                      {plan.buildingName} · produit par {plan.producedBy ?? "votre partenaire"} (mandat)
+                      {plan.approvedAt ? ` · publié le ${new Date(plan.approvedAt).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" })}` : ""}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </PortalLayout>

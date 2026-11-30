@@ -500,7 +500,9 @@ export default function BuildingDocuments({
                     <button disabled={busy} onClick={() => download(d)}>
                       Télécharger
                     </button>
-                    {data.canUpload && (
+                    {/* Les plans officiels (CORO, partenaire mandaté, projets) ne se
+                        versionnent pas depuis le portail : seulement les dépôts du client. */}
+                    {data.canUpload && d.uploadedByClient && (
                       <button
                         disabled={busy}
                         onClick={() => {
