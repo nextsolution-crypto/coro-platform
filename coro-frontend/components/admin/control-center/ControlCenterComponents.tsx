@@ -1,15 +1,20 @@
 import Link from "next/link";
 export type Quality = "CANONICAL" | "INFERABLE" | "NOT_AVAILABLE";
+const QUALITY_LABELS: Record<Quality, string> = {
+  CANONICAL: "Fiable",
+  INFERABLE: "Déduit",
+  NOT_AVAILABLE: "Non disponible",
+};
+/** Qualité de la donnée : affichée seulement quand elle n’est pas fiable (évite le bruit). */
 export function DataQualityBadge({ quality }: { quality: Quality }) {
+  if (quality === "CANONICAL") return null;
   const colors =
-    quality === "CANONICAL"
-      ? "bg-emerald-50 text-emerald-700"
-      : quality === "INFERABLE"
-        ? "bg-amber-50 text-amber-700"
-        : "bg-slate-100 text-slate-600";
+    quality === "INFERABLE"
+      ? "bg-amber-50 text-amber-700"
+      : "bg-slate-100 text-slate-600";
   return (
     <span className={`rounded-full px-2 py-1 text-xs font-semibold ${colors}`}>
-      {quality}
+      {QUALITY_LABELS[quality] ?? quality}
     </span>
   );
 }
@@ -42,10 +47,15 @@ export function OrganizationStatusBadge({ active }: { active: boolean }) {
     <span
       className={`rounded-full px-2 py-1 text-xs font-semibold ${active ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
     >
-      {active ? "ACTIVE" : "SUSPENDED"}
+      {active ? "Active" : "Suspendue"}
     </span>
   );
 }
+const RELATIONSHIP_LABELS: Record<string, string> = {
+  DIRECT: "Client direct",
+  PARTNER: "Partenaire",
+  INTERNAL: "Interne",
+};
 export function CommercialRelationshipBadge({
   value,
 }: {
@@ -53,10 +63,16 @@ export function CommercialRelationshipBadge({
 }) {
   return (
     <span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">
-      {value ?? "NOT_CONFIGURED"}
+      {RELATIONSHIP_LABELS[value ?? ""] ?? value ?? "Relation non définie"}
     </span>
   );
 }
+const RECONCILIATION_LABELS: Record<string, string> = {
+  MATCH: "Concordant",
+  WARNING: "À vérifier",
+  ACTION_REQUIRED: "Action requise",
+  UNKNOWN: "Inconnu",
+};
 export function ReconciliationBadge({ value }: { value: string }) {
   const color =
     value === "MATCH"
@@ -68,7 +84,7 @@ export function ReconciliationBadge({ value }: { value: string }) {
           : "bg-slate-100 text-slate-600";
   return (
     <span className={`rounded-full px-2 py-1 text-xs font-semibold ${color}`}>
-      {value}
+      {RECONCILIATION_LABELS[value] ?? value}
     </span>
   );
 }
