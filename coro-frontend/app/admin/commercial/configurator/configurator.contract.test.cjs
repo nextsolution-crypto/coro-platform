@@ -102,7 +102,51 @@ const path = require("node:path");
       implementation: "ADVANCED",
       deliveryHours: "10",
       seniorHours: "3",
+      exclusivity: false,
+      sentinelleSites: "0",
+      sentinelleActivation: true,
     },
+  );
+  // Grille v2 : 200 sites inclus, sites additionnels, exclusivité et
+  // Sentinelle par site.
+  const v2Catalog = professionalCatalog.map((item) =>
+    item.code === PROFESSIONAL_COMPONENTS.annual
+      ? {
+          ...item,
+          tiers: [
+            { minimumQuantity: "176", maximumQuantity: "201" },
+            { minimumQuantity: "201", maximumQuantity: null },
+          ],
+        }
+      : item,
+  );
+  const gardaLikeRequest = buildProfessionalDraftRequest({
+    scenario: professionalScenario,
+    catalog: v2Catalog,
+    state: {
+      capacity: "250",
+      implementation: "ADVANCED",
+      deliveryHours: "0",
+      seniorHours: "0",
+      exclusivity: true,
+      sentinelleSites: "30",
+      sentinelleActivation: true,
+    },
+  });
+  assert.deepEqual(gardaLikeRequest.familyCodes, ["PROFESSIONAL", "SENTINELLE"]);
+  assert.deepEqual(
+    gardaLikeRequest.catalogLines.map((line) => [
+      line.priceComponentId.replace("id-", ""),
+      line.quantity,
+    ]),
+    [
+      [PROFESSIONAL_COMPONENTS.annual, "250"],
+      [PROFESSIONAL_COMPONENTS.additionalSite, "50"],
+      [PROFESSIONAL_COMPONENTS.advanced, "1"],
+      [PROFESSIONAL_COMPONENTS.exclusivity, "1"],
+      [PROFESSIONAL_COMPONENTS.sentinelle, "30"],
+      [PROFESSIONAL_COMPONENTS.sentinelleActivation, "30"],
+    ],
   );
   const professionalRequest = buildProfessionalDraftRequest({
     scenario: professionalScenario,

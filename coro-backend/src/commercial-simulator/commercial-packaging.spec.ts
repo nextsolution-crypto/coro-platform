@@ -12,7 +12,7 @@ import { PROFESSIONAL_CONTENT_DRAFT } from '../commercial-content/professional-c
 
 describe('commercial packaging policy', () => {
   it('locks the version and validates the canonical registry', () => {
-    expect(COMMERCIAL_PACKAGING_POLICY_VERSION).toBe('commercial-packaging/v2');
+    expect(COMMERCIAL_PACKAGING_POLICY_VERSION).toBe('commercial-packaging/v3');
     expect(COMMERCIAL_PACKAGING_POLICY).toHaveLength(9);
     expect(validatePackagingRegistry()).toEqual({ valid: true, issues: [] });
   });
@@ -114,12 +114,17 @@ describe('commercial packaging policy', () => {
       COMMERCIAL_PACKAGING_POLICY.find(
         (item) => item.familyCode === 'SENTINELLE',
       )?.status,
+    ).toBe('READY');
+    expect(
+      COMMERCIAL_PACKAGING_POLICY.find(
+        (item) => item.familyCode === 'INCIDENT_OPS',
+      )?.status,
     ).toBe('POLICY_INCOMPLETE');
   });
 
   it('allows incomplete composition drafts without allowing invalid selections', () => {
     const incompleteDraft = validatePackagingSelection({
-      familyCodes: ['SENTINELLE'],
+      familyCodes: ['INCIDENT_OPS'],
       components: [],
     });
     expect(packagingDraftBlockingIssues(incompleteDraft.blockers)).toEqual([]);

@@ -4,7 +4,31 @@ export const PROFESSIONAL_COMPONENTS = Object.freeze({
   advanced: "CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED",
   delivery: "DOCUMENT_COMPLIANCE_DELIVERY_HOUR",
   senior: "DOCUMENT_COMPLIANCE_SENIOR_REVIEW_HOUR",
+  additionalSite: "CORO_PROFESSIONAL_ADDITIONAL_SITE",
+  exclusivity: "CORO_EXCLUSIVITY_ANNUAL",
+  sentinelle: "CORO_SENTINELLE_SITE_ANNUAL",
+  sentinelleActivation: "CORO_SENTINELLE_ACTIVATION",
 });
+
+/** Sites inclus au forfait : le palier ouvert commence juste après (200). */
+export function includedSiteLimit(catalog) {
+  const annual = catalog.find(
+    (item) => item.code === PROFESSIONAL_COMPONENTS.annual,
+  );
+  const open = annual?.tiers?.find((tier) => tier.maximumQuantity == null);
+  return open ? Number(open.minimumQuantity) - 1 : null;
+}
+
+/** Sites au-delà du forfait, facturés à l'unité (0 s'il n'y en a pas). */
+export function additionalSites(catalog, capacity) {
+  const limit = includedSiteLimit(catalog);
+  const sites = Number(capacity);
+  if (limit == null || !Number.isInteger(sites)) return 0;
+  return Math.max(0, sites - limit);
+}
+
+export const hasComponent = (catalog, code) =>
+  catalog.some((item) => item.code === code);
 
 export function capacityBusinessBounds(tier) {
   const minimum = Number(tier.minimumQuantity);
@@ -33,6 +57,13 @@ export function professionalDraftFromScenario(scenario, catalog) {
       lineByComponent(PROFESSIONAL_COMPONENTS.delivery)?.quantity ?? "0",
     seniorHours:
       lineByComponent(PROFESSIONAL_COMPONENTS.senior)?.quantity ?? "0",
+    exclusivity: Boolean(lineByComponent(PROFESSIONAL_COMPONENTS.exclusivity)),
+    sentinelleSites: String(
+      Number(lineByComponent(PROFESSIONAL_COMPONENTS.sentinelle)?.quantity ?? 0),
+    ),
+    sentinelleActivation: lineByComponent(PROFESSIONAL_COMPONENTS.sentinelle)
+      ? Boolean(lineByComponent(PROFESSIONAL_COMPONENTS.sentinelleActivation))
+      : true,
   };
 }
 
@@ -69,12 +100,36 @@ export function buildProfessionalDraftRequest({
     state.implementation === "STANDARD"
       ? PROFESSIONAL_COMPONENTS.standard
       : PROFESSIONAL_COMPONENTS.advanced;
+  const extraSites = additionalSites(catalog, state.capacity);
+  const sentinelleSites = Number(state.sentinelleSites ?? 0);
   return {
     scenarioId: scenario.id,
-    familyCodes: ["PROFESSIONAL"],
+    familyCodes:
+      sentinelleSites > 0 ? ["PROFESSIONAL", "SENTINELLE"] : ["PROFESSIONAL"],
     catalogLines: [
       line(PROFESSIONAL_COMPONENTS.annual, state.capacity),
+      // Quantité recalculée par le serveur ; présente seulement au-delà
+      // du forfait.
+      ...(extraSites > 0
+        ? [line(PROFESSIONAL_COMPONENTS.additionalSite, String(extraSites))]
+        : []),
       line(implementationCode, "1"),
+      ...(state.exclusivity
+        ? [line(PROFESSIONAL_COMPONENTS.exclusivity, "1")]
+        : []),
+      ...(sentinelleSites > 0
+        ? [
+            line(PROFESSIONAL_COMPONENTS.sentinelle, String(sentinelleSites)),
+            ...(state.sentinelleActivation
+              ? [
+                  line(
+                    PROFESSIONAL_COMPONENTS.sentinelleActivation,
+                    String(sentinelleSites),
+                  ),
+                ]
+              : []),
+          ]
+        : []),
       ...(Number(state.deliveryHours) > 0
         ? [line(PROFESSIONAL_COMPONENTS.delivery, state.deliveryHours)]
         : []),

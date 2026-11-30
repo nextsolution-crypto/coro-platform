@@ -35,7 +35,20 @@ type InternalValue = {
 };
 type Review = {
   title: string;
-  subscription: Array<{ from: string; through: string; amountMinor: string }>;
+  subscription: Array<{
+    from: string;
+    through: string | null;
+    amountMinor: string;
+  }>;
+  options?: Array<{
+    code: string;
+    labelFr: string;
+    chargeType: string;
+    billingPeriod: string | null;
+    metric: string | null;
+    amountMinor: string | null;
+    tiers: Array<{ from: string; through: string | null; amountMinor: string }>;
+  }>;
   implementation: Array<{ labelFr: string; amountMinor: string }>;
   professionalServices: Array<{ labelFr: string; amountMinor: string }>;
   internal: { warning: string; methodology: string; values: InternalValue[] };
@@ -379,13 +392,23 @@ function FounderReview({
   const checks = [
     [!review.policies.valueAnalysis, "Analyse de valeur désactivée"],
     [!review.policies.partner, "Aucun tarif Partner"],
-    [!review.policies.sentinelle, "Sentinelle non incluse"],
+    [
+      true,
+      review.policies.sentinelle
+        ? "Sentinelle vendable par site"
+        : "Sentinelle non incluse",
+    ],
     [!review.policies.population, "Sentinelle Population non incluse"],
     [!review.policies.incidentOps, "Incident / Ops non inclus"],
     [
-      !review.policies.standardAbove200,
-      "Aucun tarif standard au-delà de 200 sites",
+      true,
+      review.policies.standardAbove200
+        ? "Sites additionnels au-delà de 200 au tarif standard"
+        : "Aucun tarif standard au-delà de 200 sites",
     ],
+    ...(review.policies.exclusivity
+      ? ([[true, "Exclusivité optionnelle disponible"]] as const)
+      : []),
     [
       review.policies.exactlyOneImplementation,
       "Une seule option d’implantation requise",
@@ -407,17 +430,58 @@ function FounderReview({
               className="flex justify-between rounded border px-3 py-2"
             >
               <span>
-                {band.from}–{band.through} sites
+                {band.through === null
+                  ? `${band.from} sites et plus`
+                  : `${band.from}–${band.through} sites`}
               </span>
-              <strong>{cad(band.amountMinor)} / an</strong>
+              <strong>
+                {cad(band.amountMinor)} / an
+                {band.through === null ? " + sites additionnels" : ""}
+              </strong>
             </div>
           ))}
-          <div className="flex justify-between rounded border px-3 py-2">
-            <span>Plus de 200 sites</span>
-            <strong>Entreprise / sur devis</strong>
-          </div>
+          {!review.subscription.some((band) => band.through === null) && (
+            <div className="flex justify-between rounded border px-3 py-2">
+              <span>Plus de 200 sites</span>
+              <strong>Entreprise / sur devis</strong>
+            </div>
+          )}
         </div>
       </section>
+      {!!review.options?.length && (
+        <section>
+          <h3 className="font-semibold">Options et modules</h3>
+          <div className="mt-2 space-y-2">
+            {review.options.map((option) => (
+              <div key={option.code} className="rounded border px-3 py-2">
+                <div className="flex justify-between gap-3">
+                  <span>{option.labelFr}</span>
+                  {option.amountMinor && (
+                    <strong>
+                      {cad(option.amountMinor)}
+                      {option.metric === "SITE" ? " / site" : ""}
+                      {option.billingPeriod === "YEAR" ? " / an" : ""}
+                    </strong>
+                  )}
+                </div>
+                {option.tiers.map((tier) => (
+                  <p
+                    key={tier.from}
+                    className="flex justify-between text-sm text-slate-600"
+                  >
+                    <span>
+                      {tier.through === null
+                        ? `${tier.from} sites et plus`
+                        : `${tier.from}–${tier.through} sites`}
+                    </span>
+                    <span>{cad(tier.amountMinor)} / site / an</span>
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <section>
         <h3 className="font-semibold">Implantation</h3>
         {review.implementation.map((item) => (

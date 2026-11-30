@@ -4,8 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import api from "@/lib/api";
 import { CONFIGURATOR_API_BASE } from "./configurator-contract.mjs";
 import {
+  additionalSites,
   buildProfessionalDraftRequest,
   capacityBusinessBounds,
+  hasComponent,
+  includedSiteLimit,
   PROFESSIONAL_COMPONENTS,
   professionalDraftFromScenario,
 } from "./professional-offer-builder.mjs";
@@ -20,7 +23,13 @@ type DraftState = {
   implementation: "STANDARD" | "ADVANCED";
   deliveryHours: string;
   seniorHours: string;
+  exclusivity: boolean;
+  sentinelleSites: string;
+  sentinelleActivation: boolean;
 };
+
+const validSiteCount = (value: string) =>
+  /^\d+$/.test(value) && Number(value) >= 0;
 
 const moneyMinor = (value?: string | null) =>
   value == null
@@ -115,7 +124,8 @@ export function ProfessionalOfferBuilder({
     request &&
     validPositiveInteger(draft.capacity) &&
     validHours(draft.deliveryHours) &&
-    validHours(draft.seniorHours);
+    validHours(draft.seniorHours) &&
+    validSiteCount(draft.sentinelleSites);
 
   useEffect(() => {
     if (!valid || !request) {
@@ -158,7 +168,7 @@ export function ProfessionalOfferBuilder({
   const evaluation = valid ? result : undefined;
   const displayedError = !valid
     ? request
-      ? "Saisissez une capacité entière positive et des heures valides."
+      ? "Saisissez une capacité entière positive, des heures et un nombre de sites Sentinelle valides."
       : "Le catalogue Professional requis est incomplet."
     : error;
 
@@ -172,6 +182,20 @@ export function ProfessionalOfferBuilder({
   );
   const delivery = line(PROFESSIONAL_COMPONENTS.delivery);
   const senior = line(PROFESSIONAL_COMPONENTS.senior);
+  const extraSitesLine = line(PROFESSIONAL_COMPONENTS.additionalSite);
+  const exclusivityLine = line(PROFESSIONAL_COMPONENTS.exclusivity);
+  const sentinelleLine = line(PROFESSIONAL_COMPONENTS.sentinelle);
+  const activationLine = line(PROFESSIONAL_COMPONENTS.sentinelleActivation);
+  const siteLimit = includedSiteLimit(catalog);
+  const extraSites = additionalSites(catalog, draft.capacity);
+  const sellsExclusivity = hasComponent(
+    catalog,
+    PROFESSIONAL_COMPONENTS.exclusivity,
+  );
+  const sellsSentinelle = hasComponent(
+    catalog,
+    PROFESSIONAL_COMPONENTS.sentinelle,
+  );
   const catalogComponent = (code: string) =>
     catalog.find((item) => item.code === code);
 
@@ -234,10 +258,20 @@ export function ProfessionalOfferBuilder({
             />
             sites actifs
           </span>
-          {annual?.capacityBand && (
+          {annual?.capacityBand && extraSites === 0 && (
             <span className="mt-2 block text-xs text-slate-500">
               Tranche actuelle : {capacityBusinessBounds(annual.capacityBand)}{" "}
               sites
+            </span>
+          )}
+          {extraSites > 0 && siteLimit != null && (
+            <span className="mt-2 block text-xs text-slate-600">
+              Forfait {siteLimit} sites + {extraSites} site
+              {extraSites > 1 ? "s" : ""} additionnel
+              {extraSites > 1 ? "s" : ""}
+              {extraSitesLine
+                ? ` (${moneyMinor(extraSitesLine.offeredExtendedAmountMinor)} / an)`
+                : ""}
             </span>
           )}
         </label>
@@ -278,6 +312,88 @@ export function ProfessionalOfferBuilder({
           </div>
         </fieldset>
       </section>
+
+      {(sellsSentinelle || sellsExclusivity) && (
+        <section className="grid gap-4 rounded-xl border bg-white p-5 lg:grid-cols-2">
+          {sellsSentinelle && (
+            <div className="rounded-lg border p-4 text-sm">
+              <h2 className="text-lg font-semibold">CORO Sentinelle</h2>
+              <p className="text-slate-500">
+                Registre, évacuation, incidents et bouton panique, par site.
+              </p>
+              <label className="mt-3 flex items-center gap-2 font-medium">
+                <input
+                  aria-label="Sites Sentinelle"
+                  inputMode="numeric"
+                  value={draft.sentinelleSites}
+                  onChange={(event) =>
+                    setDraft({ ...draft, sentinelleSites: event.target.value })
+                  }
+                  className="w-24 rounded border p-2 text-lg font-semibold"
+                />
+                sites (0 = sans Sentinelle)
+              </label>
+              {Number(draft.sentinelleSites) > 0 && (
+                <label className="mt-3 flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={draft.sentinelleActivation}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        sentinelleActivation: event.target.checked,
+                      })
+                    }
+                  />
+                  Mise en service par site
+                </label>
+              )}
+              {sentinelleLine && (
+                <p className="mt-2 text-xs text-slate-500">
+                  {moneyMinor(sentinelleLine.offeredUnitAmountMinor)} / site /
+                  an · Total :{" "}
+                  {moneyMinor(sentinelleLine.offeredExtendedAmountMinor)} / an
+                  {activationLine
+                    ? ` · Mise en service : ${moneyMinor(activationLine.offeredExtendedAmountMinor)}`
+                    : ""}
+                </p>
+              )}
+            </div>
+          )}
+          {sellsExclusivity && (
+            <div className="rounded-lg border p-4 text-sm">
+              <h2 className="text-lg font-semibold">Exclusivité</h2>
+              <p className="text-slate-500">
+                Option annuelle, en plus du forfait.
+              </p>
+              <label className="mt-3 flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={draft.exclusivity}
+                  onChange={(event) =>
+                    setDraft({ ...draft, exclusivity: event.target.checked })
+                  }
+                />
+                Inclure l’exclusivité (
+                {moneyCad(
+                  catalogComponent(PROFESSIONAL_COMPONENTS.exclusivity)
+                    ?.catalogAmountCad,
+                )}{" "}
+                / an)
+              </label>
+              {draft.exclusivity && (
+                <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-900">
+                  Précisez le secteur, le territoire, la durée et
+                  l’engagement minimum dans les conditions de la proposition.
+                  {exclusivityLine
+                    ? ` Montant : ${moneyMinor(exclusivityLine.offeredExtendedAmountMinor)} / an.`
+                    : ""}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="rounded-xl border bg-white p-5">
         <h2 className="text-lg font-semibold">Services professionnels</h2>

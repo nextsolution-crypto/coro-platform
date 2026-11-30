@@ -60,6 +60,12 @@ import {
 } from './first-wave-commercial.registry';
 import { buildFamilyReadiness } from './commercial-readiness';
 import {
+  additionalSiteQuantity,
+  assertAdditionalSites,
+  PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
+  PROFESSIONAL_ANNUAL_COMPONENT,
+} from './professional-capacity';
+import {
   COMMERCIAL_PACKAGING_POLICY,
   COMMERCIAL_PACKAGING_POLICY_VERSION,
 } from './commercial-packaging.registry';
@@ -1495,7 +1501,7 @@ export class CommercialSimulatorService {
             id: { in: catalogIds },
             priceBookVersionId: workspace.priceBookVersionId,
           },
-          include: { capability: true },
+          include: { capability: true, tiers: true },
         })
       : [];
     if (components.length !== catalogIds.length)
@@ -1577,6 +1583,22 @@ export class CommercialSimulatorService {
     )
       throw new BadRequestException('ACTIVE_SITES_REQUIRED');
 
+    const annualComponent = components.find(
+      (item) => item.code === PROFESSIONAL_ANNUAL_COMPONENT,
+    );
+    const annualTiers = annualComponent?.tiers ?? null;
+    assertAdditionalSites({
+      annualSelected: Boolean(annualComponent),
+      activeSites,
+      annualTiers,
+      additionalQuantity: additionalSiteQuantity(
+        activeSites,
+        annualTiers,
+      ).toString(),
+      additionalSelected: components.some(
+        (item) => item.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
+      ),
+    });
     const existingCodeByLineId = new Map(
       workspace.scenarios[0].lines.map((line) => [line.id, line.componentCode]),
     );
@@ -1602,7 +1624,9 @@ export class CommercialSimulatorService {
         quantity:
           component.pricingModel === 'CAPACITY_BAND'
             ? activeSites
-            : input.quantity,
+            : component.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT
+              ? additionalSiteQuantity(activeSites, annualTiers).toString()
+              : input.quantity,
         quantityUnit: component.metric ?? undefined,
         commercialQuantityBasis:
           component.pricingModel === 'CAPACITY_BAND'
@@ -2502,6 +2526,22 @@ export class CommercialSimulatorService {
     if (familyCodes.includes('PROFESSIONAL') && !activeSites)
       throw new BadRequestException('ACTIVE_SITES_REQUIRED');
 
+    const transientAnnual = selectedComponents.find(
+      (item) => item!.code === PROFESSIONAL_ANNUAL_COMPONENT,
+    );
+    const transientAnnualTiers = transientAnnual?.tiers ?? null;
+    assertAdditionalSites({
+      annualSelected: Boolean(transientAnnual),
+      activeSites,
+      annualTiers: transientAnnualTiers,
+      additionalQuantity: additionalSiteQuantity(
+        activeSites,
+        transientAnnualTiers,
+      ).toString(),
+      additionalSelected: selectedComponents.some(
+        (item) => item!.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
+      ),
+    });
     const capabilityById = new Map(
       capabilities.map((capability) => [capability.id, capability]),
     );
@@ -2533,9 +2573,16 @@ export class CommercialSimulatorService {
         quantity:
           component.pricingModel === 'CAPACITY_BAND'
             ? new Prisma.Decimal(activeSites!.toString())
-            : input.quantity
-              ? new Prisma.Decimal(input.quantity)
-              : null,
+            : component.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT
+              ? new Prisma.Decimal(
+                  additionalSiteQuantity(
+                    activeSites,
+                    transientAnnualTiers,
+                  ).toString(),
+                )
+              : input.quantity
+                ? new Prisma.Decimal(input.quantity)
+                : null,
         quantityUnit: component.metric,
         proposedUnitAmountMinor:
           input.proposedUnitAmountCad == null
@@ -2767,6 +2814,23 @@ export class CommercialSimulatorService {
         capacityLines.some((line) => line.quantity !== activeSites.toString())
       )
         throw new BadRequestException('ACTIVE_SITES_QUANTITY_MISMATCH');
+    }
+    {
+      const annualLine = requestLines.find(
+        (line) => line.code === PROFESSIONAL_ANNUAL_COMPONENT,
+      );
+      const additionalLine = requestLines.find(
+        (line) => line.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
+      );
+      assertAdditionalSites({
+        annualSelected: Boolean(annualLine),
+        activeSites: scenario.driverValues.find(
+          (driver) => driver.driverCode === 'ACTIVE_SITES',
+        )?.integerValue,
+        annualTiers: annualLine?.tiers ?? null,
+        additionalQuantity: additionalLine?.quantity,
+        additionalSelected: Boolean(additionalLine),
+      });
     }
     const pricingMethodologyVersion = requestLines.some(
       (line) => line.pricingModel === 'CAPACITY_BAND',
