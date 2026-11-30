@@ -74,6 +74,7 @@ export type GuidedLine = {
   quantity: string | null;
   commercialQuantityBasis: "DECLARED" | null;
   proposedUnitAmountCad: string | null;
+  exclusivityToken?: string | null;
   justification: string | null;
   displayOrder: number;
   costEfforts: Array<{
@@ -298,4 +299,15 @@ export type TransientEvaluation = {
     marginBasisPoints: number | null;
   } | null;
   valueStatus?: "COMPLETE" | "UNAVAILABLE" | "NOT_APPLICABLE";
+};
+
+export type ExclusivityGrid = {
+  version: string;
+  territories: Array<{ code: string; labelFr: string }>;
+  domains: Array<{
+    code: string;
+    labelFr: string;
+    annualCad: Record<string, number>;
+  }>;
+  terms: Array<{ years: number; labelFr: string; factorPercent: number }>;
 };

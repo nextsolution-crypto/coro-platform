@@ -60,6 +60,12 @@ import {
 } from './first-wave-commercial.registry';
 import { buildFamilyReadiness } from './commercial-readiness';
 import {
+  assertExclusivityLinePrice,
+  EXCLUSIVITY_COMPONENT,
+  exclusivityGridView,
+  exclusivityLineFields,
+} from './exclusivity-pricing.registry';
+import {
   additionalSiteQuantity,
   assertAdditionalSites,
   PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
@@ -958,6 +964,10 @@ export class CommercialSimulatorService {
             quantityUnit: line.quantityUnit,
             commercialQuantityBasis: line.commercialQuantityBasis,
             proposedUnitAmountCad: minorToCad(line.proposedUnitAmountMinor),
+            exclusivityToken:
+              line.commercialRuleCode === 'EXCLUSIVITY_GRID'
+                ? line.commercialRuleVersion
+                : null,
             justification: line.justification,
             displayOrder: line.displayOrder,
             costEfforts: line.costEfforts.map((effort) => ({
@@ -1194,6 +1204,11 @@ export class CommercialSimulatorService {
           publishedAt: version.publishedAt,
         })),
       },
+      exclusivityGrid: workspace.priceBookVersion.components.some(
+        (component) => component.code === EXCLUSIVITY_COMPONENT,
+      )
+        ? exclusivityGridView()
+        : null,
     };
   }
 
@@ -1608,6 +1623,10 @@ export class CommercialSimulatorService {
         throw new BadRequestException(
           'CATALOG_OVERRIDE_JUSTIFICATION_REQUIRED',
         );
+      const exclusivity =
+        component.code === EXCLUSIVITY_COMPONENT
+          ? exclusivityLineFields(input.exclusivityScope, component.amountMinor)
+          : null;
       return {
         capabilityId: component.capabilityId,
         priceComponentId: component.id,
@@ -1632,11 +1651,14 @@ export class CommercialSimulatorService {
           component.pricingModel === 'CAPACITY_BAND'
             ? ('DECLARED' as const)
             : input.commercialQuantityBasis,
-        proposedUnitAmountMinor:
-          input.proposedUnitAmountCad == null
+        proposedUnitAmountMinor: exclusivity
+          ? (exclusivity.proposedUnitAmountMinor?.toString() ?? undefined)
+          : input.proposedUnitAmountCad == null
             ? undefined
             : cadToMinor(input.proposedUnitAmountCad),
-        justification: input.justification,
+        justification: exclusivity?.justification ?? input.justification,
+        commercialRuleCode: exclusivity?.commercialRuleCode,
+        commercialRuleVersion: exclusivity?.commercialRuleVersion,
         displayOrder: input.displayOrder ?? index,
         costEfforts: input.costEfforts?.map((effort) => ({
           roleCode: effort.role,
@@ -2554,6 +2576,10 @@ export class CommercialSimulatorService {
         throw new BadRequestException(
           'CATALOG_OVERRIDE_JUSTIFICATION_REQUIRED',
         );
+      const transientExclusivity =
+        component.code === EXCLUSIVITY_COMPONENT
+          ? exclusivityLineFields(input.exclusivityScope, component.amountMinor)
+          : null;
       return {
         id: `transient-catalog-${index}`,
         scenarioId: base.id,
@@ -2584,8 +2610,9 @@ export class CommercialSimulatorService {
                 ? new Prisma.Decimal(input.quantity)
                 : null,
         quantityUnit: component.metric,
-        proposedUnitAmountMinor:
-          input.proposedUnitAmountCad == null
+        proposedUnitAmountMinor: transientExclusivity
+          ? transientExclusivity.proposedUnitAmountMinor
+          : input.proposedUnitAmountCad == null
             ? null
             : BigInt(cadToMinor(input.proposedUnitAmountCad)),
         internalUse: null,
@@ -2596,9 +2623,11 @@ export class CommercialSimulatorService {
           component.pricingModel === 'CAPACITY_BAND'
             ? ('DECLARED' as const)
             : (input.commercialQuantityBasis ?? null),
-        commercialRuleCode: null,
-        commercialRuleVersion: null,
-        justification: input.justification ?? null,
+        commercialRuleCode: transientExclusivity?.commercialRuleCode ?? null,
+        commercialRuleVersion:
+          transientExclusivity?.commercialRuleVersion ?? null,
+        justification:
+          transientExclusivity?.justification ?? input.justification ?? null,
         displayOrder: input.displayOrder ?? index,
         createdAt: now,
         updatedAt: now,
@@ -2777,6 +2806,13 @@ export class CommercialSimulatorService {
         throw new BadRequestException('REVENUE_CLASSIFICATION_INCOMPLETE');
       if (component && line.revenueCategory !== component.revenueCategory)
         throw new BadRequestException('REVENUE_CATEGORY_MISMATCH');
+      const gridPriced = assertExclusivityLinePrice({
+        componentCode: line.componentCode,
+        commercialRuleCode: line.commercialRuleCode,
+        commercialRuleVersion: line.commercialRuleVersion,
+        proposedUnitAmountMinor: line.proposedUnitAmountMinor,
+        catalogAmountMinor: component?.amountMinor,
+      });
       return {
         code: line.componentCode,
         pricingModel: line.pricingModel,
@@ -2794,8 +2830,9 @@ export class CommercialSimulatorService {
           maximumQuantity: tier.maximumQuantity?.toString(),
           amountMinor: tier.amountMinor.toString(),
         })),
+        // Exclusivité : prix de la grille, vérifié ici (pas une dérogation).
         requestedStatus:
-          line.proposedUnitAmountMinor != null
+          line.proposedUnitAmountMinor != null && !gridPriced
             ? ('MANUAL' as const)
             : undefined,
         justification: line.justification,
@@ -3696,6 +3733,20 @@ export class CommercialSimulatorService {
           recipientEmail: dto.recipientEmail,
           recipientCountry: dto.recipientCountry,
           recipientPreferredLanguage: dto.preferredLanguage,
+          // La portée de l'exclusivité (domaines, territoire, durée) est
+          // reprise dans les conditions commerciales de la proposition.
+          termsFR:
+            run.scenario.lines
+              .filter(
+                (line) =>
+                  line.componentCode === EXCLUSIVITY_COMPONENT &&
+                  line.justification?.trim(),
+              )
+              .map(
+                (line) =>
+                  `${line.justification!.trim()}. L’exclusivité est accordée pour les domaines et le territoire indiqués, pendant la durée indiquée, tant que le client demeure abonné à CORO.`,
+              )
+              .join('\n') || undefined,
           oneTimeTotalMinor: expected.oneTimeTotalMinor,
           recurringMonthlyCadenceMinor: expected.recurringMonthlyCadenceMinor,
           recurringAnnualCadenceMinor: expected.recurringAnnualCadenceMinor,

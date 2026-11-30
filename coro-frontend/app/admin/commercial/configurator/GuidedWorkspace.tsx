@@ -6,6 +6,7 @@ import Link from "next/link";
 import api from "@/lib/api";
 import { CONFIGURATOR_API_BASE } from "./configurator-contract.mjs";
 import type {
+  ExclusivityGrid,
   CatalogComponent,
   CommercialFamily,
   DriverDefinition,
@@ -34,6 +35,8 @@ export function GuidedWorkspace({
   onClose: () => void;
 }) {
   const [workspace, setWorkspace] = useState<Workspace>();
+  const [exclusivityGrid, setExclusivityGrid] =
+    useState<ExclusivityGrid | null>(null);
   const [catalog, setCatalog] = useState<CatalogComponent[]>([]);
   const [readiness, setReadiness] = useState<FamilyReadiness[]>([]);
   const [assumptions, setAssumptions] = useState<{
@@ -85,6 +88,7 @@ export function GuidedWorkspace({
       };
       setWorkspace(next);
       setCatalog(catalogResponse.data.components);
+      setExclusivityGrid(catalogResponse.data.exclusivityGrid ?? null);
       setReadiness(catalogResponse.data.readiness ?? []);
       setAssumptions(nextAssumptions);
       setCostVersionId((current) => {
@@ -456,6 +460,7 @@ export function GuidedWorkspace({
                   busy={busy}
                   onDirtyChange={handleDirtyChange}
                   onOpenTechnical={() => setTechnicalMode(true)}
+                  exclusivityGrid={exclusivityGrid}
                   onRename={(name) =>
                     action(
                       () =>
@@ -851,8 +856,10 @@ function ReadinessPanel({
   families: CommercialFamily[];
 }) {
   return (
-    <section className="rounded-xl border bg-white p-5">
-      <h2 className="text-lg font-semibold">État de préparation commercial</h2>
+    <details className="rounded-xl border bg-white p-5">
+      <summary className="cursor-pointer text-lg font-semibold">
+        Détails techniques — état de préparation commercial
+      </summary>
       <p className="text-xs text-slate-500">
         Diagnostic serveur uniquement. Un coût ou une valeur manquante ne bloque
         jamais le prix.
@@ -917,6 +924,6 @@ function ReadinessPanel({
           </article>
         ))}
       </div>
-    </section>
+    </details>
   );
 }

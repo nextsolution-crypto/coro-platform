@@ -737,6 +737,15 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         quantity,
         commercialQuantityBasis: 'DECLARED' as const,
         displayOrder,
+        ...(code === 'CORO_EXCLUSIVITY_ANNUAL'
+          ? {
+              exclusivityScope: {
+                domains: ['SEC_COM'],
+                territory: 'QC',
+                termYears: 3,
+              },
+            }
+          : {}),
       })),
       customLines: [],
       driverValues: [{ driverCode: 'ACTIVE_SITES', value: '250' }],
@@ -784,6 +793,38 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       oneTimeTotalMinor: '1700000',
       recurringAnnualCadenceMinor: '10594000',
       firstYearCommitmentMinor: '12294000',
+    });
+
+    // Exclusivité selon la grille : sécurité + résidentiel, Québec, 1 an
+    // = (50 000 + 25 000) × 1,20 = 90 000 $ (au lieu de 50 000 $).
+    const wider = draft(lines);
+    wider.catalogLines = wider.catalogLines.map((line) =>
+      line.priceComponentId === id('CORO_EXCLUSIVITY_ANNUAL')
+        ? {
+            ...line,
+            exclusivityScope: {
+              domains: ['SEC_COM', 'RES'],
+              territory: 'QC',
+              termYears: 1,
+            },
+          }
+        : line,
+    );
+    await expect(
+      simulator.evaluateGuidedDraft(workspace.id, wider),
+    ).resolves.toMatchObject({
+      totals: { firstYearCommitmentMinor: String(12294000 + 4000000) },
+    });
+    // Sans portée, l'exclusivité est refusée.
+    const missing = draft(lines);
+    missing.catalogLines = missing.catalogLines.map((line) => ({
+      ...line,
+      exclusivityScope: undefined,
+    }));
+    await expect(
+      simulator.evaluateGuidedDraft(workspace.id, missing),
+    ).rejects.toMatchObject({
+      response: { message: 'EXCLUSIVITY_SCOPE_REQUIRED' },
     });
   });
 });

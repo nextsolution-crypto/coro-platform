@@ -58,6 +58,9 @@ export function professionalDraftFromScenario(scenario, catalog) {
     seniorHours:
       lineByComponent(PROFESSIONAL_COMPONENTS.senior)?.quantity ?? "0",
     exclusivity: Boolean(lineByComponent(PROFESSIONAL_COMPONENTS.exclusivity)),
+    ...exclusivityScopeFromToken(
+      lineByComponent(PROFESSIONAL_COMPONENTS.exclusivity)?.exclusivityToken,
+    ),
     sentinelleSites: String(
       Number(lineByComponent(PROFESSIONAL_COMPONENTS.sentinelle)?.quantity ?? 0),
     ),
@@ -115,7 +118,19 @@ export function buildProfessionalDraftRequest({
         : []),
       line(implementationCode, "1"),
       ...(state.exclusivity
-        ? [line(PROFESSIONAL_COMPONENTS.exclusivity, "1")]
+        ? [
+            {
+              ...line(PROFESSIONAL_COMPONENTS.exclusivity, "1"),
+              // Prix et libellé calculés par le serveur selon la grille.
+              proposedUnitAmountCad: undefined,
+              justification: undefined,
+              exclusivityScope: {
+                domains: state.exclusivityDomains,
+                territory: state.exclusivityTerritory,
+                termYears: Number(state.exclusivityTermYears),
+              },
+            },
+          ]
         : []),
       ...(sentinelleSites > 0
         ? [
@@ -160,4 +175,37 @@ export function buildProfessionalDraftRequest({
       ? valuationAssumptionVersionIds
       : undefined,
   };
+}
+
+/** Portée par défaut : sécurité — immobilier commercial, Québec, 3 ans. */
+export function exclusivityScopeFromToken(token) {
+  const [version, domains, territory, years] = (token ?? "").split("|");
+  if (version !== "v1" || !domains)
+    return {
+      exclusivityDomains: ["SEC_COM"],
+      exclusivityTerritory: "QC",
+      exclusivityTermYears: "3",
+    };
+  return {
+    exclusivityDomains: domains.split("+"),
+    exclusivityTerritory: territory,
+    exclusivityTermYears: years,
+  };
+}
+
+/** Estimation affichée ; le serveur recalcule toujours le prix. */
+export function exclusivityEstimateCad(grid, state) {
+  if (!grid) return null;
+  const term = grid.terms.find(
+    (item) => item.years === Number(state.exclusivityTermYears),
+  );
+  const domains = grid.domains.filter((domain) =>
+    state.exclusivityDomains.includes(domain.code),
+  );
+  if (!term || !domains.length) return null;
+  const base = domains.reduce(
+    (sum, domain) => sum + (domain.annualCad[state.exclusivityTerritory] ?? 0),
+    0,
+  );
+  return Math.floor((base * term.factorPercent) / 100);
 }

@@ -105,6 +105,9 @@ const path = require("node:path");
       exclusivity: false,
       sentinelleSites: "0",
       sentinelleActivation: true,
+      exclusivityDomains: ["SEC_COM"],
+      exclusivityTerritory: "QC",
+      exclusivityTermYears: "3",
     },
   );
   // Grille v2 : 200 sites inclus, sites additionnels, exclusivité et
@@ -131,8 +134,17 @@ const path = require("node:path");
       exclusivity: true,
       sentinelleSites: "30",
       sentinelleActivation: true,
+      exclusivityDomains: ["SEC_COM", "RES"],
+      exclusivityTerritory: "QC",
+      exclusivityTermYears: "1",
     },
   });
+  assert.deepEqual(
+    gardaLikeRequest.catalogLines.find(
+      (line) => line.priceComponentId === `id-${PROFESSIONAL_COMPONENTS.exclusivity}`,
+    ).exclusivityScope,
+    { domains: ["SEC_COM", "RES"], territory: "QC", termYears: 1 },
+  );
   assert.deepEqual(gardaLikeRequest.familyCodes, ["PROFESSIONAL", "SENTINELLE"]);
   assert.deepEqual(
     gardaLikeRequest.catalogLines.map((line) => [
