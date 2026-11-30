@@ -88,11 +88,36 @@ export class QrCodesService {
     };
   }
 
-  list() {
-    return this.prisma.qrCode.findMany({
+  async list() {
+    const codes = await this.prisma.qrCode.findMany({
       orderBy: { createdAt: 'asc' },
       include: { changes: { orderBy: { createdAt: 'desc' }, take: 20 } },
     });
+    const actorIds = [
+      ...new Set(
+        codes.flatMap((code) => code.changes.map((c) => c.actorUserId)),
+      ),
+    ];
+    const actors = actorIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: actorIds } },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        })
+      : [];
+    const names = new Map(
+      actors.map((actor) => [
+        actor.id,
+        [actor.firstName, actor.lastName].filter(Boolean).join(' ') ||
+          actor.email,
+      ]),
+    );
+    return codes.map((code) => ({
+      ...code,
+      changes: code.changes.map((change) => ({
+        ...change,
+        actorName: names.get(change.actorUserId) ?? null,
+      })),
+    }));
   }
 
   async resolve(slug: string, userAgent = '', method = 'GET') {
