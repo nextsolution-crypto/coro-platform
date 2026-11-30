@@ -37,6 +37,9 @@ services:
       # Statistiques minimisées de l'assistant du site (aucun contenu de conversation).
       WEB_AI_OBSERVABILITY_ENABLED: ${WEB_AI_OBSERVABILITY_ENABLED:-true}
       WEB_AI_TELEMETRY_PSEUDONYM_KEY: ${WEB_AI_TELEMETRY_PSEUDONYM_KEY:-}
+      # Demandes commerciales captées par Sophie (prospect créé dans CORO, consentement obligatoire).
+      WEB_AI_COMMERCIAL_INTAKE_ENABLED: ${WEB_AI_COMMERCIAL_INTAKE_ENABLED:-true}
+      WEB_AI_COMMERCIAL_PROVIDER: ${WEB_AI_COMMERCIAL_PROVIDER:-simulated}
       PUBLIC_KNOWLEDGE_DATABASE_URL: ${PUBLIC_KNOWLEDGE_DATABASE_URL:-}
       JWT_SECRET: ${JWT_SECRET}
       PLATFORM_MFA_SECRET: ${PLATFORM_MFA_SECRET}
