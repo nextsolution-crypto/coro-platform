@@ -59,6 +59,13 @@ describe('questionnaires de formation', () => {
     expect(prisma.trainingQuestionnaireResponse.create).not.toHaveBeenCalled();
   });
 
+  it('distingue un questionnaire préparé (pas encore ouvert) d’un questionnaire fermé', async () => {
+    const prepared: any = { trainingQuestionnaireSession: { findUnique: jest.fn().mockResolvedValue(session({ isOpen: false, closedAt: null })) } };
+    await expect(new TrainingQuestionnairesService(prepared).publicGet('abcdefghijklmnopqrstuvwx')).rejects.toThrow('pas encore ouvert');
+    const closed: any = { trainingQuestionnaireSession: { findUnique: jest.fn().mockResolvedValue(session({ isOpen: false, closedAt: new Date() })) } };
+    await expect(new TrainingQuestionnairesService(closed).publicGet('abcdefghijklmnopqrstuvwx')).rejects.toThrow('est fermé');
+  });
+
   it('enregistre la réponse avec le score et la réussite', async () => {
     const prisma: any = {
       trainingQuestionnaireSession: { findUnique: jest.fn().mockResolvedValue(session()) },
