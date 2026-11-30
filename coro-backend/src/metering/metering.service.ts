@@ -22,6 +22,8 @@ import {
 } from './metering.types';
 
 type Tx = Prisma.TransactionClient;
+/** Acteur des calculs automatiques (aucun utilisateur). */
+export const SYSTEM_ACTOR_ID = 'SYSTEM:metering';
 type Actor = { userId: string; role: string };
 type MeteringResultWithStatus = MeteringResult & {
   supersededBy?: { id: string } | null;
@@ -80,6 +82,76 @@ export class MeteringService {
     return this.list(organizationId, Object.assign(query, { metricCode }));
   }
 
+  /** Organisations, clients et bâtiments pour les listes déroulantes de l'écran. */
+  async targets() {
+    const organizations = await this.prisma.organization.findMany({
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        isActive: true,
+        clients: {
+          orderBy: { name: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            buildings: {
+              orderBy: { name: 'asc' },
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+    });
+    return organizations;
+  }
+
+  /**
+   * Calcule toutes les mesures permises pour la portée, d'un coup. Chaque
+   * mesure reste indépendante : une erreur sur l'une n'empêche pas les autres.
+   */
+  async calculateAll(
+    organizationId: string,
+    dto: Omit<CalculateMeteringDto, 'metricCode'>,
+    actor: Actor,
+    families?: string[],
+  ) {
+    const outcomes: Array<{
+      metricCode: string;
+      created?: boolean;
+      quantity?: string;
+      error?: string;
+    }> = [];
+    for (const definition of METRIC_REGISTRY) {
+      if (!definition.allowedScopes.includes(dto.scope)) continue;
+      if (families && !families.includes(definition.family)) continue;
+      try {
+        const outcome = await this.calculate(
+          organizationId,
+          { ...dto, metricCode: definition.code },
+          actor,
+        );
+        outcomes.push({
+          metricCode: definition.code,
+          created: outcome.created,
+          quantity: outcome.result.quantity,
+        });
+      } catch (error) {
+        const response = (
+          error as { response?: { code?: string; message?: string } }
+        )?.response;
+        outcomes.push({
+          metricCode: definition.code,
+          error:
+            response?.code === 'SERIES_SOURCE_CHANGED'
+              ? 'Déjà mesurée avec des données différentes : utilisez « Corriger ».'
+              : (response?.message ?? (error as Error)?.message ?? 'Erreur'),
+        });
+      }
+    }
+    return { outcomes };
+  }
+
   async calculate(
     organizationId: string,
     dto: CalculateMeteringDto,
@@ -133,7 +205,12 @@ export class MeteringService {
             actor,
           );
           await this.audit.record(tx, {
-            actorUserId: actor.userId,
+            ...(actor.userId === SYSTEM_ACTOR_ID
+              ? {
+                  actorType: 'SYSTEM' as const,
+                  systemActorKey: 'metering.monthly',
+                }
+              : { actorUserId: actor.userId }),
             action: 'METERING_RESULT_CALCULATED',
             targetType: 'MeteringResult',
             targetId: result.id,
@@ -350,7 +427,62 @@ export class MeteringService {
   ) {
     const range = { gte: dto.periodStart, lt: dto.periodEnd };
     let rows: Array<{ id: string; at: Date; buildingId: string }> = [];
-    if (definition.code === 'INCIDENTS_STARTED')
+    if (definition.code === 'ACTIVE_BUILDINGS')
+      rows = (
+        await tx.building.findMany({
+          where: {
+            organizationId: target.organizationId,
+            ...(target.clientId ? { clientId: target.clientId } : {}),
+            isActive: true,
+            createdAt: { lt: dto.periodEnd },
+          },
+          select: { id: true, createdAt: true },
+          orderBy: { id: 'asc' },
+        })
+      ).map((x) => ({ id: x.id, at: x.createdAt, buildingId: x.id }));
+    else if (definition.code === 'ACTIVE_ADVISORS')
+      rows = (
+        await tx.$queryRaw<Array<{ id: string; at: Date }>>`
+          SELECT u."id" AS id, MIN(r."createdAt") AS at
+          FROM "RefreshToken" r JOIN "User" u ON u."id" = r."userId"
+          WHERE u."organizationId" = ${target.organizationId}
+            AND r."createdAt" >= ${dto.periodStart} AND r."createdAt" < ${dto.periodEnd}
+          GROUP BY u."id"
+          ORDER BY u."id"`
+      ).map((x) => ({ id: x.id, at: new Date(x.at), buildingId: '' }));
+    else if (definition.code === 'ACTIVE_PROJECTS')
+      rows = (
+        await tx.project.findMany({
+          where: {
+            organizationId: target.organizationId,
+            ...(target.clientId
+              ? { building: { clientId: target.clientId } }
+              : {}),
+            ...(target.buildingId ? { buildingId: target.buildingId } : {}),
+            isActive: true,
+            status: { not: 'ARCHIVED' },
+            createdAt: { lt: dto.periodEnd },
+          },
+          select: { id: true, createdAt: true, buildingId: true },
+          orderBy: { id: 'asc' },
+        })
+      ).map((x) => ({ id: x.id, at: x.createdAt, buildingId: x.buildingId }));
+    else if (definition.code === 'DOCUMENTS_APPROVED')
+      rows = (
+        await tx.project.findMany({
+          where: {
+            organizationId: target.organizationId,
+            ...(target.clientId
+              ? { building: { clientId: target.clientId } }
+              : {}),
+            ...(target.buildingId ? { buildingId: target.buildingId } : {}),
+            approvedAt: range,
+          },
+          select: { id: true, approvedAt: true, buildingId: true },
+          orderBy: { id: 'asc' },
+        })
+      ).map((x) => ({ id: x.id, at: x.approvedAt!, buildingId: x.buildingId }));
+    else if (definition.code === 'INCIDENTS_STARTED')
       rows = (
         await tx.incidentEvent.findMany({
           where: { ...this.whereTarget(target), triggeredAt: range },
@@ -587,10 +719,13 @@ export class MeteringService {
     supersedesResultId?: string,
     correctionReason?: string,
   ) {
-    const user = await tx.user.findUnique({
-      where: { id: actor.userId },
-      select: { firstName: true, lastName: true },
-    });
+    const system = actor.userId === SYSTEM_ACTOR_ID;
+    const user = system
+      ? { firstName: 'CORO', lastName: '(calcul automatique)' }
+      : await tx.user.findUnique({
+          where: { id: actor.userId },
+          select: { firstName: true, lastName: true },
+        });
     if (!user) throw new BadRequestException('Acteur introuvable.');
     return tx.meteringResult.create({
       data: {
@@ -614,7 +749,7 @@ export class MeteringService {
         calculationKey: identity.calculationKey,
         supersedesResultId,
         correctionReason,
-        createdByUserId: actor.userId,
+        createdByUserId: system ? null : actor.userId,
         createdByDisplayName: `${user.firstName} ${user.lastName}`.trim(),
       },
     });

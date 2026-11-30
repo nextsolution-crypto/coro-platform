@@ -17,6 +17,8 @@ import {
   ListMeteringDto,
 } from './metering.dto';
 import { MeteringService } from './metering.service';
+import { MeteringScheduleService } from './metering-schedule.service';
+import { CalculateAllMeteringDto } from './metering.dto';
 
 type AdminRequest = { user: { userId: string; role: string } };
 
@@ -24,10 +26,23 @@ type AdminRequest = { user: { userId: string; role: string } };
 @UseGuards(AuthGuard('jwt'), PlatformRolesGuard)
 @SuperAdminOnly()
 export class MeteringController {
-  constructor(private readonly metering: MeteringService) {}
+  constructor(
+    private readonly metering: MeteringService,
+    private readonly schedule: MeteringScheduleService,
+  ) {}
 
   @Get('metering/metrics') metrics() {
     return this.metering.metrics();
+  }
+
+  /** Organisations, clients et bâtiments pour choisir la cible sans identifiant à taper. */
+  @Get('metering/targets') targets() {
+    return this.metering.targets();
+  }
+
+  /** Lance maintenant le calcul mensuel automatique (mois écoulé, organisations sous contrat). */
+  @Post('metering/monthly/run') runMonthly() {
+    return this.schedule.monthlyRun();
   }
 
   @Get('organizations/:organizationId/metering')
@@ -54,6 +69,21 @@ export class MeteringController {
     @Request() request: AdminRequest,
   ) {
     return this.metering.calculate(organizationId, dto, request.user);
+  }
+
+  @Post('organizations/:organizationId/metering/calculate-all')
+  calculateAll(
+    @Param('organizationId') organizationId: string,
+    @Body() dto: CalculateAllMeteringDto,
+    @Request() request: AdminRequest,
+  ) {
+    const { families, ...rest } = dto;
+    return this.metering.calculateAll(
+      organizationId,
+      rest,
+      request.user,
+      families,
+    );
   }
 
   @Post('organizations/:organizationId/metering/:resultId/correct')

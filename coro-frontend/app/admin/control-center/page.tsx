@@ -35,6 +35,7 @@ type Cockpit = {
     jobs: Job[];
   };
   money: {
+    siteCompliance?: Array<{ organizationId: string; organization: string; reference: string; contractedSites: number; activeBuildings: number; overage: number }>;
     mrrMinor: number; arrMinor: number; activeSubscriptions: number; pastDueSubscriptions: number;
     invoices: { toIssueCount: number; toIssueMinor: number; overdueCount: number; overdueMinor: number; outstandingMinor: number };
     renewals90d: Array<{ organization: string; organizationId: string; at: string; mrrMinor: number }>;
@@ -558,6 +559,10 @@ export default function ControlCenterPage() {
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 600, color: C.text, marginBottom: 4 }}>Renouvellements (90 jours)</div>
                     {data.money.renewals90d.length === 0 ? <div style={{ fontSize: 12, color: C.faint }}>Aucun renouvellement prévu.</div> : data.money.renewals90d.map((r) => <Row key={`${r.organizationId}-${r.at}`} label={`${r.organization} · ${new Date(r.at).toLocaleDateString("fr-CA")}`} value={`${money(r.mrrMinor)}/mois`} />)}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: C.text, marginBottom: 4 }}>Bâtiments actifs comparés au contrat</div>
+                    {!data.money.siteCompliance?.length ? <div style={{ fontSize: 12, color: C.faint }}>Aucun contrat CORO Professional actif.</div> : data.money.siteCompliance.map((x) => <Row key={x.organizationId} label={`${x.organization} · ${x.reference}`} value={`${x.activeBuildings} / ${x.contractedSites}${x.overage ? ` · +${x.overage} à facturer` : ""}`} tone={x.overage ? "critical" : "good"} />)}
                   </div>
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 600, color: C.text, marginBottom: 4 }}>Offres en cours</div>
