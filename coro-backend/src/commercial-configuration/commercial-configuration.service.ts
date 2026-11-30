@@ -177,7 +177,11 @@ export class CommercialConfigurationService {
     );
     const version =
       drafts[0] ?? active.find((v) => ownVersionIds.has(v.id)) ?? null;
-    const editable = version?.status === 'DRAFT';
+    // Seul un brouillon laissé par une définition antérieure est corrigé
+    // automatiquement ; un brouillon de cette définition qui diverge est un
+    // conflit à résoudre (l'approbation reste liée à l'empreinte).
+    const editable =
+      version?.status === 'DRAFT' && !ownVersionIds.has(version.id);
     const supersededVersionIds = active
       .filter((v) => v.id !== version?.id)
       .map((v) => v.id);
