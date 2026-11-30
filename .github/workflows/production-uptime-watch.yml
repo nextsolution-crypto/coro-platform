@@ -85,6 +85,20 @@ jobs:
           path: .uptime-alert
           key: uptime-alert-${{ steps.check.outputs.window }}
 
+      - name: Keep the Brevo monitoring key active (daily read, no SMS)
+        # Une clé Brevo inutilisée 90 jours expire : une lecture par jour la garde active.
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          BREVO_API_KEY: ${{ secrets.CORO_UPTIME_BREVO_API_KEY }}
+        run: |
+          [[ -n "$BREVO_API_KEY" ]] || exit 0
+          [[ "$(date -u +%H)" == "12" && "$(date -u +%M)" < "10" ]] || exit 0
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \
+            -H "api-key: $BREVO_API_KEY" -H 'accept: application/json' \
+            'https://api.brevo.com/v3/transactionalSMS/statistics/aggregatedReport?days=1' || true)"
+          echo "Lecture quotidienne Brevo : HTTP $code"
+
       - name: Fail visibly when CORO is down
         if: steps.check.outputs.down != ''
         run: |
