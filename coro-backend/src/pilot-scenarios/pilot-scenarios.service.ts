@@ -13,7 +13,7 @@ import {
   CreatePilotScenarioDto,
   UpdatePilotCheckDto,
 } from './pilot-scenario.dto';
-import { TOUR_PREMONT_E2E_CHECKLIST } from './pilot-scenario.checklist';
+import { pilotChecklist } from './pilot-scenario.checklist';
 
 type Actor = { userId: string; role: string };
 
@@ -234,6 +234,7 @@ export class PilotScenariosService {
         async (tx) => {
           const scenario = await tx.pilotScenario.findUnique({
             where: { id: scenarioId },
+            include: { project: { select: { documentType: true } } },
           });
           if (!scenario || scenario.status !== 'ACTIVE')
             throw new NotFoundException('Scénario pilote actif introuvable.');
@@ -250,11 +251,13 @@ export class PilotScenariosService {
               sourceCommit: dto.sourceCommit ?? null,
               createdById: actor.userId,
               checks: {
-                create: TOUR_PREMONT_E2E_CHECKLIST.map((check) => ({
-                  phase: check.phase,
-                  checkKey: check.checkKey,
-                  label: check.label,
-                })),
+                create: pilotChecklist(scenario.project?.documentType).map(
+                  (check) => ({
+                    phase: check.phase,
+                    checkKey: check.checkKey,
+                    label: check.label,
+                  }),
+                ),
               },
             },
             include: {
@@ -396,5 +399,33 @@ export class PilotScenariosService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+  }
+
+  async archive(scenarioId: string, dto: CompletePilotRunDto, actor: Actor) {
+    return this.prisma.$transaction(async (tx) => {
+      const scenario = await tx.pilotScenario.findUnique({
+        where: { id: scenarioId },
+      });
+      if (!scenario)
+        throw new NotFoundException('Scénario pilote introuvable.');
+      if (scenario.status === 'ARCHIVED') return scenario;
+      const updated = await tx.pilotScenario.update({
+        where: { id: scenarioId },
+        data: { status: 'ARCHIVED' },
+        include: scenarioInclude,
+      });
+      await this.audit.record(tx, {
+        actorUserId: actor.userId,
+        action: 'PILOT_SCENARIO_ARCHIVED',
+        targetType: 'PilotScenario',
+        targetId: scenario.id,
+        targetLabel: scenario.name,
+        organizationId: scenario.organizationId,
+        reason: this.audit.normalizeReason(dto.reason, true),
+        beforeData: { status: scenario.status },
+        afterData: { status: 'ARCHIVED' },
+      });
+      return updated;
+    });
   }
 }
