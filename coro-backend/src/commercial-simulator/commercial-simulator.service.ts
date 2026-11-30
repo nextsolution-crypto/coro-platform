@@ -1251,9 +1251,9 @@ export class CommercialSimulatorService {
       });
       if (!source) throw new NotFoundException('Scenario introuvable.');
       const siblings = await tx.commercialSimulationScenario.count({
-        where: { workspaceId, name: { startsWith: `${source.name} — Copy` } },
+        where: { workspaceId, name: { startsWith: `${source.name} — copie` } },
       });
-      const name = `${source.name} — Copy${siblings ? ` ${siblings + 1}` : ''}`;
+      const name = `${source.name} — copie${siblings ? ` ${siblings + 1}` : ''}`;
       const duplicate = await tx.commercialSimulationScenario.create({
         data: {
           workspaceId,

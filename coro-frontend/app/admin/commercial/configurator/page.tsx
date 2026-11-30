@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { statusLabel } from "./configurator-labels";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -289,12 +290,14 @@ export default function CommercialConfiguratorPage() {
                     <p className="text-xs font-semibold uppercase text-slate-500">
                       {key === "catalog"
                         ? "Catalogue commercial"
-                        : `${key} assumptions`}
+                        : key === "cost"
+                          ? "Hypothèses de coûts"
+                          : "Hypothèses de valeur"}
                     </p>
                     <span
                       className={`mt-2 inline-block rounded-full px-2 py-1 text-xs font-semibold ${readinessStyle[bootstrap.readiness[key]]}`}
                     >
-                      {bootstrap.readiness[key].replaceAll("_", " ")}
+                      {statusLabel(bootstrap.readiness[key])}
                     </span>
                   </div>
                 ))}
@@ -346,7 +349,7 @@ export default function CommercialConfiguratorPage() {
                     role="listbox"
                   >
                     {searching ? (
-                      <p className="p-3 text-sm text-slate-500">Searching…</p>
+                      <p className="p-3 text-sm text-slate-500">Recherche…</p>
                     ) : targets.length ? (
                       targets.map((item) => (
                         <button
@@ -363,14 +366,17 @@ export default function CommercialConfiguratorPage() {
                           {item.secondaryLabel && (
                             <p
                               className="text-xs"
-                              style={{ color: "var(--cg-text-secondary, #475569)" }}
+                              style={{
+                                color: "var(--cg-text-secondary, #475569)",
+                              }}
                             >
                               {item.secondaryLabel}
                             </p>
                           )}
                           {item.convertedOrganizationId && (
                             <p className="text-xs text-amber-700">
-                              Converti — utilisez l’organisation pour les nouveaux travaux.
+                              Converti — utilisez l’organisation pour les
+                              nouveaux travaux.
                             </p>
                           )}
                         </button>
@@ -407,14 +413,16 @@ export default function CommercialConfiguratorPage() {
                       >
                         <div className="flex justify-between gap-2">
                           <strong>{family.labelFr}</strong>
-                          <span className="text-xs">{family.availability}</span>
+                          <span className="text-xs">
+                            {statusLabel(family.availability)}
+                          </span>
                         </div>
                         <p className="mt-2 text-sm text-slate-600">
                           {family.descriptionFr}
                         </p>
                         {!!family.includedFeatureKeys.length && (
                           <p className="mt-2 text-xs text-slate-500">
-                            Included/dependencies:{" "}
+                            Inclus / dépendances :{" "}
                             {family.includedFeatureKeys.join(" · ")}
                           </p>
                         )}
@@ -425,11 +433,11 @@ export default function CommercialConfiguratorPage() {
 
                 <div className="rounded-xl border bg-white p-5">
                   <h2 className="text-lg font-semibold">
-                    Typed business inputs
+                    Données commerciales
                   </h2>
                   <p className="mt-1 text-sm text-slate-500">
-                    Presentation only in C1. Values are configured in a later
-                    guided phase.
+                    Aperçu seulement : les valeurs se saisissent dans le
+                    scénario.
                   </p>
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     {familyDrivers.map((driver) => (
@@ -437,7 +445,7 @@ export default function CommercialConfiguratorPage() {
                         <div className="flex justify-between gap-2">
                           <strong>{driver.labelFr}</strong>
                           <span className="text-xs text-slate-500">
-                            {driver.valueType}
+                            {statusLabel(driver.valueType)}
                             {driver.unit ? ` · ${driver.unit}` : ""}
                           </span>
                         </div>
@@ -445,15 +453,14 @@ export default function CommercialConfiguratorPage() {
                           {driver.helpFr}
                         </p>
                         <p className="mt-1 text-xs text-slate-400">
-                          {driver.visibility.replaceAll("_", " ")} ·{" "}
-                          {driver.required ? "Required" : "Optional"}
+                          {statusLabel(driver.visibility)} ·{" "}
+                          {driver.required ? "Requis" : "Facultatif"}
                         </p>
                       </div>
                     ))}
                     {!familyDrivers.length && (
                       <p className="text-sm text-slate-500">
-                        No guided input is required for this presentation family
-                        in C1.
+                        Aucune donnée requise pour cette famille.
                       </p>
                     )}
                   </div>
@@ -507,12 +514,12 @@ export default function CommercialConfiguratorPage() {
                   </label>
                   {target && !books.length && (
                     <p className="mt-2 text-sm text-red-700">
-                      Catalog setup required.{" "}
+                      Catalogue à configurer.{" "}
                       <Link
                         className="underline"
                         href="/admin/product-catalog/price-books"
                       >
-                        Open catalog administration
+                        Ouvrir l’administration du catalogue
                       </Link>
                       .
                     </p>
@@ -541,12 +548,12 @@ export default function CommercialConfiguratorPage() {
                     {busy ? "Creating…" : "Créer la configuration commerciale"}
                   </button>
                   <p className="mt-3 text-xs text-slate-500">
-                    Currency is inherited from the selected PriceBookVersion. No
-                    price, cost or value is created here.
+                    La devise est celle du catalogue tarifaire choisi. Aucun
+                    prix, coût ni valeur n’est créé ici.
                   </p>
                 </form>
                 <section className="rounded-xl border bg-white p-5">
-                  <h2 className="font-semibold">Recent configurations</h2>
+                  <h2 className="font-semibold">Configurations récentes</h2>
                   <div className="mt-3 space-y-2">
                     {workspaces.slice(0, 6).map((workspace) => (
                       <Link
@@ -559,7 +566,7 @@ export default function CommercialConfiguratorPage() {
                         <p className="text-xs text-slate-500">
                           {workspace.organization?.name ??
                             workspace.prospect?.displayName}{" "}
-                          · {workspace.status}
+                          · {statusLabel(workspace.status)}
                         </p>
                       </Link>
                     ))}

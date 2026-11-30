@@ -235,14 +235,14 @@ export function ScenarioEditor({
         <h2 className="text-lg font-semibold">1. Solutions</h2>
         {scenario.familyAuthoritySource === "LEGACY_INFERRED" && (
           <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            Legacy scenario: confirm and save the inferred solution selection to
-            make its commercial intent explicit.
+            Ancien scénario : confirmez et enregistrez la solution déduite pour
+            rendre l’intention commerciale explicite.
           </p>
         )}
         {scenario.familyAuthoritySource === "REVIEW_REQUIRED" && (
           <p className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-900">
-            This legacy scenario has no unambiguous commercial solution. Select
-            and save the intended solution before calculation.
+            Ce scénario n’a pas de solution commerciale claire. Choisissez et
+            enregistrez la solution voulue avant le calcul.
           </p>
         )}
         <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -277,10 +277,9 @@ export function ScenarioEditor({
       </section>
 
       <section className="rounded-xl border bg-white p-5">
-        <h2 className="text-lg font-semibold">2. Catalog components</h2>
+        <h2 className="text-lg font-semibold">2. Composants du catalogue</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Commercial semantics and catalog prices remain controlled by the
-          selected catalog.
+          Les prix et la nature des composants viennent du catalogue choisi.
         </p>
         <div className="mt-3 space-y-2">
           {availableCatalog.map((component) => {
@@ -319,8 +318,8 @@ export function ScenarioEditor({
                       "Solution"}
                     {" · "}
                     {component.chargeType === "RECURRING"
-                      ? "Recurring"
-                      : "One-time"}
+                      ? "Récurrent"
+                      : "Ponctuel"}
                     {" · "}
                     {component.pricingModel === "FLAT"
                       ? "Prix fixe"
@@ -328,11 +327,11 @@ export function ScenarioEditor({
                         ? "Par unité"
                         : component.pricingModel === "CAPACITY_BAND"
                           ? "Prix total pour la tranche de capacité déclarée"
-                          : "Catalog-defined"}
+                          : "Selon le catalogue"}
                     {" · "}
                     {component.catalogAmountCad
-                      ? `${component.catalogAmountCad} CAD`
-                      : "Tiered/catalog-defined"}
+                      ? `${component.catalogAmountCad} $ CA`
+                      : "Par paliers, selon le catalogue"}
                   </span>
                 </span>
               </label>
@@ -340,8 +339,8 @@ export function ScenarioEditor({
           })}
           {!!familyCodes.length && !availableCatalog.length && (
             <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">
-              No catalog components are configured for this solution. Catalog
-              setup is required.
+              Aucun composant de catalogue n’est configuré pour cette solution.
+              Le catalogue doit être complété.
             </p>
           )}
         </div>
@@ -355,7 +354,7 @@ export function ScenarioEditor({
             onClick={addCustomLine}
             className="rounded border px-3 py-2 text-sm"
           >
-            Add controlled custom line
+            Ajouter une ligne personnalisée
           </button>
         </div>
         <div className="mt-3 space-y-3">
@@ -383,7 +382,7 @@ export function ScenarioEditor({
               {line.source !== "CATALOG_COMPONENT" && (
                 <div className="mt-2 grid gap-2 md:grid-cols-2">
                   <label className="text-xs">
-                    Business label
+                    Libellé commercial
                     <input
                       value={line.name}
                       onChange={(event) =>
@@ -393,7 +392,7 @@ export function ScenarioEditor({
                     />
                   </label>
                   <label className="text-xs">
-                    Revenue category
+                    Catégorie de revenu
                     <select
                       value={line.revenueCategory ?? "OTHER_ONE_TIME"}
                       onChange={(event) =>
@@ -404,16 +403,16 @@ export function ScenarioEditor({
                       className="mt-1 w-full rounded border p-2"
                     >
                       <option value="PROFESSIONAL_SERVICE">
-                        Professional service
+                        Service professionnel
                       </option>
-                      <option value="IMPLEMENTATION">Implementation</option>
+                      <option value="IMPLEMENTATION">Implantation</option>
                       <option value="SAAS">SaaS</option>
-                      <option value="OTHER_RECURRING">Other recurring</option>
-                      <option value="OTHER_ONE_TIME">Other one-time</option>
+                      <option value="OTHER_RECURRING">Autre récurrent</option>
+                      <option value="OTHER_ONE_TIME">Autre ponctuel</option>
                     </select>
                   </label>
                   <label className="text-xs">
-                    Line type
+                    Type de ligne
                     <select
                       value={line.source}
                       onChange={(event) =>
@@ -423,14 +422,16 @@ export function ScenarioEditor({
                       }
                       className="mt-1 w-full rounded border p-2"
                     >
-                      <option value="CUSTOM_COMPONENT">Custom component</option>
+                      <option value="CUSTOM_COMPONENT">
+                        Composant personnalisé
+                      </option>
                       <option value="PROFESSIONAL_SERVICE">
-                        Professional service
+                        Service professionnel
                       </option>
                     </select>
                   </label>
                   <label className="text-xs">
-                    Charge
+                    Facturation
                     <select
                       value={line.chargeType}
                       onChange={(event) =>
@@ -443,8 +444,8 @@ export function ScenarioEditor({
                       }
                       className="mt-1 w-full rounded border p-2"
                     >
-                      <option value="ONE_TIME">One-time</option>
-                      <option value="RECURRING">Recurring</option>
+                      <option value="ONE_TIME">Ponctuel</option>
+                      <option value="RECURRING">Récurrent</option>
                     </select>
                   </label>
                   <label className="text-xs">
@@ -463,8 +464,8 @@ export function ScenarioEditor({
                       }
                       className="mt-1 w-full rounded border p-2"
                     >
-                      <option value="FLAT">Fixed engagement</option>
-                      <option value="PER_UNIT">Per hour</option>
+                      <option value="FLAT">Forfait</option>
+                      <option value="PER_UNIT">À l’heure</option>
                     </select>
                   </label>
                 </div>
@@ -506,7 +507,7 @@ export function ScenarioEditor({
                 </label>
                 <label className="text-xs">
                   {line.source === "CATALOG_COMPONENT"
-                    ? "Proposed unit price CAD (optional)"
+                    ? "Prix unitaire proposé ($ CA, facultatif)"
                     : "Prix unitaire ($ CA)"}
                   <input
                     type="number"
@@ -535,7 +536,7 @@ export function ScenarioEditor({
               {line.pricingModel !== "PER_UNIT" && (
                 <div className="mt-3 rounded bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-600">
-                    Internal delivery effort — never shown to the customer
+                    Effort interne de livraison — jamais montré au client
                   </p>
                   <div className="mt-2 grid gap-2 md:grid-cols-2">
                     {(
@@ -590,7 +591,7 @@ export function ScenarioEditor({
       </section>
 
       <section className="rounded-xl border bg-white p-5">
-        <h2 className="text-lg font-semibold">4. Business inputs</h2>
+        <h2 className="text-lg font-semibold">4. Données commerciales</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {applicableDrivers.map((driver) => (
             <label key={driver.code} className="text-sm font-medium">
@@ -655,7 +656,7 @@ export function ScenarioEditor({
           onClick={onDuplicate}
           className="rounded border px-4 py-2"
         >
-          Duplicate
+          Dupliquer
         </button>
         <button
           type="button"
@@ -663,7 +664,7 @@ export function ScenarioEditor({
           onClick={onArchive}
           className="rounded border px-4 py-2 text-red-700"
         >
-          Archive
+          Archiver
         </button>
         <button
           type="button"
@@ -676,7 +677,8 @@ export function ScenarioEditor({
       </div>
       {dirty && (
         <p className="text-sm text-amber-800">
-          Unsaved changes — save before calculation or navigation.
+          Modifications non enregistrées — enregistrez avant de calculer ou de
+          changer de page.
         </p>
       )}
     </div>
