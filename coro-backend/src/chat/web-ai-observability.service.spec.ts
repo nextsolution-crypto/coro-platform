@@ -30,3 +30,24 @@ describe('WebAIObservabilityService privacy boundary', () => {
     await expect(service.record({ eventType: 'ASSISTANT_RESPONSE', intent: 'GENERAL_INFORMATION', language: 'fr-CA', result: 'FAILURE', correlationId: 'request-3' })).resolves.toBeUndefined();
   });
 });
+
+describe('consommation de l’assistant du site', () => {
+  it('additionne appels, échecs et jetons et estime le coût', () => {
+    const { webUsage } = jest.requireActual('./web-ai-observability.service');
+    const since = new Date(Date.now() - 2 * 86_400_000);
+    const day = new Date(since.getTime() + 86_400_000);
+    const usage = webUsage(
+      [
+        { day, metric: 'ai.web.calls', value: 10n },
+        { day, metric: 'ai.web.failures', value: 1n },
+        { day, metric: 'ai.web.input_tokens', value: 1_000_000n },
+        { day, metric: 'ai.web.output_tokens', value: 500_000n },
+      ],
+      since,
+    );
+    expect(usage.calls).toBe(10);
+    expect(usage.failures).toBe(1);
+    expect(usage.estimatedCostUsd).toBeCloseTo(0.06 + 0.12, 5);
+    expect(usage.series.find((d: { day: string }) => d.day === day.toISOString().slice(0, 10))?.calls).toBe(10);
+  });
+});

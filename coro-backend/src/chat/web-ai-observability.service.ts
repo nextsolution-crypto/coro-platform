@@ -62,6 +62,13 @@ export class WebAIObservabilityService {
       this.prisma.publicKnowledgeSource.count({ where: { publicationStatus: 'PUBLISHED', authorityStatus: 'APPROVED' } }),
       this.prisma.publicKnowledgeSyncEvent.findFirst({ orderBy: { startedAt: 'desc' } }),
     ]);
+    const usageRows = await this.prisma.$queryRaw<Array<{ day: Date; metric: string; value: bigint }>>`
+      SELECT date_trunc('day', "bucketStart") AS day, "metric", SUM("value")::bigint AS value
+      FROM "PlatformMetricBucket"
+      WHERE "metric" IN ('ai.web.calls','ai.web.failures','ai.web.input_tokens','ai.web.output_tokens')
+        AND "bucketStart" >= ${since}
+      GROUP BY 1, 2`.catch(() => []);
+    const usage = webUsage(usageRows, since);
     const durations = events.map((event) => event.durationMs).filter((value): value is number => value !== null).sort((a, b) => a - b);
     return {
       periodDays: 30,
@@ -73,13 +80,18 @@ export class WebAIObservabilityService {
       commercial,
       latency: { p50Ms: percentile(durations, 0.5), p95Ms: percentile(durations, 0.95) },
       recommendations,
-      unavailableMetrics: ['REAL_GENERATIVE_QUALITY', 'REAL_TOKEN_USAGE', 'REAL_PROVIDER_COST'],
+      usage,
+      unavailableMetrics: ['REAL_GENERATIVE_QUALITY'],
     };
   }
 
   private pseudonym(sessionId?: string): string | null {
-    const key = process.env.WEB_AI_TELEMETRY_PSEUDONYM_KEY;
-    if (!sessionId || !key) return null;
+    // Clé dédiée si fournie ; sinon dérivée du secret du serveur (jamais exposée).
+    const base = process.env.WEB_AI_TELEMETRY_PSEUDONYM_KEY || process.env.JWT_SECRET;
+    if (!sessionId || !base) return null;
+    const key = process.env.WEB_AI_TELEMETRY_PSEUDONYM_KEY
+      ? base
+      : createHmac('sha256', base).update('coro-web-ai-telemetry-v1').digest('hex');
     return createHmac('sha256', key).update(sessionId).digest('hex');
   }
 
@@ -90,6 +102,30 @@ export class WebAIObservabilityService {
       update: { frequencyObserved: { increment: 1 }, lastObservedAt: new Date() },
     });
   }
+}
+
+/** Tarif public indicatif d'Amazon Nova Lite (US$ par million de jetons). */
+export const NOVA_LITE_USD_PER_MILLION = { input: 0.06, output: 0.24 };
+
+export function webUsage(rows: Array<{ day: Date; metric: string; value: bigint | number }>, since: Date) {
+  const total = (metric: string) => rows.filter((r) => r.metric === metric).reduce((s, r) => s + Number(r.value), 0);
+  const days: Array<{ day: string; calls: number; failures: number }> = [];
+  for (let t = since.getTime(); t <= Date.now(); t += 86_400_000) {
+    const key = new Date(t).toISOString().slice(0, 10);
+    const pick = (metric: string) => rows.filter((r) => r.metric === metric && new Date(r.day).toISOString().slice(0, 10) === key).reduce((s, r) => s + Number(r.value), 0);
+    days.push({ day: key, calls: pick('ai.web.calls'), failures: pick('ai.web.failures') });
+  }
+  const inputTokens = total('ai.web.input_tokens');
+  const outputTokens = total('ai.web.output_tokens');
+  return {
+    calls: total('ai.web.calls'),
+    failures: total('ai.web.failures'),
+    inputTokens,
+    outputTokens,
+    estimatedCostUsd: (inputTokens * NOVA_LITE_USD_PER_MILLION.input + outputTokens * NOVA_LITE_USD_PER_MILLION.output) / 1_000_000,
+    measuredSince: '2026-11-30',
+    series: days,
+  };
 }
 
 function percentile(values: number[], ratio: number): number | null {
