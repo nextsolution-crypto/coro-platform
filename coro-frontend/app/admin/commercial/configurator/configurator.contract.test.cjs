@@ -170,7 +170,7 @@ const path = require("node:path");
     ["PROFESSIONAL_SERVICES"],
   );
   assert.match(guided, /CAPACITY_BAND/);
-  assert.match(guided, /Total price for declared capacity band/);
+  assert.match(guided, /Prix total pour la tranche de capacité déclarée/);
   assert.deepEqual(contract.GUIDED_SCENARIO_ACTIONS, [
     "create",
     "edit",
@@ -222,7 +222,7 @@ const path = require("node:path");
     guidedWorkspace,
     /\(!professionalScenario \|\| technicalMode\) && \(\s*<ScenarioResults/,
   );
-  assert.match(scenarioResults, /Calculation results/);
+  assert.match(scenarioResults, /Résultats du calcul/);
   assert.match(professionalBuilder, /Dernier calcul officiel/);
   assert.match(
     professionalBuilder,
@@ -233,10 +233,10 @@ const path = require("node:path");
   assert.match(professionalBuilder, /Coûts directs connus · interne/);
   assert.match(professionalBuilder, /Diagnostics techniques/);
   assert.match(professionalBuilder, /warningCodes\.join/);
-  assert.doesNotMatch(professionalBuilder, /Calculation results/);
-  assert.doesNotMatch(professionalBuilder, /Value analysis/);
+  assert.doesNotMatch(professionalBuilder, /Résultats du calcul/);
+  assert.doesNotMatch(professionalBuilder, /Analyse de valeur/);
   assert.doesNotMatch(professionalBuilder, /Contribution\s*Unavailable/);
-  assert.match(guided, /Save configuration/);
+  assert.match(guided, /Enregistrer la configuration/);
   assert.match(guided, /Recalculate/);
   assert.match(guided, /Contribution/);
   assert.match(guided, /knownModeledDirectCostCad/);
@@ -285,7 +285,7 @@ const path = require("node:path");
   assert.match(guided, /Retour au prospect/);
   assert.match(guided, /Aperçu client non contractuel/);
   assert.match(guided, /params: \{ scenarioId: scenario\.id \}/);
-  assert.match(guided, /Customer Preview could not be opened/);
+  assert.match(guided, /L’aperçu client n’a pas pu s’ouvrir/);
   assert.match(guided, /role="dialog"/);
   assert.match(guided, /aria-modal="true"/);
   assert.match(guided, /preview\.inputs\.map/);
@@ -298,7 +298,7 @@ const path = require("node:path");
   assert.match(guided, /Équivalent annuel récurrent/);
   assert.match(guided, /annualRecurringEquivalentMinor/);
   assert.match(guided, /commercialQuantityBasis/);
-  assert.match(guided, /Declared by commercial operator/);
+  assert.match(guided, /Déclarée par l’opérateur commercial/);
   assert.match(scenarioEditor, /applyFamilySelection/);
   assert.match(scenarioEditor, /event\.currentTarget\.checked/);
   assert.match(scenarioEditor, /data-selected=\{selected\}/);

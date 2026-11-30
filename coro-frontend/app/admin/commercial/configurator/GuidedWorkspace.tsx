@@ -116,7 +116,7 @@ export function GuidedWorkspace({
     // The API response is the external source that initializes this workspace.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reload().catch(() =>
-      setMessage("Unable to load this commercial configuration."),
+      setMessage("Impossible de charger cette configuration commerciale."),
     );
   }, [reload]);
 
@@ -139,7 +139,7 @@ export function GuidedWorkspace({
       setMessage(
         Array.isArray(apiMessage)
           ? apiMessage.join(" · ")
-          : (apiMessage ?? "The operation could not be completed."),
+          : (apiMessage ?? "L’opération n’a pas pu être effectuée."),
       );
     } finally {
       setBusy(false);
@@ -156,7 +156,7 @@ export function GuidedWorkspace({
         { name },
       );
       await reload(response.data.id);
-      setMessage("Scenario created.");
+      setMessage("Scénario créé.");
       setScenarioDialogOpen(false);
       return null;
     } catch (error) {
@@ -235,7 +235,7 @@ export function GuidedWorkspace({
       setMessage(
         Array.isArray(apiMessage)
           ? apiMessage.join(" · ")
-          : (apiMessage ?? "Customer Preview could not be opened."),
+          : (apiMessage ?? "L’aperçu client n’a pas pu s’ouvrir."),
       );
     } finally {
       setPreviewBusy(false);
@@ -377,7 +377,7 @@ export function GuidedWorkspace({
                       `/admin/v1/commercial/simulator/workspaces/${workspaceId}/select`,
                       { scenarioId, lockVersion: workspace.lockVersion },
                     ),
-                  "Scenario selected.",
+                  "Scénario choisi.",
                   scenarioId,
                 ).then(loadComparison)
               }
@@ -535,7 +535,7 @@ export function GuidedWorkspace({
                               lockVersion: scenario.lockVersion,
                             },
                           ),
-                        "Scenario details saved.",
+                        "Détails du scénario enregistrés.",
                         scenario.id,
                       )
                     }
@@ -546,7 +546,7 @@ export function GuidedWorkspace({
                             `${CONFIGURATOR_API_BASE}/workspaces/${workspaceId}/scenarios/${scenario.id}`,
                             payload,
                           ),
-                        "Scenario configuration saved.",
+                        "Configuration du scénario enregistrée.",
                         scenario.id,
                       )
                     }
@@ -563,7 +563,7 @@ export function GuidedWorkspace({
                                 : undefined,
                             },
                           ),
-                        "Scenario calculated.",
+                        "Scénario calculé.",
                         scenario.id,
                       )
                     }
@@ -573,7 +573,7 @@ export function GuidedWorkspace({
                           api.post(
                             `${CONFIGURATOR_API_BASE}/workspaces/${workspaceId}/scenarios/${scenario.id}/duplicate`,
                           ),
-                        "Scenario duplicated.",
+                        "Scénario dupliqué.",
                       )
                     }
                     onArchive={() =>
@@ -583,7 +583,7 @@ export function GuidedWorkspace({
                             `${CONFIGURATOR_API_BASE}/workspaces/${workspaceId}/scenarios/${scenario.id}/archive`,
                             { lockVersion: scenario.lockVersion },
                           ),
-                        "Scenario archived.",
+                        "Scénario archivé.",
                       )
                     }
                     onSelect={() =>
@@ -596,7 +596,7 @@ export function GuidedWorkspace({
                               lockVersion: workspace.lockVersion,
                             },
                           ),
-                        "Scenario selected.",
+                        "Scénario choisi.",
                         scenario.id,
                       )
                     }
@@ -661,7 +661,7 @@ export function GuidedWorkspace({
                       />
                       <textarea
                         className="rounded border p-2"
-                        placeholder="Value disclaimer (EN, optional)"
+                        placeholder="Avertissement sur la valeur (anglais, facultatif)"
                         value={valueDisclaimerEn}
                         onChange={(e) => setValueDisclaimerEn(e.target.value)}
                       />
@@ -711,7 +711,7 @@ export function GuidedWorkspace({
           ) : (
             <section className="rounded-xl border bg-white p-8 text-center">
               <h2 className="text-lg font-semibold">
-                Create or open a scenario
+                Créer ou ouvrir un scénario
               </h2>
               <p className="mt-2 text-sm text-slate-500">
                 The guided editor keeps catalog semantics server-controlled and

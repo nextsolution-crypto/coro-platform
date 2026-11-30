@@ -119,7 +119,7 @@ export default function Organization360Page() {
                 className="text-xs font-semibold uppercase tracking-widest"
                 style={{ color: palette.red }}
               >
-                Organization 360 · Observation mode
+                Fiche organisation · Mode observation
               </p>
               <h1
                 className="mt-2 text-3xl font-semibold"
@@ -136,7 +136,7 @@ export default function Organization360Page() {
               className="rounded-full px-3 py-1 text-xs font-semibold"
               style={{ background: "#FFF4E5", color: "#9A6700" }}
             >
-              NO ENFORCEMENT
+              AUCUNE CONTRAINTE APPLIQUÉE
             </span>
           </div>
           <Link
@@ -148,7 +148,7 @@ export default function Organization360Page() {
         </header>
         <nav
           className="mt-5 flex gap-2 overflow-x-auto pb-2"
-          aria-label="Organization 360"
+          aria-label="Fiche organisation"
         >
           {ORGANIZATION_360_TABS.map(([code, label]) => (
             <button
@@ -212,7 +212,7 @@ function TabContent({
   if (tab === "users")
     return (
       <ListPanel
-        title="Users"
+        title="Utilisateurs"
         items={(data.items as JsonRecord[]) ?? []}
         fields={["firstName", "lastName", "email", "role", "isActive"]}
       />
@@ -255,20 +255,20 @@ function MeasurementPanel({
   return (
     <section>
       <Title
-        title="Measurement"
+        title="Mesure de l’usage"
         subtitle="Résultats opérationnels immuables · Évaluation commerciale non effectuée."
       />
       <Link
         className="mb-4 inline-block font-medium text-red-700"
         href={`/admin/metering?organizationId=${organizationId}`}
       >
-        Open Metering →
+        Ouvrir la mesure de l’usage →
       </Link>
       {items.length === 0 ? (
         <State text="NOT_AVAILABLE — aucun résultat de mesure enregistré." />
       ) : (
         <ListPanel
-          title="Measurement results"
+          title="Résultats de mesure"
           items={items}
           fields={[
             "metricCode",
@@ -290,7 +290,7 @@ function OverviewPanel({ data }: { data: Overview }) {
   return (
     <section>
       <Title
-        title="Overview"
+        title="Vue d’ensemble"
         subtitle="Résumé administratif cross-tenant en lecture seule."
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -372,28 +372,28 @@ function CapabilitiesPanel({
   return (
     <section>
       <Title
-        title="Capabilities"
-        subtitle="Proposed, contracted, entitled, configured and observed remain distinct."
+        title="Fonctions"
+        subtitle="Proposé, contracté, accordé, configuré et observé restent distincts."
       />
       <Link
         href={`/admin/commercial/entitlements/${organizationId}`}
         className="mb-5 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white"
       >
-        Open Capability Operations
+        Ouvrir la gestion des fonctions
       </Link>
       <CapabilityMatrix
         rows={
           (matrix.rows as ComponentProps<typeof CapabilityMatrix>["rows"]) ?? []
         }
       />
-      <h3 className="mt-8 font-semibold">Organization / Client / Site</h3>
+      <h3 className="mt-8 font-semibold">Organisation / Client / Site</h3>
       <p className="mb-3 text-xs text-slate-500">
-        Explicit entitlements only · no implicit inheritance.
+        Droits d’accès explicites seulement · aucun héritage implicite.
       </p>
       <CapabilityScopeTree
         root={tree.root as ComponentProps<typeof CapabilityScopeTree>["root"]}
       />
-      <h3 className="mt-8 font-semibold">Reconciliation</h3>
+      <h3 className="mt-8 font-semibold">Rapprochement</h3>
       <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-slate-50 p-3 text-xs">
         {JSON.stringify(reconciliation.organizationMismatches ?? [], null, 2)}
       </pre>
@@ -402,7 +402,7 @@ function CapabilitiesPanel({
   return (
     <section>
       <Title
-        title="Capabilities"
+        title="Fonctions"
         subtitle="Signaux opérationnels observés, distincts de tout entitlement commercial."
       />
       <div className="grid gap-3 lg:grid-cols-2">
@@ -420,21 +420,20 @@ function CapabilitiesPanel({
                 <Badge>{String(item.lifecycle)}</Badge>
               </div>
               <p className="mt-2 text-xs" style={{ color: palette.muted }}>
-                Platform: {String(item.platformAvailability)} · Entitlement:{" "}
-                {String(item.commercialEntitlement)}
+                Plateforme : {codeLabel(item.platformAvailability)} · Droit d’accès :{" "}
+                {codeLabel(item.commercialEntitlement)}
               </p>
               <p className="mt-2 text-sm">
-                Licensed:{" "}
-                <strong>{String(entitlement.licensed ?? false)}</strong>
+                Sous licence :{" "}
+                <strong>{formatValue(entitlement.licensed ?? false)}</strong>
                 {" · "}
-                Enabled: <strong>{String(entitlement.enabled ?? false)}</strong>
+                Activé : <strong>{formatValue(entitlement.enabled ?? false)}</strong>
                 {" · "}
-                Distributable:{" "}
-                <strong>{String(entitlement.distributable ?? false)}</strong>
+                Distribuable :{" "}
+                <strong>{formatValue(entitlement.distributable ?? false)}</strong>
               </p>
               <p className="text-xs" style={{ color: palette.muted }}>
-                Mismatch: {String(item.mismatch ?? "UNKNOWN")} · Enforcement:
-                NONE
+                Écart : {codeLabel(item.mismatch ?? "UNKNOWN")} · Contrainte appliquée : aucune
               </p>
               {grants.map((grant) => {
                 const revision = (grant.revision ?? {}) as JsonRecord;
@@ -529,24 +528,24 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
         subtitle="Identité commerciale uniquement; aucun catalogue, contrat ou entitlement n’est assigné."
       />
       <div className="mb-5 rounded-lg border p-4">
-        <label className="text-sm font-semibold">Commercial Relationship</label>
+        <label className="text-sm font-semibold">Relation commerciale</label>
         <div className="mt-2 flex gap-2">
           <select
             value={relationship}
             onChange={(event) => setRelationship(event.target.value)}
             className="rounded border px-3 py-2"
           >
-            <option value="NOT_CONFIGURED">NOT_CONFIGURED</option>
-            <option value="DIRECT">DIRECT</option>
-            <option value="PARTNER">PARTNER</option>
-            <option value="INTERNAL">INTERNAL</option>
+            <option value="NOT_CONFIGURED">Non configurée</option>
+            <option value="DIRECT">Directe</option>
+            <option value="PARTNER">Partenaire</option>
+            <option value="INTERNAL">Interne</option>
           </select>
           <button
             type="button"
             onClick={save}
             className="min-h-11 rounded bg-slate-800 px-4 py-2 text-white"
           >
-            Save
+            Enregistrer
           </button>
         </div>
         {message ? (
@@ -555,19 +554,19 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
       </div>
       <KeyValues
         rows={[
-          ["License type legacy", legacy.licenseType],
-          ["Organization status", legacy.organizationStatus],
-          ["Current Contract", current?.reference ?? "NOT_CONFIGURED"],
-          ["Contract status", current?.status ?? "NOT_CONFIGURED"],
-          ["Price Book legacy assignment", "NOT_ASSIGNED"],
-          ["Pricing", data.pricing],
-          ["Entitlements", data.entitlements ?? "OBSERVATION_ONLY"],
-          ["Enforcement", data.enforcement ?? "NONE"],
-          ["Subscription", subscriptions.length ? "CONFIGURED" : "NOT_CONFIGURED"],
-          ["Renewal", data.renewalDate],
-          ["Billing currency", billing.currency ?? "NOT_CONFIGURED"],
-          ["Open invoices", billing.openInvoiceCount ?? 0],
-          ["Past-due invoices", billing.pastDueInvoiceCount ?? 0],
+          ["Type de licence (ancien)", legacy.licenseType],
+          ["Statut de l’organisation", legacy.organizationStatus],
+          ["Contrat en vigueur", current?.reference ?? "NOT_CONFIGURED"],
+          ["Statut du contrat", current?.status ?? "NOT_CONFIGURED"],
+          ["Catalogue tarifaire (ancienne attribution)", "NOT_ASSIGNED"],
+          ["Tarification", data.pricing],
+          ["Droits d’accès", data.entitlements ?? "OBSERVATION_ONLY"],
+          ["Contrainte appliquée", data.enforcement ?? "NONE"],
+          ["Abonnement", subscriptions.length ? "CONFIGURED" : "NOT_CONFIGURED"],
+          ["Renouvellement", data.renewalDate],
+          ["Devise de facturation", billing.currency ?? "NOT_CONFIGURED"],
+          ["Factures ouvertes", billing.openInvoiceCount ?? 0],
+          ["Factures en retard", billing.pastDueInvoiceCount ?? 0],
         ]}
       />
       <div className="mt-5">
@@ -575,10 +574,10 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
           licenseType={String(legacy.licenseType ?? "NOT_CONFIGURED")}
         />
       </div>
-      <h3 className="mt-6 font-semibold">Commercial chain</h3>
+      <h3 className="mt-6 font-semibold">Chaîne commerciale</h3>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border p-4">
-          <strong>Proposals</strong>
+          <strong>Propositions</strong>
           <p className="mt-1 text-sm text-slate-600">
             {proposals.length} proposal(s) ·{" "}
             {proposals.filter((proposal) => proposal.acceptedRevisionId).length}{" "}
@@ -598,7 +597,7 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
           </ul>
         </div>
         <div className="rounded-lg border p-4">
-          <strong>Entitlements</strong>
+          <strong>Droits d’accès</strong>
           <p className="mt-1 text-sm text-slate-600">
             {entitlementSummary
               .map(
@@ -643,16 +642,16 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
           </p>
         )}
       </div>
-      <h3 className="mt-6 font-semibold">Subscription and billing</h3>
+      <h3 className="mt-6 font-semibold">Abonnement et facturation</h3>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <article className="min-w-0 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong>Subscription</strong>
+            <strong>Abonnement</strong>
             <Link
               className="rounded bg-slate-900 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
               href={`/admin/commercial/subscriptions/${organizationId}`}
             >
-              Manage subscription
+              Gérer l’abonnement
             </Link>
           </div>
           {subscriptions.length ? (
@@ -670,7 +669,7 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
               ))}
             </ul>
           ) : (
-            <State text="No governed subscription." />
+            <State text="Aucun abonnement encadré." />
           )}
           {activeModules.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -684,12 +683,12 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
         </article>
         <article className="min-w-0 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong>Billing</strong>
+            <strong>Facturation</strong>
             <Link
               className="rounded bg-slate-900 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
               href={`/admin/commercial/billing/${organizationId}`}
             >
-              Manage billing
+              Gérer la facturation
             </Link>
           </div>
           <p className="mt-2 text-xs text-slate-600">
@@ -697,7 +696,7 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
           </p>
           <div className="mt-3 overflow-x-auto rounded border">
             <table className="min-w-[36rem] w-full text-left text-sm">
-              <thead><tr><th className="px-3 py-2">Number</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Due</th><th className="px-3 py-2 text-right">Total</th></tr></thead>
+              <thead><tr><th className="px-3 py-2">Numéro</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">Échéance</th><th className="px-3 py-2 text-right">Total</th></tr></thead>
               <tbody>
                 {invoices.map((invoice) => (
                   <tr key={String(invoice.id)} className="border-t">
@@ -710,16 +709,16 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
               </tbody>
             </table>
           </div>
-          {!invoices.length && <p className="mt-3 text-sm text-slate-500">No invoice.</p>}
+          {!invoices.length && <p className="mt-3 text-sm text-slate-500">Aucune facture.</p>}
         </article>
       </div>
       {warnings.length > 0 && (
         <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>Commercial warnings</strong>
+          <strong>Alertes commerciales</strong>
           <ul className="mt-2 list-disc pl-5">{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
         </div>
       )}
-      <h3 className="mt-6 font-semibold">Contracts and history</h3>
+      <h3 className="mt-6 font-semibold">Contrats et historique</h3>
       <div className="mt-3 space-y-3">
         {contracts.length ? (
           contracts.map((contract) => {
@@ -776,19 +775,19 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
                 {revision ? (
                   <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
                     <span>
-                      Adjustments:{" "}
+                      Ajustements :{" "}
                       {((revision.adjustments as JsonRecord[]) ?? []).length}
                     </span>
                     <span>
-                      Exclusivities:{" "}
+                      Exclusivités :{" "}
                       {((revision.exclusivities as JsonRecord[]) ?? []).length}
                     </span>
                     <span>
-                      Commitments:{" "}
+                      Engagements :{" "}
                       {((revision.commitments as JsonRecord[]) ?? []).length}
                     </span>
                     <span>
-                      Revision documents:{" "}
+                      Documents de révision :{" "}
                       {((revision.documents as JsonRecord[]) ?? []).length}
                     </span>
                   </div>
@@ -808,7 +807,7 @@ function UsagePanel({ metrics }: { metrics: JsonRecord[] }) {
   return (
     <section>
       <Title
-        title="Usage"
+        title="Utilisation"
         subtitle="Toutes les métriques sont observationnelles et non facturables dans cette phase."
       />
       <div className="space-y-2">
@@ -841,13 +840,13 @@ function SecurityPanel({ data }: { data: JsonRecord }) {
   return (
     <section>
       <Title
-        title="Security"
+        title="Sécurité"
         subtitle="Métadonnées agrégées; aucun secret ni credential exposé."
       />
       <KeyValues
         rows={Object.entries(data).filter(([key]) => key !== "usersByRole")}
       />
-      <h3 className="mt-5 font-semibold">Users by role</h3>
+      <h3 className="mt-5 font-semibold">Utilisateurs par rôle</h3>
       <pre
         className="mt-2 overflow-auto rounded-lg p-3 text-xs"
         style={{ background: palette.soft }}
@@ -953,11 +952,38 @@ function KeyValues({ rows }: { rows: [string, unknown][] }) {
     </dl>
   );
 }
+// Codes techniques affichés en français ; un code inconnu reste tel quel.
+const CODE_LABELS: Record<string, string> = {
+  NOT_CONFIGURED: "Non configuré",
+  CONFIGURED: "Configuré",
+  NOT_ASSIGNED: "Non attribué",
+  OBSERVATION_ONLY: "Observation seulement",
+  NONE: "Aucune",
+  UNKNOWN: "Inconnu",
+  ACTIVE: "Actif",
+  INACTIVE: "Inactif",
+  SUSPENDED: "Suspendu",
+  DRAFT: "Brouillon",
+  PUBLISHED: "Publié",
+  ARCHIVED: "Archivé",
+  AVAILABLE: "Disponible",
+  UNAVAILABLE: "Non disponible",
+  MATCH: "Conforme",
+  MISMATCH: "Écart",
+  DIRECT: "Directe",
+  PARTNER: "Partenaire",
+  INTERNAL: "Interne",
+  ESSAI_GRATUIT: "Essai gratuit",
+};
+function codeLabel(value: unknown): string {
+  const raw = value === null || value === undefined ? "UNKNOWN" : String(value);
+  return CODE_LABELS[raw] ?? raw;
+}
 function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return "NOT AVAILABLE";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (value === null || value === undefined) return "Non disponible";
+  if (typeof value === "boolean") return value ? "Oui" : "Non";
   if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  return codeLabel(value);
 }
 
 function formatMinorAmount(value: unknown, currency: string): string {

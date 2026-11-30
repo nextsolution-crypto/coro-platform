@@ -3,11 +3,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const page = fs.readFileSync(path.join(__dirname, "page.tsx"), "utf8");
 for (const text of [
-  "Licensed:",
-  "Enabled:",
-  "Distributable:",
-  "Mismatch:",
-  "Enforcement:",
+  "Sous licence :",
+  "Activé :",
+  "Distribuable :",
+  "Écart :",
+  "Contrainte appliquée : aucune",
   "NONE",
 ])
   assert(page.includes(text), `missing ${text}`);

@@ -46,7 +46,7 @@ export default function CapabilitiesPage() {
   return (
     <AppLayout>
       <main className="mx-auto max-w-7xl p-6">
-        <h1 className="text-3xl font-semibold">Capabilities</h1>
+        <h1 className="text-3xl font-semibold">Fonctions</h1>
         <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           Catalogue plateforme uniquement — aucune ligne ne constitue un
           entitlement organisationnel.
@@ -74,7 +74,7 @@ export default function CapabilitiesPage() {
                     }
                     className="rounded border p-2"
                   >
-                    <option>CURRENT</option>
+                    <option>Actuelle</option>
                     <option>FUTURE</option>
                     <option>RETIRED</option>
                   </select>
@@ -98,7 +98,7 @@ export default function CapabilitiesPage() {
                     onClick={() => update(item)}
                     className="rounded bg-slate-800 px-3 py-2 text-white"
                   >
-                    Save
+                    Enregistrer
                   </button>
                 </div>
               </div>

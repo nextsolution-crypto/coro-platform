@@ -282,13 +282,13 @@ export default function CommercialConfiguratorPage() {
             {bootstrap && (
               <section
                 className="mt-6 grid gap-3 sm:grid-cols-3"
-                aria-label="Commercial readiness"
+                aria-label="Préparation commerciale"
               >
                 {(["catalog", "cost", "value"] as const).map((key) => (
                   <div key={key} className="rounded-xl border bg-white p-4">
                     <p className="text-xs font-semibold uppercase text-slate-500">
                       {key === "catalog"
-                        ? "Commercial catalog"
+                        ? "Catalogue commercial"
                         : `${key} assumptions`}
                     </p>
                     <span
@@ -304,7 +304,7 @@ export default function CommercialConfiguratorPage() {
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
               <section className="space-y-6">
                 <div className="rounded-xl border bg-white p-5">
-                  <h2 className="text-lg font-semibold">1. Customer</h2>
+                  <h2 className="text-lg font-semibold">1. Client</h2>
                   <div className="mt-4 flex gap-2">
                     {(["ORGANIZATION", "PROSPECT"] as const).map((type) => (
                       <button
@@ -324,7 +324,7 @@ export default function CommercialConfiguratorPage() {
                     ))}
                   </div>
                   <label className="mt-4 block text-sm font-medium">
-                    Search by name
+                    Rechercher par nom
                     <input
                       value={query}
                       onChange={(event) => {
@@ -337,7 +337,7 @@ export default function CommercialConfiguratorPage() {
                       placeholder={
                         targetType === "ORGANIZATION"
                           ? "Nom de l’organisation"
-                          : "Prospect name or reference"
+                          : "Nom ou référence du prospect"
                       }
                     />
                   </label>
@@ -394,7 +394,7 @@ export default function CommercialConfiguratorPage() {
 
                 <div className="rounded-xl border bg-white p-5">
                   <h2 className="text-lg font-semibold">
-                    2. Commercial family
+                    2. Famille commerciale
                   </h2>
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     {bootstrap?.families.map((family) => (
@@ -466,11 +466,11 @@ export default function CommercialConfiguratorPage() {
                   className="rounded-xl border bg-white p-5"
                 >
                   <h2 className="text-lg font-semibold">
-                    3. Start configuration
+                    3. Démarrer la configuration
                   </h2>
                   {!target?.commercialRelationship && target && (
                     <label className="mt-4 block text-sm font-medium">
-                      Commercial audience
+                      Public commercial
                       <select
                         value={audience}
                         onChange={(event) => {
@@ -481,7 +481,7 @@ export default function CommercialConfiguratorPage() {
                         className="mt-1 w-full rounded-lg border p-3"
                       >
                         <option value="DIRECT">Direct</option>
-                        <option value="PARTNER">Partner</option>
+                        <option value="PARTNER">Partenaire</option>
                       </select>
                     </label>
                   )}
@@ -494,7 +494,7 @@ export default function CommercialConfiguratorPage() {
                       onChange={(event) => setBookId(event.target.value)}
                       className="mt-1 w-full rounded-lg border p-3"
                     >
-                      <option value="">Select an active catalogue</option>
+                      <option value="">Choisissez un catalogue actif</option>
                       {books.map((book) => (
                         <option
                           key={book.priceBookVersionId}
@@ -518,7 +518,7 @@ export default function CommercialConfiguratorPage() {
                     </p>
                   )}
                   <label className="mt-4 block text-sm font-medium">
-                    Workspace title
+                    Titre de l’espace de travail
                     <input
                       required
                       value={title}
@@ -527,7 +527,7 @@ export default function CommercialConfiguratorPage() {
                     />
                   </label>
                   <label className="mt-4 block text-sm font-medium">
-                    Description (optional)
+                    Description (facultative)
                     <input
                       value={description}
                       onChange={(event) => setDescription(event.target.value)}
@@ -538,7 +538,7 @@ export default function CommercialConfiguratorPage() {
                     disabled={busy || !target || !bookId || !title.trim()}
                     className="mt-5 w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white disabled:opacity-40"
                   >
-                    {busy ? "Creating…" : "Create commercial configuration"}
+                    {busy ? "Creating…" : "Créer la configuration commerciale"}
                   </button>
                   <p className="mt-3 text-xs text-slate-500">
                     Currency is inherited from the selected PriceBookVersion. No
@@ -565,7 +565,7 @@ export default function CommercialConfiguratorPage() {
                     ))}
                     {!workspaces.length && (
                       <p className="text-sm text-slate-500">
-                        No existing configuration.
+                        Aucune configuration existante.
                       </p>
                     )}
                   </div>

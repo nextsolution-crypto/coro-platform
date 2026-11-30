@@ -103,7 +103,7 @@ for (const [modeName, base] of MODES) {
         const nav = await navText(s);
         const hasPlatform = /Tableau commercial/.test(nav);
         const hasPermissionsLink = /Permissions plateforme/.test(nav);
-        const hasControlCenter = /Control Center/.test(nav);
+        const hasControlCenter = /Centre de contrôle/.test(nav);
         const hasFounderGroup = /Rapports REX/.test(nav);
         const expPlatform = profile === 'founder' || profile === 'delegated';
         check(`menu : groupe Plateforme/Commercial ${expPlatform ? 'présent' : 'ABSENT'}`, hasPlatform === expPlatform, `Tableau commercial=${hasPlatform}`);

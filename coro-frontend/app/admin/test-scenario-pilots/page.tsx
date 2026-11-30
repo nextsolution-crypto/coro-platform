@@ -273,7 +273,7 @@ export default function TestScenarioPilotsPage() {
       <main className={styles.page}>
         <header className={styles.header}>
           <div>
-            <h1 className={styles.title}>Test Scenario Pilot</h1>
+            <h1 className={styles.title}>Scénarios de recette</h1>
             <p className={styles.subtitle}>
               Registre gouverné des parcours de bout en bout. Une coche
               représente une preuve exécutée, jamais une simple présence de

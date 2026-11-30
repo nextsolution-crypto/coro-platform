@@ -664,7 +664,7 @@ export default function CommercialContentPage() {
                       </div>
                     </div>
                     <label className="block text-sm font-medium">
-                      {language === "FR" ? "Titre français" : "English title"}
+                      {language === "FR" ? "Titre français" : "Titre anglais"}
                       <input
                         disabled={!editable}
                         value={
@@ -686,7 +686,7 @@ export default function CommercialContentPage() {
                     <label className="block text-sm font-medium">
                       {language === "FR"
                         ? "Description française"
-                        : "English description"}
+                        : "Description anglaise"}
                       <textarea
                         disabled={!editable}
                         rows={5}
