@@ -80,4 +80,13 @@ export class PilotScenariosController {
   ) {
     return this.scenarios.completeRun(id, runId, body, request.user);
   }
+
+  @Post(':id/archive')
+  archive(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CompletePilotRunDto,
+    @Request() request: AdminRequest,
+  ) {
+    return this.scenarios.archive(id, body, request.user);
+  }
 }

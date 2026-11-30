@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
+import { confirmAction } from "@/lib/confirm-dialog";
 import styles from "./pilot.module.css";
 
 type CheckStatus = "NOT_RUN" | "PASS" | "FAIL" | "BLOCKED" | "NOT_APPLICABLE";
@@ -56,21 +57,39 @@ const PHASE_LABELS: Record<string, string> = {
   DOCUMENT_GENERATION: "3 · Génération documentaire",
   INTERNAL_REVIEW: "4 · Révision interne",
   CLIENT_APPROVAL: "5 · Portail et approbation client",
-  KNOWLEDGE_AI: "6 · Knowledge et CORO AI",
+  KNOWLEDGE_AI: "6 · Connaissances et CORO AI",
   INCIDENT_SENTINELLE: "7 · Incident et Sentinelle",
   EXERCISE_REX: "8 · Exercice, REX et actions correctives",
   RESILIENCE: "9 · Résilience",
   NETWORK: "10 · CORO Network",
-  FINANCIAL: "11 · Rendement",
-  SECURITY_RECOVERY: "12 · Sécurité, reprise et reset",
+  FINANCIAL: "11 · Commercial et rendement",
+  SECURITY_RECOVERY: "12 · Sécurité, reprise et remise à zéro",
 };
 
 const CHECK_STATUS_LABELS: Record<CheckStatus, string> = {
   NOT_RUN: "Non exécuté",
-  PASS: "PASS",
-  FAIL: "FAIL",
+  PASS: "Réussi",
+  FAIL: "Échoué",
   BLOCKED: "Bloqué",
   NOT_APPLICABLE: "Non applicable",
+};
+
+const RUN_STATUS_LABELS: Record<RunStatus, string> = {
+  PLANNED: "Planifiée",
+  RUNNING: "En cours",
+  PASSED: "Réussie",
+  FAILED: "Échouée",
+  PARTIAL: "Partielle",
+};
+
+const PROJECT_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Brouillon",
+  IN_PROGRESS: "En cours",
+  REVIEW: "En révision",
+  VALIDATED: "Validé",
+  APPROVED: "Approuvé",
+  COMPLETED: "Terminé",
+  ARCHIVED: "Archivé",
 };
 
 function checkAction(
@@ -97,6 +116,18 @@ function checkAction(
     return {
       href: `/buildings/${scenario.building.id}`,
       label: "Ouvrir les documents du bâtiment",
+    };
+  }
+  if (check.checkKey.startsWith("commercial.")) {
+    return {
+      href: "/admin/commercial/configurator",
+      label: "Ouvrir le simulateur",
+    };
+  }
+  if (check.checkKey === "network.activation") {
+    return {
+      href: `/admin/organizations/${scenario.organization.id}?tab=capabilities`,
+      label: "Ouvrir les droits d’accès",
     };
   }
   if (check.phase === "FINANCIAL") {
@@ -164,6 +195,11 @@ export default function TestScenarioPilotsPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  const activeScenarios = scenarios.filter(
+    (scenario) => scenario.status !== "ARCHIVED",
+  );
+  const archivedCount = scenarios.length - activeScenarios.length;
+
   const selectedOrganization = targets.find(
     (target) => target.id === organizationId,
   );
@@ -185,9 +221,8 @@ export default function TestScenarioPilotsPage() {
     try {
       await api.post("/admin/v1/test-scenario-pilots", {
         scenarioKey: `PILOT_${project.id.replaceAll("-", "").slice(0, 24).toUpperCase()}`,
-        name: `Pilote bout en bout — ${project.name}`,
-        description:
-          "Recette gouvernée couvrant le parcours documentaire et les modules CORO liés.",
+        name: `Recette ${project.documentType} — ${project.name}`,
+        description: `Parcours complet ${project.documentType} : configuration, document, révision, approbation client, incident, REX, résilience, Network et commercial.`,
         organizationId: selectedOrganization.id,
         buildingId,
         projectId: project.id,
@@ -215,7 +250,7 @@ export default function TestScenarioPilotsPage() {
     try {
       await api.post(`/admin/v1/test-scenario-pilots/${scenario.id}/runs`, {
         environment,
-        reason: `Démarrage gouverné de la recette ${environment}`,
+        reason: `Démarrage de la recette (${environment === "QA" ? "QA" : "CORO Démo"})`,
       });
       await load();
     } catch {
@@ -250,6 +285,28 @@ export default function TestScenarioPilotsPage() {
     }
   }
 
+  async function archiveScenario(scenario: PilotScenario) {
+    const ok = await confirmAction({
+      title: "Archiver le scénario",
+      message: `« ${scenario.name} » sera retiré de la liste. Ses exécutions et leurs preuves restent dans l’audit.`,
+      confirmLabel: "Archiver",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(`archive-${scenario.id}`);
+    setError("");
+    try {
+      await api.post(`/admin/v1/test-scenario-pilots/${scenario.id}/archive`, {
+        reason: "Scénario archivé depuis le super admin",
+      });
+      await load();
+    } catch {
+      setError("Le scénario n’a pas pu être archivé.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function completeRun(scenario: PilotScenario, run: PilotRun) {
     setBusy(`complete-${run.id}`);
     setError("");
@@ -275,9 +332,9 @@ export default function TestScenarioPilotsPage() {
           <div>
             <h1 className={styles.title}>Scénarios de recette</h1>
             <p className={styles.subtitle}>
-              Registre gouverné des parcours de bout en bout. Une coche
-              représente une preuve exécutée, jamais une simple présence de
-              données.
+              Listes de contrôle des parcours complets, adaptées au type de
+              document du projet. Ne cocher « Réussi » que ce qui a été
+              réellement vérifié, avec sa preuve.
             </p>
           </div>
           <button
@@ -362,7 +419,8 @@ export default function TestScenarioPilotsPage() {
                   <option value="">Sélectionner</option>
                   {eligibleProjects.map((project) => (
                     <option key={project.id} value={project.id}>
-                      {project.name} · {project.documentType} · {project.status}
+                      {project.name} · {project.documentType} ·{" "}
+                      {PROJECT_STATUS_LABELS[project.status] ?? project.status}
                     </option>
                   ))}
                 </select>
@@ -378,14 +436,14 @@ export default function TestScenarioPilotsPage() {
             </div>
           </section>
         )}
-        {!loading && !scenarios.length && (
+        {!loading && !activeScenarios.length && (
           <p className={styles.message}>
-            Aucun scénario gouverné n’est encore enregistré. Le provisionnement
-            doit passer par l’autorité SuperAdmin.
+            Aucun scénario actif. Choisissez une organisation Démo, un bâtiment
+            et un projet pour en créer un.
           </p>
         )}
 
-        {scenarios.map((scenario) => (
+        {activeScenarios.map((scenario) => (
           <ScenarioCard
             key={scenario.id}
             scenario={scenario}
@@ -395,8 +453,16 @@ export default function TestScenarioPilotsPage() {
             createRun={createRun}
             updateCheck={updateCheck}
             completeRun={completeRun}
+            archiveScenario={archiveScenario}
           />
         ))}
+        {!loading && archivedCount > 0 && (
+          <p className={styles.message}>
+            {archivedCount} scénario{archivedCount > 1 ? "s" : ""} archivé
+            {archivedCount > 1 ? "s" : ""} (conservé
+            {archivedCount > 1 ? "s" : ""} dans l’audit).
+          </p>
+        )}
       </main>
     </AppLayout>
   );
@@ -418,6 +484,7 @@ function ScenarioCard(props: {
     status: CheckStatus,
   ) => Promise<void>;
   completeRun: (scenario: PilotScenario, run: PilotRun) => Promise<void>;
+  archiveScenario: (scenario: PilotScenario) => Promise<void>;
 }) {
   const run = props.scenario.runs[0];
   const grouped = useMemo(() => {
@@ -453,8 +520,16 @@ function ScenarioCard(props: {
         <span
           className={run ? statusClass(run.status) : statusClass("NOT_RUN")}
         >
-          {run?.status ?? "Aucune exécution"}
+          {run ? RUN_STATUS_LABELS[run.status] : "Aucune exécution"}
         </span>
+        <button
+          className={styles.button}
+          type="button"
+          disabled={Boolean(props.busy)}
+          onClick={() => void props.archiveScenario(props.scenario)}
+        >
+          Archiver
+        </button>
       </div>
       {props.scenario.description && <p>{props.scenario.description}</p>}
 
