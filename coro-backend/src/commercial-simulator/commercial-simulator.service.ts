@@ -1226,10 +1226,12 @@ export class CommercialSimulatorService {
           status: 'ACTIVE',
           lockVersion: dto.lockVersion,
         },
+        // Le nom et la description ne changent pas le calcul : la version
+        // n'est pas incrémentée, sinon le dernier calcul officiel paraîtrait
+        // périmé sans qu'un recalcul puisse le rafraîchir.
         data: {
           name: dto.name.trim(),
           description: dto.description?.trim() || null,
-          lockVersion: { increment: 1 },
         },
       });
       if (changed.count !== 1)
