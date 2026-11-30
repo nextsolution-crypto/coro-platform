@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { IncidentReportAttachmentScanner } from './incident-report-attachment-scanner.service';
 import { incidentReportClamavOnDemand } from './incident-reports.config';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const BATCH = 10;
 const GIVE_UP_AFTER_MS = 48 * 60 * 60 * 1000;
@@ -26,6 +27,12 @@ export class IncidentReportAttachmentScanWorker {
 
   @Interval(20_000)
   async tick() {
+    return PlatformMonitor.track('incident-reports.scan', () =>
+      this.tickRun(),
+    );
+  }
+
+  async tickRun() {
     if (!incidentReportClamavOnDemand() || this.running) return;
     this.running = true;
     try {

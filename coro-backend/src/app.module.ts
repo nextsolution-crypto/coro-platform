@@ -92,9 +92,11 @@ import { OperationalShiftsModule } from './operational-shifts/operational-shifts
 import { OperationalDirectivesModule } from './operational-directives/operational-directives.module';
 
 import { PdfSealModule } from './pdf-seal/pdf-seal.module';
+import { PlatformMonitorModule } from './platform-monitor/platform-monitor.module';
 
 @Module({
   imports: [
+    PlatformMonitorModule,
     PdfSealModule,
     DemoEnvironmentModule,
     PrismaModule,

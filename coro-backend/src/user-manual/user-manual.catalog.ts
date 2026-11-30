@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-30.1';
+export const MANUAL_VERSION = '2026-11-30.2';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2092,14 +2092,16 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Catalogue et tarifs, Contenus et clauses, Émetteur légal, Configuration tarifaire, Hypothèses de coûts et de valeur, Clauses commerciales, Simulateur avancé, Entitlements et Réconciliation : la chaîne commerciale, du prix au droit actif.',
       'Permissions plateforme : attribution gouvernée des droits techniques.',
       'Codes QR : codes permanents dont la destination peut changer, jamais l’adresse imprimée. Chaque modification exige une raison et conserve son historique.',
-      'Control Center et Metering : mesures opérationnelles immuables et versionnées. Elles ne servent pas à la facturation.',
+      'Centre de contrôle : le poste de pilotage du fondateur. Il répond en un coup d’œil à six questions : quoi faire maintenant (liste triée par urgence), combien CORO rapporte (revenu récurrent, factures, renouvellements, offres), si les clients utilisent CORO (activité par organisation, organisations qui décrochent), si les alertes d’urgence partent vraiment (SMS et courriels en échec, bornes et écrans hors ligne, tâches automatiques), si la plateforme va bien (version, stockage, sauvegardes, crédit SMS, IA) et s’il y a quelque chose d’anormal côté sécurité. Le bouton Veille règle le résumé quotidien par courriel et les SMS réservés au critique ; chaque super admin y enregistre son cellulaire.',
+      'Mesure de l’usage (Metering) : mesures opérationnelles immuables et versionnées. Elles ne servent pas à la facturation.',
       'CORO AI · Assistant Web : indicateurs des 30 derniers jours de l’assistant Sophie du site, sans conversations ni coordonnées.',
-      'Rapports REX, Recommandations, Carte globale (santé documentaire), Health Score, Tous les projets : vues de supervision de toute la plateforme.',
+      'Rapports REX, Recommandations, Carte globale (santé documentaire), Tous les projets : vues de supervision de toute la plateforme. L’ancien indice de santé est maintenant dans le Centre de contrôle.',
       'Procédures et Tâches globales : bibliothèque de procédures et modèles de tâches communs à toutes les organisations. Changelog : historique public des nouveautés. Blogue : articles du site public. Test Scenario Pilot : scénarios d’essai encadrés.',
     ],
     'Vous savez quel écran ouvrir pour chaque tâche d’exploitation de la plateforme.',
     [
       'coro-frontend/app/admin/qr-codes/page.tsx',
+      'coro-frontend/app/admin/control-center/page.tsx',
       'coro-frontend/app/admin/metering/page.tsx',
       'coro-frontend/app/admin/web-ai/page.tsx',
       'coro-frontend/app/admin/capability-coverage/page.tsx',

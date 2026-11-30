@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../client-portal/email.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 export type ClientInvitationEnvelope = {
   toEmail: string;
@@ -75,6 +76,12 @@ export class ClientInvitationOutboxService {
 
   @Cron('*/30 * * * * *')
   async dispatchDue() {
+    return PlatformMonitor.track('invitations.clients', () =>
+      this.dispatchDueRun(),
+    );
+  }
+
+  async dispatchDueRun() {
     const now = new Date();
     await this.prisma.clientInvitationEvent.updateMany({
       where: {

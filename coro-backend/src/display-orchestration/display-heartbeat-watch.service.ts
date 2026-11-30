@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../client-portal/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 export const SILENCE_ALERT_EVENT = 'HEARTBEAT_SILENCE_ALERT';
 
@@ -28,6 +29,12 @@ export class DisplayHeartbeatWatchService {
 
   @Cron('0 * * * * *')
   async tick() {
+    return PlatformMonitor.track('display.heartbeat-watch', () =>
+      this.tickRun(),
+    );
+  }
+
+  async tickRun() {
     try {
       await this.alertSilentScreens();
     } catch (error) {

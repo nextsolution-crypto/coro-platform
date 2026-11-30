@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OccupancyService } from '../occupancy/occupancy.service';
 import { DemoCommunicationPolicyService } from '../demo-environment/demo-communication-policy.service';
 import { DemoCommunicationChannel } from '@prisma/client';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 @Injectable()
 export class RemindersService {
@@ -33,6 +34,12 @@ export class RemindersService {
 
   @Cron(CronExpression.EVERY_DAY_AT_9AM)
   async checkPendingSignatures() {
+    return PlatformMonitor.track('reminders.signatures', () =>
+      this.checkPendingSignaturesRun(),
+    );
+  }
+
+  async checkPendingSignaturesRun() {
     this.logger.log('Vérification des signatures en attente...');
 
     // Trouver tous les projets VALIDATED avec un PDF exporté mais non signé
@@ -119,6 +126,12 @@ export class RemindersService {
   // ── Snapshot résilience — tous les jours à 23h50 ──────────────────────────
   @Cron('50 23 * * *')
   async saveAllResilienceSnapshots() {
+    return PlatformMonitor.track('resilience.snapshot', () =>
+      this.saveAllResilienceSnapshotsRun(),
+    );
+  }
+
+  async saveAllResilienceSnapshotsRun() {
     this.logger.log('Sauvegarde des snapshots de résilience...');
     try {
       const buildings = await this.prisma.building.findMany({
@@ -138,6 +151,12 @@ export class RemindersService {
   // ── Fermeture automatique des check-ins oubliés — toutes les heures ───────
   @Cron('0 * * * *') // Toutes les heures
   async closeStaleCheckins() {
+    return PlatformMonitor.track('occupancy.close-stale-checkins', () =>
+      this.closeStaleCheckinsRun(),
+    );
+  }
+
+  async closeStaleCheckinsRun() {
     this.logger.log('Fermeture des check-ins oubliés...');
     // Présences de plus de 16 h; préserver les sites en intervention.
     const cutoff = new Date(Date.now() - 16 * 60 * 60 * 1000); // 16h
@@ -171,6 +190,12 @@ export class RemindersService {
   // alerte et n'empêche pas les autres.
   @Cron('0 2 * * *') // Chaque nuit à 2h
   async purgeOldOccupancyRecords(now: Date = new Date()) {
+    return PlatformMonitor.track('occupancy.purge', () =>
+      this.purgeOldOccupancyRecordsRun(now),
+    );
+  }
+
+  async purgeOldOccupancyRecordsRun(now: Date = new Date()) {
     this.logger.log('Purge des anciens enregistrements Sentinelle...');
     const cutoff12months = new Date(now);
     cutoff12months.setMonth(cutoff12months.getMonth() - 12);
@@ -230,6 +255,12 @@ export class RemindersService {
   // ── Alertes lacunes Sentinelle ────────────────────────────────────────────
   @Cron('*/15 * * * *') // Toutes les 15 minutes
   async checkReadinessGaps() {
+    return PlatformMonitor.track('readiness.gaps', () =>
+      this.checkReadinessGapsRun(),
+    );
+  }
+
+  async checkReadinessGapsRun() {
     this.logger.log('Vérification des lacunes de résilience Sentinelle...');
 
     const CRITICAL_ROLES = ['COORDINATOR', 'FIRST_AIDER'];

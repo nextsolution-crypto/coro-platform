@@ -64,6 +64,12 @@ RUN node dist/scripts/knowledge-ocr-smoke.js
 RUN node dist/scripts/display-pdf-runtime-smoke.js
 RUN node dist/scripts/knowledge-local-embedding-smoke.js
 
+# Version publiée (centre de contrôle) : renseignée par le workflow de déploiement.
+ARG CORO_RELEASE_COMMIT=
+ARG CORO_RELEASE_BUILT_AT=
+ENV CORO_RELEASE_COMMIT=$CORO_RELEASE_COMMIT \
+    CORO_RELEASE_BUILT_AT=$CORO_RELEASE_BUILT_AT
+
 EXPOSE 3002
 
 CMD ["node", "dist/src/main.js"]

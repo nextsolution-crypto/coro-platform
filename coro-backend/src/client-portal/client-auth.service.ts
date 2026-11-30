@@ -12,6 +12,7 @@ import * as crypto from 'crypto';
 import { EmailService } from './email.service';
 import { validateClientPassword } from './client-password-policy';
 import { MfaDeliveryService } from '../auth/mfa-delivery.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const RESET_LIFETIME_MS = 30 * 60 * 1000;
 const RESET_WINDOW_MS = 15 * 60 * 1000;
@@ -63,6 +64,11 @@ export class ClientAuthService {
   }
 
   private clientToken(clientUser: any, mfaVerifiedAt?: Date) {
+    PlatformMonitor.count(
+      'auth.client.session',
+      1,
+      String(clientUser?.organizationId ?? ''),
+    );
     return this.jwt.sign({
       sub: clientUser.id,
       email: clientUser.email,
@@ -128,6 +134,7 @@ export class ClientAuthService {
     const valid = await bcrypt.compare(password, clientUser.password);
     if (!valid) {
       this.logger.warn('[CLIENT-AUTH] Connexion refusee');
+      PlatformMonitor.count('auth.client.login_failed');
       throw new UnauthorizedException('Email ou mot de passe invalide.');
     }
 
@@ -212,8 +219,10 @@ export class ClientAuthService {
       throw new UnauthorizedException(
         'Code MFA expiré. Veuillez vous reconnecter.',
       );
-    if (userData.mfaCode !== code)
+    if (userData.mfaCode !== code) {
+      PlatformMonitor.count('auth.client.mfa_failed');
       throw new UnauthorizedException('Code MFA invalide.');
+    }
 
     await this.prisma.clientUser.update({
       where: { id: clientUser.id },

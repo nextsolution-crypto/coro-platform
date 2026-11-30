@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { DisplayOrchestrationService } from './display-orchestration.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const LOOKBACK_MS = 24 * 60 * 60 * 1000;
 const NO_SCREEN_RECHECK_MS = 60_000;
@@ -26,6 +27,12 @@ export class DisplayIncidentBridgeService {
 
   @Interval(5_000)
   async tick() {
+    return PlatformMonitor.track('display.incident-bridge', () =>
+      this.tickRun(),
+    );
+  }
+
+  async tickRun() {
     if (this.running) return;
     this.running = true;
     try {

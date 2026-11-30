@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const PRIMARY_THRESHOLDS = [90, 30, 7, 0] as const;
 
@@ -14,6 +15,12 @@ export class ProjectFileExpiryRemindersService {
 
   @Cron('15 9 * * *')
   async process(now = new Date()) {
+    return PlatformMonitor.track('project-files.expiry', () =>
+      this.processRun(now),
+    );
+  }
+
+  async processRun(now = new Date()) {
     const startOfDay = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
     );

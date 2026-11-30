@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const EDITABLE_FIELDS = [
   'slug', 'titleFr', 'titleEn', 'excerptFr', 'excerptEn', 'contentFr', 'contentEn',
@@ -236,6 +237,12 @@ export class BlogService {
 
   @Cron(CronExpression.EVERY_HOUR)
   async handleScheduledPosts() {
+    return PlatformMonitor.track('blog.scheduled', () =>
+      this.handleScheduledPostsRun(),
+    );
+  }
+
+  async handleScheduledPostsRun() {
     const count = await this.publishScheduled();
     if (count > 0) {
       new Logger('BlogService').log(`[BLOG] ${count} article(s) programmé(s) publié(s) automatiquement.`);

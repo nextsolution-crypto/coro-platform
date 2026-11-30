@@ -7770,13 +7770,15 @@ model EvacuationAccountabilityEvent {
 }
 
 model BuildingKioskToken {
-  id         String   @id @default(uuid())
-  buildingId String   @unique
-  building   Building @relation(fields: [buildingId], references: [id])
-  token      String   @unique @default(uuid())
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id         String    @id @default(uuid())
+  buildingId String    @unique
+  building   Building  @relation(fields: [buildingId], references: [id])
+  token      String    @unique @default(uuid())
+  isActive   Boolean   @default(true)
+  /// Dernier passage de la borne (interrogation périodique), au plus une écriture par minute.
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 // Jeton dédié au pont IoT relié au panneau d'alarme incendie (PAI) du bâtiment.
@@ -11311,4 +11313,51 @@ model PartnerMandateEvent {
   createdAt      DateTime       @default(now())
 
   @@index([mandateId, createdAt])
+}
+
+// ── Centre de contrôle (fondateur) ──────────────────────────────────────────
+
+/// Compteurs horaires de la plateforme (connexions, échecs, consommation IA…).
+/// scope = identifiant d'organisation ou chaîne vide pour la plateforme entière.
+model PlatformMetricBucket {
+  bucketStart DateTime
+  metric      String   @db.VarChar(80)
+  scope       String   @default("") @db.VarChar(64)
+  value       BigInt   @default(0)
+
+  @@id([bucketStart, metric, scope])
+  @@index([metric, bucketStart])
+}
+
+/// Dernière exécution connue de chaque tâche automatique.
+model PlatformJobHeartbeat {
+  jobKey          String    @id @db.VarChar(80)
+  lastStartedAt   DateTime?
+  lastSucceededAt DateTime?
+  lastFailedAt    DateTime?
+  lastError       String?   @db.VarChar(300)
+  lastDurationMs  Int?
+  successCount    BigInt    @default(0)
+  failureCount    BigInt    @default(0)
+  updatedAt       DateTime  @updatedAt
+}
+
+/// Réglages du centre de contrôle (une seule ligne, id = "platform").
+model PlatformControlCenterSetting {
+  id                 String   @id @default("platform")
+  digestEnabled      Boolean  @default(true)
+  digestHourLocal    Int      @default(7)
+  criticalSmsEnabled Boolean  @default(true)
+  updatedByUserId    String?
+  updatedAt          DateTime @updatedAt
+}
+
+/// Anti-doublon des envois du centre de contrôle (résumé quotidien, SMS critique).
+model PlatformAlertNotice {
+  key     String   @id @db.VarChar(160)
+  channel String   @db.VarChar(20)
+  sentAt  DateTime @default(now())
+  detail  String?  @db.VarChar(300)
+
+  @@index([sentAt])
 }

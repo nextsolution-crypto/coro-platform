@@ -7,6 +7,7 @@ import {
   POPULATION_DELIVERY_MAX_BATCH_SIZE,
   PopulationService,
 } from './population.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const DEFAULT_ALERTS_PER_TICK = 4;
 const MAX_ALERTS_PER_TICK = 20;
@@ -42,6 +43,12 @@ export class PopulationDeliveryWorkerService {
    */
   @Cron('*/5 * * * * *')
   async processTick(): Promise<void> {
+    return PlatformMonitor.track('population.delivery', () =>
+      this.processTickRun(),
+    );
+  }
+
+  async processTickRun(): Promise<void> {
     if (process.env.POPULATION_DELIVERY_WORKER_ENABLED === 'false') return;
     if (this.running) return;
 

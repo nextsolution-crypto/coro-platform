@@ -4,7 +4,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { CapabilityObservationModule } from './capability-observation.module';
 import { CommercialReconciliationService } from './commercial-reconciliation.service';
 import { ControlCenterController } from './control-center.controller';
+import { ControlCenterCockpitController } from './control-center-cockpit.controller';
 import { ControlCenterService } from './control-center.service';
+import { ControlCenterCockpitService } from './control-center-cockpit.service';
+import { ControlCenterWatchService } from './control-center-watch.service';
+import { PlatformProbesService } from './platform-probes.service';
 import { OperationalObservationModule } from '../operational-observation/operational-observation.module';
 
 @Module({
@@ -14,8 +18,14 @@ import { OperationalObservationModule } from '../operational-observation/operati
     CapabilityObservationModule,
     OperationalObservationModule,
   ],
-  controllers: [ControlCenterController],
-  providers: [ControlCenterService, CommercialReconciliationService],
+  controllers: [ControlCenterController, ControlCenterCockpitController],
+  providers: [
+    ControlCenterService,
+    CommercialReconciliationService,
+    ControlCenterCockpitService,
+    ControlCenterWatchService,
+    PlatformProbesService,
+  ],
   exports: [CapabilityObservationModule, CommercialReconciliationService],
 })
 export class ControlCenterModule {}

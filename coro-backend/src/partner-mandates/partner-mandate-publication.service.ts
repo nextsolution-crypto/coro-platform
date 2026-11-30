@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { APPROVED_PLAN_CATEGORY } from '../knowledge/approved-plan-knowledge.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 const PLAN_LABELS: Record<string, string> = {
   PMU: 'Plan de mesures d’urgence',
@@ -37,6 +38,12 @@ export class PartnerMandatePublicationService {
 
   @Interval(120_000)
   async synchronize() {
+    return PlatformMonitor.track('partner-mandates.sync', () =>
+      this.synchronizeRun(),
+    );
+  }
+
+  async synchronizeRun() {
     if (this.running) return;
     this.running = true;
     try {

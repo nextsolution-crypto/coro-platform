@@ -236,6 +236,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GHCR_TOKEN }}
 
+      - name: Stamp release build time
+        id: release_stamp
+        run: echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: Build and push backend
         id: backend
         uses: docker/build-push-action@v5
@@ -244,6 +248,9 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: ghcr.io/${{ github.repository_owner }}/coro-backend:${{ inputs.release_commit }}
+          build-args: |
+            CORO_RELEASE_COMMIT=${{ inputs.release_commit }}
+            CORO_RELEASE_BUILT_AT=${{ steps.release_stamp.outputs.built_at }}
 
       - name: Build and push frontend
         id: frontend

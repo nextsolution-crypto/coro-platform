@@ -33,6 +33,7 @@ import {
   hashReviewSnapshot,
 } from './document-review-integrity';
 import { defaultModuleOrder } from '../export/module-order';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 type ReviewAuditInput = {
   action: string;
@@ -867,6 +868,12 @@ export class ApprovalService {
 
   @Cron('*/30 * * * * *')
   async retryFailedNotifications() {
+    return PlatformMonitor.track('approval.notifications-retry', () =>
+      this.retryFailedNotificationsRun(),
+    );
+  }
+
+  async retryFailedNotificationsRun() {
     const staleBefore = new Date(Date.now() - 5 * 60_000);
     await this.prisma.documentReviewNotificationEvent.updateMany({
       where: { status: 'PROCESSING', updatedAt: { lt: staleBefore } },
@@ -994,6 +1001,12 @@ export class ApprovalService {
 
   @Cron('0 14 * * 1-5', { timeZone: 'America/Toronto' })
   async sendSignatureReminders(now = new Date()) {
+    return PlatformMonitor.track('approval.signature-reminders', () =>
+      this.sendSignatureRemindersRun(now),
+    );
+  }
+
+  async sendSignatureRemindersRun(now = new Date()) {
     const day = 86_400_000;
     const interval = ApprovalService.RELANCE_INTERVAL_DAYS * day;
     const projects = await this.prisma.project.findMany({

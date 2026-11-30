@@ -4,6 +4,7 @@ import { Interval } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { KnowledgeConfig } from './knowledge.config';
 import { KnowledgeIngestionService } from './knowledge-ingestion.service';
+import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 
 @Injectable()
 export class KnowledgeReconciliationService {
@@ -18,6 +19,12 @@ export class KnowledgeReconciliationService {
 
   @Interval(60_000)
   async reconcile() {
+    return PlatformMonitor.track('knowledge.reconcile', () =>
+      this.reconcileRun(),
+    );
+  }
+
+  async reconcileRun() {
     if (this.running) return;
     this.running = true;
     try {
