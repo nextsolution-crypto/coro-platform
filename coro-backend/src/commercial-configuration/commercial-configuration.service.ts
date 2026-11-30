@@ -10,6 +10,7 @@ import { CommercialSimulatorService } from '../commercial-simulator/commercial-s
 import { PrismaService } from '../prisma/prisma.service';
 import {
   COMMERCIAL_CONFIGURATION_DEFINITIONS,
+  CommercialConfigurationComponent,
   definitionFingerprint,
   stableHash,
 } from './commercial-configuration.registry';
@@ -21,6 +22,71 @@ type ItemStatus =
   | 'CONFLICT'
   | 'EXTRA_RELEVANT'
   | 'BLOCKED';
+
+type DefinitionComponent = CommercialConfigurationComponent;
+type ActualComponent = {
+  nameFr: string;
+  nameEn: string;
+  pricingModel: string;
+  chargeType: string;
+  revenueCategory: string | null;
+  metric: string | null;
+  billingPeriod: string | null;
+  tierMode?: string | null;
+  amountMinor: { toString(): string } | null;
+  capability?: { code: string } | null;
+  tiers: Array<{
+    minimumQuantity: { toString(): string };
+    maximumQuantity: { toString(): string } | null;
+    amountMinor: { toString(): string };
+  }>;
+};
+
+export const componentCapabilityCode = (c: DefinitionComponent) =>
+  'capabilityCode' in c ? c.capabilityCode : 'COMPLIANCE_OPERATIONS';
+
+const definitionTiers = (c: DefinitionComponent) =>
+  'tiers' in c
+    ? (c.tiers as readonly (readonly [number, number | null, number])[])
+    : [];
+
+/** Le composant publié correspond-il exactement à la définition ? */
+export function componentMatches(
+  actual: ActualComponent,
+  c: DefinitionComponent,
+): boolean {
+  const tiers = definitionTiers(c);
+  const actualTiers = [...actual.tiers].sort(
+    (a, b) =>
+      Number(a.minimumQuantity.toString()) -
+      Number(b.minimumQuantity.toString()),
+  );
+  return (
+    actual.nameFr === c.nameFr &&
+    actual.nameEn === c.nameEn &&
+    actual.pricingModel === c.pricingModel &&
+    actual.chargeType === c.chargeType &&
+    actual.revenueCategory === c.revenueCategory &&
+    actual.metric === c.metric &&
+    (actual.billingPeriod ?? null) ===
+      ('billingPeriod' in c ? c.billingPeriod : null) &&
+    (actual.tierMode ?? null) === ('tierMode' in c ? c.tierMode : null) &&
+    (actual.amountMinor?.toString() ?? null) ===
+      ('amountMinor' in c ? c.amountMinor : null) &&
+    (!actual.capability ||
+      actual.capability.code === componentCapabilityCode(c)) &&
+    actualTiers.length === tiers.length &&
+    tiers.every(([min, max, amount], i) => {
+      const t = actualTiers[i];
+      return (
+        t.minimumQuantity.toString() === String(min) &&
+        (t.maximumQuantity?.toString() ?? null) ===
+          (max === null ? null : String(max)) &&
+        t.amountMinor.toString() === String(amount)
+      );
+    })
+  );
+}
 
 @Injectable()
 export class CommercialConfigurationService {
@@ -73,7 +139,10 @@ export class CommercialConfigurationService {
         versions: {
           include: {
             components: {
-              include: { tiers: { orderBy: { displayOrder: 'asc' } } },
+              include: {
+                tiers: { orderBy: { displayOrder: 'asc' } },
+                capability: { select: { code: true } },
+              },
             },
           },
           orderBy: { versionNumber: 'desc' },
@@ -90,7 +159,32 @@ export class CommercialConfigurationService {
       ) ?? [];
     if (drafts.length > 1)
       throw new ConflictException({ code: 'TARGET_AMBIGUOUS' });
-    const version = drafts[0] ?? active[0] ?? null;
+    // Une version publiée n'est réutilisée que si elle a été installée par
+    // cette version de la définition ; sinon (ex. v1 publiée, définition v2)
+    // une nouvelle version brouillon est créée et remplacera l'active.
+    const ownDeployments = book
+      ? await this.prisma.commercialConfigurationDeployment.findMany({
+          where: {
+            definitionCode: d.code,
+            definitionVersion: d.version,
+            priceBookId: book.id,
+          },
+          select: { priceBookVersionId: true },
+        })
+      : [];
+    const ownVersionIds = new Set(
+      ownDeployments.map((row) => row.priceBookVersionId),
+    );
+    const version =
+      drafts[0] ?? active.find((v) => ownVersionIds.has(v.id)) ?? null;
+    // Seul un brouillon laissé par une définition antérieure est corrigé
+    // automatiquement ; un brouillon de cette définition qui diverge est un
+    // conflit à résoudre (l'approbation reste liée à l'empreinte).
+    const editable =
+      version?.status === 'DRAFT' && !ownVersionIds.has(version.id);
+    const supersededVersionIds = active
+      .filter((v) => v.id !== version?.id)
+      .map((v) => v.id);
     const items: Array<{
       kind: string;
       code: string;
@@ -113,7 +207,7 @@ export class CommercialConfigurationService {
     });
     items.push({
       kind: 'VERSION',
-      code: 'v1',
+      code: d.version,
       status: version ? 'MATCH' : 'MISSING',
       action: version ? 'REUSE' : 'CREATE_DRAFT',
     });
@@ -129,46 +223,15 @@ export class CommercialConfigurationService {
         });
         continue;
       }
-      const metadata =
-        actual.nameFr === c.nameFr &&
-        actual.nameEn === c.nameEn &&
-        actual.pricingModel === c.pricingModel &&
-        actual.chargeType === c.chargeType &&
-        actual.revenueCategory === c.revenueCategory &&
-        actual.metric === c.metric &&
-        (actual.billingPeriod ?? null) ===
-          ('billingPeriod' in c ? c.billingPeriod : null) &&
-        (actual.amountMinor?.toString() ?? null) ===
-          ('amountMinor' in c ? c.amountMinor : null);
+      const drift = !componentMatches(actual, c);
       items.push({
         kind: 'COMPONENT',
         code: c.code,
-        status: metadata ? 'MATCH' : 'CONFLICT',
-        action: metadata ? 'REUSE' : 'BLOCK',
+        // Un brouillon se corrige (composant recréé) ; une version publiée
+        // est immuable.
+        status: drift ? (editable ? 'MISSING' : 'CONFLICT') : 'MATCH',
+        action: drift ? (editable ? 'REPLACE' : 'BLOCK') : 'REUSE',
       });
-      if ('tiers' in c) {
-        c.tiers.forEach(([min, max, amount], i) => {
-          const t = actual.tiers[i];
-          const match =
-            t &&
-            t.minimumQuantity.toString() === String(min) &&
-            t.maximumQuantity?.toString() === String(max) &&
-            t.amountMinor.toString() === String(amount);
-          items.push({
-            kind: 'TIER',
-            code: `${c.code}:${min}-${max - 1}`,
-            status: match ? 'MATCH' : t ? 'CONFLICT' : 'MISSING',
-            action: match ? 'REUSE' : t ? 'BLOCK' : 'CREATE',
-          });
-        });
-        if (actual.tiers.length > c.tiers.length)
-          items.push({
-            kind: 'TIER',
-            code: `${c.code}:EXTRA`,
-            status: 'EXTRA_RELEVANT',
-            action: 'BLOCK',
-          });
-      }
     }
     version?.components
       .filter((c) => !expected.has(c.code))
@@ -176,8 +239,8 @@ export class CommercialConfigurationService {
         items.push({
           kind: 'COMPONENT',
           code: c.code,
-          status: 'EXTRA_RELEVANT',
-          action: 'BLOCK',
+          status: editable ? 'MISSING' : 'EXTRA_RELEVANT',
+          action: editable ? 'REMOVE' : 'BLOCK',
         }),
       );
     const costSets = await this.prisma.commercialCostAssumptionSet.findMany({
@@ -355,6 +418,7 @@ export class CommercialConfigurationService {
         costAssumptionSetId: costSet?.id ?? null,
         costAssumptionVersionId: costVersion?.id ?? null,
         costAssumptionVersionStatus: costVersion?.status ?? null,
+        supersededPriceBookVersionIds: supersededVersionIds,
       },
       approval: deployment
         ? {
@@ -394,54 +458,52 @@ export class CommercialConfigurationService {
         versionId = (await this.catalog.createVersion(bookId, {}, actor)).id;
       const current = await this.prisma.priceComponent.findMany({
         where: { priceBookVersionId: versionId },
-        include: { tiers: true },
+        include: { tiers: true, capability: { select: { code: true } } },
       });
+      const expectedCodes = new Set<string>(d.components.map((c) => c.code));
+      // Brouillon seulement : retirer ce que la définition ne contient plus.
+      for (const extra of current.filter((x) => !expectedCodes.has(x.code)))
+        await this.catalog.removeComponent(versionId, extra.id, actor);
       for (const c of d.components) {
-        let actual = current.find((x) => x.code === c.code);
-        if (!actual) {
-          actual = (await this.catalog.createComponent(
-            versionId,
-            {
-              code: c.code,
-              capabilityCode: 'COMPLIANCE_OPERATIONS',
-              nameFr: c.nameFr,
-              nameEn: c.nameEn,
-              pricingModel: c.pricingModel,
-              chargeType: c.chargeType,
-              revenueCategory: c.revenueCategory,
-              billingPeriod: 'billingPeriod' in c ? c.billingPeriod : undefined,
-              metric: c.metric,
-              amountMinor: 'amountMinor' in c ? c.amountMinor : undefined,
-              displayOrder: c.displayOrder,
-            },
-            actor,
-          )) as never;
-        }
-        if ('tiers' in c) {
-          const existing =
-            (
-              actual as {
-                tiers?: Array<{ minimumQuantity: { toString(): string } }>;
-              }
-            ).tiers ?? [];
-          for (const [i, [min, max, amount]] of c.tiers.entries())
-            if (
-              !existing.some(
-                (t) => t.minimumQuantity.toString() === String(min),
-              )
-            )
-              await this.catalog.createTier(
-                versionId,
-                (actual as { id: string }).id,
-                {
-                  minimumQuantity: String(min),
-                  maximumQuantity: String(max),
-                  amountMinor: String(amount),
-                  displayOrder: (i + 1) * 10,
-                },
-                actor,
-              );
-        }
+        const existing = current.find((x) => x.code === c.code);
+        if (existing && componentMatches(existing, c)) continue;
+        // Composant absent ou différent (brouillon) : il est recréé à
+        // l'identique de la définition, paliers compris.
+        if (existing)
+          await this.catalog.removeComponent(versionId, existing.id, actor);
+        const created = (await this.catalog.createComponent(
+          versionId,
+          {
+            code: c.code,
+            capabilityCode: componentCapabilityCode(c),
+            nameFr: c.nameFr,
+            nameEn: c.nameEn,
+            pricingModel: c.pricingModel,
+            chargeType: c.chargeType,
+            revenueCategory: c.revenueCategory,
+            billingPeriod: 'billingPeriod' in c ? c.billingPeriod : undefined,
+            metric: c.metric,
+            tierMode: 'tierMode' in c ? c.tierMode : undefined,
+            amountMinor: 'amountMinor' in c ? c.amountMinor : undefined,
+            displayOrder: c.displayOrder,
+          },
+          actor,
+        )) as { id: string };
+        if ('tiers' in c)
+          for (const [i, [min, max, amount]] of (
+            c.tiers as readonly (readonly [number, number | null, number])[]
+          ).entries())
+            await this.catalog.createTier(
+              versionId,
+              created.id,
+              {
+                minimumQuantity: String(min),
+                maximumQuantity: max === null ? undefined : String(max),
+                amountMinor: String(amount),
+                displayOrder: (i + 1) * 10,
+              },
+              actor,
+            );
       }
       let costSetId = before.target.costAssumptionSetId;
       if (!costSetId)
@@ -549,8 +611,36 @@ export class CommercialConfigurationService {
         .find((c) => c.code === 'CORO_PROFESSIONAL_ANNUAL')!
         .tiers.map((t) => ({
           from: t.minimumQuantity.toString(),
-          through: (Number(t.maximumQuantity) - 1).toString(),
+          through:
+            t.maximumQuantity === null
+              ? null
+              : (Number(t.maximumQuantity) - 1).toString(),
           amountMinor: t.amountMinor.toString(),
+        })),
+      options: book.versions[0].components
+        .filter(
+          (c) =>
+            c.code !== 'CORO_PROFESSIONAL_ANNUAL' &&
+            !['IMPLEMENTATION', 'PROFESSIONAL_SERVICE'].includes(
+              c.revenueCategory ?? '',
+            ),
+        )
+        .map((c) => ({
+          code: c.code,
+          labelFr: c.nameFr,
+          labelEn: c.nameEn,
+          chargeType: c.chargeType,
+          billingPeriod: c.billingPeriod,
+          metric: c.metric,
+          amountMinor: c.amountMinor?.toString() ?? null,
+          tiers: c.tiers.map((t) => ({
+            from: t.minimumQuantity.toString(),
+            through:
+              t.maximumQuantity === null
+                ? null
+                : (Number(t.maximumQuantity) - 1).toString(),
+            amountMinor: t.amountMinor.toString(),
+          })),
         })),
       implementation: book.versions[0].components
         .filter((c) => c.revenueCategory === 'IMPLEMENTATION')
@@ -663,18 +753,31 @@ export class CommercialConfigurationService {
         throw new ConflictException({ code: 'APPROVAL_STALE' });
       let costPublished = false;
       try {
-        await this.simulator.transitionAssumption(
-          'cost',
-          deployment.costAssumptionVersionId,
-          'publish',
-          reason,
-          actor,
-        );
+        // Les coûts directs peuvent déjà être publiés (réutilisés de la
+        // définition précédente) : on ne les republie pas.
+        if (a.target.costAssumptionVersionStatus !== 'PUBLISHED')
+          await this.simulator.transitionAssumption(
+            'cost',
+            deployment.costAssumptionVersionId,
+            'publish',
+            reason,
+            actor,
+          );
         costPublished = true;
         await this.prisma.commercialConfigurationDeployment.update({
           where: { id: deployment.id },
           data: { status: 'COST_PUBLISHED', lockVersion: { increment: 1 } },
         });
+        // La nouvelle grille remplace la version active précédente : elle
+        // est archivée juste avant la publication (périodes sans
+        // chevauchement). Les offres existantes gardent leur version.
+        for (const previousId of a.target.supersededPriceBookVersionIds ?? [])
+          await this.catalog.transitionVersion(
+            previousId,
+            'archive',
+            `${reason} — remplacée par ${d.code}/${d.version}`,
+            actor,
+          );
         await this.catalog.publishVersion(
           deployment.priceBookVersionId,
           { effectiveFrom, reason },

@@ -95,12 +95,12 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       await prisma.priceComponent.count({
         where: { priceBookVersionId: versionId },
       }),
-    ).toBe(5);
+    ).toBe(9);
     expect(
       await prisma.priceTier.count({
         where: { priceComponent: { priceBookVersionId: versionId } },
       }),
-    ).toBe(10);
+    ).toBe(15);
     const counts = [
       await prisma.priceBook.count({
         where: { code: 'CORO_PROFESSIONAL_DIRECT_CAD' },
@@ -152,8 +152,23 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
   });
   it('builds founder review from actual configured authorities', async () => {
     const review = await service.review('professional-direct');
-    expect(review.subscription).toHaveLength(10);
-    expect(review.subscription[6]).toEqual({
+    expect(review.subscription).toHaveLength(12);
+    expect(review.subscription[0]).toEqual({
+      from: '1',
+      through: '3',
+      amountMinor: '240000',
+    });
+    expect(review.subscription[11]).toEqual({
+      from: '201',
+      through: null,
+      amountMinor: '2250000',
+    });
+    expect(review.options?.map((option) => option.code)).toEqual([
+      'CORO_PROFESSIONAL_ADDITIONAL_SITE',
+      'CORO_EXCLUSIVITY_ANNUAL',
+      'CORO_SENTINELLE_SITE_ANNUAL',
+    ]);
+    expect(review.subscription[7]).toEqual({
       from: '101',
       through: '125',
       amountMinor: '1750000',
@@ -162,7 +177,9 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     expect(review.policies).toMatchObject({
       valueAnalysis: false,
       partner: false,
-      standardAbove200: false,
+      standardAbove200: true,
+      sentinelle: true,
+      exclusivity: true,
       exactlyOneImplementation: true,
     });
   });
@@ -258,7 +275,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         where: {
           definitionCode_definitionVersion_priceBookVersionId: {
             definitionCode: 'professional-direct',
-            definitionVersion: 'v1',
+            definitionVersion: 'v2',
             priceBookVersionId: versionId,
           },
         },
@@ -637,5 +654,136 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         where: { scenarioLine: { scenarioId: scenario.id } },
       }),
     ).toBe(0);
+  });
+
+  it('replaces a version published by an earlier definition, then prices 250 sites with exclusivity and Sentinelle', async () => {
+    // La version active a été installée par une définition antérieure (v1).
+    await prisma.commercialConfigurationDeployment.update({
+      where: {
+        definitionCode_definitionVersion_priceBookVersionId: {
+          definitionCode: 'professional-direct',
+          definitionVersion: 'v2',
+          priceBookVersionId: versionId,
+        },
+      },
+      data: { definitionVersion: 'v1' },
+    });
+    const pending = await service.analyze('professional-direct');
+    expect(pending).toMatchObject({
+      status: 'PARTIALLY_CONFIGURED',
+      blockers: [],
+      target: {
+        priceBookVersionId: null,
+        costAssumptionVersionStatus: 'PUBLISHED',
+        supersededPriceBookVersionIds: [versionId],
+      },
+    });
+    const applied = await service.apply('professional-direct', actor);
+    expect(applied.status).toBe('READY_FOR_REVIEW');
+    const v2Id = applied.target.priceBookVersionId!;
+    expect(v2Id).not.toBe(versionId);
+    expect(applied.target.priceBookVersionNumber).toBe(2);
+    await service.approve('professional-direct', 'Grille v2', actor);
+    await expect(
+      service.publish(
+        'professional-direct',
+        new Date(Date.now() - 1000).toISOString(),
+        'Grille v2',
+        actor,
+      ),
+    ).resolves.toMatchObject({ status: 'PUBLISHED' });
+    await expect(
+      prisma.priceBookVersion.findUniqueOrThrow({ where: { id: versionId } }),
+    ).resolves.toMatchObject({ status: 'ARCHIVED' });
+    await expect(
+      prisma.priceBookVersion.findUniqueOrThrow({ where: { id: v2Id } }),
+    ).resolves.toMatchObject({ status: 'ACTIVE' });
+    await expect(service.analyze('professional-direct')).resolves.toMatchObject(
+      { status: 'PUBLISHED', blockers: [] },
+    );
+
+    const prospect = await prisma.commercialProspect.create({
+      data: {
+        reference: `GRID2-${suffix}`,
+        legalName: 'Grille v2 Prospect',
+        displayName: 'Grille v2 Prospect',
+        country: 'CA',
+        createdByUserId: actor.userId,
+      },
+    });
+    const workspace = await prisma.commercialSimulationWorkspace.create({
+      data: {
+        reference: `GRID2-WS-${suffix}`,
+        title: 'Grille v2 — 250 sites',
+        prospectId: prospect.id,
+        priceBookVersionId: v2Id,
+        currency: 'CAD',
+        createdByUserId: actor.userId,
+      },
+    });
+    const scenario = await prisma.commercialSimulationScenario.create({
+      data: { workspaceId: workspace.id, name: '250 sites' },
+    });
+    const components = await prisma.priceComponent.findMany({
+      where: { priceBookVersionId: v2Id },
+    });
+    const id = (code: string) =>
+      components.find((item) => item.code === code)!.id;
+    const draft = (lines: Array<[string, string]>) => ({
+      scenarioId: scenario.id,
+      familyCodes: ['PROFESSIONAL', 'SENTINELLE'],
+      catalogLines: lines.map(([code, quantity], displayOrder) => ({
+        priceComponentId: id(code),
+        quantity,
+        commercialQuantityBasis: 'DECLARED' as const,
+        displayOrder,
+      })),
+      customLines: [],
+      driverValues: [{ driverCode: 'ACTIVE_SITES', value: '250' }],
+    });
+    const lines: Array<[string, string]> = [
+      ['CORO_PROFESSIONAL_ANNUAL', '250'],
+      ['CORO_PROFESSIONAL_ADDITIONAL_SITE', '50'],
+      ['CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED', '1'],
+      ['CORO_EXCLUSIVITY_ANNUAL', '1'],
+      ['CORO_SENTINELLE_SITE_ANNUAL', '30'],
+      ['CORO_SENTINELLE_ACTIVATION', '30'],
+    ];
+    // Au-delà de 200 sites, la ligne de sites additionnels est obligatoire.
+    await expect(
+      simulator.evaluateGuidedDraft(
+        workspace.id,
+        draft(lines.filter(([code]) => !code.endsWith('ADDITIONAL_SITE'))),
+      ),
+    ).rejects.toMatchObject({ response: { message: 'ADDITIONAL_SITES_REQUIRED' } });
+    // 22 500 + 50 × 100 + 50 000 + 30 × 948 = 105 940 $ par an ;
+    // 5 000 + 30 × 400 = 17 000 $ ponctuels.
+    const transient = await simulator.evaluateGuidedDraft(
+      workspace.id,
+      draft(lines),
+    );
+    expect(transient).toMatchObject({
+      totals: {
+        oneTimeTotalMinor: '1700000',
+        firstYearCommitmentMinor: '12294000',
+      },
+    });
+    await simulator.configureGuidedScenario(
+      workspace.id,
+      scenario.id,
+      { lockVersion: 0, ...draft(lines) },
+      actor,
+    );
+    const run = await simulator.calculateGuided(
+      workspace.id,
+      scenario.id,
+      {},
+      actor,
+    );
+    expect(run.priceResult).toMatchObject({
+      oneTimeTotalMinor: '1700000',
+      recurringAnnualCadenceMinor: '10594000',
+      firstYearCommitmentMinor: '12294000',
+    });
   });
 });

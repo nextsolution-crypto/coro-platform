@@ -1,7 +1,7 @@
 import { COMMERCIAL_FAMILY_REGISTRY } from './commercial-family.registry';
 import { FIRST_WAVE_COMPONENTS } from './first-wave-commercial.registry';
 
-export const COMMERCIAL_PACKAGING_POLICY_VERSION = 'commercial-packaging/v2';
+export const COMMERCIAL_PACKAGING_POLICY_VERSION = 'commercial-packaging/v3';
 export type PackagingRole = 'REQUIRED' | 'OPTIONAL' | 'DEFAULT_SELECTED';
 export type PackagingPolicyStatus =
   | 'READY'
@@ -34,11 +34,12 @@ const component = (
   role: PackagingRole,
   professionalServiceAttachments: readonly string[] = [],
   exclusions: readonly string[] = [],
+  dependencies: readonly string[] = [],
 ): PackagingComponentPolicy =>
   Object.freeze({
     componentCode,
     role,
-    dependencies: Object.freeze([]),
+    dependencies: Object.freeze([...dependencies]),
     exclusions: Object.freeze([...exclusions]),
     professionalServiceAttachments: Object.freeze([
       ...professionalServiceAttachments,
@@ -56,6 +57,21 @@ const family: FamilyPackagingPolicy[] = COMMERCIAL_FAMILY_REGISTRY.map(
         status: 'READY' as const,
         components: Object.freeze([
           component('CORO_PROFESSIONAL_ANNUAL', 'REQUIRED'),
+          // Au-delà de 200 sites seulement ; la quantité est calculée.
+          component(
+            'CORO_PROFESSIONAL_ADDITIONAL_SITE',
+            'OPTIONAL',
+            [],
+            [],
+            ['CORO_PROFESSIONAL_ANNUAL'],
+          ),
+          component(
+            'CORO_EXCLUSIVITY_ANNUAL',
+            'OPTIONAL',
+            [],
+            [],
+            ['CORO_PROFESSIONAL_ANNUAL'],
+          ),
           component(
             'CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD',
             'OPTIONAL',
@@ -108,6 +124,26 @@ const family: FamilyPackagingPolicy[] = COMMERCIAL_FAMILY_REGISTRY.map(
         requiredOneOf: Object.freeze([]),
         unresolvedDecisions: Object.freeze([
           'Whether Document Compliance Subscription is mandatory remains a business decision.',
+        ]),
+      });
+    if (definition.code === 'SENTINELLE')
+      return Object.freeze({
+        familyCode: definition.code,
+        status: 'READY' as const,
+        components: Object.freeze([
+          component('CORO_SENTINELLE_SITE_ANNUAL', 'REQUIRED'),
+          component(
+            'CORO_SENTINELLE_ACTIVATION',
+            'OPTIONAL',
+            [],
+            [],
+            ['CORO_SENTINELLE_SITE_ANNUAL'],
+          ),
+        ]),
+        includedFeatures: Object.freeze(includedFeatures),
+        requiredOneOf: Object.freeze([]),
+        unresolvedDecisions: Object.freeze([
+          'Sentinelle is sold with CORO Professional; standalone Sentinelle remains a founder-managed custom path.',
         ]),
       });
     if (definition.code === 'PROFESSIONAL_SERVICES')

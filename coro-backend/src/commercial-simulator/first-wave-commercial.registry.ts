@@ -72,10 +72,30 @@ export const FIRST_WAVE_COMPONENTS = Object.freeze({
     professionalServiceRole: 'SENIOR_REVIEWER',
     expectedRevenueCategory: CommercialRevenueCategory.PROFESSIONAL_SERVICE,
   }),
+  CORO_PROFESSIONAL_ADDITIONAL_SITE: Object.freeze({
+    capabilityCode: 'COMPLIANCE_OPERATIONS',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.SAAS,
+  }),
+  CORO_EXCLUSIVITY_ANNUAL: Object.freeze({
+    capabilityCode: 'COMPLIANCE_OPERATIONS',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.OTHER_RECURRING,
+  }),
+  CORO_SENTINELLE_SITE_ANNUAL: Object.freeze({
+    capabilityCode: 'SENTINELLE',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.SAAS,
+  }),
+  CORO_SENTINELLE_ACTIVATION: Object.freeze({
+    capabilityCode: 'SENTINELLE',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.IMPLEMENTATION,
+  }),
 } as const satisfies Record<
   string,
   {
-    capabilityCode: 'COMPLIANCE_OPERATIONS';
+    capabilityCode: 'COMPLIANCE_OPERATIONS' | 'SENTINELLE';
     professionalServiceRole: ProfessionalServiceRole | null;
     expectedRevenueCategory: CommercialRevenueCategory;
   }

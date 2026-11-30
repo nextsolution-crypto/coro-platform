@@ -78,4 +78,65 @@ describe('CommercialConfigurationService publication recovery', () => {
       },
     });
   });
+
+  it('archives the superseded v1 version and reuses already-published costs', async () => {
+    const deployment = {
+      id: 'deployment-2',
+      status: 'APPROVED',
+      approvedAt: new Date('2026-11-30T12:00:00.000Z'),
+      configurationFingerprint: 'fingerprint-2',
+      costAssumptionVersionId: 'cost-version-1',
+      priceBookVersionId: 'price-version-2',
+    };
+    const order: string[] = [];
+    const prisma = {
+      commercialConfigurationDeployment: {
+        findUnique: jest.fn().mockResolvedValue(deployment),
+        update: jest.fn().mockImplementation(({ data }) => {
+          order.push(`deployment:${data.status}`);
+          return { ...deployment, ...data, publishedAt: new Date() };
+        }),
+      },
+    };
+    const catalog = {
+      transitionVersion: jest.fn().mockImplementation((id) => {
+        order.push(`archive:${id}`);
+      }),
+      publishVersion: jest.fn().mockImplementation((id) => {
+        order.push(`publish:${id}`);
+      }),
+    };
+    const simulator = { transitionAssumption: jest.fn() };
+    const service = new CommercialConfigurationService(
+      prisma as never,
+      catalog as never,
+      simulator as never,
+      {} as never,
+    );
+    jest.spyOn(service, 'analyze').mockResolvedValue({
+      configurationFingerprint: 'fingerprint-2',
+      target: {
+        priceBookVersionId: 'price-version-2',
+        costAssumptionVersionStatus: 'PUBLISHED',
+        supersededPriceBookVersionIds: ['price-version-1'],
+      },
+    } as never);
+
+    await expect(
+      service.publish(
+        'professional-direct',
+        '2026-11-30T00:00:00.000Z',
+        'Grille v2',
+        { userId: 'super-admin-1' },
+      ),
+    ).resolves.toMatchObject({ status: 'PUBLISHED' });
+
+    expect(simulator.transitionAssumption).not.toHaveBeenCalled();
+    expect(order).toEqual([
+      'deployment:COST_PUBLISHED',
+      'archive:price-version-1',
+      'publish:price-version-2',
+      'deployment:PUBLISHED',
+    ]);
+  });
 });
