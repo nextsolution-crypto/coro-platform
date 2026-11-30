@@ -116,6 +116,48 @@ export class PartnerMandatesService {
     }));
   }
 
+  /**
+   * Plans en vigueur publiés par des partenaires mandatés, pour les bâtiments
+   * accessibles au compte client (page Conformité du portail).
+   */
+  async listPublishedPlans(actor: MandateActor) {
+    if (actor.type !== 'CLIENT_USER' || !actor.clientId) throw new ForbiddenException('Réservé au portail client');
+    const user = await this.prisma.clientUser.findFirst({
+      where: { id: actor.id, organizationId: actor.organizationId },
+      select: { buildingIds: true },
+    });
+    const buildings = await this.prisma.building.findMany({
+      where: {
+        organizationId: actor.organizationId,
+        clientId: actor.clientId,
+        ...(actor.role === 'CLIENT_MANAGER' ? { id: { in: user?.buildingIds ?? [] } } : {}),
+      },
+      select: { id: true, name: true },
+    });
+    if (!buildings.length) return [];
+    const names = new Map(buildings.map((b) => [b.id, b.name]));
+    const files = await this.prisma.projectFile.findMany({
+      where: {
+        organizationId: actor.organizationId,
+        buildingId: { in: buildings.map((b) => b.id) },
+        partnerMandateId: { not: null },
+        lifecycleState: 'APPROVED',
+        visibility: 'shared',
+      },
+      select: { id: true, name: true, buildingId: true, producedByOrganizationName: true, approvedAt: true },
+      orderBy: { approvedAt: 'desc' },
+      take: 200,
+    });
+    return files.map((f) => ({
+      id: f.id,
+      name: f.name.replace(/\.pdf$/i, ''),
+      buildingId: f.buildingId,
+      buildingName: names.get(f.buildingId!) ?? '',
+      producedBy: f.producedByOrganizationName,
+      approvedAt: f.approvedAt,
+    }));
+  }
+
   /** Mandats reçus par l'organisation partenaire. */
   async listReceived(actor: MandateActor) {
     if (actor.type !== 'USER') throw new ForbiddenException('Réservé aux organisations partenaires');

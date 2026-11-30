@@ -67,6 +67,9 @@ export class PartnerMandatesClientController {
   @Get() list(@Req() req: any) {
     return this.service.listGranted(client(req));
   }
+  @Get('plans') plans(@Req() req: any) {
+    return this.service.listPublishedPlans(client(req));
+  }
   @Post() create(@Req() req: any, @Body() body: any) {
     return this.service.create(client(req), body ?? {});
   }

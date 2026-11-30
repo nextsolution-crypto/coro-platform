@@ -219,8 +219,8 @@ export default function DashboardPage() {
                           border: `1px solid ${rcfg.border}`,
                           padding: '4px 9px', borderRadius: 6, whiteSpace: 'nowrap',
                           backdropFilter: 'blur(4px)',
-                        }}>
-                          {rcfg.icon} {r.readinessIndex !== null ? `${r.readinessIndex}%` : rcfg.label}
+                        }} title={r.readinessIndex !== null ? `Préparation de l’équipe d’urgence Sentinelle : ${r.readinessIndex} %` : undefined}>
+                          {rcfg.icon} {r.readinessIndex !== null && r.status !== 'NO_TEAM' ? `${rcfg.label} · ${r.readinessIndex} %` : rcfg.label}
                         </span>
                       ) : null}
                     </div>

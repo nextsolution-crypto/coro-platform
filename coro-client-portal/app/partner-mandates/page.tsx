@@ -72,10 +72,11 @@ export default function PartnerMandatesPage() {
 
   return (
     <PortalLayout>
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Handshake size={24} color="#C0392B" />
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: '#2C3E50' }}>Mandats partenaires</h1>
+      <div style={{ width: '100%' }}>
+        <p className="coro-eyebrow" style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6C757D' }}>Documents et partenaires</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
+          <Handshake size={26} color="#C0392B" aria-hidden="true" />
+          <h1 className="coro-title" style={{ margin: 0, fontSize: 'clamp(24px, 5vw, 30px)', fontWeight: 800, color: '#2C3E50', lineHeight: 1.2 }}>Mandats partenaires</h1>
         </div>
         <p style={{ margin: '6px 0 18px', fontSize: 14, color: '#6C757D', maxWidth: 760 }}>
           Vous choisissez qui produit vos documents de conformité. L’organisation que vous mandatez publie ses plans approuvés directement dans les documents de vos bâtiments : la version précédente est remplacée et CORO AI s’en sert aussitôt. Vous pouvez révoquer un mandat à tout moment ; les plans déjà publiés restent à vous.

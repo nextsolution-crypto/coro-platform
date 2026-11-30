@@ -81,6 +81,7 @@ export default function BuildingsPage() {
               boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
               flex: '1 1 340px', minWidth: 0, maxWidth: 445,
               width: '100%', boxSizing: 'border-box',
+              display: 'flex', flexDirection: 'column',
             }}>
               {/* Photo ou placeholder */}
               {b.photoBase64 ? (
@@ -92,7 +93,7 @@ export default function BuildingsPage() {
               )}
 
               {/* Contenu */}
-              <div style={{ padding: '20px 20px 16px' }}>
+              <div style={{ padding: '20px 20px 16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#2C3E50' }}>
                   {b.name}
                 </h2>
@@ -135,7 +136,7 @@ export default function BuildingsPage() {
                 )}
 
                 {/* Actions */}
-                <div className={styles.actions} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div className={styles.actions} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 'auto' }}>
                   <button
                     type="button"
                     onClick={() => router.push(`/buildings/${b.id}`)}
