@@ -32,7 +32,7 @@ type Workspace = {
 };
 const money = (minor?: string) =>
   minor == null
-    ? "Unavailable"
+    ? "Non disponible"
     : new Intl.NumberFormat("en-CA", {
         style: "currency",
         currency: "CAD",
@@ -61,12 +61,12 @@ export default function CommercialSimulatorPage() {
         ).get("workspace");
         if (requestedWorkspace) {
           void openWorkspace(requestedWorkspace).catch(() => {
-            if (active) setMessage("Unable to open the requested workspace.");
+            if (active) setMessage("Impossible d’ouvrir l’espace de travail demandé.");
           });
         }
       })
       .catch(() => {
-        if (active) setMessage("Unable to load internal simulations.");
+        if (active) setMessage("Impossible de charger les simulations internes.");
       });
     return () => {
       active = false;
@@ -192,7 +192,7 @@ export default function CommercialSimulatorPage() {
     <AppLayout>
       <main className="mx-auto max-w-7xl p-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
-          Commercial · Internal
+          Commercial · Interne
         </p>
         <h1 className="text-3xl font-semibold text-slate-900">
           Commercial Simulator V1
@@ -207,7 +207,7 @@ export default function CommercialSimulatorPage() {
               <input
                 name="title"
                 required
-                placeholder="Workspace title"
+                placeholder="Titre de l’espace de travail"
                 className="w-full rounded border p-2 text-sm"
               />
               <select
@@ -217,13 +217,13 @@ export default function CommercialSimulatorPage() {
                 }
                 className="w-full rounded border p-2 text-sm"
               >
-                <option value="organizationId">Organization target</option>
-                <option value="prospectId">Prospect target</option>
+                <option value="organizationId">Cible : organisation</option>
+                <option value="prospectId">Cible : prospect</option>
               </select>
               <input
                 name="targetId"
                 required
-                placeholder="Target UUID"
+                placeholder="Identifiant de la cible"
                 className="w-full rounded border p-2 text-sm"
               />
               <input
@@ -233,7 +233,7 @@ export default function CommercialSimulatorPage() {
                 className="w-full rounded border p-2 text-sm"
               />
               <button className="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">
-                Create workspace
+                Créer l’espace de travail
               </button>
             </form>
             {workspaces.map((workspace) => (
@@ -252,7 +252,7 @@ export default function CommercialSimulatorPage() {
             ))}
             {!workspaces.length && (
               <p className="p-6 text-sm text-slate-500">
-                No workspace. No financial assumptions are seeded.
+                Aucun espace de travail. Aucune hypothèse financière n’est préchargée.
               </p>
             )}
           </section>
@@ -291,11 +291,11 @@ export default function CommercialSimulatorPage() {
                   <input
                     name="name"
                     required
-                    placeholder="Scenario name"
+                    placeholder="Nom du scénario"
                     className="flex-1 rounded border p-2 text-sm"
                   />
                   <button className="rounded border px-3 text-sm font-semibold">
-                    Create scenario
+                    Créer un scénario
                   </button>
                 </form>
                 <div className="mt-6 space-y-4">
@@ -326,8 +326,8 @@ export default function CommercialSimulatorPage() {
                           {stale
                             ? "Stale — configuration changed after this run"
                             : run
-                              ? "Immutable current run available"
-                              : "Not calculated"}
+                              ? "Calcul officiel immuable disponible"
+                              : "Non calculé"}
                         </p>
                         <form
                           onSubmit={(event) => configure(event, scenario)}
@@ -336,7 +336,7 @@ export default function CommercialSimulatorPage() {
                           <textarea
                             name="drivers"
                             defaultValue="[]"
-                            aria-label="Typed driver values JSON"
+                            aria-label="Valeurs des paramètres (JSON)"
                             className="h-20 w-full rounded border p-2 font-mono text-xs"
                           />
                           <button className="mt-2 rounded border px-2 py-1 text-xs">
@@ -349,7 +349,7 @@ export default function CommercialSimulatorPage() {
                         >
                           <input
                             name="costVersionId"
-                            placeholder="Published cost assumption version UUID"
+                            placeholder="Identifiant de la version publiée des hypothèses de coûts"
                             className="rounded border p-2 text-xs"
                           />
                           <input
@@ -358,7 +358,7 @@ export default function CommercialSimulatorPage() {
                             className="rounded border p-2 text-xs"
                           />
                           <button className="rounded bg-slate-900 px-2 py-2 text-xs text-white sm:col-span-2">
-                            Calculate / recalculate
+                            Calculer / recalculer
                           </button>
                         </form>
                         {run && (
@@ -382,7 +382,7 @@ export default function CommercialSimulatorPage() {
                                       BigInt(run.costResult.firstYearCostMinor)
                                     ).toString(),
                                   )
-                                : "Unavailable"}
+                                : "Non disponible"}
                             </div>
                           </div>
                         )}
@@ -402,7 +402,7 @@ export default function CommercialSimulatorPage() {
                             <input
                               name="title"
                               required
-                              placeholder="Proposal title"
+                              placeholder="Titre de la proposition"
                               className="rounded border p-2 text-sm"
                             />
                             <select
@@ -410,18 +410,18 @@ export default function CommercialSimulatorPage() {
                               className="rounded border p-2 text-sm"
                             >
                               <option value="DIRECT">Direct</option>
-                              <option value="PARTNER">Partner</option>
+                              <option value="PARTNER">Partenaire</option>
                             </select>
                             <input
                               name="recipientLegalName"
                               required
-                              placeholder="Recipient legal name"
+                              placeholder="Nom légal du destinataire"
                               className="rounded border p-2 text-sm"
                             />
                             <input
                               name="recipientDisplayName"
                               required
-                              placeholder="Recipient display name"
+                              placeholder="Nom affiché du destinataire"
                               className="rounded border p-2 text-sm"
                             />
                             <input
@@ -430,7 +430,7 @@ export default function CommercialSimulatorPage() {
                               className="rounded border p-2 text-sm sm:col-span-2"
                             />
                             <button className="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white sm:col-span-2">
-                              Convert explicitly to Proposal
+                              Convertir en proposition
                             </button>
                           </form>
                         ) : null}
@@ -445,7 +445,7 @@ export default function CommercialSimulatorPage() {
               </>
             ) : (
               <p className="text-slate-500">
-                Select a workspace to compare its scenarios.
+                Choisissez un espace de travail pour comparer ses scénarios.
               </p>
             )}
             {message && (

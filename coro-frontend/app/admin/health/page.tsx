@@ -209,7 +209,7 @@ export default function HealthScorePage() {
             "
             style={{ color: '#2C3E50' }}
           >
-            🏥 Health Score
+            🏥 Indice de santé
           </h2>
 
           <p

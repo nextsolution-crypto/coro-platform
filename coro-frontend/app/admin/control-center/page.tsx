@@ -29,44 +29,44 @@ export default function ControlCenterPage() {
     api
       .get("/admin/v1/control-center/overview")
       .then((r) => setData(r.data))
-      .catch(() => setError("Control Center unavailable."));
+      .catch(() => setError("Centre de contrôle indisponible."));
   }, []);
   return (
     <AppLayout>
       <div className="mx-auto max-w-7xl p-6">
-        <h1 className="text-3xl font-semibold">Control Center</h1>
+        <h1 className="text-3xl font-semibold">Centre de contrôle</h1>
         <p className="text-sm text-slate-600">
-          Platform cockpit · Observation only · No enforcement
+          Poste de pilotage de la plateforme · Observation seulement · Aucune contrainte appliquée
         </p>
         {error ? (
           <p className="mt-6 text-red-700">{error}</p>
         ) : !data ? (
-          <p className="mt-6">Loading…</p>
+          <p className="mt-6">Chargement…</p>
         ) : (
           <>
-            <h2 className="mt-8 text-xl font-semibold">Platform Summary</h2>
+            <h2 className="mt-8 text-xl font-semibold">Vue d’ensemble de la plateforme</h2>
             <div className="mt-3 grid gap-3 md:grid-cols-3 lg:grid-cols-6">
               <ControlCenterSummaryCard
-                label="Active organizations"
+                label="Organisations actives"
                 value={data.organizations.active}
                 href="/admin/organizations"
               />
               <ControlCenterSummaryCard
-                label="Suspended"
+                label="Suspendues"
                 value={data.organizations.suspended}
                 href="/admin/organizations"
               />
               <ControlCenterSummaryCard
-                label="Partner"
+                label="Partenaires"
                 value={data.organizations.PARTNER}
               />
               <ControlCenterSummaryCard
-                label="Active contracts"
+                label="Contrats actifs"
                 value={data.commercial.activeContracts}
                 href="/admin/commercial/contracts"
               />
               <ControlCenterSummaryCard
-                label="Effective entitlements"
+                label="Droits d’accès en vigueur"
                 value={data.entitlements.effective}
                 href="/admin/commercial/entitlements"
               />
@@ -76,53 +76,53 @@ export default function ControlCenterPage() {
                 href="/admin/map"
               />
             </div>
-            <h2 className="mt-8 text-xl font-semibold">Commercial Attention</h2>
+            <h2 className="mt-8 text-xl font-semibold">Points d’attention commerciaux</h2>
             <div className="mt-3 grid gap-3 md:grid-cols-3">
               <ControlCenterSummaryCard
-                label="Accepted without contract"
+                label="Acceptées sans contrat"
                 value={data.commercial.acceptedProposalsWithoutContract}
                 href="/admin/commercial/reconciliation"
               />
               <ControlCenterSummaryCard
-                label="Contracts without entitlement"
+                label="Contrats sans droits d’accès"
                 value={data.commercial.contractsWithoutEntitlement}
                 href="/admin/commercial/reconciliation"
               />
               <ControlCenterSummaryCard
-                label="Expiring entitlements"
+                label="Droits d’accès arrivant à échéance"
                 value={data.entitlements.expiring}
                 href="/admin/commercial/entitlements"
               />
             </div>
             <h2 className="mt-8 text-xl font-semibold">
-              Operational Attention
+              Points d’attention opérationnels
             </h2>
             <div className="mt-3 grid gap-3 md:grid-cols-3">
               <ControlCenterSummaryCard
-                label="Active incidents"
+                label="Incidents actifs"
                 value={data.operational.activeIncidents.value}
               />
               <ControlCenterSummaryCard
-                label="Population programs"
+                label="Programmes Population"
                 value={data.operational.populationPrograms.value}
               />
               <ControlCenterSummaryCard
-                label="Open corrective actions"
+                label="Actions correctives ouvertes"
                 value={data.operational.openCorrectiveActions.value}
               />
-              <ControlCenterSummaryCard label="Active evacuations" value={data.operational.activeEvacuations.value} />
-              <ControlCenterSummaryCard label="Active Population operations" value={data.operational.activePopulationOperations.value} />
+              <ControlCenterSummaryCard label="Évacuations en cours" value={data.operational.activeEvacuations.value} />
+              <ControlCenterSummaryCard label="Opérations Population actives" value={data.operational.activePopulationOperations.value} />
             </div>
-            <h2 className="mt-8 text-xl font-semibold">Measurement</h2>
-            <p className="text-sm text-slate-600">Operational measurements · Commercial evaluation not performed</p>
+            <h2 className="mt-8 text-xl font-semibold">Mesure de l’usage</h2>
+            <p className="text-sm text-slate-600">Mesures opérationnelles · Aucune évaluation commerciale</p>
             <div className="mt-3 grid gap-3 md:grid-cols-4">
-              <ControlCenterSummaryCard label="Supported metrics" value={data.measurement.supportedMetrics} href="/admin/metering" />
-              <ControlCenterSummaryCard label="Current results" value={data.measurement.currentResults} href="/admin/metering" />
-              <ControlCenterSummaryCard label="Corrected result rows" value={data.measurement.correctedResultRows} href="/admin/metering" />
-              <ControlCenterSummaryCard label="Organizations measured" value={data.measurement.organizationsWithMeasurements} href="/admin/metering" />
+              <ControlCenterSummaryCard label="Mesures prises en charge" value={data.measurement.supportedMetrics} href="/admin/metering" />
+              <ControlCenterSummaryCard label="Résultats courants" value={data.measurement.currentResults} href="/admin/metering" />
+              <ControlCenterSummaryCard label="Résultats corrigés" value={data.measurement.correctedResultRows} href="/admin/metering" />
+              <ControlCenterSummaryCard label="Organisations mesurées" value={data.measurement.organizationsWithMeasurements} href="/admin/metering" />
             </div>
             <h2 className="mt-8 text-xl font-semibold">
-              Organizations requiring attention
+              Organisations à surveiller
             </h2>
             <div className="mt-3 rounded-xl border bg-white">
               {data.attentionItems.map((o) => (
@@ -139,7 +139,7 @@ export default function ControlCenterPage() {
                 </Link>
               ))}
             </div>
-            <h2 className="mt-8 text-xl font-semibold">Quick navigation</h2>
+            <h2 className="mt-8 text-xl font-semibold">Accès rapide</h2>
             <div className="mt-3 flex flex-wrap gap-3">
               {[
                 ["Organizations", "/admin/organizations"],

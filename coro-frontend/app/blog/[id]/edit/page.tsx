@@ -499,7 +499,7 @@ export default function EditBlogPostPage() {
 
           {/* Score SEO rapide */}
           <div className="rounded-md p-5" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
-            <h3 className="font-semibold mb-3" style={{ color: '#2C3E50' }}>Score SEO</h3>
+            <h3 className="font-semibold mb-3" style={{ color: '#2C3E50' }}>Score de référencement</h3>
             {[
               { label: 'Titre SEO FR', ok: (form.seoTitleFr || '').length >= 30 && (form.seoTitleFr || '').length <= 60 },
               { label: 'Description FR', ok: (form.seoDescFr || '').length >= 100 && (form.seoDescFr || '').length <= 160 },

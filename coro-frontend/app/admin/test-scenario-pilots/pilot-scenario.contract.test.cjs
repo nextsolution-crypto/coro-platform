@@ -6,7 +6,7 @@ const root = __dirname;
 const page = fs.readFileSync(path.join(root, 'page.tsx'), 'utf8');
 const layout = fs.readFileSync(path.join(root, '../../../components/layout/AppLayout.tsx'), 'utf8');
 
-assert.match(layout, /Test Scenario Pilot/);
+assert.match(layout, /Scénarios de recette/);
 assert.match(layout, /\/admin\/test-scenario-pilots/);
 assert.match(page, /\/admin\/v1\/test-scenario-pilots/);
 assert.match(page, /eligible-targets/);

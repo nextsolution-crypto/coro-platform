@@ -286,7 +286,7 @@ export default function Page() {
                       <thead>
                         <tr>
                           <th>Composant</th>
-                          <th>Capability</th>
+                          <th>Fonction</th>
                           <th>Catégorie</th>
                           <th>Modèle</th>
                           <th>Prix</th>
@@ -586,7 +586,7 @@ function ComponentDialog({
           onChange={(v) => setF({ ...f, amountCad: v })}
         />
         <Select
-          label="Capability"
+          label="Fonction"
           value={f.capabilityCode}
           options={caps.map((c) => [c.code, c.nameFr])}
           onChange={(v) => setF({ ...f, capabilityCode: v })}

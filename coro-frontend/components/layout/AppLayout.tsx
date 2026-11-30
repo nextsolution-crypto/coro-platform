@@ -89,10 +89,10 @@ const ADMIN_GROUP = {
 const SUPER_ADMIN_PLATFORM_GROUP = {
   label: 'Super Admin',
   items: [
-    { label: 'Test Scenario Pilot', path: '/admin/test-scenario-pilots', icon: '✓' },
+    { label: 'Scénarios de recette', path: '/admin/test-scenario-pilots', icon: '✓' },
     { label: 'Codes QR', path: '/admin/qr-codes', icon: 'QR' },
-    { label: 'Control Center', path: '/admin/control-center', icon: '◉' },
-    { label: 'Metering', path: '/admin/metering', icon: '∑' },
+    { label: 'Centre de contrôle', path: '/admin/control-center', icon: '◉' },
+    { label: 'Mesure de l’usage', path: '/admin/metering', icon: '∑' },
     { label: 'CORO AI · Assistant Web', path: '/admin/web-ai', icon: 'AI' },
   ],
 };
@@ -123,8 +123,8 @@ const SUPER_ADMIN_COMMERCIAL_ADVANCED_GROUP = {
   label: 'Outils avancés',
   items: [
     { label: 'Simulateur avancé', path: '/admin/commercial/simulator', icon: '∴' },
-    { label: 'Création technique Proposal', path: '/admin/commercial/proposals/new', icon: '◇' },
-    { label: 'Entitlements', path: '/admin/commercial/entitlements', icon: '✓' },
+    { label: 'Création technique de proposition', path: '/admin/commercial/proposals/new', icon: '◇' },
+    { label: 'Droits d’accès', path: '/admin/commercial/entitlements', icon: '✓' },
     { label: 'Réconciliation', path: '/admin/commercial/reconciliation', icon: '⇄' },
     { label: 'Configuration tarifaire', path: '/admin/commercial/configuration', icon: '⚙' },
     { label: 'Hypothèses de coûts', path: '/admin/commercial/assumptions/cost', icon: '¤' },
@@ -152,11 +152,11 @@ const SUPER_ADMIN_OTHER_GROUP = {
     { label: 'Rapports REX', path: '/admin/rex-reports', icon: '📄' },
     { label: 'Recommandations', path: '/admin/referrals',     icon: '🎁' },
     { label: 'Carte globale',    path: '/admin/map',           icon: '🌍' },
-    { label: 'Health Score',    path: '/admin/health',         icon: '🏥' },
+    { label: 'Indice de santé',    path: '/admin/health',         icon: '🏥' },
     { label: 'Tous les projets', path: '/admin/projects',      icon: '📁' },
     { label: 'Procédures',      path: '/admin/procedures',     icon: '📋' },
     { label: 'Tâches globales', path: '/admin/task-templates', icon: '✅' },
-    { label: 'Changelog',       path: '/admin/changelog',      icon: '📝' },
+    { label: 'Journal des versions',       path: '/admin/changelog',      icon: '📝' },
     { label: 'Blogue',          path: '/blog',                 icon: '✍️' },
   ],
 };

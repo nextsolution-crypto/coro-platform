@@ -204,7 +204,7 @@ export function ScenarioEditor({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-72 flex-1">
             <label className="text-sm font-medium">
-              Scenario name
+              Nom du scénario
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -226,7 +226,7 @@ export function ScenarioEditor({
             onClick={() => onSaveMetadata(name, description)}
             className="rounded border px-3 py-2 text-sm"
           >
-            Save details
+            Enregistrer les détails
           </button>
         </div>
       </section>
@@ -323,11 +323,11 @@ export function ScenarioEditor({
                       : "One-time"}
                     {" · "}
                     {component.pricingModel === "FLAT"
-                      ? "Fixed price"
+                      ? "Prix fixe"
                       : component.pricingModel === "PER_UNIT"
-                        ? "Per unit"
+                        ? "Par unité"
                         : component.pricingModel === "CAPACITY_BAND"
-                          ? "Total price for declared capacity band"
+                          ? "Prix total pour la tranche de capacité déclarée"
                           : "Catalog-defined"}
                     {" · "}
                     {component.catalogAmountCad
@@ -349,7 +349,7 @@ export function ScenarioEditor({
 
       <section className="rounded-xl border bg-white p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">3. Commercial lines</h2>
+          <h2 className="text-lg font-semibold">3. Lignes commerciales</h2>
           <button
             type="button"
             onClick={addCustomLine}
@@ -365,7 +365,7 @@ export function ScenarioEditor({
                 <strong>
                   {line.source === "CATALOG_COMPONENT"
                     ? line.name
-                    : "Custom commercial line"}
+                    : "Ligne commerciale personnalisée"}
                 </strong>
                 <button
                   type="button"
@@ -377,7 +377,7 @@ export function ScenarioEditor({
                   }
                   className="text-sm text-red-700"
                 >
-                  Remove
+                  Retirer
                 </button>
               </div>
               {line.source !== "CATALOG_COMPONENT" && (
@@ -448,7 +448,7 @@ export function ScenarioEditor({
                     </select>
                   </label>
                   <label className="text-xs">
-                    Price basis
+                    Base de prix
                     <select
                       value={line.pricingModel}
                       onChange={(event) =>
@@ -473,7 +473,7 @@ export function ScenarioEditor({
                 {(line.pricingModel === "PER_UNIT" ||
                   line.source === "CATALOG_COMPONENT") && (
                   <label className="text-xs">
-                    Declared quantity
+                    Quantité déclarée
                     <input
                       type="number"
                       min="0"
@@ -487,7 +487,7 @@ export function ScenarioEditor({
                   </label>
                 )}
                 <label className="text-xs">
-                  Quantity source / Source de quantité
+                  Source de quantité
                   <select
                     value={line.commercialQuantityBasis ?? ""}
                     onChange={(event) =>
@@ -498,17 +498,16 @@ export function ScenarioEditor({
                     }
                     className="mt-1 w-full rounded border p-2"
                   >
-                    <option value="">Select / Sélectionner</option>
+                    <option value="">Sélectionner</option>
                     <option value="DECLARED">
-                      Declared by commercial operator / Déclarée par l’opérateur
-                      commercial
+                      Déclarée par l’opérateur commercial
                     </option>
                   </select>
                 </label>
                 <label className="text-xs">
                   {line.source === "CATALOG_COMPONENT"
                     ? "Proposed unit price CAD (optional)"
-                    : "Unit price CAD"}
+                    : "Prix unitaire ($ CA)"}
                   <input
                     type="number"
                     min="0"
@@ -548,8 +547,8 @@ export function ScenarioEditor({
                       return (
                         <label key={role} className="text-xs">
                           {role === "DELIVERY_PROFESSIONAL"
-                            ? "Delivery professional hours"
-                            : "Senior reviewer hours"}
+                            ? "Heures de professionnel de livraison"
+                            : "Heures de réviseur principal"}
                           <input
                             type="number"
                             min="0"
@@ -584,7 +583,7 @@ export function ScenarioEditor({
           ))}
           {!lines.length && (
             <p className="text-sm text-slate-500">
-              No commercial line selected.
+              Aucune ligne commerciale choisie.
             </p>
           )}
         </div>
@@ -635,7 +634,7 @@ export function ScenarioEditor({
           onClick={save}
           className="rounded bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-40"
         >
-          Save configuration
+          Enregistrer la configuration
         </button>
         <button
           type="button"
@@ -672,7 +671,7 @@ export function ScenarioEditor({
           onClick={onSelect}
           className="rounded border px-4 py-2"
         >
-          Select scenario
+          Choisir un scénario
         </button>
       </div>
       {dirty && (

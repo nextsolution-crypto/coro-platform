@@ -398,8 +398,8 @@ export default function CommercialClauseLibraryPage() {
                     className="mt-1 w-full rounded border p-2"
                   >
                     <option>UNDECIDED</option>
-                    <option value="true">REQUIRED</option>
-                    <option value="false">OPTIONAL</option>
+                    <option value="true">Obligatoire</option>
+                    <option value="false">Facultative</option>
                   </select>
                 </label>
                 <label className="text-sm">

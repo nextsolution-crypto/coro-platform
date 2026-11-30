@@ -436,7 +436,7 @@ export default function NewBlogPostPage() {
 
           {/* Score SEO */}
           <div className="rounded-md p-5" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
-            <h3 className="font-semibold mb-3" style={{ color: '#2C3E50' }}>Score SEO</h3>
+            <h3 className="font-semibold mb-3" style={{ color: '#2C3E50' }}>Score de référencement</h3>
             {[
               { label: 'Titre SEO FR', ok: seoScore[0] },
               { label: 'Description FR', ok: seoScore[1] },

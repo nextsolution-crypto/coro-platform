@@ -101,7 +101,7 @@ export default function TaskTemplatesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: '#ADB5BD' }}>Administration</p>
-          <h1 className="text-2xl font-black" style={{ color: '#2C3E50' }}>Templates de tâches</h1>
+          <h1 className="text-2xl font-black" style={{ color: '#2C3E50' }}>Modèles de tâches</h1>
           <div className="h-1 w-16 mt-2" style={{ backgroundColor: '#C0392B' }} />
         </div>
         <button onClick={() => setShowAddForm(!showAddForm)}

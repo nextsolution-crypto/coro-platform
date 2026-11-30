@@ -47,7 +47,7 @@ export function ScenarioSidebar({
         ))}
         {!scenarios.length && (
           <p className="text-sm text-slate-500">
-            Create the first business scenario.
+            Créez le premier scénario commercial.
           </p>
         )}
       </div>

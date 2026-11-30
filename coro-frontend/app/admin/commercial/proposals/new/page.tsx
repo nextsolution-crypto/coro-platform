@@ -14,13 +14,13 @@ const steps = [
   "PriceBook",
   "Capabilities",
   "Quantities",
-  "Population Complexity",
+  "Complexité Population",
   "Pricing",
   "Adjustments",
   "Terms",
   "Exclusivity",
   "Commitments",
-  "Value Analysis",
+  "Analyse de valeur",
   "Review",
   "PDF",
   "Send",
@@ -332,7 +332,7 @@ export default function NewProposalPage() {
     <AppLayout>
       <main className="mx-auto max-w-7xl p-6">
         <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
-          Commercial Configurator
+          Configurateur d’offres
         </p>
         <h1 className="text-3xl font-semibold">Nouvelle proposition</h1>
         <div className="mt-6 flex gap-2 overflow-x-auto pb-3">
@@ -411,8 +411,8 @@ export default function NewProposalPage() {
                     }
                     className="mt-1 w-full rounded border p-3"
                   >
-                    <option>DIRECT</option>
-                    <option>PARTNER</option>
+                    <option value="DIRECT">Directe</option>
+                    <option value="PARTNER">Partenaire</option>
                   </select>
                 </label>
                 <Action
@@ -429,7 +429,7 @@ export default function NewProposalPage() {
                   distincts. Aucun prix n’est calculé dans React.
                 </p>
                 <Field
-                  label="Capability ID"
+                  label="Identifiant de la fonction"
                   value={capabilityId}
                   set={setCapabilityId}
                 />
@@ -495,7 +495,7 @@ export default function NewProposalPage() {
                     className="mt-1 w-full rounded border p-3"
                   >
                     <option>PER_SEAT</option>
-                    <option>PER_SITE</option>
+                    <option>Par site</option>
                     <option>FLAT</option>
                     <option>CUSTOM</option>
                   </select>
@@ -641,7 +641,7 @@ export default function NewProposalPage() {
                 {step === 11 && (
                   <Action
                     busy={busy}
-                    label="Marquer READY"
+                    label="Marquer prêt"
                     onClick={() => transition("mark-ready", 12)}
                   />
                 )}{" "}
@@ -671,17 +671,17 @@ export default function NewProposalPage() {
                       set={setAcceptedBy}
                     />
                     <Field
-                      label="Autorite du signataire"
+                      label="Autorité du signataire"
                       value={acceptedByAuthority}
                       set={setAcceptedByAuthority}
                     />
                     <Field
-                      label="Date et heure reelles de l'acceptation (ISO 8601)"
+                      label="Date et heure réelles de l'acceptation (ISO 8601)"
                       value={acceptanceOccurredAt}
                       set={setAcceptanceOccurredAt}
                     />
                     <Field
-                      label="Reference de preuve d'acceptation"
+                      label="Référence de preuve d'acceptation"
                       value={acceptanceReference}
                       set={setAcceptanceReference}
                     />

@@ -129,7 +129,7 @@ export default function ChangelogAdminPage() {
             className="text-2xl font-semibold"
             style={{ color: '#2C3E50' }}
           >
-            Changelog
+            Journal des versions
           </h2>
 
           <p
