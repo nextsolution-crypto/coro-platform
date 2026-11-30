@@ -495,7 +495,9 @@ export class ControlCenterCockpitService {
       annualMinor: num(p.revisions[0]?.annualRecurringEquivalentMinor),
     }));
 
+    const siteCompliance = await this.siteCompliance(now);
     return {
+      siteCompliance,
       mrrMinor,
       arrMinor: mrrMinor * 12,
       activeSubscriptions: live.filter((s) => s.status === 'ACTIVE').length,
@@ -530,6 +532,84 @@ export class ControlCenterCockpitService {
       },
       series12m,
     };
+  }
+
+  /**
+   * Bâtiments actifs comparés au nombre de sites du contrat CORO Professional
+   * (ligne du forfait annuel de la révision signée en vigueur).
+   */
+  async siteCompliance(now = new Date()) {
+    const contracts = await this.prisma.organizationContract.findMany({
+      where: { status: 'ACTIVE' },
+      select: {
+        organizationId: true,
+        reference: true,
+        organization: { select: { name: true } },
+        revisions: {
+          where: {
+            status: 'SIGNED',
+            effectiveFrom: { lte: now },
+            OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+          },
+          orderBy: { effectiveFrom: 'desc' },
+          take: 1,
+          select: {
+            priceLines: {
+              where: {
+                componentCode: {
+                  in: [
+                    'CORO_PROFESSIONAL_ANNUAL',
+                    'CORO_PROFESSIONAL_ADDITIONAL_SITE',
+                  ],
+                },
+              },
+              select: { componentCode: true, quantity: true },
+            },
+          },
+        },
+      },
+    });
+    const rows = contracts
+      .map((c) => {
+        const lines = c.revisions[0]?.priceLines ?? [];
+        const annual = lines.find(
+          (l) => l.componentCode === 'CORO_PROFESSIONAL_ANNUAL',
+        );
+        const additional = lines.find(
+          (l) => l.componentCode === 'CORO_PROFESSIONAL_ADDITIONAL_SITE',
+        );
+        if (!annual?.quantity) return null;
+        // La ligne du forfait porte le nombre total de sites ; les sites additionnels en font partie.
+        const contracted = Math.max(
+          num(annual.quantity),
+          num(additional?.quantity ?? 0),
+        );
+        return {
+          organizationId: c.organizationId,
+          organization: c.organization.name,
+          reference: c.reference,
+          contractedSites: contracted,
+        };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null);
+    if (!rows.length) return [];
+    const counts = await this.prisma.building.groupBy({
+      by: ['organizationId'],
+      where: {
+        organizationId: { in: rows.map((r) => r.organizationId) },
+        isActive: true,
+      },
+      _count: { _all: true },
+    });
+    const byOrg = new Map(counts.map((c) => [c.organizationId, c._count._all]));
+    return rows.map((r) => {
+      const activeBuildings = byOrg.get(r.organizationId) ?? 0;
+      return {
+        ...r,
+        activeBuildings,
+        overage: Math.max(0, activeBuildings - r.contractedSites),
+      };
+    });
   }
 
   // ── 3. Mes clients utilisent-ils CORO ? ──────────────────────────────────
@@ -1002,6 +1082,16 @@ export class ControlCenterCockpitService {
         category: 'ARGENT',
         title: `${money.pastDueSubscriptions} abonnement(s) en défaut de paiement`,
         href: '/admin/commercial',
+      });
+    for (const site of money.siteCompliance.filter((x) => x.overage > 0))
+      push({
+        key: `money.sites.${site.organizationId}`,
+        severity: 'HIGH',
+        category: 'ARGENT',
+        title: `${site.organization} : ${site.overage} bâtiment(s) au-delà du contrat`,
+        detail: `${site.activeBuildings} bâtiments actifs pour ${site.contractedSites} prévus au contrat ${site.reference}. À facturer en sites additionnels ou au palier supérieur.`,
+        href: `/admin/organizations/${site.organizationId}`,
+        count: site.overage,
       });
     if (money.invoices.toIssueCount)
       push({

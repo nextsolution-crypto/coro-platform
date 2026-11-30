@@ -7,8 +7,11 @@ import {
 export type BillingStatus = 'NOT_EVALUATED';
 export type Aggregation = 'COUNT' | 'DISTINCT_COUNT';
 
+export type MetricFamily = 'PROFESSIONAL' | 'SENTINELLE' | 'POPULATION';
+
 export interface MetricDefinition {
   code: string;
+  family: MetricFamily;
   metricVersion: string;
   policyVersion: string;
   capabilityCode: CapabilityCode;

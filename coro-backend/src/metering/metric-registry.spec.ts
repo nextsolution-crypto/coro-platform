@@ -9,7 +9,16 @@ describe('Phase 3C metric registry', () => {
       'UNIQUE_OBSERVED_SENTINELLE_SITES',
       'POPULATION_OPERATIONAL_EVENTS',
       'POPULATION_ALERTS_ACTIVATED',
+      'ACTIVE_BUILDINGS',
+      'ACTIVE_ADVISORS',
+      'ACTIVE_PROJECTS',
+      'DOCUMENTS_APPROVED',
     ]);
+    expect(
+      METRIC_REGISTRY.filter((m) => m.family === 'PROFESSIONAL').every(
+        (m) => m.capabilityCode === 'COMPLIANCE_OPERATIONS',
+      ),
+    ).toBe(true);
     expect(
       METRIC_REGISTRY.every((m) => m.billingStatus === 'NOT_EVALUATED'),
     ).toBe(true);

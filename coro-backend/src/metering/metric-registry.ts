@@ -3,7 +3,7 @@ import {
   CommercialScope,
   MeteringSourceQuality,
 } from '@prisma/client';
-import { MetricDefinition } from './metering.types';
+import { MetricDefinition, MetricFamily } from './metering.types';
 
 const metric = (
   code: string,
@@ -15,15 +15,19 @@ const metric = (
   sourceDomain: string,
   aggregation: 'COUNT' | 'DISTINCT_COUNT',
   minimumSourceQuality: MeteringSourceQuality,
+  family: MetricFamily = 'SENTINELLE',
+  descriptionFr?: string,
 ): MetricDefinition =>
   Object.freeze({
     code,
+    family,
     metricVersion: '1',
     policyVersion: '1',
     capabilityCode,
     labelFr,
     labelEn,
-    descriptionFr: `${labelFr} pendant la période d'observation.`,
+    descriptionFr:
+      descriptionFr ?? `${labelFr} pendant la période d'observation.`,
     descriptionEn: `${labelEn} during the observation period.`,
     unit,
     allowedScopes: Object.freeze([...allowedScopes]),
@@ -90,6 +94,7 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = Object.freeze([
     'POPULATION',
     'COUNT',
     'CANONICAL',
+    'POPULATION',
   ),
   metric(
     'POPULATION_ALERTS_ACTIVATED',
@@ -101,6 +106,60 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = Object.freeze([
     'POPULATION',
     'COUNT',
     'CANONICAL',
+    'POPULATION',
+  ),
+  // ── CORO Professional : mesures liées à la grille de prix (par bâtiment) ──
+  metric(
+    'ACTIVE_BUILDINGS',
+    'COMPLIANCE_OPERATIONS',
+    'Bâtiments actifs',
+    'Active buildings',
+    'SITE',
+    ['ORGANIZATION', 'CLIENT'],
+    'PORTFOLIO',
+    'COUNT',
+    'DERIVED',
+    'PROFESSIONAL',
+    'Bâtiments actifs créés avant la fin de la période (base des paliers CORO Professional).',
+  ),
+  metric(
+    'ACTIVE_ADVISORS',
+    'COMPLIANCE_OPERATIONS',
+    'Conseillers actifs',
+    'Active advisors',
+    'USER',
+    ['ORGANIZATION'],
+    'SESSIONS',
+    'COUNT',
+    'DERIVED',
+    'PROFESSIONAL',
+    'Conseillers distincts qui se sont connectés au moins une fois pendant la période.',
+  ),
+  metric(
+    'ACTIVE_PROJECTS',
+    'COMPLIANCE_OPERATIONS',
+    'Projets actifs',
+    'Active projects',
+    'PROJECT',
+    ['ORGANIZATION', 'CLIENT', 'SITE'],
+    'PROJECTS',
+    'COUNT',
+    'DERIVED',
+    'PROFESSIONAL',
+    'Projets actifs (non archivés) créés avant la fin de la période.',
+  ),
+  metric(
+    'DOCUMENTS_APPROVED',
+    'COMPLIANCE_OPERATIONS',
+    'Documents approuvés',
+    'Approved documents',
+    'DOCUMENT',
+    ['ORGANIZATION', 'CLIENT', 'SITE'],
+    'PROJECTS',
+    'COUNT',
+    'CANONICAL',
+    'PROFESSIONAL',
+    'Projets dont le document a été approuvé pendant la période.',
   ),
 ]);
 

@@ -91,6 +91,7 @@ describe('centre de contrôle — calculs', () => {
       jobs: [] as any[],
     },
     money: {
+      siteCompliance: [] as any[],
       mrrMinor: 0,
       arrMinor: 0,
       activeSubscriptions: 0,
@@ -200,6 +201,10 @@ describe('centre de contrôle — calculs', () => {
       emailCredits: 100,
       plan: 'free',
     };
+    input.money.siteCompliance = [
+      { organizationId: 'g', organization: 'Firme', reference: 'C-1', contractedSites: 200, activeBuildings: 212, overage: 12 },
+      { organizationId: 'h', organization: 'Autre', reference: 'C-2', contractedSites: 50, activeBuildings: 40, overage: 0 },
+    ];
     const todos = service.buildTodos(input);
     expect(todos[0]).toEqual(
       expect.objectContaining({
@@ -209,6 +214,8 @@ describe('centre de contrôle — calculs', () => {
     );
     expect(todos.map((t) => t.key)).toContain('platform.sms-credits');
     expect(todos.map((t) => t.key)).toContain('clients.idle.c');
+    expect(todos.find((t) => t.key === 'money.sites.g')?.title).toContain('12 bâtiment(s) au-delà du contrat');
+    expect(todos.map((t) => t.key)).not.toContain('money.sites.h');
     expect(todos.map((t) => t.key)).not.toContain('clients.idle.i');
     expect(todos[todos.length - 1].severity).toBe('LOW');
   });

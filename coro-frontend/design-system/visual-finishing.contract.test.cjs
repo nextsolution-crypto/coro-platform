@@ -35,7 +35,7 @@ test("les libellés Founder corrigés ne réintroduisent pas les chaînes anglai
   );
   assert.match(configurator, /var\(--cg-text-secondary, #475569\)/);
   assert.doesNotMatch(metering, />Metering<|>Calculate<|>Measurement results</);
-  assert.match(metering, />Mesures opérationnelles</);
+  assert.match(metering, />Mesure de l’usage</);
 });
 
 test("le faux backend visuel expose une pièce synthétique partagée pour /files/[id]", () => {
