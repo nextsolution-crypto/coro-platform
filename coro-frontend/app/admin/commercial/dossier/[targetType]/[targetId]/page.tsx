@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from '@/lib/confirm-dialog';
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
@@ -274,11 +275,13 @@ export default function CommercialDossierPage({
   ) {
     const revision = contract.revisions[0];
     if (!revision) return;
-    const confirmed = window.confirm(
-      action === "sign"
-        ? "Enregistrer explicitement cette signature? Le contrat ne sera pas activé automatiquement."
-        : "Activer explicitement ce contrat? Aucun droit ne sera provisionné automatiquement.",
-    );
+    const confirmed = await confirmAction({
+      message:
+        action === "sign"
+          ? "Enregistrer explicitement cette signature ? Le contrat ne sera pas activé automatiquement."
+          : "Activer explicitement ce contrat ? Aucun droit ne sera provisionné automatiquement.",
+      danger: false,
+    });
     if (!confirmed) return;
     setBusyContractId(contract.id);
     setActionMessage("");

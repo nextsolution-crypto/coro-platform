@@ -1,4 +1,6 @@
 'use client';
+import { confirmAction, promptAction } from '@/lib/confirm-dialog';
+import { toast } from '@/lib/toast';
 import { sessionMarker } from '@/lib/session';
 
 import { useEffect, useState } from 'react';
@@ -253,18 +255,17 @@ export default function ReferralsAdminPage() {
     );
   };
 
-  const handleConvert = (
+  const handleConvert = async (
     referral: Referral,
   ) => {
-    const value = window.prompt(
-      'Valeur du nouveau client en dollars CAD.\n\nExemple : 1500',
-      referral.conversionValueCents
-        ? (
-            referral.conversionValueCents /
-            100
-          ).toString()
+    const value = await promptAction({
+      title: 'Convertir la recommandation',
+      message: 'Valeur du nouveau client en dollars CAD (exemple : 1500). Laissez vide si elle est inconnue.',
+      danger: false,
+      defaultValue: referral.conversionValueCents
+        ? (referral.conversionValueCents / 100).toString()
         : '',
-    );
+    });
 
     if (value === null) {
       return;
@@ -285,9 +286,7 @@ export default function ReferralsAdminPage() {
         Number.isNaN(amount) ||
         amount < 0
       ) {
-        window.alert(
-          'Le montant saisi est invalide.',
-        );
+        toast('Le montant saisi est invalide.', 'error');
 
         return;
       }
@@ -308,7 +307,7 @@ export default function ReferralsAdminPage() {
     );
   };
 
-  const handleReward = (
+  const handleReward = async (
     referral: Referral,
   ) => {
     const reward =
@@ -318,9 +317,7 @@ export default function ReferralsAdminPage() {
       );
 
     const confirmed =
-      window.confirm(
-        `Approuver un crédit de ${reward} pour ${referral.referrerOrganization.name} ?\n\nCette action marquera la recommandation comme récompensée.`,
-      );
+      await confirmAction({ message: `Approuver un crédit de ${reward} pour ${referral.referrerOrganization.name} ?\n\nCette action marquera la recommandation comme récompensée.` });
 
     if (!confirmed) {
       return;
@@ -335,14 +332,15 @@ export default function ReferralsAdminPage() {
     );
   };
 
-  const handleReject = (
+  const handleReject = async (
     referral: Referral,
   ) => {
     const reason =
-      window.prompt(
-        'Motif du rejet :',
-        referral.rejectionReason || '',
-      );
+      await promptAction({
+        title: 'Rejeter la recommandation',
+        message: 'Motif du rejet :',
+        defaultValue: referral.rejectionReason || '',
+      });
 
     if (reason === null) {
       return;
@@ -362,13 +360,11 @@ export default function ReferralsAdminPage() {
     );
   };
 
-  const handleCancel = (
+  const handleCancel = async (
     referral: Referral,
   ) => {
     const confirmed =
-      window.confirm(
-        'Annuler cette recommandation ?',
-      );
+      await confirmAction({ message: 'Annuler cette recommandation ?' });
 
     if (!confirmed) {
       return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from '@/lib/confirm-dialog';
 import {
   use,
   useCallback,
@@ -457,7 +458,7 @@ export default function ProposalDetailPage({
           : "Revue interne commencée.",
     );
   }
-  function recordAcceptance() {
+  async function recordAcceptance() {
     if (!revision) return;
     if (
       !acceptanceForm.acceptedByName.trim() ||
@@ -471,9 +472,7 @@ export default function ProposalDetailPage({
       return;
     }
     if (
-      !window.confirm(
-        "Enregistrer cette preuve d’acceptation client? Cette décision ne crée aucun contrat automatiquement.",
-      )
+      !(await confirmAction({ message: "Enregistrer cette preuve d’acceptation client? Cette décision ne crée aucun contrat automatiquement." }))
     )
       return;
     return execute(async () => {
@@ -492,16 +491,14 @@ export default function ProposalDetailPage({
       );
     }, "Acceptation enregistrée. La création du contrat reste une action distincte.");
   }
-  function createContract() {
+  async function createContract() {
     if (!revision) return;
     if (!contractForm.reference.trim() || !contractForm.title.trim()) {
       setMessage("La référence et le titre du contrat sont requis.");
       return;
     }
     if (
-      !window.confirm(
-        "Créer explicitement un contrat brouillon à partir de cette révision acceptée?",
-      )
+      !(await confirmAction({ message: "Créer explicitement un contrat brouillon à partir de cette révision acceptée?" }))
     )
       return;
     return execute(async () => {
@@ -1298,11 +1295,9 @@ export default function ProposalDetailPage({
                 {revision.status === "INTERNAL_REVIEW" && (
                   <button
                     disabled={busy || e01?.status !== "READY"}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
-                          `Approuver explicitement la révision v${revision.revisionNumber} et le document ${e01?.document?.fileName ?? "sélectionné"}?`,
-                        )
+                        await confirmAction({ message: `Approuver explicitement la révision v${revision.revisionNumber} et le document ${e01?.document?.fileName ?? "sélectionné"}?` })
                       )
                         void transition("mark-ready");
                     }}
@@ -1314,11 +1309,9 @@ export default function ProposalDetailPage({
                 {revision.status === "READY" && (
                   <button
                     disabled={busy || e01?.status !== "READY"}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
-                          `Émettre officiellement la révision v${revision.revisionNumber}? Cette action enregistre l’instant d’émission sans envoyer de courriel.`,
-                        )
+                        await confirmAction({ message: `Émettre officiellement la révision v${revision.revisionNumber}? Cette action enregistre l’instant d’émission sans envoyer de courriel.` })
                       )
                         void transition("mark-sent");
                     }}

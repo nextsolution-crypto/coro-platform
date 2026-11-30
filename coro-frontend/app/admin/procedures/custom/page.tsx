@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '@/lib/confirm-dialog';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
@@ -160,7 +161,7 @@ export default function CustomProceduresAdminPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Supprimer cette procédure ?')) return;
+    if (!await confirmAction({ message: 'Supprimer cette procédure ?' })) return;
     try {
       await api.delete(`/custom-procedures/${id}`);
       await fetchData();

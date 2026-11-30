@@ -1,4 +1,5 @@
 "use client";
+import { promptAction } from '@/lib/confirm-dialog';
 import { FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AppLayout from "@/components/layout/AppLayout";
@@ -47,7 +48,7 @@ export default function MeteringPage() {
     finally { setBusy(false); }
   };
   const correct = async (result: Result) => {
-    const reason = window.prompt("Motif de la correction"); if (!reason) return;
+    const reason = await promptAction({ message: "Motif de la correction", required: true }); if (!reason) return;
     setBusy(true);
     try { const response = await api.post(`/admin/v1/organizations/${organizationId}/metering/${result.id}/correct`, { reason }); setMessage(response.data.corrected ? "Correction enregistrée; le résultat précédent est conservé." : "Aucune correction n’a été créée puisque les sources d’autorité n’ont pas changé."); await refresh(); }
     catch { setMessage("La correction est indisponible."); } finally { setBusy(false); }

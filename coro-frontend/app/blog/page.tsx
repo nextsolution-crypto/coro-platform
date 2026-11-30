@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/lib/confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
@@ -42,7 +43,7 @@ export default function BlogAdminPage() {
   };
 
   const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Supprimer l'article "${title}" ?`)) return;
+    if (!await confirmAction({ message: `Supprimer l'article "${title}" ?` })) return;
     try {
       await api.delete(`/blog/${id}`);
       fetchPosts();
