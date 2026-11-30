@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/lib/confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
@@ -413,7 +414,7 @@ export default function ProcedureEditPage() {
           {saved && <p className="text-sm" style={{ color: '#27AE60' }}>✓ Sauvegardé</p>}
           <button
             onClick={async () => {
-              if (!confirm('Supprimer définitivement cette procédure ? Tous les overrides liés seront aussi supprimés.')) return;
+              if (!await confirmAction({ message: 'Supprimer définitivement cette procédure ? Tous les overrides liés seront aussi supprimés.' })) return;
               try {
                 await api.delete(`/procedures/${id}/default`);
                 router.push('/admin/procedures');

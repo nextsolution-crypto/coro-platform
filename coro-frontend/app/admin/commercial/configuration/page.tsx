@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from '@/lib/confirm-dialog';
 import { useCallback, useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
@@ -224,10 +225,8 @@ export default function CommercialConfigurationPage() {
                     analysis.blockers.length > 0 ||
                     analysis.changes === 0
                   }
-                  onClick={() =>
-                    confirm(
-                      "Préparer uniquement les éléments manquants dans le brouillon?",
-                    ) && void mutate("apply", {}, "Brouillon préparé.")
+                  onClick={async () =>
+                    (await confirmAction({ message: "Préparer uniquement les éléments manquants dans le brouillon?" })) && void mutate("apply", {}, "Brouillon préparé.")
                   }
                   className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-40"
                 >
@@ -237,10 +236,8 @@ export default function CommercialConfigurationPage() {
                   disabled={
                     busy || published || analysis.status !== "READY_FOR_REVIEW"
                   }
-                  onClick={() =>
-                    confirm(
-                      "Confirmer la revue exacte et approuver cette empreinte?",
-                    ) &&
+                  onClick={async () =>
+                    (await confirmAction({ message: "Confirmer la revue exacte et approuver cette empreinte?" })) &&
                     void mutate(
                       "approve",
                       {
@@ -261,10 +258,8 @@ export default function CommercialConfigurationPage() {
                     analysis.status !== "APPROVED" ||
                     !analysis.approval?.current
                   }
-                  onClick={() =>
-                    confirm(
-                      "Publier les coûts puis le catalogue tarifaire? Cette opération crée des autorités immuables.",
-                    ) &&
+                  onClick={async () =>
+                    (await confirmAction({ message: "Publier les coûts puis le catalogue tarifaire? Cette opération crée des autorités immuables." })) &&
                     void mutate(
                       "publish",
                       {

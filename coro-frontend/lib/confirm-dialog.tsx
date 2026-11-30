@@ -113,6 +113,8 @@ export interface PromptOptions extends ConfirmOptions {
   label?: string;
   placeholder?: string;
   required?: boolean;
+  /** Valeur initiale du champ (ex. motif ou montant déjà saisi). */
+  defaultValue?: string;
 }
 
 function PromptDialog({
@@ -122,7 +124,7 @@ function PromptDialog({
   options: PromptOptions;
   onClose: (value: string | null) => void;
 }) {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(options.defaultValue ?? '');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     inputRef.current?.focus();

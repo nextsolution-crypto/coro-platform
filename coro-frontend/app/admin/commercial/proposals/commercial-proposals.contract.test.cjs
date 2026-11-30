@@ -86,7 +86,7 @@ for (const token of [
   "Approuver cette offre",
   "Émettre l’offre",
   "Aucun envoi externe n’a été effectué",
-  "window.confirm",
+  "confirmAction",
   "Blocages E01",
   "/accept",
   "Enregistrer l’acceptation avec preuve",

@@ -1,4 +1,5 @@
 "use client";
+import { promptAction } from '@/lib/confirm-dialog';
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
@@ -28,7 +29,7 @@ export default function CapabilitiesPage() {
   async function update(item: Capability) {
     const reason =
       item.lifecycle === "RETIRED" || !item.isAvailable
-        ? window.prompt("Raison administrative requise") || ""
+        ? await promptAction({ message: "Raison administrative requise", required: true }) || ""
         : "";
     if ((item.lifecycle === "RETIRED" || !item.isAvailable) && !reason) return;
     await api.patch(`/admin/v1/commercial/capabilities/${item.code}`, {

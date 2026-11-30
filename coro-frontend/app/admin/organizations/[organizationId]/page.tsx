@@ -1,5 +1,6 @@
 "use client";
 
+import { promptAction } from '@/lib/confirm-dialog';
 import { useEffect, useState } from "react";
 import type { ComponentProps } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -507,7 +508,7 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
   );
   const [message, setMessage] = useState("");
   const save = async () => {
-    const reason = window.prompt("Raison obligatoire du changement");
+    const reason = await promptAction({ message: "Raison obligatoire du changement", required: true });
     if (!reason) return;
     await api.patch(
       `/admin/v1/organizations/${organizationId}/commercial-identity`,
