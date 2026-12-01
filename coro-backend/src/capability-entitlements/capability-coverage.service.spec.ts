@@ -59,3 +59,30 @@ describe('CapabilityCoverageService (M8-07)', () => {
     expect(Object.keys(prisma.client)).toEqual(['findMany']);
   });
 });
+
+describe('vue d’ensemble de toutes les organisations', () => {
+  it('compte les droits de client et ignore l’organisation interne pour les écarts', async () => {
+    const now = new Date('2026-12-01T12:00:00Z');
+    const prisma = {
+      organization: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'o1', name: 'Client A', isInternal: false },
+          { id: 'o2', name: 'CORO Internal', isInternal: true },
+        ]),
+      },
+      capabilityEntitlement: {
+        findMany: jest.fn().mockResolvedValue([
+          { organizationId: 'o1', source: 'TRIAL', capability: { code: 'SENTINELLE' }, revisions: [{ lifecycle: 'GRANTED', enabled: true, effectiveFrom: new Date('2026-11-01'), effectiveUntil: null }] },
+          { organizationId: 'o2', source: 'INTERNAL', capability: { code: 'AI' }, revisions: [{ lifecycle: 'GRANTED', enabled: true, effectiveFrom: new Date('2026-11-01'), effectiveUntil: null }] },
+        ]),
+      },
+    };
+    const resolver = { resolve: jest.fn().mockRejectedValue(new Error('absent')) };
+    const { CapabilityCoverageService: Service } = jest.requireActual('./capability-coverage.service');
+    const out = await new Service(prisma, resolver).summary(now);
+    expect(out.organizations[0].offers.SENTINELLE).toBe(true);
+    expect(out.organizations[0].offers.INCIDENT).toBe(true);
+    expect(out.gaps.map((g: { offer: string }) => g.offer)).toContain('AI');
+    expect(out.gaps.map((g: { offer: string }) => g.offer)).not.toContain('SENTINELLE');
+  });
+});

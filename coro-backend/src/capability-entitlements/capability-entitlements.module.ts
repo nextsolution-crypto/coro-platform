@@ -3,6 +3,7 @@ import { AdminAuditModule } from '../admin-audit/admin-audit.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import {
   CapabilityCoverageController,
+  CapabilityCoverageSummaryController,
   CapabilityEntitlementsController,
   ClientEntitlementsController,
   ContractEntitlementProvisioningController,
@@ -19,6 +20,7 @@ import { CapabilityCoverageService } from './capability-coverage.service';
   imports: [PrismaModule, AdminAuditModule, CapabilityObservationModule],
   controllers: [
     CapabilityCoverageController,
+    CapabilityCoverageSummaryController,
     CapabilityEntitlementsController,
     ClientEntitlementsController,
     SiteEntitlementsController,
