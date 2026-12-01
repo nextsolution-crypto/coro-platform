@@ -60,16 +60,18 @@ export const COMMERCIAL_FUNCTIONAL_FEATURES = Object.freeze([
 /**
  * Fonctions propres à une famille : elles ne figurent dans « Ce qui est
  * compris » que si la famille fait partie de l'offre.
+ *
+ * Périmètre du 1er déc. 2026 (docs/CORO_PERIMETRE_MODULES.md) : CORO Incident,
+ * l'alarme incendie, le bouton panique et le rapport post-incident font partie
+ * du socle. Leurs codes historiques (SENTINELLE_INCIDENTS,
+ * SENTINELLE_FIRE_ALARM_STAGES, SENTINELLE_PANIC, SENTINELLE_REX) restent
+ * valides mais ne dépendent plus de la vente de Sentinelle.
  */
 export const COMMERCIAL_FEATURE_FAMILY: Readonly<Record<string, string>> =
   Object.freeze({
     SENTINELLE_KIOSK_CHECKIN: 'SENTINELLE',
     SENTINELLE_EVACUATION: 'SENTINELLE',
-    SENTINELLE_FIRE_ALARM_STAGES: 'SENTINELLE',
-    SENTINELLE_INCIDENTS: 'SENTINELLE',
-    SENTINELLE_PANIC: 'SENTINELLE',
     SENTINELLE_MASS_NOTIFICATIONS: 'SENTINELLE',
-    SENTINELLE_REX: 'SENTINELLE',
     SENTINELLE_RESILIENCE_INTELLIGENCE: 'SENTINELLE',
     SENTINELLE_EMPLOYEE_IMPORT: 'SENTINELLE',
     SENTINELLE_VISITORS: 'SENTINELLE',
