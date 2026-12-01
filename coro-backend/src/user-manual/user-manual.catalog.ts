@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-30.5';
+export const MANUAL_VERSION = '2026-12-01.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1346,6 +1346,24 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Chaque action est revérifiée par le serveur : un bouton visible ne garantit pas que l’action sera acceptée.',
       'Le Poste de sécurité ne déclenche ni évacuation ni alerte. Pour une urgence réelle, composez le 911 et suivez le plan du site.',
     ],
+  ),
+  article(
+    'incidents-portail',
+    'Déclencher et suivre un incident',
+    'Opérations',
+    client,
+    '/incidents',
+    ['incident', 'urgence', 'alarme', 'incendie', 'menace', 'déclencher', 'tâches', 'historique', 'rex'],
+    'Le menu Incidents est inclus pour tous les clients : il donne accès, bâtiment par bâtiment, au déclenchement, au suivi et à l’historique des incidents.',
+    [
+      'Ouvrez Incidents dans le menu du portail. La page liste vos bâtiments.',
+      'Choisissez « Incident en cours / déclencher » pour voir l’incident actif du bâtiment ou en déclencher un (type d’incident, mode exercice ou réel). Les tâches par rôle et les accusés de réception s’affichent sur la même page.',
+      'Choisissez « Historique » pour consulter les incidents passés et remplir le retour d’expérience (REX).',
+    ],
+    'Vous déclenchez et suivez un incident sans passer par CORO Sentinelle.',
+    ['coro-client-portal/app/incidents/page.tsx'],
+    ['Compte client actif rattaché au bâtiment, avec la permission incident correspondant à l’action.'],
+    ['En cas de danger immédiat, composez d’abord le 911.'],
   ),
   article(
     'main-courante',
