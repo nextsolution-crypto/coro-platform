@@ -28,6 +28,10 @@ const PERMISSIONS = [
   "COMMERCIAL_CONTRACT_PREPARE",
   "COMMERCIAL_CONTRACT_ACTIVATE",
   "COMMERCIAL_ENTITLEMENT_PROVISION",
+  "COMMERCIAL_SUBSCRIPTION_MANAGE",
+  "COMMERCIAL_BILLING_MANAGE",
+  "COMMERCIAL_BILLING_APPROVE",
+  "COMMERCIAL_PAYMENT_RECORD",
   "ORGANIZATION_360_READ",
   "FINANCIAL_RENDEMENT_READ",
   "FINANCIAL_SALE_VALIDATE",
@@ -37,6 +41,33 @@ const PERMISSIONS = [
   "EXERCISE_REPORT_PUBLISH",
 ] as const;
 type Scope = "ORGANIZATION" | "GLOBAL";
+/** Libellés en français (la valeur technique reste envoyée au serveur). */
+const PERMISSION_LABELS: Record<string, [group: string, label: string]> = {
+  COMMERCIAL_CATALOG_MANAGE: ["Commercial", "Gérer le catalogue et les tarifs"],
+  COMMERCIAL_CONFIGURATION_MANAGE: ["Commercial", "Gérer la configuration tarifaire"],
+  COMMERCIAL_CONTENT_MANAGE: ["Commercial", "Gérer les contenus et clauses"],
+  COMMERCIAL_LEGAL_ISSUER_MANAGE: ["Commercial", "Gérer l’émetteur légal"],
+  COMMERCIAL_WORKSPACE_MANAGE: ["Commercial", "Gérer les dossiers commerciaux"],
+  COMMERCIAL_PROPOSAL_PREPARE: ["Commercial", "Préparer des propositions"],
+  COMMERCIAL_PROPOSAL_ISSUE: ["Commercial", "Émettre des propositions"],
+  COMMERCIAL_CONTRACT_PREPARE: ["Commercial", "Préparer des contrats"],
+  COMMERCIAL_CONTRACT_ACTIVATE: ["Commercial", "Activer des contrats"],
+  COMMERCIAL_ENTITLEMENT_PROVISION: ["Commercial", "Ouvrir des droits d’accès"],
+  COMMERCIAL_SUBSCRIPTION_MANAGE: ["Facturation", "Gérer les abonnements"],
+  COMMERCIAL_BILLING_MANAGE: ["Facturation", "Préparer les factures"],
+  COMMERCIAL_BILLING_APPROVE: ["Facturation", "Approuver et émettre les factures"],
+  COMMERCIAL_PAYMENT_RECORD: ["Facturation", "Enregistrer les paiements"],
+  ORGANIZATION_360_READ: ["Supervision", "Consulter la fiche 360 d’une organisation"],
+  FINANCIAL_RENDEMENT_READ: ["Finances", "Consulter le rendement financier"],
+  FINANCIAL_SALE_VALIDATE: ["Finances", "Valider les ventes"],
+  FINANCIAL_ADVISOR_COST_MANAGE: ["Finances", "Gérer le coût des conseillers"],
+  EXERCISE_REPORT_REVIEW: ["Rapports d’exercice", "Réviser les rapports d’exercice"],
+  EXERCISE_REPORT_APPROVE: ["Rapports d’exercice", "Approuver les rapports d’exercice"],
+  EXERCISE_REPORT_PUBLISH: ["Rapports d’exercice", "Publier les rapports d’exercice"],
+};
+const permissionLabel = (code: string) => PERMISSION_LABELS[code]?.[1] ?? code;
+const SCOPE_LABELS: Record<Scope, string> = { ORGANIZATION: "Une organisation", GLOBAL: "Toutes les organisations" };
+const GRANT_STATUS: Record<string, string> = { ACTIVE: "Active", REVOKED: "Révoquée", EXPIRED: "Expirée", SCHEDULED: "Planifiée" };
 type User = {
   id: string;
   email: string;
@@ -257,9 +288,9 @@ function GrantsAdministration() {
         title="Permissions plateforme"
         subtitle={
           <>
-            Autorité : <strong>{authority.view?.authorityStatus}</strong>. Les
-            droits sont accordés uniquement par le Founder et validés par le
-            backend.
+Seul le fondateur accorde ces droits ; le serveur vérifie chaque
+            demande. Utilisez-les pour déléguer une tâche précise (préparer des
+            factures, émettre des propositions…) à un employé CORO.
           </>
         }
       />
@@ -306,8 +337,14 @@ function GrantsAdministration() {
                 )
               }
             >
-              {PERMISSIONS.map((value) => (
-                <option key={value}>{value}</option>
+              {Array.from(new Set(PERMISSIONS.map((value) => PERMISSION_LABELS[value]?.[0] ?? "Autres"))).map((groupName) => (
+                <optgroup key={groupName} label={groupName}>
+                  {PERMISSIONS.filter((value) => (PERMISSION_LABELS[value]?.[0] ?? "Autres") === groupName).map((value) => (
+                    <option key={value} value={value}>
+                      {permissionLabel(value)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -325,7 +362,7 @@ function GrantsAdministration() {
                       setGlobalAcknowledged(false);
                     }}
                   />
-                  {value}
+                  {SCOPE_LABELS[value]}
                 </label>
               ))}
             </div>
@@ -352,7 +389,7 @@ function GrantsAdministration() {
             </label>
           ) : (
             <label className={styles.globalWarning}>
-              <strong className="block">Attention : portée GLOBAL</strong>
+              <strong className="block">Attention : toutes les organisations</strong>
               <span className="mt-1 flex items-start gap-2">
                 <input
                   className="mt-1"
@@ -370,7 +407,7 @@ function GrantsAdministration() {
           <label className="cgx-field lg:col-span-2">
             <span className="cgx-field__label">Justification obligatoire</span>
             <textarea
-              aria-label="Justification du grant"
+              aria-label="Justification de la permission"
               className="cgx-input"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
@@ -416,12 +453,12 @@ function GrantsAdministration() {
                 key={grant.id}
                 as="article"
                 padding="md"
-                label={grant.permission}
+                label={permissionLabel(grant.permission)}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="break-words font-semibold">
-                      {grant.permission}
+                      {permissionLabel(grant.permission)}
                     </h3>
                     <p className="break-words text-sm text-slate-600">
                       {userNames.get(grant.userId) ??
@@ -431,13 +468,13 @@ function GrantsAdministration() {
                   <StatusBadge
                     tone={grant.status === "ACTIVE" ? "success" : "neutral"}
                   >
-                    {grant.status}
+                    {GRANT_STATUS[grant.status] ?? grant.status}
                   </StatusBadge>
                 </div>
                 <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <dt className="font-medium">Portée</dt>
-                    <dd>{grant.scope}</dd>
+                    <dd>{SCOPE_LABELS[grant.scope as Scope] ?? grant.scope}</dd>
                   </div>
                   <div>
                     <dt className="font-medium">Organisation</dt>
@@ -457,7 +494,7 @@ function GrantsAdministration() {
                   </div>
                   <div>
                     <dt className="font-medium">Accordé par</dt>
-                    <dd className="break-all">{grant.grantedByUserId}</dd>
+                    <dd className="break-all">{userNames.get(grant.grantedByUserId) ?? "Fondateur"}</dd>
                   </div>
                   <div className="sm:col-span-2">
                     <dt className="font-medium">Justification</dt>
@@ -510,12 +547,12 @@ function GrantsAdministration() {
         title={
           confirmation?.kind === "revoke"
             ? "Confirmer la révocation"
-            : "Confirmer la portée GLOBAL"
+            : "Confirmer : toutes les organisations"
         }
         description={
           confirmation?.kind === "revoke"
-            ? `La permission ${confirmation.grant.permission} sera révoquée immédiatement après validation du serveur.`
-            : "Cette permission s’appliquera à toutes les organisations. Le backend demeure l’autorité finale."
+            ? `La permission « ${permissionLabel(confirmation.grant.permission)} » sera révoquée immédiatement après validation du serveur.`
+            : "Cette permission s’appliquera à toutes les organisations. Le serveur vérifie chaque demande."
         }
         tone={confirmation?.kind === "revoke" ? "danger" : "default"}
         dismissOnBackdrop={!busy}
