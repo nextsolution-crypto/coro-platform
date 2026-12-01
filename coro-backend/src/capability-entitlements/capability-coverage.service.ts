@@ -312,7 +312,7 @@ export function grantState(
 
 export async function optionsMatrix(prisma: PrismaService, organizationId: string, now = new Date()) {
   const [organization, clients, grants, policies] = await Promise.all([
-    prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
+    prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true, commercialRelationship: true } }),
     prisma.client.findMany({
       where: { organizationId, isActive: true },
       select: {

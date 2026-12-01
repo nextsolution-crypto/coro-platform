@@ -38,7 +38,7 @@ type Grant = {
 type Matrix = {
   asOf: string;
   enforcementMode: "OFF" | "AUDIT" | "ENFORCE";
-  organization: { id: string; name: string } | null;
+  organization: { id: string; name: string; commercialRelationship: "DIRECT" | "PARTNER" | "INTERNAL" | null } | null;
   options: Option[];
   clients: Array<{ id: string; name: string; buildings: Array<{ id: string; name: string }> }>;
   grants: Grant[];
@@ -179,6 +179,7 @@ export default function OptionsSwitchboard({ organizationId }: { organizationId:
         <SwitchDialog
           organizationId={organizationId}
           dialog={dialog}
+          relationship={data.organization?.commercialRelationship ?? null}
           onClose={() => setDialog(null)}
           onDone={(msg) => {
             setDialog(null);
@@ -246,9 +247,20 @@ function Cell({ option, own, inherited, onGrant, onManage }: { option: Option; o
   );
 }
 
-function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizationId: string; dialog: Dialog; onClose: () => void; onDone: (msg: string) => void }) {
-  const [kind, setKind] = useState<"TRIAL" | "MANUAL_OVERRIDE">("TRIAL");
-  const [until, setUntil] = useState(addDays(30));
+/** Règles du moteur de droits : un essai ou un accès offert dure 30 jours au plus ; une organisation interne reçoit un accès interne, sans fin. */
+const MAX_TEMPORARY_DAYS = 30;
+type Kind = "TRIAL" | "MANUAL_OVERRIDE" | "INTERNAL";
+const KIND_CHOICES: Record<string, Array<[Kind, string]>> = {
+  INTERNAL: [["INTERNAL", "Interne (sans date de fin)"]],
+  DIRECT: [["TRIAL", "Essai"], ["MANUAL_OVERRIDE", "Offert"]],
+  PARTNER: [["TRIAL", "Essai"], ["MANUAL_OVERRIDE", "Offert"]],
+  NONE: [["TRIAL", "Essai"]],
+};
+
+function SwitchDialog({ organizationId, dialog, relationship, onClose, onDone }: { organizationId: string; dialog: Dialog; relationship: string | null; onClose: () => void; onDone: (msg: string) => void }) {
+  const choices = KIND_CHOICES[relationship ?? "NONE"] ?? KIND_CHOICES.NONE;
+  const [kind, setKind] = useState<Kind>(choices[0][0]);
+  const [until, setUntil] = useState(addDays(MAX_TEMPORARY_DAYS));
   const [reason, setReason] = useState("");
   const [warnings, setWarnings] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -258,18 +270,28 @@ function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizatio
   const grant = dialog.kind === "manage" ? dialog.grant : null;
   const locked = grant && (grant.source === "CONTRACT" || grant.source === "DISTRIBUTION");
 
+  const [openedAt] = useState(() => Date.now());
+  const nowIso = new Date(openedAt).toISOString();
+  // Fin de journée, sans dépasser 30 jours après le début (règle du moteur).
+  const endOf = (from: string | null) => {
+    const end = new Date(`${until}T23:59:59`);
+    const cap = new Date((from ? new Date(from).getTime() : openedAt) + MAX_TEMPORARY_DAYS * 86_400_000 - 60_000);
+    return (end > cap ? cap : end).toISOString();
+  };
   const createBody = (ack: string[]) => ({
     capabilityCode: option.code,
     scope: target.scope,
     clientId: target.clientId ?? undefined,
     buildingId: target.buildingId ?? undefined,
     enabled: true,
-    distributable: false,
+    ...(kind === "INTERNAL" ? {} : { distributable: false, effectiveUntil: endOf(null) }),
     effectiveFrom: new Date().toISOString(),
-    effectiveUntil: new Date(`${until}T23:59:59`).toISOString(),
     reason: reason.trim(),
     acknowledgedWarningCodes: ack,
   });
+  const temporary = kind !== "INTERNAL";
+  const grantTemporary = grant ? grant.source === "TRIAL" || grant.source === "MANUAL_OVERRIDE" : temporary;
+  const maxDate = grant && grantTemporary && grant.effectiveFrom ? isoDay(new Date(new Date(grant.effectiveFrom).getTime() + (MAX_TEMPORARY_DAYS - 1) * 86_400_000)) : addDays(MAX_TEMPORARY_DAYS);
 
   /** Aperçu du moteur de droits : affiche les avertissements à confirmer avant d’écrire. */
   const run = async (operation: string, send: (ack: string[]) => Promise<unknown>, previewExtra: Record<string, unknown>, message: string) => {
@@ -295,10 +317,12 @@ function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizatio
 
   const grantNow = () =>
     run(
-      kind === "TRIAL" ? "CREATE_TRIAL" : "CREATE_MANUAL_OVERRIDE",
-      (ack) => api.post(`${base}/${kind === "TRIAL" ? "trials" : "manual-overrides"}`, createBody(ack)),
+      kind === "TRIAL" ? "CREATE_TRIAL" : kind === "MANUAL_OVERRIDE" ? "CREATE_MANUAL_OVERRIDE" : "CREATE_INTERNAL",
+      (ack) => api.post(`${base}/${kind === "TRIAL" ? "trials" : kind === "MANUAL_OVERRIDE" ? "manual-overrides" : "internal"}`, createBody(ack)),
       { ...createBody([]), source: kind },
-      `${option.label} activé (${kind === "TRIAL" ? "essai" : "offert"}) jusqu’au ${day(new Date(`${until}T12:00:00`).toISOString())} : ${target.label}.`,
+      kind === "INTERNAL"
+        ? `${option.label} activé (interne, sans fin) : ${target.label}.`
+        : `${option.label} activé (${kind === "TRIAL" ? "essai" : "offert"}) jusqu’au ${day(endOf(null))} : ${target.label}.`,
     );
   const transition = (op: "DISABLE" | "ENABLE" | "CHANGE_DATES", path: string, extra: Record<string, unknown>, message: string) =>
     run(
@@ -358,30 +382,32 @@ function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizatio
               <>
                 <span style={label}>Type d’accès</span>
                 <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                  {(
-                    [
-                      ["TRIAL", "Essai"],
-                      ["MANUAL_OVERRIDE", "Offert"],
-                    ] as const
-                  ).map(([k, l]) => (
-                    <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setWarnings(null); if (k === "MANUAL_OVERRIDE") setUntil(addDays(365)); else setUntil(addDays(30)); }} style={{ ...secondary, borderColor: kind === k ? C.red : C.border, color: kind === k ? C.red : C.text }}>
+                  {choices.map(([k, l]) => (
+                    <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setWarnings(null); }} style={{ ...secondary, borderColor: kind === k ? C.red : C.border, color: kind === k ? C.red : C.text }}>
                       {l}
                     </button>
                   ))}
                 </div>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: C.muted }}>
+                  {relationship === "INTERNAL"
+                    ? "Organisation interne : l’accès est interne et n’a pas de date de fin."
+                    : relationship
+                      ? "Un essai ou un accès offert dure 30 jours au plus. Au-delà, l’option se vend par contrat."
+                      : "Relation commerciale non définie : seul un essai de 30 jours au plus est possible. Définissez-la dans la fiche Organisation → Commercial."}
+                </p>
               </>
             )}
-            {(dialog.kind === "grant" || (grant && grant.state !== "DISABLED")) && (
+            {((dialog.kind === "grant" && temporary) || (grant && grant.state !== "DISABLED" && grantTemporary)) && (
               <label style={label}>
                 {dialog.kind === "grant" ? "Actif jusqu’au" : "Nouvelle date de fin"}
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-                  {[14, 30, 60, 90, 365].map((n) => (
+                  {[7, 14, 30].map((n) => (
                     <button key={n} type="button" onClick={() => { setUntil(addDays(n)); setWarnings(null); }} style={{ ...secondary, padding: "4px 10px", fontSize: 12 }}>
-                      {n === 365 ? "1 an" : `${n} j`}
+                      {n} j
                     </button>
                   ))}
                 </div>
-                <input type="date" value={until} min={addDays(1)} onChange={(e) => { setUntil(e.target.value); setWarnings(null); }} style={input} />
+                <input type="date" value={until} min={addDays(1)} max={maxDate} onChange={(e) => { setUntil(e.target.value); setWarnings(null); }} style={input} />
               </label>
             )}
             <label style={label}>
@@ -398,6 +424,11 @@ function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizatio
                 </ul>
               </div>
             )}
+            {grant && grant.state === "EXPIRED" && grantTemporary && endOf(grant.effectiveFrom) <= nowIso && (
+              <p style={{ margin: "12px 0 0", fontSize: 13, color: C.text }}>
+                Cet essai a atteint sa durée maximale de 30 jours. Pour continuer, préparez une offre : à la signature, le contrat ouvre l’accès.
+              </p>
+            )}
             {error && (
               <p role="alert" style={{ margin: "12px 0 0", padding: 10, borderRadius: 6, background: "#FDEDEC", color: C.red, fontSize: 13 }}>
                 {error}
@@ -411,9 +442,9 @@ function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizatio
               )}
               {grant && grant.state === "ACTIVE" && (
                 <>
-                  <button type="button" disabled={busy || !reasonOk} onClick={() => transition("CHANGE_DATES", "change-dates", { effectiveFrom: grant.effectiveFrom, effectiveUntil: new Date(`${until}T23:59:59`).toISOString() }, `${option.label} : nouvelle fin le ${day(new Date(`${until}T12:00:00`).toISOString())}.`)} style={{ ...secondary, opacity: busy || !reasonOk ? 0.6 : 1 }}>
+                  {grantTemporary && <button type="button" disabled={busy || !reasonOk} onClick={() => transition("CHANGE_DATES", "change-dates", { effectiveFrom: grant.effectiveFrom, effectiveUntil: endOf(grant.effectiveFrom) }, `${option.label} : nouvelle fin le ${day(endOf(grant.effectiveFrom))}.`)} style={{ ...secondary, opacity: busy || !reasonOk ? 0.6 : 1 }}>
                     {warnings?.length ? "Confirmer la date" : "Changer la date de fin"}
-                  </button>
+                  </button>}
                   <button type="button" disabled={busy || !reasonOk} onClick={() => transition("DISABLE", "disable", { effectiveFrom: new Date().toISOString() }, `${option.label} désactivé : ${target.label}.`)} style={{ ...primary, opacity: busy || !reasonOk ? 0.6 : 1 }}>
                     {warnings?.length ? "Confirmer et désactiver" : "Désactiver maintenant"}
                   </button>
@@ -424,8 +455,8 @@ function SwitchDialog({ organizationId, dialog, onClose, onDone }: { organizatio
                   Réactiver
                 </button>
               )}
-              {grant && grant.state === "EXPIRED" && (
-                <button type="button" disabled={busy || !reasonOk} onClick={() => transition("CHANGE_DATES", "change-dates", { effectiveFrom: grant.effectiveFrom, effectiveUntil: new Date(`${until}T23:59:59`).toISOString() }, `${option.label} prolongé jusqu’au ${day(new Date(`${until}T12:00:00`).toISOString())}.`)} style={{ ...primary, opacity: busy || !reasonOk ? 0.6 : 1 }}>
+              {grant && grant.state === "EXPIRED" && grant.source !== "INTERNAL" && endOf(grant.effectiveFrom) > nowIso && (
+                <button type="button" disabled={busy || !reasonOk} onClick={() => transition("CHANGE_DATES", "change-dates", { effectiveFrom: grant.effectiveFrom, effectiveUntil: endOf(grant.effectiveFrom) }, `${option.label} prolongé jusqu’au ${day(endOf(grant.effectiveFrom))}.`)} style={{ ...primary, opacity: busy || !reasonOk ? 0.6 : 1 }}>
                   Prolonger
                 </button>
               )}
