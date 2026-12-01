@@ -70,4 +70,9 @@ export class CommercialSalesController {
   sales() {
     return this.salesService.sales(new Date());
   }
+
+  @Get('contracts-portfolio')
+  contractsPortfolio() {
+    return this.salesService.contractsPortfolio(new Date());
+  }
 }

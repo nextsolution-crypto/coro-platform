@@ -36,7 +36,7 @@ export default function CommercialOrganizationIndex({
       <div className="mx-auto max-w-6xl p-6">
         <h1 className="text-3xl font-semibold">{title}</h1>
         <p className="text-sm text-slate-600">
-          {description} Read-only index; no mutation UX.
+          {description}
         </p>
         <div className="mt-6 rounded-xl border bg-white">
           {data?.items?.map((o) => (

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { contractsPortfolio } from './commercial-contracts-portfolio';
 
 const DAY = 86_400_000;
 const num = (value: unknown) => (value === null || value === undefined ? 0 : Number(value));
@@ -51,6 +52,10 @@ export function latestRevision<T extends { revisionNumber: number }>(revisions: 
 @Injectable()
 export class CommercialSalesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  contractsPortfolio(now = new Date()) {
+    return contractsPortfolio(this.prisma, now);
+  }
 
   async sales(now = new Date()) {
     const since12m = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
