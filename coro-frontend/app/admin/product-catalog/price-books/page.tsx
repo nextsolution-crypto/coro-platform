@@ -46,6 +46,24 @@ type Book = {
   archivedAt: string | null;
   versions: Version[];
 };
+const VERSION_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Brouillon",
+  SCHEDULED: "Planifiée",
+  ACTIVE: "En vigueur",
+  ARCHIVED: "Archivée",
+  CANCELLED: "Annulée",
+};
+const PRICING_MODEL_LABELS: Record<string, string> = {
+  FLAT: "Forfait",
+  PER_SEAT: "Par utilisateur",
+  PER_SITE: "Par bâtiment",
+  PER_UNIT: "Par unité (heure)",
+  TIERED: "Par paliers",
+  CAPACITY_BAND: "Bande de capacité (prix total de la bande)",
+  USAGE: "À l’usage",
+  COMPLEXITY: "Selon la complexité",
+  CUSTOM: "Sur mesure",
+};
 const toMinor = (v: string) => {
   if (!/^\d+(?:\.\d{1,2})?$/.test(v)) throw new Error("Montant CAD invalide.");
   const [w, f = ""] = v.split(".");
@@ -100,7 +118,10 @@ export default function Page() {
     <AppLayout>
       <main className="mx-auto max-w-7xl space-y-6 p-6">
         <header>
-          <h1 className="text-3xl font-semibold">Catalogues tarifaires</h1>
+          <a href="/admin/product-catalog" className="text-sm text-slate-500">
+            ← Catalogue et tarifs
+          </a>
+          <h1 className="text-3xl font-semibold">Grilles tarifaires et versions</h1>
           <p className="text-sm text-slate-600">
             CAD uniquement pour l’édition actuelle. Cette surface configure
             exclusivement les prix clients.
@@ -212,7 +233,7 @@ export default function Page() {
                   <div className="flex flex-wrap justify-between gap-2">
                     <div>
                       <strong>
-                        v{v.versionNumber} · {v.status}
+                        v{v.versionNumber} · {VERSION_STATUS_LABELS[v.status] ?? v.status}
                       </strong>
                       <p className="text-xs text-slate-500">
                         {v.effectiveFrom?.slice(0, 10) ?? "Date non définie"} ·{" "}
@@ -306,12 +327,14 @@ export default function Page() {
                             <td>
                               {revenueCategoryLabel(c.revenueCategory as never)}
                             </td>
-                            <td>{c.pricingModel}</td>
+                            <td>{PRICING_MODEL_LABELS[c.pricingModel] ?? c.pricingModel}</td>
                             <td>
                               {money(c.amountMinor)}
                               {c.tiers.map((t) => (
                                 <div key={t.id} className="text-xs">
-                                  {t.minimumQuantity}–{t.maximumQuantity ?? "∞"}
+                                  {t.maximumQuantity === null
+                                    ? `${Number(t.minimumQuantity)} et plus`
+                                    : `${Number(t.minimumQuantity)} à ${Number(t.maximumQuantity) - 1}`}
                                   : {money(t.amountMinor)}{" "}
                                   {v.status === "DRAFT" && (
                                     <>
