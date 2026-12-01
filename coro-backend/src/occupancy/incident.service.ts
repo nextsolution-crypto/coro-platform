@@ -595,7 +595,8 @@ export class IncidentService {
         console.error(`[IncidentService] SMS refusé par Brevo (HTTP ${res.status}).`);
         return false;
       }
-      const providerBody: unknown = await res.json().catch(() => null);
+      let providerBody: unknown = null;
+      try { providerBody = await res.json(); } catch { providerBody = null; }
       SmsUsageLedger.record({ organizationId, operation: 'INCIDENT_NOTIFICATION', content, providerBody });
       return true;
     } catch (e) {
