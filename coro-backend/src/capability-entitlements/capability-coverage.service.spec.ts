@@ -47,7 +47,7 @@ describe('CapabilityCoverageService (M8-07)', () => {
     // Sentinelle (active sur b1) couvre aussi Incident.
     expect(kinds).not.toContain('INCIDENT:PROMISED_NOT_ACTIVE');
     expect(kinds).not.toContain('SECURITY_WORKSTATION:ACTIVE_NOT_ON_SITE'); // présenté sur /sentinelle
-    expect(kinds).toContain('SECURITY_WORKSTATION:LICENSED_NOT_DEPLOYED');
+    expect(kinds).toContain('SECURITY_WORKSTATION:INCLUDED_NOT_DEPLOYED');
     expect(kinds).not.toContain('SENTINELLE:PROMISED_NOT_ACTIVE');
     expect(report.offers).toHaveLength(COVERAGE_OFFERS.length);
   });
@@ -73,7 +73,7 @@ describe('vue d’ensemble de toutes les organisations', () => {
       capabilityEntitlement: {
         findMany: jest.fn().mockResolvedValue([
           { organizationId: 'o1', source: 'TRIAL', capability: { code: 'SENTINELLE' }, revisions: [{ lifecycle: 'GRANTED', enabled: true, effectiveFrom: new Date('2026-11-01'), effectiveUntil: null }] },
-          { organizationId: 'o2', source: 'INTERNAL', capability: { code: 'AI' }, revisions: [{ lifecycle: 'GRANTED', enabled: true, effectiveFrom: new Date('2026-11-01'), effectiveUntil: null }] },
+          { organizationId: 'o2', source: 'INTERNAL', capability: { code: 'SENTINELLE_POPULATION' }, revisions: [{ lifecycle: 'GRANTED', enabled: true, effectiveFrom: new Date('2026-11-01'), effectiveUntil: null }] },
         ]),
       },
     };
@@ -82,7 +82,17 @@ describe('vue d’ensemble de toutes les organisations', () => {
     const out = await new Service(prisma, resolver).summary(now);
     expect(out.organizations[0].offers.SENTINELLE).toBe(true);
     expect(out.organizations[0].offers.INCIDENT).toBe(true);
-    expect(out.gaps.map((g: { offer: string }) => g.offer)).toContain('AI');
+    expect(out.gaps.map((g: { offer: string }) => g.offer)).toContain('SENTINELLE_POPULATION');
     expect(out.gaps.map((g: { offer: string }) => g.offer)).not.toContain('SENTINELLE');
+  });
+});
+
+describe('fonctions incluses d’office', () => {
+  it('Knowledge, AI et Performance ne sont jamais des écarts « non vendus »', () => {
+    const { COVERAGE_OFFERS: offers } = jest.requireActual('./capability-coverage.service');
+    for (const key of ['KNOWLEDGE', 'AI', 'PERFORMANCE', 'SECURITY_WORKSTATION'])
+      expect(offers.find((o: { key: string }) => o.key === key).includedIn).toBeTruthy();
+    for (const key of ['SENTINELLE', 'SENTINELLE_POPULATION', 'INCIDENT', 'NETWORK'])
+      expect(offers.find((o: { key: string }) => o.key === key).includedIn).toBeUndefined();
   });
 });

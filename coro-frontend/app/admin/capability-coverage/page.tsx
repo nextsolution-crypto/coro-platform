@@ -10,7 +10,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/auth.store";
 
-type Offer = { key: string; label: string; siteRoute: string | null; technicallyEnabled: boolean };
+type Offer = { key: string; label: string; siteRoute: string | null; includedIn?: string | null; technicallyEnabled: boolean };
 type Gap = { offer: string; kind: string; message: string };
 type Summary = {
   generatedAt: string;
@@ -42,6 +42,7 @@ const GAP_LABEL: Record<string, string> = {
   PROMISED_NOT_ACTIVE: "Sur le site, mais encore vendu à personne",
   ACTIVE_NOT_ON_SITE: "Ouvert chez un client, mais aucune page du site ne le présente",
   LICENSED_NOT_DEPLOYED: "Vendu, mais désactivé sur le serveur",
+  INCLUDED_NOT_DEPLOYED: "Inclus d’office, mais désactivé sur le serveur",
 };
 
 const cell: React.CSSProperties = { padding: "8px 10px", borderBottom: "1px solid #E9ECEF", fontSize: 13 };
@@ -127,7 +128,10 @@ export default function CapabilityCoveragePage() {
                   <tr style={{ background: "#F8F9FA", textAlign: "left" }}>
                     <th style={cell}>Organisation</th>
                     {summary.offers.map((offer) => (
-                      <th key={offer.key} style={{ ...cell, fontSize: 12 }}>{offer.label}</th>
+                      <th key={offer.key} style={{ ...cell, fontSize: 12 }}>
+                        {offer.label}
+                        <div style={{ fontWeight: 400, color: "#ADB5BD" }}>{offer.includedIn ? `inclus : ${offer.includedIn}` : "option vendue à part"}</div>
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -190,7 +194,7 @@ export default function CapabilityCoveragePage() {
                       <th key={offer.key} style={{ ...cell, fontSize: 12 }}>
                         {offer.label}
                         <div style={{ fontWeight: 400, color: "#ADB5BD" }}>
-                          {offer.siteRoute ? `site : ${offer.siteRoute}` : "absent du site"}
+                          {offer.includedIn ? `inclus : ${offer.includedIn}` : offer.siteRoute ? `option · site : ${offer.siteRoute}` : "option · absente du site"}
                         </div>
                       </th>
                     ))}
