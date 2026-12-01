@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 
-type Option = { code: string; label: string; priceNote: string };
+type Option = { code: string; label: string; priceNote: string; allowedScopes: string[] };
 type Grant = {
   id: string;
   code: string;
@@ -126,7 +126,7 @@ export default function OptionsSwitchboard({ organizationId }: { organizationId:
         <div>
           <h2 style={{ margin: 0, fontSize: 17, color: C.text }}>Options de {data.organization?.name}</h2>
           <p style={{ margin: "4px 0 0", fontSize: 13, color: C.muted, maxWidth: 900 }}>
-            Activez un essai ou un accès offert d’un clic, pour toute l’organisation, un client ou un bâtiment. Un accès issu d’un contrat suit le contrat (terme, renouvellement) et se gère dans le dossier commercial.
+            Activez un essai ou un accès offert d’un clic, au niveau où l’option se vend (organisation, client ou bâtiment ; « — » : pas à ce niveau). Un accès issu d’un contrat suit le contrat (terme, renouvellement) et se gère dans le dossier commercial.
           </p>
         </div>
         <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 4, background: data.enforcementMode === "ENFORCE" ? C.greenSoft : C.amberSoft, color: data.enforcementMode === "ENFORCE" ? C.green : C.amber }}>
@@ -157,6 +157,12 @@ export default function OptionsSwitchboard({ organizationId }: { organizationId:
                 <td style={{ ...td, paddingLeft: 12 + row.depth * 22, fontWeight: row.depth < 2 ? 700 : 400, color: row.depth === 2 ? C.muted : C.text }}>{row.label}</td>
                 {data.options.map((o) => {
                   const { own, inherited } = lookup(o.code, row);
+                  if (!o.allowedScopes.includes(row.scope) && !own)
+                    return (
+                      <td key={o.code} style={{ ...td, color: C.faint, fontSize: 12 }} title="Cette option ne se vend pas à ce niveau.">
+                        {inherited ? `Hérité (${inherited.scope === "ORGANIZATION" ? "organisation" : "client"})` : "—"}
+                      </td>
+                    );
                   return (
                     <td key={o.code} style={td}>
                       <Cell option={o} own={own} inherited={inherited} onGrant={() => setDialog({ kind: "grant", option: o, target: row })} onManage={(g) => setDialog({ kind: "manage", option: o, target: row, grant: g })} />

@@ -22,7 +22,15 @@ describe('interrupteurs des options', () => {
         ]),
       },
     };
+    (prisma as Record<string, unknown>).capabilityScopePolicy = {
+      findMany: jest.fn().mockResolvedValue([
+        { scope: 'ORGANIZATION', capability: { code: 'SENTINELLE', isAvailable: true } },
+        { scope: 'SITE', capability: { code: 'SENTINELLE', isAvailable: true } },
+      ]),
+    };
     const out = await optionsMatrix(prisma as never, 'o', now);
+    expect(out.options.find((o) => o.code === 'SENTINELLE')?.allowedScopes).toEqual(['ORGANIZATION', 'SITE']);
+    expect(out.options.find((o) => o.code === 'DISPLAY')?.allowedScopes).toEqual([]);
     expect(out.grants).toHaveLength(1);
     expect(out.grants[0].contract).toMatchObject({ reference: 'C-1', renewalMode: 'AUTO', termEndAt: '2027-12-01T00:00:00.000Z' });
   });

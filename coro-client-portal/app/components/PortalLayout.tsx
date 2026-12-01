@@ -142,6 +142,7 @@ export default function PortalLayout({
   // M11-01 — families outside the client's contract are hidden once the
   // platform enforces contracts (the API answers hideOutsideContract).
   const [sentinelleHidden, setSentinelleHidden] = useState(false);
+  const [displayHidden, setDisplayHidden] = useState(false);
   useEffect(() => {
     if (offlineVaultMode || !user?.organizationId) return;
     let active = true;
@@ -150,6 +151,9 @@ export default function PortalLayout({
         if (!active) return;
         setSentinelleHidden(
           result?.hideOutsideContract === true && result.families?.SENTINELLE === false,
+        );
+        setDisplayHidden(
+          result?.hideOutsideContract === true && result.families?.DISPLAY === false,
         );
       })
       .catch(() => undefined);
@@ -175,7 +179,7 @@ export default function PortalLayout({
 
   const onlineNavItems = [
     { label: "Tableau de bord", path: "/dashboard", icon: LayoutDashboard },
-    ...(user?.displayPermissions?.includes("DISPLAY_CLIENT_PLAN_READ")
+    ...(user?.displayPermissions?.includes("DISPLAY_CLIENT_PLAN_READ") && !displayHidden
       ? [{ label: "CORO Display", path: "/display", icon: MonitorUp }]
       : []),
     { label: "Bâtiments", path: "/buildings", icon: Building2 },
