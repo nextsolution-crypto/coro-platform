@@ -169,6 +169,7 @@ describe('Population access recovery', () => {
       undefined,
       undefined,
       'program-1',
+      expect.objectContaining({}),
     );
     expect(result).not.toHaveProperty('subscriberId');
     expect(result).not.toHaveProperty('verificationId');
@@ -193,6 +194,7 @@ describe('Population access recovery', () => {
       undefined,
       undefined,
       'program-1',
+      expect.objectContaining({}),
     );
   });
 

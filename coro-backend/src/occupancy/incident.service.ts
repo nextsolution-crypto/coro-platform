@@ -557,7 +557,7 @@ export class IncidentService {
   // Retourne true seulement si Brevo a accepté l'envoi (ou s'il est simulé
   // pour une organisation de démonstration). Aucun expéditeur de repli :
   // sans BREVO_SMS_SENDER, l'envoi est refusé et journalisé (audit T8).
-  private async sendSms(to: string, content: string, organizationId: string): Promise<boolean> {
+  private async sendSms(to: string, content: string, organizationId: string, buildingId?: string): Promise<boolean> {
     const phone = normalizePhone(to);
     if (!phone) return false;
     if (!this.demoCommunicationPolicy) {
@@ -597,7 +597,7 @@ export class IncidentService {
       }
       let providerBody: unknown = null;
       try { providerBody = await res.json(); } catch { providerBody = null; }
-      SmsUsageLedger.record({ organizationId, operation: 'INCIDENT_NOTIFICATION', content, providerBody });
+      SmsUsageLedger.record({ organizationId, operation: 'INCIDENT_NOTIFICATION', content, providerBody, context: { buildingId } });
       return true;
     } catch (e) {
       console.error('[IncidentService] Erreur SMS:', e);
@@ -956,7 +956,7 @@ export class IncidentService {
           email
             ? this.sendEmail({ to: email, toName: contact.name, subject: message.subject, html: message.html }, organizationId)
             : Promise.resolve(null),
-          phone ? this.sendSms(phone, message.sms, organizationId) : Promise.resolve(null),
+          phone ? this.sendSms(phone, message.sms, organizationId, building.id) : Promise.resolve(null),
         ]);
         await this.prisma.panicRecipient
           .update({ where: { id: recipient.id }, data: { emailAccepted, smsAccepted } })

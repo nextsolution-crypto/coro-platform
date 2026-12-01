@@ -144,22 +144,46 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
     });
     const cost = settings.creditCostMicros;
     const price = (credits: number) => (cost ? smsAmountMinor(credits, cost, settings.markupPercent) : null);
+    const buildingIds = Array.from(
+      new Set(
+        [...current.values(), ...previous.values()].flatMap((o) => Array.from(o.buildings.keys())).filter((id): id is string => id !== null),
+      ),
+    );
+    const buildings = buildingIds.length
+      ? await this.prisma.building.findMany({ where: { id: { in: buildingIds } }, select: { id: true, name: true, client: { select: { name: true } } } })
+      : [];
+    const empty = { segments: 0, credits: 0, messages: 0 };
     return {
       settings,
       currentPeriod: billingPeriodOf(curStart),
       previousPeriod: billingPeriodOf(prevStart),
       organizations: orgs
         .map((o) => {
-          const c = current.get(o.id) ?? { segments: 0, credits: 0, messages: 0 };
-          const p = previous.get(o.id) ?? { segments: 0, credits: 0, messages: 0 };
+          const c = current.get(o.id);
+          const p = previous.get(o.id);
           const older = unbilledOlder.find((r) => r.organizationId === o.id);
+          const ids = Array.from(new Set([...(c?.buildings.keys() ?? []), ...(p?.buildings.keys() ?? [])]));
           return {
             organizationId: o.id,
             name: o.name,
             internal: o.commercialRelationship === 'INTERNAL',
-            current: { ...c, estimatedMinor: price(c.credits || c.segments) },
-            previous: { ...p, estimatedMinor: price(p.credits || p.segments) },
+            current: { segments: c?.segments ?? 0, credits: c?.credits ?? 0, messages: c?.messages ?? 0, estimatedMinor: c ? price(c.credits) : price(0) },
+            previous: { segments: p?.segments ?? 0, credits: p?.credits ?? 0, messages: p?.messages ?? 0, estimatedMinor: p ? price(p.credits) : price(0) },
             unbilledOlderSegments: older?._sum.segments ?? 0,
+            buildings: ids
+              .map((id) => {
+                const b = id ? buildings.find((x) => x.id === id) : null;
+                const cb = c?.buildings.get(id) ?? empty;
+                const pb = p?.buildings.get(id) ?? empty;
+                return {
+                  buildingId: id,
+                  name: id ? (b?.name ?? 'Bâtiment retiré') : 'Sans bâtiment rattaché',
+                  clientName: b?.client?.name ?? null,
+                  current: { ...cb, estimatedMinor: price(cb.credits) },
+                  previous: { ...pb, estimatedMinor: price(pb.credits) },
+                };
+              })
+              .sort((a, b) => (a.buildingId === null ? 1 : b.buildingId === null ? -1 : a.name.localeCompare(b.name, 'fr'))),
           };
         })
         .sort((a, b) => b.current.segments + b.previous.segments - (a.current.segments + a.previous.segments)),
@@ -171,19 +195,42 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /**
+   * Totaux par organisation et par bâtiment sur une période. Les crédits
+   * débités par Brevo font foi ; à défaut, le nombre de segments.
+   */
   private async periodTotals(from: Date, to: Date | null) {
-    const rows = await this.prisma.smsUsageEvent.groupBy({
-      by: ['organizationId'],
-      where: { sentAt: { gte: from, ...(to ? { lt: to } : {}) } },
-      _sum: { segments: true, credits: true },
-      _count: { _all: true },
-    });
-    return new Map(
-      rows.map((r) => [
-        r.organizationId,
-        { segments: r._sum.segments ?? 0, credits: Number(r._sum.credits ?? 0), messages: r._count._all },
-      ]),
-    );
+    const where = { sentAt: { gte: from, ...(to ? { lt: to } : {}) } };
+    const [withCredits, withoutCredits] = await Promise.all([
+      this.prisma.smsUsageEvent.groupBy({
+        by: ['organizationId', 'buildingId'],
+        where: { ...where, credits: { not: null } },
+        _sum: { segments: true, credits: true },
+        _count: { _all: true },
+      }),
+      this.prisma.smsUsageEvent.groupBy({
+        by: ['organizationId', 'buildingId'],
+        where: { ...where, credits: null },
+        _sum: { segments: true },
+        _count: { _all: true },
+      }),
+    ]);
+    type Totals = { segments: number; credits: number; messages: number };
+    const byOrg = new Map<string, Totals & { buildings: Map<string | null, Totals> }>();
+    const add = (organizationId: string, buildingId: string | null, segments: number, credits: number, messages: number) => {
+      const org = byOrg.get(organizationId) ?? { segments: 0, credits: 0, messages: 0, buildings: new Map() };
+      const b = org.buildings.get(buildingId) ?? { segments: 0, credits: 0, messages: 0 };
+      for (const t of [org, b]) {
+        t.segments += segments;
+        t.credits = Math.round((t.credits + credits) * 10_000) / 10_000;
+        t.messages += messages;
+      }
+      org.buildings.set(buildingId, b);
+      byOrg.set(organizationId, org);
+    };
+    for (const r of withCredits) add(r.organizationId, r.buildingId, r._sum.segments ?? 0, Number(r._sum.credits ?? 0), r._count._all);
+    for (const r of withoutCredits) add(r.organizationId, r.buildingId, r._sum.segments ?? 0, r._sum.segments ?? 0, r._count._all);
+    return byOrg;
   }
 
   @Cron('0 0 7 1 * *', { timeZone: METERING_TIME_ZONE })
@@ -208,7 +255,7 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
     const { periodEnd: boundary } = previousMonthRange(now);
     const events = await this.prisma.smsUsageEvent.findMany({
       where: { billedInvoiceId: null, sentAt: { lt: boundary } },
-      select: { id: true, organizationId: true, segments: true, credits: true, sentAt: true },
+      select: { id: true, organizationId: true, buildingId: true, clientId: true, incidentEventId: true, segments: true, credits: true, sentAt: true },
     });
     const groups = new Map<string, typeof events>();
     for (const e of events) {
@@ -226,7 +273,12 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
       const segments = list.reduce((s, e) => s + e.segments, 0);
       const knownCredits = list.reduce((s, e) => s + (e.credits ? Number(e.credits) : e.segments), 0);
       const credits = Math.round(knownCredits * 10_000) / 10_000;
-      const amountMinor = smsAmountMinor(credits, settings.creditCostMicros, settings.markupPercent);
+      const costMicros = settings.creditCostMicros;
+      // Somme des lignes par bâtiment (chaque ligne est arrondie au cent).
+      const amountMinor = Array.from(groupByBuilding(list).values()).reduce(
+        (sum, t) => sum + smsAmountMinor(t.credits, costMicros, settings.markupPercent),
+        0,
+      );
       const base = { organizationId, organizationName: org?.name ?? organizationId, period, segments, credits, amountMinor };
       if (!org || org.commercialRelationship === 'INTERNAL') {
         outcomes.push({ ...base, status: 'SKIPPED_INTERNAL' });
@@ -237,7 +289,7 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
         continue;
       }
       try {
-        outcomes.push(await this.draftInvoice(base, list.map((e) => e.id), settings.markupPercent, actorUserId));
+        outcomes.push(await this.draftInvoice(base, list, settings, actorUserId));
       } catch (error) {
         const detail = error instanceof Error ? error.message : 'erreur';
         this.logger.warn(`Facture SMS non créée (${period}) : ${detail}`);
@@ -249,10 +301,12 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
 
   private async draftInvoice(
     base: Omit<SmsBillingOutcome, 'status'>,
-    eventIds: string[],
-    markupPercent: number,
+    events: SmsEventRow[],
+    settings: { creditCostMicros: number | null; markupPercent: number },
     actorUserId: string,
   ): Promise<SmsBillingOutcome> {
+    const eventIds = events.map((e) => e.id);
+    const markupPercent = settings.markupPercent;
     const [year, month] = base.period.split('-').map(Number);
     const subscription = await this.prisma.commercialSubscription.findFirst({
       where: { organizationId: base.organizationId, status: { in: ['ACTIVE', 'PAST_DUE'] } },
@@ -273,7 +327,6 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
     });
     if (!tax) return { ...base, status: 'NO_TAX_CONFIGURATION' };
     const monthLabel = `${MONTHS_FR[month - 1]} ${year}`;
-    const fmt = (n: number) => n.toLocaleString('fr-CA', { maximumFractionDigits: 2 });
     const invoice = await this.billing.createInvoice(
       base.organizationId,
       {
@@ -283,15 +336,7 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
         periodEnd: isoDate(new Date(Date.UTC(year, month, 0))),
         idempotencyKey: `sms-usage:${base.organizationId}:${base.period}`,
         reason: `Refacturation automatique des SMS de ${monthLabel}.`,
-        lines: [
-          {
-            description: `SMS envoyés en ${monthLabel} : ${fmt(base.segments)} SMS (${fmt(base.credits)} crédits), coût majoré de ${markupPercent} %`,
-            quantity: '1',
-            unitAmountMinor: String(base.amountMinor),
-            taxable: true,
-            displayOrder: 1,
-          },
-        ],
+        lines: await this.buildingLines(events, monthLabel, settings),
       },
       { userId: actorUserId },
     );
@@ -302,4 +347,67 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
     });
     return { ...base, status: 'INVOICE_DRAFTED', invoiceId };
   }
+
+  /**
+   * Une ligne de facture par bâtiment (les budgets clients sont par bâtiment).
+   * Les SMS sans bâtiment connu sont regroupés sur une dernière ligne.
+   */
+  private async buildingLines(
+    events: SmsEventRow[],
+    monthLabel: string,
+    settings: { creditCostMicros: number | null; markupPercent: number },
+  ) {
+    const byBuilding = groupByBuilding(events);
+    const ids = Array.from(byBuilding.keys()).filter((id): id is string => id !== null);
+    const buildings = ids.length
+      ? await this.prisma.building.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, client: { select: { name: true } } } })
+      : [];
+    const label = (id: string | null) => {
+      if (!id) return 'Sans bâtiment rattaché';
+      const b = buildings.find((x) => x.id === id);
+      return b ? `${b.name}${b.client?.name ? ` (${b.client.name})` : ''}` : 'Bâtiment retiré';
+    };
+    const fmt = (n: number) => n.toLocaleString('fr-CA', { maximumFractionDigits: 2 });
+    return Array.from(byBuilding.entries())
+      .map(([id, t]) => ({ id, name: label(id), ...t }))
+      .sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : a.name.localeCompare(b.name, 'fr')))
+      .map((t, index) => {
+        const incidents = t.incidents.size ? `, ${t.incidents.size} incident${t.incidents.size > 1 ? 's' : ''}` : '';
+        const description = `SMS de ${monthLabel} — ${t.name} : ${fmt(t.segments)} SMS (${fmt(t.credits)} crédits${incidents}), coût majoré de ${settings.markupPercent} %`;
+        return {
+          description: description.length > 300 ? `${description.slice(0, 297)}…` : description,
+          quantity: '1',
+          unitAmountMinor: String(smsAmountMinor(t.credits, settings.creditCostMicros ?? 0, settings.markupPercent)),
+          taxable: true,
+          displayOrder: index + 1,
+        };
+      })
+      .filter((line) => line.unitAmountMinor !== '0');
+  }
+}
+
+type SmsEventRow = {
+  id: string;
+  organizationId: string;
+  buildingId: string | null;
+  clientId: string | null;
+  incidentEventId: string | null;
+  segments: number;
+  credits: unknown;
+  sentAt: Date;
+};
+
+/** Totaux par bâtiment (null = sans bâtiment). Crédits Brevo, sinon segments. */
+export function groupByBuilding(events: Pick<SmsEventRow, 'buildingId' | 'incidentEventId' | 'segments' | 'credits'>[]) {
+  const map = new Map<string | null, { segments: number; credits: number; messages: number; incidents: Set<string> }>();
+  for (const e of events) {
+    const key = e.buildingId ?? null;
+    const t = map.get(key) ?? { segments: 0, credits: 0, messages: 0, incidents: new Set<string>() };
+    t.segments += e.segments;
+    t.credits = Math.round((t.credits + (e.credits !== null && e.credits !== undefined ? Number(e.credits) : e.segments)) * 10_000) / 10_000;
+    t.messages += 1;
+    if (e.incidentEventId) t.incidents.add(e.incidentEventId);
+    map.set(key, t);
+  }
+  return map;
 }

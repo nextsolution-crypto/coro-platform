@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
 
@@ -9,7 +9,15 @@ type Overview = {
   settings: { enabled: boolean; creditCostMicros: number | null; markupPercent: number };
   currentPeriod: string;
   previousPeriod: string;
-  organizations: { organizationId: string; name: string; internal: boolean; current: Usage; previous: Usage; unbilledOlderSegments: number }[];
+  organizations: {
+    organizationId: string;
+    name: string;
+    internal: boolean;
+    current: Usage;
+    previous: Usage;
+    unbilledOlderSegments: number;
+    buildings: { buildingId: string | null; name: string; clientName: string | null; current: Usage; previous: Usage }[];
+  }[];
   invoices: { id: string; organizationId: string; organizationName: string | null; status: string; totalMinor: number; periodStart: string; number: string | null }[];
 };
 type Outcome = { organizationId: string; organizationName: string; period: string; segments: number; amountMinor: number; status: string; detail?: string };
@@ -45,6 +53,7 @@ export default function SmsBillingPage() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [outcomes, setOutcomes] = useState<Outcome[] | null>(null);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     try {
@@ -103,7 +112,7 @@ export default function SmsBillingPage() {
           <header>
             <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: C.text }}>Refacturation des SMS</h1>
             <p style={{ margin: "6px 0 0", fontSize: 14, color: C.muted, maxWidth: 960 }}>
-              L’envoi des SMS n’est jamais limité. Chaque SMS accepté par Brevo est compté par organisation. Le 1er de chaque mois à 7 h, CORO prépare un brouillon de facture par organisation pour le mois écoulé (coût Brevo + majoration). Vous l’approuvez et l’émettez ensuite dans la facturation du client.
+              L’envoi des SMS n’est jamais limité. Chaque SMS accepté par Brevo est compté par bâtiment. Le 1er de chaque mois à 7 h, CORO prépare un brouillon de facture par organisation pour le mois écoulé, avec une ligne par bâtiment (coût Brevo + majoration) : chaque client peut imputer les frais au budget du bon immeuble. Vous l’approuvez et l’émettez ensuite dans la facturation du client.
             </p>
           </header>
           {error && <p role="alert" style={{ margin: 0, color: C.red }}>{error}</p>}
@@ -161,22 +170,51 @@ export default function SmsBillingPage() {
                   </thead>
                   <tbody>
                     {data.organizations.map((o) => (
-                      <tr key={o.organizationId}>
-                        <td style={td}>
-                          <strong>{o.name}</strong>
-                          {o.internal && <div style={{ fontSize: 12, color: C.muted }}>Interne : jamais facturée</div>}
-                        </td>
-                        {[o.current, o.previous].map((u, i) => (
-                          <td key={i} style={td}>
-                            {num(u.segments)} SMS · {num(u.credits)} crédits
-                            <div style={{ fontSize: 12, color: C.muted }}>{o.internal ? "—" : `Estimation : ${money(u.estimatedMinor)} avant taxes`}</div>
+                      <Fragment key={o.organizationId}>
+                        <tr>
+                          <td style={td}>
+                            <strong>{o.name}</strong>
+                            {o.internal && <div style={{ fontSize: 12, color: C.muted }}>Interne : jamais facturée</div>}
+                            <div>
+                              <button
+                                type="button"
+                                aria-expanded={Boolean(open[o.organizationId])}
+                                onClick={() => setOpen((v) => ({ ...v, [o.organizationId]: !v[o.organizationId] }))}
+                                style={{ marginTop: 4, padding: 0, border: "none", background: "none", color: C.red, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                              >
+                                {open[o.organizationId] ? "Masquer le détail" : `Détail par bâtiment (${o.buildings.length})`}
+                              </button>
+                            </div>
                           </td>
-                        ))}
-                        <td style={td}>{o.unbilledOlderSegments ? `${num(o.unbilledOlderSegments)} SMS` : "—"}</td>
-                        <td style={td}>
-                          <Link href={`/admin/commercial/billing/${o.organizationId}`} style={{ color: C.red, fontSize: 13, fontWeight: 600 }}>Factures →</Link>
-                        </td>
-                      </tr>
+                          {[o.current, o.previous].map((u, i) => (
+                            <td key={i} style={td}>
+                              {num(u.segments)} SMS · {num(u.credits)} crédits
+                              <div style={{ fontSize: 12, color: C.muted }}>{o.internal ? "—" : `Estimation : ${money(u.estimatedMinor)} avant taxes`}</div>
+                            </td>
+                          ))}
+                          <td style={td}>{o.unbilledOlderSegments ? `${num(o.unbilledOlderSegments)} SMS` : "—"}</td>
+                          <td style={td}>
+                            <Link href={`/admin/commercial/billing/${o.organizationId}`} style={{ color: C.red, fontSize: 13, fontWeight: 600 }}>Factures →</Link>
+                          </td>
+                        </tr>
+                        {open[o.organizationId] &&
+                          o.buildings.map((b) => (
+                            <tr key={`${o.organizationId}-${b.buildingId ?? "none"}`} style={{ background: "#FBFCFD" }}>
+                              <td style={{ ...td, paddingLeft: 28 }}>
+                                {b.name}
+                                {b.clientName && <div style={{ fontSize: 12, color: C.muted }}>{b.clientName}</div>}
+                              </td>
+                              {[b.current, b.previous].map((u, i) => (
+                                <td key={i} style={td}>
+                                  {num(u.segments)} SMS · {num(u.credits)} crédits
+                                  <div style={{ fontSize: 12, color: C.muted }}>{o.internal ? "—" : money(u.estimatedMinor)}</div>
+                                </td>
+                              ))}
+                              <td style={td}></td>
+                              <td style={td}></td>
+                            </tr>
+                          ))}
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

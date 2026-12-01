@@ -32,6 +32,9 @@ function positiveNumber(value: unknown): number | null {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** Origine d'un SMS : le bâtiment (ou l'incident, dont on déduit le bâtiment). */
+export type SmsUsageContext = { buildingId?: string | null; incidentEventId?: string | null };
+
 /**
  * Journal d'usage des SMS acceptés par Brevo, par organisation. Branché au
  * démarrage (comme PlatformMonitor) ; l'écriture ne bloque jamais l'envoi :
@@ -54,6 +57,7 @@ export class SmsUsageLedger {
     operation: string;
     content: string;
     providerBody?: unknown;
+    context?: SmsUsageContext;
   }): void {
     const prisma = SmsUsageLedger.prisma;
     if (!prisma || !input.organizationId) return;
@@ -62,20 +66,47 @@ export class SmsUsageLedger {
       positiveNumber(body.smsCount) ?? estimateSmsSegments(input.content);
     const credits = positiveNumber(body.usedCredits);
     const messageId = body.messageId ?? body.message_id ?? body.reference ?? null;
-    void prisma.smsUsageEvent
-      .create({
-        data: {
-          organizationId: input.organizationId,
-          operation: input.operation.slice(0, 80),
-          segments: Math.round(segments),
-          credits: credits === null ? null : credits.toFixed(4),
-          providerMessageId: messageId === null ? null : String(messageId).slice(0, 120),
-        },
-      })
+    const organizationId = input.organizationId;
+    void SmsUsageLedger.resolveOrigin(prisma, organizationId, input.context)
+      .then((origin) =>
+        prisma.smsUsageEvent.create({
+          data: {
+            organizationId,
+            ...origin,
+            operation: input.operation.slice(0, 80),
+            segments: Math.round(segments),
+            credits: credits === null ? null : credits.toFixed(4),
+            providerMessageId: messageId === null ? null : String(messageId).slice(0, 120),
+          },
+        }),
+      )
       .catch((error: unknown) =>
         SmsUsageLedger.logger.warn(
           `Usage SMS non journalisé : ${error instanceof Error ? error.message : 'erreur'}`,
         ),
       );
+  }
+
+  /** Retrouve bâtiment et client (même organisation) à partir du contexte. */
+  private static async resolveOrigin(
+    prisma: PrismaService,
+    organizationId: string,
+    context?: SmsUsageContext,
+  ) {
+    const incidentEventId = context?.incidentEventId ?? null;
+    let buildingId = context?.buildingId ?? null;
+    try {
+      if (!buildingId && incidentEventId) {
+        const incident = await prisma.incidentEvent.findUnique({ where: { id: incidentEventId }, select: { buildingId: true } });
+        buildingId = incident?.buildingId ?? null;
+      }
+      if (buildingId) {
+        const building = await prisma.building.findFirst({ where: { id: buildingId, organizationId }, select: { id: true, clientId: true } });
+        if (building) return { buildingId: building.id, clientId: building.clientId ?? null, incidentEventId };
+      }
+    } catch {
+      // Origine inconnue : le SMS reste compté pour l'organisation.
+    }
+    return { buildingId: null, clientId: null, incidentEventId };
   }
 }
