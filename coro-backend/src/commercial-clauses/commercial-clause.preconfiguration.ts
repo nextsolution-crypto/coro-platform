@@ -427,11 +427,11 @@ const founderPolicyAlignment: Partial<
   },
   ADDITIONAL_FEES: {
     legalReviewNotes:
-      'Valider les quotas courriel, les modalités d’usage SMS et leur présentation contractuelle avant approbation.',
+      'Décision du fondateur (1er déc. 2026) : SMS jamais limités, facturés en sus selon l’usage au coût du fournisseur majoré de 15 %, ventilés par bâtiment; courriels inclus. Valider la présentation contractuelle avant approbation.',
     textFR:
-      'Aucun frais additionnel n’est exigible sans fondement dans l’offre acceptée ou une modification convenue. Pour Sentinelle Population, l’abonnement SaaS est distinct de la consommation de communications. Les SMS sont facturés selon l’usage aux tarifs gouvernés par le PriceBook applicable, lesquels doivent être divulgués et acceptés avant activation; aucun tarif SMS n’est fixé par la présente clause. Les quotas et limites de courriels doivent être définis dans l’entente applicable. L’acceptation par le fournisseur, l’envoi et la livraison confirmée sont des événements distincts, et aucune livraison universelle n’est garantie.',
+      'Aucun frais additionnel n’est exigible sans fondement dans l’offre acceptée ou une modification convenue. L’envoi de SMS n’est jamais limité par CORO. Les SMS acceptés par le fournisseur de messagerie sont facturés en sus, selon l’usage réel, au coût du fournisseur majoré de quinze pour cent (15 %); la facture mensuelle les ventile par bâtiment. Les courriels sont inclus dans l’abonnement. L’acceptation par le fournisseur, l’envoi et la livraison confirmée sont des événements distincts, et la livraison universelle n’est pas garantie.',
     textEN:
-      'No additional fee is payable unless supported by the accepted offer or an agreed change. For Sentinelle Population, the SaaS subscription is separate from communication consumption. SMS is charged based on usage at rates governed by the applicable PriceBook, which must be disclosed and accepted before activation; this clause sets no SMS rate. Email quotas and limits must be defined in the applicable agreement. Provider acceptance, dispatch and confirmed delivery are distinct events, and universal delivery is not guaranteed.',
+      'No additional fee is payable unless supported by the accepted offer or an agreed change. CORO never caps SMS sending. SMS accepted by the messaging provider are billed in addition, based on actual usage, at the provider’s cost plus fifteen percent (15%); the monthly invoice itemizes them by building. Email is included in the subscription. Provider acceptance, dispatch and confirmed delivery are distinct events, and universal delivery is not guaranteed.',
   },
   CONFIDENTIALITY: {
     legalReviewNotes:

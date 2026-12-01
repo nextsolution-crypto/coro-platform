@@ -58,10 +58,12 @@ describe('B01 standard clause preconfiguration registry', () => {
     expect(byCategory.get('DATA_RETENTION_AND_RETURN')?.textEN).toContain(
       'thirty (30) calendar days',
     );
+    // Décision du 1er déc. 2026 : SMS jamais limités, facturés en sus par bâtiment.
     expect(byCategory.get('ADDITIONAL_FEES')?.textEN).toContain(
-      'SMS is charged based on usage',
+      'billed in addition, based on actual usage',
     );
-    expect(byCategory.get('ADDITIONAL_FEES')?.textEN).toContain('PriceBook');
+    expect(byCategory.get('ADDITIONAL_FEES')?.textEN).toContain('never caps SMS');
+    expect(byCategory.get('ADDITIONAL_FEES')?.textEN).toContain('by building');
     expect(byCategory.get('ADDITIONAL_FEES')?.textEN).not.toMatch(
       /\$|\b\d+[.,]\d{2}\b/,
     );
