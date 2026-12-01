@@ -36,11 +36,12 @@ describe('Phase 2A schema and seed contract', () => {
     );
     expect(schema).toContain('commercialRelationship CommercialRelationship?');
   });
-  it('déclare exactement les quinze codes commerciaux et aucune capability interdite', () => {
+  it('déclare exactement les seize codes commerciaux (dont DISPLAY) et aucune capability interdite', () => {
     const block = schema.match(/enum CapabilityCode \{([\s\S]*?)\}/)?.[1] ?? '';
     expect(codes.every((code) => block.includes(code))).toBe(true);
     expect(block).not.toMatch(/BOOKING|PLANNER|DOCUMENTS|PROJECTS/);
-    expect(block.split('\n').filter((line) => line.trim())).toHaveLength(15);
+    expect(block.split('\n').filter((line) => line.trim())).toHaveLength(16);
+    expect(block).toContain('DISPLAY');
   });
   it('seed neuf capabilities, 27 policies, aucun PriceBook et aucun prix', () => {
     const capabilityValues =
