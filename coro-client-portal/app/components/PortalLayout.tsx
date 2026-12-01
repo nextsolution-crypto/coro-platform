@@ -22,7 +22,7 @@ import {
   BookOpenCheck,
   Sparkles,
   MonitorUp,
-  ClipboardCheck, LifeBuoy, Handshake } from "lucide-react";
+  ClipboardCheck, LifeBuoy, Handshake, Siren } from "lucide-react";
 import workspace from "./PortalWorkspace.module.css";
 import { resolveActivePortalNavigationPath } from "./active-navigation";
 
@@ -179,6 +179,7 @@ export default function PortalLayout({
       ? [{ label: "CORO Display", path: "/display", icon: MonitorUp }]
       : []),
     { label: "Bâtiments", path: "/buildings", icon: Building2 },
+    { label: "Incidents", path: "/incidents", icon: Siren },
     ...(operationsEnabled
       ? [{ label: "Poste de sécurité", path: "/security-workstation", icon: ClipboardCheck }]
       : []),

@@ -62,7 +62,7 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 - Grille `professional-direct/v2` publiée le 30 nov. 2026 : paliers 1-3 à 176-200 sites, site additionnel à 100 $/an au-delà de 200, Sentinelle par site (99/79/59 $ par mois), mise en service Sentinelle 400 $/site.
 - Exclusivité : grille domaines × territoire × durée (`exclusivity-pricing.registry.ts`), prix vérifié côté serveur ; référence sécurité commerciale, Québec, 3 ans = 50 000 $/an.
 - Ce que l'offre « comprend / ne comprend pas » vient de la fiche **Contenus et clauses → CORO Professional** (version approuvée la plus récente) ; les fonctions Sentinelle n'y apparaissent que si Sentinelle est vendue.
-- Activation automatique : à l'activation d'un contrat, chaque abonnement ouvre son droit d'accès (organisation). Un droit Sentinelle couvre aussi Incident. Le contrôle des droits est en mode `AUDIT` (rien n'est bloqué) tant que `CAPABILITY_ENFORCEMENT` n'est pas à `ENFORCE`.
+- Activation automatique : à l'activation d'un contrat, chaque abonnement ouvre son droit d'accès (organisation). CORO Incident est inclus d'office dans le portail de tous les clients (menu « Incidents », décision du 1er déc. 2026) : seules Sentinelle et Population sont contrôlées par contrat. Knowledge, CORO AI, Performance et Poste de sécurité sont aussi inclus d'office. Le contrôle des droits est en mode `AUDIT` (rien n'est bloqué) tant que `CAPABILITY_ENFORCEMENT` n'est pas à `ENFORCE`.
 
 **Backend actif** (`app.module.ts`) : ~35 modules NestJS. Point d'entrée central du portail client = `client-portal.controller.ts` (~39 endpoints, y compris Sentinelle/Résilience/Intelligence/Actions correctives).
 

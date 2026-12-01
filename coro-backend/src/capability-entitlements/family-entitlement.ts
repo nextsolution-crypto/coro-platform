@@ -8,10 +8,14 @@ export function capabilityEnforcementMode(): EnforcementMode {
   return value === 'OFF' || value === 'ENFORCE' ? value : 'AUDIT';
 }
 
+/**
+ * Familles vendues en option et contrôlées par contrat. CORO Incident n'en
+ * fait plus partie : il est inclus d'office dans le portail client de tous
+ * les clients (décision du 1er décembre 2026).
+ */
 export const ENFORCED_FAMILIES = [
   'SENTINELLE',
   'SENTINELLE_POPULATION',
-  'INCIDENT',
 ] as const satisfies readonly CapabilityCode[];
 export type EnforcedFamily = (typeof ENFORCED_FAMILIES)[number];
 
@@ -35,7 +39,6 @@ const FAMILY_ROUTES: Array<[RegExp, EnforcedFamily]> = [
   [/^buildings\/[^/]+\/sentinelle(\/|$)/, 'SENTINELLE'],
   [/^buildings\/[^/]+\/resilience-(history|snapshot)$/, 'SENTINELLE'],
   [/^intelligence(\/|$)/, 'SENTINELLE'],
-  [/^incidents(\/|$)/, 'INCIDENT'],
 ];
 
 /** Family a client-portal route belongs to, or null (not gated / life safety). */
