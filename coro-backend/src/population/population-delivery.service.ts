@@ -14,6 +14,7 @@ import {
   POPULATION_CONTROLLED_LIVE_TEST_OPERATION,
   POPULATION_CONTROLLED_LIVE_TEST_SMS_SENDER_E164,
 } from './population-controlled-live-test.constants';
+import { SMS_UNBILLED_OPERATIONS, SmsUsageLedger } from '../sms-billing/sms-usage-ledger';
 
 export type PopulationProviderResult = {
   provider: 'BREVO' | 'DEMO_SIMULATED';
@@ -288,6 +289,14 @@ export class PopulationDeliveryService {
         'OUTCOME_UNKNOWN',
       );
     }
+
+    if (!SMS_UNBILLED_OPERATIONS.has(operation))
+      SmsUsageLedger.record({
+        organizationId,
+        operation,
+        content: message,
+        providerBody: body,
+      });
 
     return {
       provider: 'BREVO',

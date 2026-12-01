@@ -65,6 +65,7 @@ import { CapabilityEntitlementsModule } from './capability-entitlements/capabili
 import { CommercialProposalsModule } from './commercial-proposals/commercial-proposals.module';
 import { ControlCenterModule } from './control-center/control-center.module';
 import { MeteringModule } from './metering/metering.module';
+import { SmsBillingModule } from './sms-billing/sms-billing.module';
 import { OperationalObservationModule } from './operational-observation/operational-observation.module';
 import { CommercialSimulatorModule } from './commercial-simulator/commercial-simulator.module';
 import { CommercialConfigurationModule } from './commercial-configuration/commercial-configuration.module';
@@ -109,6 +110,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     CommercialProposalsModule,
     ControlCenterModule,
     MeteringModule,
+    SmsBillingModule,
     OperationalObservationModule,
     CommercialSimulatorModule,
     CommercialConfigurationModule,
