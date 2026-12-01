@@ -46,7 +46,7 @@ describe('CapabilityCoverageService (M8-07)', () => {
     const kinds = report.gaps.map((gap) => `${gap.offer}:${gap.kind}`);
     // Sentinelle (active sur b1) couvre aussi Incident.
     expect(kinds).not.toContain('INCIDENT:PROMISED_NOT_ACTIVE');
-    expect(kinds).toContain('SECURITY_WORKSTATION:ACTIVE_NOT_ON_SITE');
+    expect(kinds).not.toContain('SECURITY_WORKSTATION:ACTIVE_NOT_ON_SITE'); // présenté sur /sentinelle
     expect(kinds).toContain('SECURITY_WORKSTATION:LICENSED_NOT_DEPLOYED');
     expect(kinds).not.toContain('SENTINELLE:PROMISED_NOT_ACTIVE');
     expect(report.offers).toHaveLength(COVERAGE_OFFERS.length);

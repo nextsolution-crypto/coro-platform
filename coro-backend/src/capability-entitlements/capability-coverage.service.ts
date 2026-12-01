@@ -41,7 +41,8 @@ export const COVERAGE_OFFERS: CoverageOffer[] = [
     key: 'SECURITY_WORKSTATION',
     label: 'Poste de sécurité (CORO Report, main courante)',
     codes: ['SECURITY_WORKSTATION', 'INCIDENT_REPORTS'],
-    siteRoute: null,
+    // Présenté dans la section « CORO Report » de la page Sentinelle.
+    siteRoute: '/sentinelle',
     technicalFlags: ['INCIDENT_REPORTS_ENABLED', 'OPERATIONAL_LOG_ENABLED'],
   },
   { key: 'KNOWLEDGE', label: 'CORO Knowledge', codes: ['KNOWLEDGE'], siteRoute: '/coro-knowledge' },
@@ -124,7 +125,7 @@ export class CapabilityCoverageService {
     const gaps = COVERAGE_OFFERS.flatMap((offer) => {
       const found: Array<{ offer: string; kind: string; message: string }> = [];
       if (offer.siteRoute && !activeAnywhere(offer.key))
-        found.push({ offer: offer.key, kind: 'PROMISED_NOT_ACTIVE', message: `Présenté sur le site (${offer.siteRoute}) mais actif chez aucune organisation cliente.` });
+        found.push({ offer: offer.key, kind: 'PROMISED_NOT_ACTIVE', message: `La page ${offer.siteRoute} existe, mais aucune organisation cliente n’a encore ce module ouvert (ni contrat, ni essai).` });
       if (!offer.siteRoute && activeAnywhere(offer.key))
         found.push({ offer: offer.key, kind: 'ACTIVE_NOT_ON_SITE', message: 'Actif chez au moins une organisation cliente mais présenté sur aucune page du site.' });
       if (offer.technicalFlags?.length && activeAnywhere(offer.key) && !technical[offer.key])
@@ -199,7 +200,7 @@ export class CapabilityCoverageService {
         found.push({
           offer: offer.key,
           kind: 'PROMISED_NOT_ACTIVE',
-          message: `Présenté sur le site (${offer.siteRoute}) mais actif chez aucun client.`,
+          message: `La page ${offer.siteRoute} existe, mais aucun client n’a encore ce module ouvert (ni contrat, ni essai).`,
         });
       if (!offer.siteRoute && activeAnywhere(offer.key))
         found.push({
