@@ -15,6 +15,7 @@ import { SuperAdminOnly } from '../auth/platform-roles.decorator';
 import { ControlCenterSettingsDto } from './control-center.dto';
 import { ControlCenterCockpitService } from './control-center-cockpit.service';
 import { ControlCenterWatchService } from './control-center-watch.service';
+import { CommercialSalesService } from './commercial-sales.service';
 
 /**
  * Centre de contrôle du fondateur (lecture du cockpit) et réglages de sa veille
@@ -55,5 +56,18 @@ export class ControlCenterCockpitController {
   @Throttle({ short: { ttl: 60_000, limit: 2 } })
   sendTestDigest(@Request() req: { user: { userId: string } }) {
     return this.watch.sendDigest(req.user.userId);
+  }
+}
+
+/** Tableau de vente (entonnoir, relances, évolution). Lecture seule, super admin. */
+@Controller('admin/v1/commercial')
+@UseGuards(AuthGuard('jwt'), PlatformRolesGuard)
+@SuperAdminOnly()
+export class CommercialSalesController {
+  constructor(private readonly salesService: CommercialSalesService) {}
+
+  @Get('sales')
+  sales() {
+    return this.salesService.sales(new Date());
   }
 }

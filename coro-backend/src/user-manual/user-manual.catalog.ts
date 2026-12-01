@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-11-30.3';
+export const MANUAL_VERSION = '2026-11-30.4';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2094,7 +2094,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Codes QR : codes permanents dont la destination peut changer, jamais l’adresse imprimée. Chaque modification exige une raison et conserve son historique.',
       'Centre de contrôle : le poste de pilotage du fondateur. Il répond en un coup d’œil à six questions : quoi faire maintenant (liste triée par urgence), combien CORO rapporte (revenu récurrent, factures, renouvellements, offres), si les clients utilisent CORO (activité par organisation, organisations qui décrochent), si les alertes d’urgence partent vraiment (SMS et courriels en échec, bornes et écrans hors ligne, tâches automatiques), si la plateforme va bien (version, stockage, sauvegardes, crédit SMS, IA) et s’il y a quelque chose d’anormal côté sécurité. Le bouton Veille règle le résumé quotidien par courriel et les SMS réservés au critique ; chaque super admin y enregistre son cellulaire.',
       'Mesure de l’usage : compteurs figés et traçables par organisation, client ou bâtiment (bâtiments actifs, conseillers actifs, projets actifs, documents approuvés, Sentinelle, incidents, population). Choisissez la cible dans les listes, une période toute faite (mois dernier, trimestre…) et cliquez sur « Tout calculer ». Le 1er de chaque mois, CORO fige automatiquement le mois écoulé pour chaque organisation sous contrat ; le Centre de contrôle compare alors les bâtiments actifs au nombre de sites du contrat. Une correction conserve toujours l’ancien chiffre ; rien n’est facturé automatiquement.',
-      'CORO AI · Assistant Web : indicateurs des 30 derniers jours de l’assistant Sophie du site, sans conversations ni coordonnées.',
+      'CORO AI · Assistant Web : ce que les visiteurs demandent à Sophie, son taux de réponse, sa consommation et son coût estimé sur 30 jours, sans conversations ni coordonnées. Quand un visiteur veut une démo ou une offre, Sophie lui propose un court formulaire (consentement obligatoire) qui crée un prospect dans Dossiers commerciaux.',
+      'Tableau commercial : le tableau de vente. Entonnoir (prospects actifs, propositions en préparation et envoyées avec leur valeur annuelle, acceptées, contrats actifs, taux de signature), liste « À relancer cette semaine » (propositions sans réponse depuis 14 jours ou qui expirent, demandes reçues par Sophie sans proposition, essais qui se terminent, renouvellements), évolution sur 12 mois, provenance des prospects et contrôles d’écarts techniques.',
       'Rapports REX, Recommandations, Carte globale (santé documentaire), Tous les projets : vues de supervision de toute la plateforme. L’ancien indice de santé est maintenant dans le Centre de contrôle.',
       'Procédures et Tâches globales : bibliothèque de procédures et modèles de tâches communs à toutes les organisations. Changelog : historique public des nouveautés. Blogue : articles du site public. Test Scenario Pilot : scénarios d’essai encadrés.',
     ],
