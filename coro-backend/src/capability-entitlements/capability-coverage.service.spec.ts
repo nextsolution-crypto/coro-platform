@@ -90,9 +90,9 @@ describe('vue d’ensemble de toutes les organisations', () => {
 describe('fonctions incluses d’office', () => {
   it('Knowledge, AI et Performance ne sont jamais des écarts « non vendus »', () => {
     const { COVERAGE_OFFERS: offers } = jest.requireActual('./capability-coverage.service');
-    for (const key of ['KNOWLEDGE', 'AI', 'PERFORMANCE', 'SECURITY_WORKSTATION'])
+    for (const key of ['KNOWLEDGE', 'AI', 'PERFORMANCE', 'SECURITY_WORKSTATION', 'INCIDENT'])
       expect(offers.find((o: { key: string }) => o.key === key).includedIn).toBeTruthy();
-    for (const key of ['SENTINELLE', 'SENTINELLE_POPULATION', 'INCIDENT', 'NETWORK'])
+    for (const key of ['SENTINELLE', 'SENTINELLE_POPULATION', 'NETWORK'])
       expect(offers.find((o: { key: string }) => o.key === key).includedIn).toBeUndefined();
   });
 });

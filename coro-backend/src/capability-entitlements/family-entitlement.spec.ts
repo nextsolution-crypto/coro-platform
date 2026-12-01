@@ -46,19 +46,11 @@ describe('M11-01 — contrôle de droit par famille', () => {
   it('refuse sans droit et en cas d’erreur', async () => {
     const resolver = { resolve: jest.fn().mockRejectedValue(new Error('NO_CAPABILITY')) };
     const service = new FamilyEntitlementService({ building: { findFirst: jest.fn() } } as any, resolver as any);
-    await expect(service.isEntitled({ organizationId: 'o', clientId: 'c', family: 'INCIDENT' })).resolves.toBe(false);
+    await expect(service.isEntitled({ organizationId: 'o', clientId: 'c', family: 'SENTINELLE' })).resolves.toBe(false);
   });
 
-  it('ouvre la famille Incident à un client qui a Sentinelle', async () => {
-    const effective = { availability: { isAvailable: true }, licensed: true, enabled: true, effectiveState: 'EFFECTIVE' };
-    const none = { availability: { isAvailable: true }, licensed: false, enabled: false, effectiveState: 'EXPIRED' };
-    const resolver = {
-      resolve: jest.fn(async (input: { capabilityCode: string }) =>
-        input.capabilityCode === 'SENTINELLE' ? effective : none,
-      ),
-    };
-    const service = new FamilyEntitlementService({ building: { findFirst: jest.fn() } } as any, resolver as any);
-    await expect(service.isEntitled({ organizationId: 'o', clientId: 'c2', family: 'INCIDENT' })).resolves.toBe(true);
-    await expect(service.isEntitled({ organizationId: 'o', clientId: 'c2', family: 'SENTINELLE_POPULATION' })).resolves.toBe(false);
+  it('Incident est inclus d’office : ses routes ne sont jamais contrôlées par contrat', () => {
+    for (const path of ['/api/client-portal/incidents/i1/detail', '/api/client-portal/incidents/buildings/b1/history'])
+      expect(familyForClientPortalPath(path)).toBeNull();
   });
 });
