@@ -67,6 +67,7 @@
 |---|---|---|
 | CORO Network (supervision d’un parc, régions, délégations) | Portail (+ amorçage App `/network-setup`) | **Option** — activée par le super admin |
 | Building Bridge / intégrations d’alarmes | — | Non livré (priorité future) |
+| Communication de masse municipale (voix, SMS, courriel à toute une ville) | — | Non livré (futur module distinct, sur devis) |
 | Services professionnels (implantation, revue senior) | — | Option facturée à part |
 | Exclusivité (domaines × territoire × durée) | — | Option (`exclusivity-pricing.registry.ts`) |
 
@@ -96,6 +97,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | Futur module « Communication de masse municipale » inscrit aux priorités (distinct de Population). |
 | 2026-12-01 | SMS ventilés par bâtiment : une ligne de facture par immeuble. |
 | 2026-12-01 | Refacturation automatique des SMS : journal d’usage par organisation et brouillon de facture mensuel. |
 | 2026-12-01 | SMS sans limite d’envoi ; frais de SMS facturés en sus selon l’usage (fiche CORO Professional v4). |

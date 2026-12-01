@@ -112,5 +112,6 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 6. **CRUD bibliothèque complet** — actuellement partiel (procédures GET/POST/PUT seulement, rien pour rôles/codes incident, pas de DELETE).
 7. **Traduction automatique FR/EN** (API DeepL).
 8. **Haute disponibilité** — Read Replica DigitalOcean.
+9. **Module de communication de masse municipale** (futur module, distinct de Population) — alertes à toute une ville par voix (lignes fixes), SMS et courriel ; ciblage par secteur, import des inscrits avec preuve de consentement, débit cible : tout le monde en moins de 5 min (code court SMS ou plusieurs numéros, à valider avec Brevo). Piste : une ville d'environ 50 000 inscrits (déc. 2026). Référence du marché : Somum (Solution Conviviale Communication).
 
 > Rappel technique toujours valide (non prioritaire) : PGC/PRA/PUE restent en pages marketing "Phase 2" sans configurateur applicatif ; dossiers `pca-export/`, `pca-generator/`, `pca-procedures/` toujours vides.
