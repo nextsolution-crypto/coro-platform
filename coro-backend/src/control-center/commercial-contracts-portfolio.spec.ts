@@ -8,7 +8,7 @@ describe('portefeuille de contrats', () => {
   it('signale ce qui demande une action', () => {
     expect(contractAttention('DRAFT', undefined, now).level).toBe('ACTION');
     expect(contractAttention('APPROVED', rev({ signedAt: null }), now).reason).toContain('signature');
-    expect(contractAttention('APPROVED', rev(), now).reason).toContain('activer');
+    expect(contractAttention('SCHEDULED', rev(), now).reason).toContain('activer');
     expect(contractAttention('ACTIVE', rev({ termEndAt: new Date(now.getTime() + 20 * DAY) }), now).level).toBe('ACTION');
     expect(contractAttention('ACTIVE', rev({ termEndAt: new Date(now.getTime() + 60 * DAY) }), now).level).toBe('WATCH');
     expect(contractAttention('ACTIVE', rev({ termEndAt: new Date(now.getTime() + 300 * DAY) }), now).level).toBe('OK');

@@ -334,6 +334,31 @@ export class OrganizationContractsService {
           data,
         });
         if (res.count !== 1) throw new ConflictException('Conflit de version.');
+        if (action === 'activate') {
+          // Un contrat actif lève les limites de l'ancien palier « essai gratuit »
+          // (1 utilisateur, 1 projet) qui bloqueraient un client payant.
+          const org = await tx.organization.findUnique({
+            where: { id: o },
+            select: { name: true, licenseType: true },
+          });
+          if (org?.licenseType === 'ESSAI_GRATUIT') {
+            await tx.organization.update({
+              where: { id: o },
+              data: { licenseType: 'STANDARD' },
+            });
+            await this.audit.record(tx, {
+              actorUserId: a.userId,
+              action: 'ORGANIZATION_LICENSE_CHANGED',
+              targetType: 'Organization',
+              targetId: o,
+              targetLabel: org.name,
+              organizationId: o,
+              reason: 'Contrat activé : fin des limites d’essai gratuit.',
+              beforeData: { licenseType: 'ESSAI_GRATUIT' },
+              afterData: { licenseType: 'STANDARD' },
+            });
+          }
+        }
         const after = await this.owned(tx, o, id);
         await this.audit.record(tx, {
           actorUserId: a.userId,
