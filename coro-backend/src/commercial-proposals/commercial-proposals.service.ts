@@ -18,6 +18,7 @@ import {
   CreateRevisionDto,
   ConfigureRevisionDto,
   ConvertProspectDto,
+  ProspectStatusChangeDto,
   TransitionProposalDto,
   UpdateProspectDto,
   UpdateProposalFinalizationDto,
@@ -342,6 +343,85 @@ export class CommercialProposalsService {
   listProspects() {
     return this.prisma.commercialProspect.findMany({
       orderBy: { createdAt: 'desc' },
+      include: {
+        _count: { select: { proposals: true, simulationWorkspaces: true } },
+        proposals: {
+          orderBy: { updatedAt: 'desc' },
+          take: 1,
+          select: {
+            status: true,
+            revisions: {
+              orderBy: { revisionNumber: 'desc' },
+              take: 1,
+              select: {
+                status: true,
+                annualRecurringEquivalentMinor: true,
+              },
+            },
+          },
+        },
+        webAIRequests: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { requestType: true, createdAt: true },
+        },
+      },
+    }).then((rows) =>
+      rows.map((row) => ({
+        ...row,
+        proposals: row.proposals.map((proposal) => ({
+          ...proposal,
+          revisions: proposal.revisions.map((revision) => ({
+            ...revision,
+            annualRecurringEquivalentMinor:
+              revision.annualRecurringEquivalentMinor?.toString() ?? null,
+          })),
+        })),
+      })),
+    );
+  }
+  async setProspectDisqualified(
+    id: string,
+    disqualify: boolean,
+    d: ProspectStatusChangeDto,
+    a: Actor,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.commercialProspect.findUnique({ where: { id } });
+      if (!before) throw new NotFoundException('Prospect introuvable.');
+      if (before.status !== (disqualify ? 'ACTIVE' : 'DISQUALIFIED'))
+        throw new ConflictException(
+          disqualify
+            ? 'Seul un prospect actif peut être écarté.'
+            : 'Seul un prospect écarté peut être réactivé.',
+        );
+      const reason = this.audit.normalizeReason(d.reason, true);
+      const after = await tx.commercialProspect.update({
+        where: { id },
+        data: disqualify
+          ? {
+              status: 'DISQUALIFIED',
+              disqualifiedAt: new Date(),
+              disqualificationReason: reason,
+              lockVersion: { increment: 1 },
+            }
+          : {
+              status: 'ACTIVE',
+              disqualifiedAt: null,
+              disqualificationReason: null,
+              lockVersion: { increment: 1 },
+            },
+      });
+      await this.audit.record(tx, {
+        actorUserId: a.userId,
+        action: disqualify ? 'PROSPECT_DISQUALIFIED' : 'PROSPECT_REACTIVATED',
+        targetType: 'CommercialProspect',
+        targetId: id,
+        reason,
+        beforeData: { status: before.status },
+        afterData: { status: after.status },
+      });
+      return after;
     });
   }
   async prospect(id: string) {
@@ -349,6 +429,22 @@ export class CommercialProposalsService {
       where: { id },
       include: {
         convertedOrganization: { select: { id: true, name: true } },
+        webAIRequests: {
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+          select: {
+            id: true,
+            requestType: true,
+            sector: true,
+            buildingCount: true,
+            estimatedUsers: true,
+            primaryNeed: true,
+            interestedModules: true,
+            timeline: true,
+            marketingConsent: true,
+            createdAt: true,
+          },
+        },
         proposals: {
           orderBy: { createdAt: 'desc' },
           select: {
