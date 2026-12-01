@@ -11367,6 +11367,10 @@ model PlatformControlCenterSetting {
 model SmsUsageEvent {
   id                String    @id @default(uuid())
   organizationId    String
+  /// Bâtiment et client à l'origine de l'envoi (budget client par bâtiment).
+  buildingId        String?
+  clientId          String?
+  incidentEventId   String?
   operation         String    @db.VarChar(80)
   segments          Int
   credits           Decimal?  @db.Decimal(12, 4)
@@ -11377,6 +11381,7 @@ model SmsUsageEvent {
   billedAt          DateTime?
 
   @@index([organizationId, sentAt])
+  @@index([organizationId, buildingId, sentAt])
   @@index([billedInvoiceId, sentAt])
 }
 

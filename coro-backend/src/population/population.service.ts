@@ -348,7 +348,7 @@ export class PopulationService {
       where: { id: data.programId },
       select: {
         rueFacilityProfile: {
-          select: { building: { select: { organizationId: true } } },
+          select: { building: { select: { id: true, organizationId: true } } },
         },
       },
     });
@@ -375,6 +375,7 @@ export class PopulationService {
           undefined,
           undefined,
           data.programId,
+          { buildingId: programScope.rueFacilityProfile.building.id },
         );
       } else {
         const subject = english
@@ -8158,6 +8159,9 @@ export class PopulationService {
               deliveryBuilding.organizationId,
               'POPULATION_ALERT',
               delivery.idempotencyKey,
+              undefined,
+              undefined,
+              { buildingId },
             );
       } else if (delivery.channel === PopulationAlertChannel.EMAIL) {
         const subject =

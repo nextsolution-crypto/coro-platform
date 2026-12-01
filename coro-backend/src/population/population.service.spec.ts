@@ -7928,6 +7928,9 @@ describe('PopulationService', () => {
         'organization-1',
         'POPULATION_ALERT',
         undefined,
+        undefined,
+        undefined,
+        { buildingId: 'building-1' },
       );
 
       expect(prisma.populationAlertDelivery.updateMany).toHaveBeenCalledWith({
