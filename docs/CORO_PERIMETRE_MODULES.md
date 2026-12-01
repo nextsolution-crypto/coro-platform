@@ -96,6 +96,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | Bascule observation / strict du contrôle des options dans « Fonctions actives par client ». |
 | 2026-12-01 | CORO Display devient un droit d’accès (`DISPLAY`) pilotable par interrupteur. |
 | 2026-12-01 | Interrupteurs des options (Sentinelle, Population, Network) dans « Fonctions actives par client ». |
 | 2026-12-01 | Création. Incident (avec alarme incendie), CORO AI / Knowledge, Poste de sécurité + CORO Report et Performance au socle. Sentinelle, Population, Display, Network en option. Population et Display sur devis. |

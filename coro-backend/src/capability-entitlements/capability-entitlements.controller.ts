@@ -15,6 +15,7 @@ import { SuperAdminOnly } from '../auth/platform-roles.decorator';
 import { PlatformRolesGuard } from '../auth/platform-roles.guard';
 import { CapabilityEntitlementsService } from './capability-entitlements.service';
 import { CapabilityCoverageService } from './capability-coverage.service';
+import { EnforcementSettingService } from './enforcement-setting.service';
 import {
   ChangeEntitlementDatesDto,
   ChangeEntitlementLimitsDto,
@@ -442,7 +443,20 @@ export class CapabilityCoverageController {
 @UseGuards(AuthGuard('jwt'), PlatformRolesGuard)
 @SuperAdminOnly()
 export class CapabilityCoverageSummaryController {
-  constructor(private readonly coverage: CapabilityCoverageService) {}
+  constructor(
+    private readonly coverage: CapabilityCoverageService,
+    private readonly enforcement: EnforcementSettingService,
+  ) {}
+  /** Mode de contrôle (observation ou strict) et clients qui perdraient une option en mode strict. */
+  @Get('enforcement') enforcementStatus() {
+    return this.enforcement.status();
+  }
+  @Post('enforcement') changeEnforcement(
+    @Body() body: { mode: string; reason: string },
+    @Request() r: Req,
+  ) {
+    return this.enforcement.change(body?.mode, body?.reason, r.user.userId);
+  }
   @Get('summary') summary() {
     return this.coverage.summary(new Date());
   }

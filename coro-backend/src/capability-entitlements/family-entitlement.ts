@@ -3,9 +3,24 @@ import { CapabilityCode } from '@prisma/client';
 /** M11-01 — one contract check for every family sold as an option. */
 export type EnforcementMode = 'OFF' | 'AUDIT' | 'ENFORCE';
 
+let persistedMode: EnforcementMode | null = null;
+
+/** Mode choisi dans l'application (Fonctions actives par client), tenu en mémoire. */
+export function setPersistedEnforcementMode(mode: string | null | undefined) {
+  persistedMode = mode === 'AUDIT' || mode === 'ENFORCE' ? mode : null;
+}
+
+/** Une variable d'environnement explicite l'emporte (secours par le serveur). */
+export function enforcementModeSource(): 'ENVIRONMENT' | 'APPLICATION' | 'DEFAULT' {
+  const value = process.env.CAPABILITY_ENFORCEMENT?.trim().toUpperCase();
+  if (value === 'OFF' || value === 'ENFORCE' || value === 'AUDIT') return 'ENVIRONMENT';
+  return persistedMode ? 'APPLICATION' : 'DEFAULT';
+}
+
 export function capabilityEnforcementMode(): EnforcementMode {
   const value = process.env.CAPABILITY_ENFORCEMENT?.trim().toUpperCase();
-  return value === 'OFF' || value === 'ENFORCE' ? value : 'AUDIT';
+  if (value === 'OFF' || value === 'ENFORCE' || value === 'AUDIT') return value;
+  return persistedMode ?? 'AUDIT';
 }
 
 /**

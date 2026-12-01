@@ -16,6 +16,7 @@ import { CapabilityObservationModule } from '../control-center/capability-observ
 import { ClientFeatureEntitlementService } from './client-feature-entitlement.service';
 import { FamilyEntitlementService } from './family-entitlement.service';
 import { CapabilityCoverageService } from './capability-coverage.service';
+import { EnforcementSettingService } from './enforcement-setting.service';
 @Module({
   imports: [PrismaModule, AdminAuditModule, CapabilityObservationModule],
   controllers: [
@@ -33,6 +34,7 @@ import { CapabilityCoverageService } from './capability-coverage.service';
     ClientFeatureEntitlementService,
     FamilyEntitlementService,
     CapabilityCoverageService,
+    EnforcementSettingService,
   ],
   exports: [
     CapabilityEntitlementsService,
