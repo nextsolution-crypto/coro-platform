@@ -16,6 +16,7 @@ export function capabilityEnforcementMode(): EnforcementMode {
 export const ENFORCED_FAMILIES = [
   'SENTINELLE',
   'SENTINELLE_POPULATION',
+  'DISPLAY',
 ] as const satisfies readonly CapabilityCode[];
 export type EnforcedFamily = (typeof ENFORCED_FAMILIES)[number];
 
@@ -39,6 +40,9 @@ const FAMILY_ROUTES: Array<[RegExp, EnforcedFamily]> = [
   [/^buildings\/[^/]+\/sentinelle(\/|$)/, 'SENTINELLE'],
   [/^buildings\/[^/]+\/resilience-(history|snapshot)$/, 'SENTINELLE'],
   [/^intelligence(\/|$)/, 'SENTINELLE'],
+  // Gestion de CORO Display dans le portail. Les écrans eux-mêmes (mode
+  // urgence) passent par la passerelle des appareils et ne sont jamais coupés.
+  [/^display(\/|$)/, 'DISPLAY'],
 ];
 
 /** Family a client-portal route belongs to, or null (not gated / life safety). */

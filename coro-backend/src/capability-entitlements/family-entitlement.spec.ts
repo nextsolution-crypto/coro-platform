@@ -9,6 +9,7 @@ describe('M11-01 — contrôle de droit par famille', () => {
     expect(familyForClientPortalPath('/api/client-portal/buildings/b1/population/scenarios?x=1')).toEqual({ family: 'SENTINELLE_POPULATION', buildingId: 'b1' });
     expect(familyForClientPortalPath('/api/client-portal/intelligence/overview')).toEqual({ family: 'SENTINELLE', buildingId: null });
     expect(familyForClientPortalPath('/api/client-portal/projects')).toBeNull();
+    expect(familyForClientPortalPath('/api/client-portal/display/observations')).toEqual({ family: 'DISPLAY', buildingId: null });
   });
 
   it('ne bloque jamais une action de sécurité des personnes', () => {

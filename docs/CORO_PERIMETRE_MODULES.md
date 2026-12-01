@@ -78,7 +78,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Endroit | Ce qu’il doit refléter |
 |---|---|
-| `coro-backend/src/capability-entitlements/family-entitlement.ts` (`ENFORCED_FAMILIES`, `FAMILY_ROUTES`) | Seules les **options** contrôlées par contrat dans le portail : aujourd’hui Sentinelle et Population. |
+| `coro-backend/src/capability-entitlements/family-entitlement.ts` (`ENFORCED_FAMILIES`, `FAMILY_ROUTES`) | Seules les **options** contrôlées par contrat dans le portail : Sentinelle, Population et Display. |
 | `coro-backend/src/capability-entitlements/capability-coverage.service.ts` (`COVERAGE_OFFERS`, `includedIn`) | Écran « Fonctions actives par client » : `includedIn` pour chaque fonction du socle. |
 | `coro-backend/src/commercial-simulator/commercial-family.registry.ts` | Libellés et descriptions des familles du catalogue (socle vs options). |
 | Fiche **Contenus et clauses → CORO Professional** (base de données, version approuvée) | Texte « comprend / ne comprend pas » des offres. |
@@ -88,7 +88,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 ## 8. Points ouverts
 
-- **CORO Display** : vendu en option, mais aujourd’hui ouvert par une permission sans contrôle par contrat. À brancher sur un droit d’accès quand le prix sera fixé.
+- **CORO Display** : droit d’accès `DISPLAY` (portée organisation ou client) pilotable par interrupteur ; la gestion dans le portail est contrôlée en mode strict, les écrans (mode urgence) ne sont jamais coupés.
 - **Population et Display** : simulateur de prix à développer (en attendant : sur devis).
 - **Coût des SMS** : Incident étant au socle, les SMS d’urgence de tous les clients sont à la charge de CORO (crédit Brevo à surveiller au Centre de contrôle).
 
@@ -96,5 +96,6 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | CORO Display devient un droit d’accès (`DISPLAY`) pilotable par interrupteur. |
 | 2026-12-01 | Interrupteurs des options (Sentinelle, Population, Network) dans « Fonctions actives par client ». |
 | 2026-12-01 | Création. Incident (avec alarme incendie), CORO AI / Knowledge, Poste de sécurité + CORO Report et Performance au socle. Sentinelle, Population, Display, Network en option. Population et Display sur devis. |

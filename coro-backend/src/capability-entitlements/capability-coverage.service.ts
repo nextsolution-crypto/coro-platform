@@ -54,6 +54,7 @@ export const COVERAGE_OFFERS: CoverageOffer[] = [
   { key: 'KNOWLEDGE', label: 'CORO Knowledge', codes: ['KNOWLEDGE'], siteRoute: '/coro-knowledge', includedIn: 'Portail client' },
   { key: 'AI', label: 'CORO AI', codes: ['AI'], siteRoute: '/coro-ai', includedIn: 'Portail client et application conseiller' },
   { key: 'NETWORK', label: 'CORO Network (multi-sites)', codes: ['NETWORK'], siteRoute: null },
+  { key: 'DISPLAY', label: 'CORO Display (plans sur écrans)', codes: ['DISPLAY'], siteRoute: null },
   { key: 'PERFORMANCE', label: 'Performance (mandats, heures, capacité)', codes: ['PERFORMANCE'], siteRoute: '/performance-objectifs', includedIn: 'Socle CORO Professional (application conseiller)' },
 ];
 
@@ -265,6 +266,7 @@ export const SWITCHABLE_OPTIONS = [
   { code: 'SENTINELLE', label: 'CORO Sentinelle', priceNote: 'Prix par site, par mois' },
   { code: 'SENTINELLE_POPULATION', label: 'Sentinelle Population', priceNote: 'Sur devis' },
   { code: 'NETWORK', label: 'CORO Network', priceNote: 'Sur devis' },
+  { code: 'DISPLAY', label: 'CORO Display', priceNote: 'Sur devis' },
 ] as const;
 
 type GrantRow = {
@@ -309,7 +311,7 @@ export function grantState(
 }
 
 export async function optionsMatrix(prisma: PrismaService, organizationId: string, now = new Date()) {
-  const [organization, clients, grants] = await Promise.all([
+  const [organization, clients, grants, policies] = await Promise.all([
     prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
     prisma.client.findMany({
       where: { organizationId, isActive: true },
@@ -342,12 +344,19 @@ export async function optionsMatrix(prisma: PrismaService, organizationId: strin
       },
       orderBy: { createdAt: 'desc' },
     }) as Promise<GrantRow[]>,
+    prisma.capabilityScopePolicy.findMany({
+      where: { status: 'ALLOWED', capability: { code: { in: SWITCHABLE_OPTIONS.map((o) => o.code) } } },
+      select: { scope: true, capability: { select: { code: true, isAvailable: true } } },
+    }),
   ]);
   return {
     asOf: now.toISOString(),
     enforcementMode: capabilityEnforcementMode(),
     organization,
-    options: SWITCHABLE_OPTIONS,
+    options: SWITCHABLE_OPTIONS.map((option) => ({
+      ...option,
+      allowedScopes: policies.filter((p) => p.capability.code === option.code && p.capability.isAvailable).map((p) => p.scope),
+    })),
     clients,
     grants: grants
       .map((g) => {
