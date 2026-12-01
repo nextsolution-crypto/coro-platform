@@ -27,7 +27,7 @@ const copy = {
   demo: 'Demander une démonstration', access: 'Accéder à CORO Client',
   types: ['Fumée', 'Alerte incendie', 'Alarme incendie', 'Fuite de gaz', 'Menace active', 'Urgence médicale', 'Gaz toxique', 'Colis suspect', 'Coupure de courant', 'Matières dangereuses', 'Alerte à la bombe', 'Batterie au lithium', 'Inondation', 'Vents violents', 'Autre situation'],
   s1: { n: '01', label: 'Un événement devient un incident', title: 'Un type d’incident, une procédure.', text: 'Un utilisateur autorisé déclenche l’incident en choisissant son type. Chacun des 15 types est relié à une procédure : les étapes du coordonnateur sont capturées au déclenchement.' },
-  s2: { n: '02', label: 'Le contexte est figé au déclenchement', title: 'Qui est là et qui peut agir, à cet instant.', text: 'Au déclenchement, CORO enregistre la liste des personnes inscrites comme présentes dans le registre Sentinelle et l’équipe d’urgence mobilisable du bâtiment, avec ses rôles. Cette photo reste dans le dossier de l’incident.', sent: 'En savoir plus sur CORO Sentinelle' },
+  s2: { n: '02', label: 'Le contexte est figé au déclenchement', title: 'Qui est là et qui peut agir, à cet instant.', text: 'Au déclenchement, CORO enregistre l’équipe d’urgence mobilisable du bâtiment, avec ses rôles, et, lorsque le bâtiment utilise CORO Sentinelle, la liste des personnes inscrites comme présentes. Cette photo reste dans le dossier de l’incident.', sent: 'En savoir plus sur CORO Sentinelle' },
   s3: { n: '03', label: 'Mobiliser et agir', title: 'Chacun reçoit sa tâche.', text: 'Le coordonnateur dispose des étapes de la procédure, à cocher au fil de l’intervention. Les membres de l’équipe mobilisable reçoivent leur tâche et confirment leur prise en charge.',
     items: ['Courriel aux personnes désignées', 'SMS, seulement pour les personnes qui ont donné leur consentement', 'Une liste de tâches par rôle, avec un suivi de l’avancement'] },
   s4: { n: '04', label: 'Chaque action alimente la chronologie', title: 'Une chronologie, du premier signal au retour d’expérience.', lead: 'Chaque étape laisse une trace dans le dossier de l’incident.' },
@@ -58,7 +58,7 @@ const copy = {
   eco: 'Cette partie de la plateforme', explore: 'Explorer',
   links: [
     { name: 'Résilience opérationnelle', text: 'Le cadre organisationnel : l’indice de résilience, l’organisation d’urgence et la boucle de retour d’expérience.', href: '/resilience-operationnelle' },
-    { name: 'Sentinelle', text: 'Le registre de présence dont la liste est figée au déclenchement.', href: '/sentinelle' },
+    { name: 'Sentinelle', text: 'Le registre de présence (option) dont la liste est figée au déclenchement.', href: '/sentinelle' },
   ],
   resources: {
     label: 'Ressources', title: 'Approfondir la préparation à l’incident.',
@@ -89,7 +89,7 @@ const english = {
   demo: 'Request a demonstration', access: 'Access CORO Client',
   types: ['Smoke', 'Fire alert', 'Fire alarm', 'Gas leak', 'Active threat', 'Medical emergency', 'Toxic gas', 'Suspicious package', 'Power outage', 'Hazardous materials', 'Bomb threat', 'Lithium battery', 'Flooding', 'High winds', 'Other situation'],
   s1: { n: '01', label: 'An event becomes an incident', title: 'An incident type and its procedure.', text: 'An authorized user selects an incident type. Each of the 15 types is linked to a procedure, with coordinator steps captured at activation.' },
-  s2: { n: '02', label: 'Context captured at activation', title: 'Who is registered and who can act at that moment.', text: 'CORO captures the people registered as present in Sentinelle and the building’s available emergency team, including roles. This snapshot stays in the incident record.', sent: 'Learn about CORO Sentinelle' },
+  s2: { n: '02', label: 'Context captured at activation', title: 'Who is registered and who can act at that moment.', text: 'CORO captures the building’s available emergency team, including roles, and, when the building uses CORO Sentinelle, the people registered as present. This snapshot stays in the incident record.', sent: 'Learn about CORO Sentinelle' },
   s3: { n: '03', label: 'Mobilize and act', title: 'Tasks for each role.', text: 'The coordinator follows the procedure steps. Available team members receive their tasks through configured channels and acknowledge them.', items: ['Email to designated recipients', 'SMS only for recipients who have consented', 'Role-based tasks and progress tracking'] },
   s4: { n: '04', label: 'Actions build the timeline', title: 'A timeline from activation to lessons learned.', lead: 'Each step contributes to the incident record.' },
   steps: [
@@ -115,7 +115,7 @@ const english = {
   eco: 'This part of the platform', explore: 'Explore',
   links: [
     { name: 'Operational resilience', text: 'Preparedness, the resilience index, emergency roles and lessons learned.', href: '/resilience-operationnelle' },
-    { name: 'Sentinelle', text: 'The occupancy register captured at incident activation.', href: '/sentinelle' },
+    { name: 'Sentinelle', text: 'The occupancy register (option) captured at incident activation.', href: '/sentinelle' },
   ],
   resources: { label: 'Resources', title: 'Explore incident preparedness.', items: [
     { title: 'How to know which emergency team members are available', text: 'A team complete on paper may not be complete when needed.', href: '/blog/equipe-urgence-disponible-batiment' },
