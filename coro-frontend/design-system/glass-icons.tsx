@@ -54,6 +54,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/commercial/journey': Route,
   '/admin/commercial/prospects': Target,
   '/admin/commercial/contracts': FileSignature,
+  '/admin/commercial/sms-billing': MessageSquare,
   '/admin/organizations': Landmark,
   '/admin/capability-coverage': ListChecks,
   '/admin/product-catalog': Package,
