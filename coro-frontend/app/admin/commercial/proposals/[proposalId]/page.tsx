@@ -173,6 +173,12 @@ type E01Readiness = {
   blockers: E01Blocker[];
 };
 
+const TEMPORAL_BLOCKER_LABELS: Record<string, string> = {
+  SERVICE_START_DATE_REQUIRED: "Date de début des services",
+  INITIAL_INVOICE_DATE_REQUIRED: "Date de la première facture",
+  RENEWAL_TERM_MONTHS_TO_CONFIRM: "Durée du renouvellement à confirmer",
+  EXTERNAL_SIGNATURE_EVIDENCE_REQUIRED: "Preuve de signature externe",
+};
 const statusLabels: Record<string, string> = {
   DRAFT: "Brouillon",
   INTERNAL_REVIEW: "Revue interne",
@@ -553,7 +559,7 @@ export default function ProposalDetailPage({
           ),
         },
       );
-    }, "Composition documentaire immuable créée.");
+    }, "Document composé.");
   }
   function generateV2() {
     if (!revision || !composition) return;
@@ -562,7 +568,7 @@ export default function ProposalDetailPage({
         `/admin/v1/commercial/proposals/${proposalId}/revisions/${revision.id}/document-compositions/${composition.id}/generate-pdf-v2`,
         { idempotencyKey: crypto.randomUUID() },
       );
-    }, "PDF V2 gouverné généré dans le stockage privé.");
+    }, "PDF généré et conservé de façon sécurisée.");
   }
   function generateHistorical() {
     if (!revision) return;
@@ -598,8 +604,8 @@ export default function ProposalDetailPage({
     return (
       <AppLayout>
         <StatePanel
-          title="Chargement de l’espace documentaire"
-          detail="Les autorités commerciales sont vérifiées sans modifier la proposition."
+          title="Chargement de la proposition"
+          detail="Vérification de l’offre en cours…"
         />
       </AppLayout>
     );
@@ -631,7 +637,7 @@ export default function ProposalDetailPage({
       <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
         <nav aria-label="Fil d’Ariane" className="flex flex-wrap gap-2 text-sm">
           <Link href="/admin/commercial" className="underline">
-            Parcours commercial
+            Tableau commercial
           </Link>
           <span>›</span>
           <Link href="/admin/commercial/proposals" className="underline">
@@ -642,7 +648,7 @@ export default function ProposalDetailPage({
         </nav>
         <header className="rounded-2xl bg-slate-950 p-6 text-white">
           <p className="text-sm font-medium text-emerald-300">
-            Espace documentaire gouverné
+            Proposition commerciale
           </p>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -671,14 +677,14 @@ export default function ProposalDetailPage({
         <section className="rounded-xl border bg-white p-5">
           <h2 className="text-xl font-semibold">Préparation du document</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Ces indicateurs proviennent des autorités réelles; ouvrir une
-            section ne la complète pas.
+            Ces voyants reflètent l’état réel de l’offre : une section devient
+            verte quand elle est réellement complétée et enregistrée.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Readiness label="Émetteur légal" ready={issuerReady} />
             <Readiness label="Contenu produit" ready={contentReady} />
             <Readiness label="Clauses applicables" ready={clausesReady} />
-            <Readiness label="Snapshot immuable" ready={Boolean(composition)} />
+            <Readiness label="Document composé" ready={Boolean(composition)} />
           </div>
         </section>
 
@@ -778,8 +784,8 @@ export default function ProposalDetailPage({
             </div>
           ) : (
             <p className="rounded bg-slate-50 p-3 text-sm">
-              Cette révision est immuable; les informations sont en lecture
-              seule.
+              Cette version de l’offre est verrouillée : les informations sont
+              en lecture seule. Créez une nouvelle version pour les modifier.
             </p>
           )}
         </Section>
@@ -787,15 +793,15 @@ export default function ProposalDetailPage({
         <Section
           number="2"
           title="Dates et conditions de l’offre"
-          description="Dates civiles gouvernées et échéances calculées. Ces indications restent consultatives tant que le gate d’émission E01 n’est pas actif."
+          description="Début des services, facturation, renouvellement : CORO calcule les échéances à partir de ces dates."
           ready={temporal?.calculated.issuanceReady === true}
         >
           {temporal?.calculated.blockers.length ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
-              <p className="font-semibold">Décisions encore requises</p>
+              <p className="font-semibold">Informations encore requises</p>
               <ul className="mt-2 list-disc pl-5">
                 {temporal.calculated.blockers.map((blocker) => (
-                  <li key={blocker}>{blocker.replaceAll("_", " ")}</li>
+                  <li key={blocker}>{TEMPORAL_BLOCKER_LABELS[blocker] ?? blocker.replaceAll("_", " ").toLowerCase()}</li>
                 ))}
               </ul>
             </div>
@@ -910,7 +916,7 @@ export default function ProposalDetailPage({
         <Section
           number="3"
           title="Solution et prestations"
-          description="Contenu approuvé relié aux lignes économiques immuables."
+          description="Ce que le client reçoit : le contenu approuvé de chaque module et service vendu."
           ready={contentReady}
         >
           {!contentReady && (
@@ -1149,14 +1155,15 @@ export default function ProposalDetailPage({
         <Section
           number="6"
           title="Aperçu et revue"
-          description="Composition explicite, PDF V2 gouverné et lifecycle existant."
+          description="Composer le document, générer le PDF, puis faire approuver et envoyer l’offre."
           ready={composition?.issuanceReady === true}
         >
           <div className="grid gap-4 lg:grid-cols-2">
             <article className="rounded-lg border p-4">
-              <h3 className="font-semibold">Composer un snapshot immuable</h3>
+              <h3 className="font-semibold">1. Composer le document</h3>
               <p className="mt-1 text-sm text-slate-600">
-                La composition ne se déclenche jamais automatiquement.
+                Assemble le texte final de l’offre (contenus, clauses, prix). Rien
+                ne se fait automatiquement.
               </p>
               {missingParameters.length > 0 && (
                 <p className="mt-3 text-sm text-amber-800">
@@ -1187,19 +1194,19 @@ export default function ProposalDetailPage({
               </button>
             </article>
             <article className="rounded-lg border p-4">
-              <h3 className="font-semibold">PDF V2 gouverné</h3>
+              <h3 className="font-semibold">2. Générer le PDF</h3>
               {composition ? (
                 <>
                   <p className="mt-1 text-sm">
-                    Snapshot #{composition.sequence} ·{" "}
+                    Document composé n° {composition.sequence} ·{" "}
                     {composition.issuanceReady
                       ? "Admissible à l’émission documentaire"
                       : "Brouillon interne non transmissible"}
                   </p>
                   <p className="mt-2 text-xs text-slate-500">
-                    Le snapshot reste immuable. Si les autorités approuvées ont
-                    évolué depuis sa création, composez explicitement un nouveau
-                    snapshot plutôt que de remplacer celui-ci.
+                    Un document composé ne change plus. Si un contenu, une clause
+                    ou un prix a changé depuis, composez un nouveau document
+                    avant de générer le PDF.
                   </p>
                   <button
                     disabled={
@@ -1208,7 +1215,7 @@ export default function ProposalDetailPage({
                     onClick={() => void generateV2()}
                     className="mt-4 rounded bg-emerald-700 px-4 py-2 text-white disabled:opacity-50"
                   >
-                    Générer le PDF V2
+                    Générer le PDF
                   </button>
                 </>
               ) : (
@@ -1247,11 +1254,11 @@ export default function ProposalDetailPage({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="font-semibold">
-                    Approbation et émission gouvernées
+                    3. Approbation et envoi
                   </h3>
                   <p className="mt-1 text-sm text-slate-600">
-                    Révision exacte v{revision.revisionNumber} · Document :{" "}
-                    {e01?.document?.fileName ?? "aucun PDF gouverné final"}
+                    Version {revision.revisionNumber} · Document :{" "}
+                    {e01?.document?.fileName ?? "aucun PDF final pour le moment"}
                   </p>
                 </div>
                 <Badge ok={governanceDecisionClosed || e01?.status === "READY"}>
@@ -1285,8 +1292,8 @@ export default function ProposalDetailPage({
                 </ul>
               ) : (
                 <p className="mt-4 text-sm text-emerald-800">
-                  Les autorités commerciales, juridiques, temporelles et
-                  documentaires correspondent à cette révision.
+                  Prix, clauses, dates et document sont cohérents avec cette
+                  version : l’offre peut avancer.
                 </p>
               )}
               <div className="mt-4 flex flex-wrap gap-3">
@@ -1341,7 +1348,7 @@ export default function ProposalDetailPage({
               )}
               <details className="mt-4 text-sm">
                 <summary className="cursor-pointer font-medium">
-                  Preuves et autorités avancées
+                  Détails techniques
                 </summary>
                 <p className="mt-2 text-slate-600">
                   Statut {e01?.phase ?? "APPROVAL"} · révision v
@@ -1356,7 +1363,7 @@ export default function ProposalDetailPage({
               Documents historiques et détails avancés
             </summary>
             <p className="mt-2 text-sm text-slate-600">
-              Les PDF historiques V3 restent séparés des PDF V2 gouvernés.
+              Anciens modèles de PDF (V3), conservés à part du PDF officiel.
             </p>
             <button
               disabled={
@@ -1392,7 +1399,7 @@ export default function ProposalDetailPage({
               )}
             </div>
             <p className="mt-4 break-all text-xs text-slate-500">
-              Historique C01 : {history.length} composition(s)
+              Historique : {history.length} document(s) composé(s)
               {composition ? ` · SHA-256 ${composition.canonicalHash}` : ""}
             </p>
           </details>

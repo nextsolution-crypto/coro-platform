@@ -125,7 +125,7 @@ export class ProposalIssuanceReadinessService {
       blockers.push(
         blocker(
           'PROPOSAL_STATUS_INVALID',
-          'Étape du cycle de vie incorrecte',
+          'Étape de l’offre pas encore atteinte',
           'Invalid lifecycle step',
           `${phase === 'APPROVAL' ? 'L’approbation exige une revue interne.' : 'L’émission exige une proposition approuvée.'}`,
           'CommercialProposalRevision',
@@ -155,9 +155,9 @@ export class ProposalIssuanceReadinessService {
           'COMMERCIAL_FAMILY_MISSING',
           'Famille commerciale non résolue',
           'Commercial family unresolved',
-          'La composition familiale canonique est absente.',
+          'La famille commerciale (ex. CORO Professional) n’est pas enregistrée pour cette offre.',
           'CommercialSimulationScenarioFamily',
-          'Résoudre et enregistrer la famille dans le Configurateur.',
+          'Ouvrir la configuration et enregistrer la famille commerciale.',
           '/admin/commercial/configurator',
         ),
       );
@@ -221,7 +221,7 @@ export class ProposalIssuanceReadinessService {
           'TEMPORAL_TERMS_MISSING',
           'Dates contractuelles manquantes',
           'Contractual dates missing',
-          'Les conditions temporelles gouvernées ne sont pas configurées.',
+          'Les dates de l’offre (début des services, facturation) ne sont pas renseignées.',
           'CommercialProposalTemporalTerms',
           'Renseigner les dates et conditions de l’offre.',
           `/admin/commercial/proposals/${proposalId}#temporal-terms`,
@@ -253,7 +253,7 @@ export class ProposalIssuanceReadinessService {
             code,
             'Condition temporelle à compléter',
             'Temporal condition requires completion',
-            'Une date ou condition gouvernée requise demeure incomplète.',
+            'Une date ou une condition obligatoire de l’offre reste à compléter.',
             'CommercialProposalTemporalTerms',
             'Compléter les dates de l’offre.',
             `/admin/commercial/proposals/${proposalId}#temporal-terms`,
@@ -278,11 +278,11 @@ export class ProposalIssuanceReadinessService {
       blockers.push(
         blocker(
           'GOVERNED_PDF_MISSING',
-          'PDF gouverné final manquant',
+          'Document PDF final manquant',
           'Final governed PDF missing',
-          'Aucun PDF D01 finalisé n’est disponible pour cette révision.',
+          'Le document PDF final de cette offre n’a pas encore été produit.',
           'ProposalDocument',
-          'Composer C01 puis générer le PDF V2.',
+          'Dans « Aperçu et revue » : composer le document, puis générer le PDF.',
           `/admin/commercial/proposals/${proposalId}#document-workspace`,
         ),
       );
@@ -296,11 +296,11 @@ export class ProposalIssuanceReadinessService {
       blockers.push(
         blocker(
           'GOVERNED_PDF_INVALID',
-          'Intégrité du PDF gouverné invalide',
+          'Intégrité du PDF invalide',
           'Governed PDF integrity invalid',
-          'Le document ne possède pas toute la provenance et l’intégrité D01.',
+          'Le PDF ne porte pas toutes ses garanties d’origine et d’intégrité.',
           'ProposalDocument',
-          'Générer un nouveau PDF V2 depuis une composition admissible.',
+          'Générer un nouveau PDF à partir d’un document composé et admissible.',
           `/admin/commercial/proposals/${proposalId}#document-workspace`,
         ),
       );
@@ -332,9 +332,9 @@ export class ProposalIssuanceReadinessService {
             'C01_SNAPSHOT_STALE',
             'Composition documentaire périmée',
             'Document composition is stale',
-            'Le PDF ne correspond plus aux autorités approuvées et à la révision courante.',
+            'Le PDF ne correspond plus aux contenus approuvés ou à la version courante de l’offre.',
             'ProposalDocumentCompositionSnapshot',
-            'Composer un nouveau snapshot C01 et régénérer le PDF D01.',
+            'Composer de nouveau le document, puis régénérer le PDF.',
             `/admin/commercial/proposals/${proposalId}#document-workspace`,
           ),
         );

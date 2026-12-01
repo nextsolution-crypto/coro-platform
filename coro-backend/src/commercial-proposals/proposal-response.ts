@@ -26,6 +26,8 @@ export const PROPOSAL_LIST_SELECT = {
   title: true,
   status: true,
   createdAt: true,
+  updatedAt: true,
+  acceptedAt: true,
   organization: { select: { name: true } },
   prospect: { select: { displayName: true } },
   revisions: {
@@ -44,6 +46,7 @@ export const PROPOSAL_LIST_SELECT = {
       annualRecurringEquivalentMinor: true,
       estimatedUsageTotalMinor: true,
       firstYearCommitmentMinor: true,
+      sentAt: true,
     },
   },
 } as const satisfies Prisma.CommercialProposalSelect;
