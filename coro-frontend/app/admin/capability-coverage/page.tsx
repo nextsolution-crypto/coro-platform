@@ -39,8 +39,8 @@ const MODE_LABEL: Record<Coverage["enforcementMode"], string> = {
 };
 
 const GAP_LABEL: Record<string, string> = {
-  PROMISED_NOT_ACTIVE: "Promis sur le site, actif nulle part",
-  ACTIVE_NOT_ON_SITE: "Actif chez un client, absent du site",
+  PROMISED_NOT_ACTIVE: "Sur le site, mais encore vendu à personne",
+  ACTIVE_NOT_ON_SITE: "Ouvert chez un client, mais aucune page du site ne le présente",
   LICENSED_NOT_DEPLOYED: "Vendu, mais désactivé sur le serveur",
 };
 
