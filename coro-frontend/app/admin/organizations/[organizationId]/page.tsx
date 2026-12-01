@@ -244,7 +244,15 @@ function TabContent({
     );
   if (tab === "capabilities")
     return <CapabilitiesPanel data={data} organizationId={organizationId} />;
-  if (tab === "commercial") return <CommercialPanel data={data} />;
+  if (tab === "commercial")
+    // La clé remonte le panneau quand les données arrivent : la liste
+    // « Relation commerciale » reflète toujours la valeur enregistrée.
+    return (
+      <CommercialPanel
+        key={`${String(data.relationship ?? "none")}-${String(data.pricing ?? "")}`}
+        data={data}
+      />
+    );
   if (tab === "usage")
     return <UsagePanel metrics={(data.metrics as JsonRecord[]) ?? []} />;
   if (tab === "measurement")
@@ -528,7 +536,7 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
       },
     );
     setMessage(
-      "Commercial Relationship enregistrée. Aucun entitlement n’a été créé.",
+      "Relation commerciale enregistrée. Aucun droit d’accès n’a été modifié.",
     );
   };
   return (
