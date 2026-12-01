@@ -10,6 +10,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/auth.store";
 import OptionsSwitchboard from "@/components/admin/OptionsSwitchboard";
+import EnforcementPanel from "@/components/admin/EnforcementPanel";
 
 type Offer = { key: string; label: string; siteRoute: string | null; includedIn?: string | null; technicallyEnabled: boolean };
 type Gap = { offer: string; kind: string; message: string };
@@ -31,12 +32,6 @@ type Coverage = {
     buildings: Array<{ id: string; name: string; offers: Record<string, boolean> }>;
   }>;
   gaps: Gap[];
-};
-
-const MODE_LABEL: Record<Coverage["enforcementMode"], string> = {
-  OFF: "Contrôle désactivé : tout est accessible",
-  AUDIT: "Mode observation : rien n’est bloqué, les écarts sont journalisés",
-  ENFORCE: "Contrôle strict : seules les fonctions actives sont accessibles",
 };
 
 const GAP_LABEL: Record<string, string> = {
@@ -102,9 +97,7 @@ export default function CapabilityCoveragePage() {
 
         {summary && (
           <>
-            <div style={{ padding: 12, borderRadius: 6, background: "#FFFFFF", border: "1px solid #E9ECEF", marginBottom: 16, fontSize: 13, color: "#2C3E50" }}>
-              <strong>Contrôle des droits :</strong> {MODE_LABEL[summary.enforcementMode]}
-            </div>
+            <EnforcementPanel />
             <section style={{ background: "#FFFFFF", border: "1px solid #E9ECEF", borderRadius: 6, marginBottom: 16 }}>
               <h2 style={{ margin: 0, padding: "12px 14px", fontSize: 15, color: "#2C3E50", borderBottom: "1px solid #E9ECEF" }}>
                 Écarts avec le site, toutes organisations clientes ({summary.gaps.length})

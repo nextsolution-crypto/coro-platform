@@ -11349,6 +11349,8 @@ model PlatformControlCenterSetting {
   digestEnabled      Boolean  @default(true)
   digestHourLocal    Int      @default(7)
   criticalSmsEnabled Boolean  @default(true)
+  /// Contrôle des options par contrat : AUDIT (observation) ou ENFORCE (strict). Null : variable d'environnement.
+  capabilityEnforcement String? @db.VarChar(10)
   updatedByUserId    String?
   updatedAt          DateTime @updatedAt
 }
