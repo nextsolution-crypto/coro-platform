@@ -498,6 +498,7 @@ export class CommercialDossierService {
     );
 
     const evidence = this.progress(
+      targetType,
       targetId,
       workspaceSummaries,
       proposalSummaries,
@@ -543,6 +544,7 @@ export class CommercialDossierService {
   }
 
   private progress(
+    targetType: CommercialDossierTargetType,
     targetId: string,
     workspaces: Array<{
       id: string;
@@ -632,7 +634,7 @@ export class CommercialDossierService {
       nextActions.push({
         code: 'PREPARE_OFFER',
         label: 'Préparer une offre',
-        href: '/admin/commercial/configurator',
+        href: `/admin/commercial/configurator?targetType=${targetType}&targetId=${targetId}`,
       });
     else if (retainedCandidates.length > 1) {
       blockers.push({

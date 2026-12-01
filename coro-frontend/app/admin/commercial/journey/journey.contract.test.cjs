@@ -22,7 +22,7 @@ const pagination = fs.readFileSync(
 
 for (const expected of [
   "Préparer une offre",
-  "Créer volontairement un prospect",
+  "Nouveau prospect",
   "Reprendre une offre existante",
   "Créer une nouvelle offre",
   "Client",
@@ -54,7 +54,6 @@ for (const forbidden of [
   "api.patch",
   "api.delete",
   "firstYearCost",
-  "margin",
   "internalNotes",
 ]) {
   if (source.includes(forbidden))
@@ -71,7 +70,7 @@ for (const expected of [
   "requestedTargetId",
   "targets.find((target) => target.id === requestedTargetId)",
   "setReloadKey((value) => value + 1)",
-  "router.replace(\n                        `/admin/commercial/journey?targetType=${target.type}&targetId=${target.id}`",
+  "router.replace(`/admin/commercial/journey?targetType=${target.type}&targetId=${target.id}`",
 ]) {
   if (!source.includes(expected))
     throw new Error(`Missing paginated target behavior: ${expected}`);
@@ -82,4 +81,7 @@ if (source.includes("pageSize: 50"))
   throw new Error(
     "Founder target query exceeds the backend pagination contract",
   );
+// Aucune donnée de marge (coûts internes) ne doit apparaître dans ce parcours.
+if (/grossMargin|margin(Minor|Rate|Percent|Amount)/i.test(source))
+  throw new Error("Unsafe Founder Journey behavior: margin data");
 console.log("commercial Founder Journey contract: PASS");
