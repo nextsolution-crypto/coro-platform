@@ -40,7 +40,7 @@ export interface CoverageClient extends CoverageBuilding {
 export const COVERAGE_OFFERS: CoverageOffer[] = [
   { key: 'SENTINELLE', label: 'CORO Sentinelle (présence, évacuation)', codes: ['SENTINELLE'], siteRoute: '/sentinelle' },
   { key: 'SENTINELLE_POPULATION', label: 'Sentinelle Population', codes: ['SENTINELLE_POPULATION'], siteRoute: '/sentinelle-population' },
-  // Incluse dans CORO Sentinelle : un droit Sentinelle couvre aussi Incident.
+  // Socle : inclus pour tous (docs/CORO_PERIMETRE_MODULES.md).
   { key: 'INCIDENT', label: 'CORO Incident (urgences)', codes: ['INCIDENT', 'SENTINELLE'], siteRoute: '/coro-incident', includedIn: 'Portail client' },
   {
     key: 'SECURITY_WORKSTATION',

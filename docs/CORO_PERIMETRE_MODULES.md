@@ -1,0 +1,98 @@
+# CORO — Périmètre des modules (référence)
+
+> **Source de vérité** pour savoir où vit chaque fonction (application conseiller ou portail client) et si elle fait partie du **socle** (CORO Professional) ou d’une **option** vendue à part.
+> Validé par Mathieu (fondateur) le **1er décembre 2026**.
+>
+> **Règle** : avant de changer un prix, le catalogue, les offres (« comprend / ne comprend pas »), le site ou le contrôle des droits d’accès, relire ce fichier. Toute décision qui le contredit doit d’abord le mettre à jour (même PR).
+
+**Où** : App = application conseiller (`app.getcoro.io`, `coro-frontend`) · Portail = portail client (`client.getcoro.io`, `coro-client-portal`) · Public = page sans connexion.
+
+**Socle** = inclus dans CORO Professional, ouvert à tous les clients sans droit d’accès particulier.
+**Option** = vendue à part ; ouverte par un contrat, un essai ou une dérogation (droit d’accès).
+
+## 1. Gestion documentaire et conformité
+
+| Fonction / module | Où | Socle / Option |
+|---|---|---|
+| PMU, PSI, PCA (configurateur, export PDF bilingue) | App (consultation : Portail → Conformité) | Socle |
+| PGC, PRA, PUE | Pages marketing seulement | Non livré (phase 2) |
+| Approbation documentaire, versions, duplication pour l’année suivante, modèles | App | Socle |
+| Approbation des documents déposés par le client (réglage par client) | App + Portail | Socle |
+| Bibliothèque centrale | App | Socle |
+| Documents hors ligne (PWA) | Portail | Socle |
+| Générateur de procédures IA | App | Socle |
+
+## 2. Mandats, équipe et performance
+
+| Fonction / module | Où | Socle / Option |
+|---|---|---|
+| Projets, activités, tâches, modèles de tâches | App | Socle |
+| Portefeuille mandats, délais et alertes, health score | App | Socle |
+| Timelog, planification d’équipe, capacité de l’équipe | App | Socle |
+| Rendement équipe / mon rendement (« Performance » sur le site) | App | Socle |
+| Réservations | App + Portail | Socle |
+| Questionnaires post-formation (QR) | App + Public | Socle |
+| Exercices, rapports d’exercice, REX, actions correctives | App + Portail | Socle |
+| Relevés et inspections | App | Socle |
+| Espace fichiers projet collaboratif | App + Portail | Socle |
+| Recommandations (programme de référence) | App | Socle |
+| Mandats partenaires | App + Portail | Socle |
+
+## 3. Clients et bâtiments
+
+| Fonction / module | Où | Socle / Option |
+|---|---|---|
+| Clients, bâtiments, carte interactive | App + Portail | Socle |
+| Portail client (comptes, MFA, liens magiques, notifications, tableau de bord) | Portail | Socle |
+| Manuel d’utilisation, aide et support | App + Portail | Socle |
+| CORO AI / CORO Knowledge (recherche dans les plans et procédures) | Portail (menu « CORO AI ») + App | **Socle** |
+
+## 4. Urgence et opérations
+
+| Fonction / module | Où | Socle / Option |
+|---|---|---|
+| CORO Incident (15 types, tâches par rôle, SMS, accusés de réception, mode exercice, REX) | Portail (menu « Incidents ») + App | **Socle** (depuis le 1er déc. 2026) |
+| Alarme incendie simple ou double étape | Portail | **Socle** (fait partie d’Incident) |
+| Bouton panique (menace active, 911) | Portail | Socle — sécurité des personnes, jamais bloqué |
+| Poste de sécurité + CORO Report (main courante, quarts, consignes, suivis, rapports) | Portail | **Socle** (activé sur le serveur : `INCIDENT_REPORTS_ENABLED`, `OPERATIONAL_LOG_ENABLED`) |
+| CORO Sentinelle (borne QR, pointage PIN, présence, évacuation, dénombrement) | Portail + Public (borne) | **Option** — prix par site (99/79/59 $/mois) + mise en service 400 $/site |
+| Résilience (indice CORO), Intelligence organisationnelle | Portail | Option — comprise dans Sentinelle |
+| Import employés, PIN, consentement SMS | Portail | Option — compris dans Sentinelle |
+| Sentinelle Population (portail population, alertes, preuves) | Portail + Public | **Option — prix sur devis** (simulateur à développer) |
+| CORO Display (plans d’évacuation sur écrans, mode urgence) | Portail + écrans | **Option — prix sur devis** (simulateur à développer) |
+
+## 5. Multi-sites, intégrations et services
+
+| Fonction / module | Où | Socle / Option |
+|---|---|---|
+| CORO Network (supervision d’un parc, régions, délégations) | Portail (+ amorçage App `/network-setup`) | **Option** — activée par le super admin |
+| Building Bridge / intégrations d’alarmes | — | Non livré (priorité future) |
+| Services professionnels (implantation, revue senior) | — | Option facturée à part |
+| Exclusivité (domaines × territoire × durée) | — | Option (`exclusivity-pricing.registry.ts`) |
+
+## 6. Réservé au fondateur (Super Admin), jamais vendu
+
+Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Scénarios de recette, Codes QR, volet Commercial et Administration commerciale, Permissions plateforme, Rapports REX globaux, Journal des versions, Blogue.
+
+## 7. Où ce périmètre est appliqué dans le code
+
+| Endroit | Ce qu’il doit refléter |
+|---|---|
+| `coro-backend/src/capability-entitlements/family-entitlement.ts` (`ENFORCED_FAMILIES`, `FAMILY_ROUTES`) | Seules les **options** contrôlées par contrat dans le portail : aujourd’hui Sentinelle et Population. |
+| `coro-backend/src/capability-entitlements/capability-coverage.service.ts` (`COVERAGE_OFFERS`, `includedIn`) | Écran « Fonctions actives par client » : `includedIn` pour chaque fonction du socle. |
+| `coro-backend/src/commercial-simulator/commercial-family.registry.ts` | Libellés et descriptions des familles du catalogue (socle vs options). |
+| Fiche **Contenus et clauses → CORO Professional** (base de données, version approuvée) | Texte « comprend / ne comprend pas » des offres. |
+| `coro-client-portal/app/components/PortalLayout.tsx` | Menus du portail. |
+| `coro-website` | Pages publiques : ne jamais présenter une option comme incluse, ni l’inverse. |
+
+## 8. Points ouverts
+
+- **CORO Display** : vendu en option, mais aujourd’hui ouvert par une permission sans contrôle par contrat. À brancher sur un droit d’accès quand le prix sera fixé.
+- **Population et Display** : simulateur de prix à développer (en attendant : sur devis).
+- **Coût des SMS** : Incident étant au socle, les SMS d’urgence de tous les clients sont à la charge de CORO (crédit Brevo à surveiller au Centre de contrôle).
+
+## Historique
+
+| Date | Décision |
+|---|---|
+| 2026-12-01 | Création. Incident (avec alarme incendie), CORO AI / Knowledge, Poste de sécurité + CORO Report et Performance au socle. Sentinelle, Population, Display, Network en option. Population et Display sur devis. |
