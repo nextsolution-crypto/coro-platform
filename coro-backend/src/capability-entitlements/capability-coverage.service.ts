@@ -21,6 +21,11 @@ export interface CoverageOffer {
   siteRoute: string | null;
   /** Variables techniques qui doivent être actives sur le serveur. */
   technicalFlags?: string[];
+  /**
+   * Inclus d'office (aucun droit d'accès requis) : présent pour toutes les
+   * organisations dès que le serveur l'active. Jamais un écart « non vendu ».
+   */
+  includedIn?: string;
 }
 
 export interface CoverageBuilding {
@@ -44,14 +49,17 @@ export const COVERAGE_OFFERS: CoverageOffer[] = [
     // Présenté dans la section « CORO Report » de la page Sentinelle.
     siteRoute: '/sentinelle',
     technicalFlags: ['INCIDENT_REPORTS_ENABLED', 'OPERATIONAL_LOG_ENABLED'],
+    includedIn: 'Portail client (avec CORO Report)',
   },
-  { key: 'KNOWLEDGE', label: 'CORO Knowledge', codes: ['KNOWLEDGE'], siteRoute: '/coro-knowledge' },
-  { key: 'AI', label: 'CORO AI', codes: ['AI'], siteRoute: '/coro-ai' },
+  { key: 'KNOWLEDGE', label: 'CORO Knowledge', codes: ['KNOWLEDGE'], siteRoute: '/coro-knowledge', includedIn: 'Portail client' },
+  { key: 'AI', label: 'CORO AI', codes: ['AI'], siteRoute: '/coro-ai', includedIn: 'Portail client et application conseiller' },
   { key: 'NETWORK', label: 'CORO Network (multi-sites)', codes: ['NETWORK'], siteRoute: null },
-  { key: 'PERFORMANCE', label: 'Performance', codes: ['PERFORMANCE'], siteRoute: '/performance-objectifs' },
+  { key: 'PERFORMANCE', label: 'Performance (mandats, heures, capacité)', codes: ['PERFORMANCE'], siteRoute: '/performance-objectifs', includedIn: 'Socle CORO Professional (application conseiller)' },
 ];
 
 type Resolution = Awaited<ReturnType<EntitlementResolver['resolve']>>;
+const technicallyOn = (offer: CoverageOffer) =>
+  (offer.technicalFlags ?? []).every((flag) => process.env[flag] === 'true');
 const effective = (resolution: Resolution | null) =>
   Boolean(
     resolution?.availability.isAvailable &&
@@ -113,8 +121,9 @@ export class CapabilityCoverageService {
       );
       const offers: Record<string, boolean> = {};
       for (const offer of COVERAGE_OFFERS)
-        offers[offer.key] =
-          offer.codes.some((code) => scopedCodes.has(code)) ||
+        offers[offer.key] = offer.includedIn
+          ? technicallyOn(offer)
+          : offer.codes.some((code) => scopedCodes.has(code)) ||
           (await Promise.all(offer.codes.map((code) => this.active(org.id, code, {})))).some(Boolean);
       rows.push({ id: org.id, name: org.name, isInternal: org.isInternal, offers, partial: scopedCodes.size > 0 });
     }
@@ -124,6 +133,11 @@ export class CapabilityCoverageService {
     const activeAnywhere = (key: string) => rows.some((row) => !row.isInternal && row.offers[key]);
     const gaps = COVERAGE_OFFERS.flatMap((offer) => {
       const found: Array<{ offer: string; kind: string; message: string }> = [];
+      if (offer.includedIn) {
+        if (!technicallyOn(offer))
+          found.push({ offer: offer.key, kind: 'INCLUDED_NOT_DEPLOYED', message: `Inclus d’office (${offer.includedIn}), mais désactivé techniquement sur le serveur.` });
+        return found;
+      }
       if (offer.siteRoute && !activeAnywhere(offer.key))
         found.push({ offer: offer.key, kind: 'PROMISED_NOT_ACTIVE', message: `La page ${offer.siteRoute} existe, mais aucune organisation cliente n’a encore ce module ouvert (ni contrat, ni essai).` });
       if (!offer.siteRoute && activeAnywhere(offer.key))
@@ -135,7 +149,7 @@ export class CapabilityCoverageService {
     return {
       generatedAt: now.toISOString(),
       enforcementMode: capabilityEnforcementMode(),
-      offers: COVERAGE_OFFERS.map(({ key, label, siteRoute }) => ({ key, label, siteRoute, technicallyEnabled: technical[key] })),
+      offers: COVERAGE_OFFERS.map(({ key, label, siteRoute, includedIn }) => ({ key, label, siteRoute, includedIn: includedIn ?? null, technicallyEnabled: technical[key] })),
       organizations: rows,
       gaps,
     };
@@ -157,9 +171,9 @@ export class CapabilityCoverageService {
     });
     const organizationLevel: Record<string, boolean> = {};
     for (const offer of COVERAGE_OFFERS)
-      organizationLevel[offer.key] = (
-        await Promise.all(offer.codes.map((code) => this.active(organizationId, code, {})))
-      ).some(Boolean);
+      organizationLevel[offer.key] = offer.includedIn
+        ? technicallyOn(offer)
+        : (await Promise.all(offer.codes.map((code) => this.active(organizationId, code, {})))).some(Boolean);
 
     const rows: CoverageClient[] = [];
     for (const client of clients) {
@@ -196,6 +210,15 @@ export class CapabilityCoverageService {
       rows.some((client) => client.offers[key] || client.buildings.some((building) => building.offers[key]));
     const gaps = COVERAGE_OFFERS.flatMap((offer) => {
       const found: Array<{ offer: string; kind: string; message: string }> = [];
+      if (offer.includedIn) {
+        if (!technicallyOn(offer))
+          found.push({
+            offer: offer.key,
+            kind: 'INCLUDED_NOT_DEPLOYED',
+            message: `Inclus d’office (${offer.includedIn}), mais désactivé techniquement sur le serveur.`,
+          });
+        return found;
+      }
       if (offer.siteRoute && !activeAnywhere(offer.key))
         found.push({
           offer: offer.key,
@@ -220,10 +243,11 @@ export class CapabilityCoverageService {
     return {
       generatedAt: new Date().toISOString(),
       enforcementMode: capabilityEnforcementMode(),
-      offers: COVERAGE_OFFERS.map(({ key, label, siteRoute }) => ({
+      offers: COVERAGE_OFFERS.map(({ key, label, siteRoute, includedIn }) => ({
         key,
         label,
         siteRoute,
+        includedIn: includedIn ?? null,
         technicallyEnabled: technical[key],
       })),
       clients: rows,
