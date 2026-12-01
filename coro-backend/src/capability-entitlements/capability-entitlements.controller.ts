@@ -446,4 +446,8 @@ export class CapabilityCoverageSummaryController {
   @Get('summary') summary() {
     return this.coverage.summary(new Date());
   }
+  /** Interrupteurs des options d'une organisation : droits par organisation, client et bâtiment, avec leur contrat. */
+  @Get('organizations/:organizationId/options') options(@Param('organizationId') organizationId: string) {
+    return this.coverage.options(organizationId, new Date());
+  }
 }
