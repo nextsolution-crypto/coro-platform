@@ -134,6 +134,7 @@ export const PROCEDURE_MAP: Record<string, ProcedureTemplate> = {
 import { INCIDENT_LABELS } from './incident-labels';
 import { computeAlertFloors, isInAlertZone, isTwoStage } from './fire-alarm-zones';
 import { PlatformMonitor } from '../platform-monitor/platform-monitor';
+import { SmsUsageLedger } from '../sms-billing/sms-usage-ledger';
 export { INCIDENT_LABELS };
 
 // Fenêtre de confirmation avant qu'une pré-alerte (panneau d'alarme incendie)
@@ -594,6 +595,9 @@ export class IncidentService {
         console.error(`[IncidentService] SMS refusé par Brevo (HTTP ${res.status}).`);
         return false;
       }
+      let providerBody: unknown = null;
+      try { providerBody = await res.json(); } catch { providerBody = null; }
+      SmsUsageLedger.record({ organizationId, operation: 'INCIDENT_NOTIFICATION', content, providerBody });
       return true;
     } catch (e) {
       console.error('[IncidentService] Erreur SMS:', e);

@@ -11351,8 +11351,33 @@ model PlatformControlCenterSetting {
   criticalSmsEnabled Boolean  @default(true)
   /// Contrôle des options par contrat : AUDIT (observation) ou ENFORCE (strict). Null : variable d'environnement.
   capabilityEnforcement String? @db.VarChar(10)
+  /// Refacturation automatique des SMS (brouillon de facture mensuel par organisation).
+  smsBillingEnabled     Boolean  @default(false)
+  /// Coût d'un crédit SMS Brevo, en millionièmes de dollar CAD (ex. 0,0350 $ = 35000).
+  smsCreditCostMicros   Int?
+  /// Majoration appliquée au coût (en %).
+  smsMarkupPercent      Int      @default(15)
+  /// Utilisateur (fondateur) au nom duquel les brouillons sont créés.
+  smsBillingActorUserId String?
   updatedByUserId    String?
   updatedAt          DateTime @updatedAt
+}
+
+/// Journal d'usage des SMS acceptés par le fournisseur, par organisation (refacturation).
+model SmsUsageEvent {
+  id                String    @id @default(uuid())
+  organizationId    String
+  operation         String    @db.VarChar(80)
+  segments          Int
+  credits           Decimal?  @db.Decimal(12, 4)
+  providerMessageId String?   @db.VarChar(120)
+  sentAt            DateTime  @default(now())
+  billingPeriod     String?   @db.VarChar(7)
+  billedInvoiceId   String?
+  billedAt          DateTime?
+
+  @@index([organizationId, sentAt])
+  @@index([billedInvoiceId, sentAt])
 }
 
 /// Anti-doublon des envois du centre de contrôle (résumé quotidien, SMS critique).

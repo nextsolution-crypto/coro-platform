@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-01.3';
+export const MANUAL_VERSION = '2026-12-01.4';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2109,6 +2109,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Organisations : comptes clients et firmes-conseils de la plateforme, en tableau avec recherche. Le palier d’usage « Essai gratuit » limite à 1 utilisateur et 1 projet ; l’activation d’un contrat le passe automatiquement en Standard (sans limite). Fonctions actives par client : vue d’ensemble de toutes les organisations (fonctions incluses au socle et options), écarts avec le site, et interrupteurs des options (Sentinelle, Population, Network, Display) par organisation, client ou bâtiment : essai ou accès offert avec date de fin et raison, prolongation, désactivation. Un accès issu d’un contrat est verrouillé : il suit le terme et le renouvellement du contrat, et se modifie dans le dossier commercial. En haut de l’écran, le contrôle des options passe d’observation (rien n’est bloqué) à strict (option sans droit masquée au client) : la liste des clients touchés s’affiche avant de confirmer, avec une raison obligatoire.',
       'Catalogue et tarifs, Contenus et clauses, Émetteur légal, Configuration tarifaire, Hypothèses de coûts et de valeur, Clauses commerciales, Simulateur avancé, Entitlements et Réconciliation : la chaîne commerciale, du prix au droit actif.',
       'Permissions plateforme : attribution gouvernée des droits techniques.',
+      'Refacturation des SMS : l’envoi des SMS n’est jamais limité ; chaque SMS accepté par Brevo est compté par organisation. Activez la refacturation en saisissant le coût d’un crédit Brevo et la majoration (15 % par défaut). Le 1er de chaque mois à 7 h, un brouillon de facture par organisation est préparé pour le mois écoulé ; vous l’approuvez et l’émettez dans la facturation du client. Les organisations internes ne sont jamais facturées ; un client sans abonnement actif ou sans taxes configurées est signalé « à régulariser ».',
       'Codes QR : codes permanents dont la destination peut changer, jamais l’adresse imprimée. Chaque modification exige une raison et conserve son historique.',
       'Centre de contrôle : le poste de pilotage du fondateur. Il répond en un coup d’œil à six questions : quoi faire maintenant (liste triée par urgence), combien CORO rapporte (revenu récurrent, factures, renouvellements, offres), si les clients utilisent CORO (activité par organisation, organisations qui décrochent), si les alertes d’urgence partent vraiment (SMS et courriels en échec, bornes et écrans hors ligne, tâches automatiques), si la plateforme va bien (version, stockage, sauvegardes, crédit SMS, IA) et s’il y a quelque chose d’anormal côté sécurité. Le bouton Veille règle le résumé quotidien par courriel et les SMS réservés au critique ; chaque super admin y enregistre son cellulaire.',
       'Mesure de l’usage : compteurs figés et traçables par organisation, client ou bâtiment (bâtiments actifs, conseillers actifs, projets actifs, documents approuvés, Sentinelle, incidents, population). Choisissez la cible dans les listes, une période toute faite (mois dernier, trimestre…) et cliquez sur « Tout calculer ». Le 1er de chaque mois, CORO fige automatiquement le mois écoulé pour chaque organisation sous contrat ; le Centre de contrôle compare alors les bâtiments actifs au nombre de sites du contrat. Une correction conserve toujours l’ancien chiffre ; rien n’est facturé automatiquement.',
@@ -2124,6 +2125,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-frontend/app/admin/metering/page.tsx',
       'coro-frontend/app/admin/web-ai/page.tsx',
       'coro-frontend/app/admin/capability-coverage/page.tsx',
+      'coro-frontend/app/admin/commercial/sms-billing/page.tsx',
     ],
     ['Rôle super administrateur CORO.'],
     [
@@ -2209,6 +2211,7 @@ export const MANUAL_NAVIGATION_COVERAGE: Readonly<
     '/admin/commercial/proposals': 'preparer-offre',
     '/admin/commercial/proposals/new': 'preparer-offre',
     '/admin/commercial/contracts': 'preparer-offre',
+    '/admin/commercial/sms-billing': 'outils-plateforme',
     '/admin/commercial/content': 'outils-plateforme',
     '/admin/commercial/legal-issuer': 'outils-plateforme',
     '/admin/commercial/simulator': 'outils-plateforme',

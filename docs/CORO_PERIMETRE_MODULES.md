@@ -90,12 +90,13 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 - **CORO Display** : droit d’accès `DISPLAY` (portée organisation ou client) pilotable par interrupteur ; la gestion dans le portail est contrôlée en mode strict, les écrans (mode urgence) ne sont jamais coupés.
 - **Population et Display** : simulateur de prix à développer (en attendant : sur devis).
-- **SMS** (décision du 1er déc. 2026) : l’envoi n’est **jamais limité** (sécurité des personnes) ; les frais de SMS sont **facturés en sus** selon l’usage (coût majoré de 15 %). CORO avance le coût Brevo : crédit à surveiller au Centre de contrôle. Reste à brancher la refacturation (relevé d’usage par client).
+- **SMS** (décision du 1er déc. 2026) : l’envoi n’est **jamais limité** (sécurité des personnes) ; les frais de SMS sont **facturés en sus** selon l’usage (coût majoré de 15 %). CORO avance le coût Brevo : crédit à surveiller au Centre de contrôle. Refacturation : chaque SMS accepté est compté par organisation (`SmsUsageEvent`) ; le 1er du mois, un brouillon de facture par organisation est préparé (Super Admin → Commercial → « Refacturation des SMS », à activer avec le coût d’un crédit Brevo). Les organisations internes ne sont jamais facturées.
 
 ## Historique
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | Refacturation automatique des SMS : journal d’usage par organisation et brouillon de facture mensuel. |
 | 2026-12-01 | SMS sans limite d’envoi ; frais de SMS facturés en sus selon l’usage (fiche CORO Professional v4). |
 | 2026-12-01 | Fiche « Contenus et clauses → CORO Professional » alignée (version 3) : Incident, alarme incendie, bouton panique et rapport post-incident dans toutes les offres (plus seulement avec Sentinelle) ; Poste de sécurité + CORO Report inclus ; Network et Display présentés comme options sur devis. |
 | 2026-12-01 | Bascule observation / strict du contrôle des options dans « Fonctions actives par client ». |

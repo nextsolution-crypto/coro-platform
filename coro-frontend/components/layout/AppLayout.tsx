@@ -106,6 +106,7 @@ const SUPER_ADMIN_COMMERCIAL_GROUP = {
     { label: 'Dossiers commerciaux', path: '/admin/commercial/prospects', icon: '○' },
     { label: 'Propositions', path: '/admin/commercial/proposals', icon: '◇' },
     { label: 'Contrats', path: '/admin/commercial/contracts', icon: '▧' },
+    { label: 'Refacturation des SMS', path: '/admin/commercial/sms-billing', icon: '✉' },
   ],
 };
 
