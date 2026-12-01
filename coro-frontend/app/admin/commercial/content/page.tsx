@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
 
@@ -194,6 +195,65 @@ function errorMessage(error: unknown) {
   );
 }
 
+/** Clauses exigées pour produire le PDF officiel d’une proposition CORO Professional. */
+const PROPOSAL_REQUIRED_CLAUSES: Record<string, string> = {
+  OFFER_VALIDITY: "Validité de l’offre",
+  CURRENCY_AND_TAXES: "Devise et taxes",
+  PAYMENT_TERMS: "Modalités de paiement",
+  SAAS_SUBSCRIPTION: "Abonnement SaaS",
+  DATA_PROTECTION: "Protection des renseignements",
+  LIABILITY: "Responsabilité",
+  GOVERNING_LAW: "Droit applicable",
+  ACCEPTANCE: "Acceptation",
+};
+type ClauseSummary = { code: string; category: string; versions: { status: string }[] };
+
+function ClauseStatusCard() {
+  const [clauses, setClauses] = useState<ClauseSummary[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/admin/v1/commercial/clauses")
+      .then((r) => alive && setClauses(r.data))
+      .catch(() => alive && setClauses([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!clauses) return null;
+  const approved = (c: ClauseSummary) => c.versions.some((v) => v.status === "APPROVED");
+  const approvedCount = clauses.filter(approved).length;
+  const missing = Object.entries(PROPOSAL_REQUIRED_CLAUSES).filter(
+    ([category]) => !clauses.some((c) => c.category === category && approved(c)),
+  );
+  return (
+    <section aria-labelledby="clauses-heading" className="rounded-lg border bg-white p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="clauses-heading" className="text-xl font-semibold">
+            Clauses contractuelles
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {approvedCount} clause{approvedCount > 1 ? "s" : ""} approuvée{approvedCount > 1 ? "s" : ""} sur {clauses.length}. Une clause n’est approuvée qu’après la revue juridique (avocat) et la vôtre.
+          </p>
+        </div>
+        <Link href="/admin/commercial/clauses" className="rounded-md border px-3 py-2 text-sm font-semibold text-slate-900">
+          Ouvrir les clauses →
+        </Link>
+      </div>
+      {missing.length > 0 ? (
+        <div role="alert" className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>Le PDF officiel d’une proposition CORO Professional est bloqué</strong> tant que ces clauses ne sont pas approuvées : {missing.map(([, label]) => label).join(", ")}.
+        </div>
+      ) : (
+        <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          Toutes les clauses exigées pour le PDF d’une proposition CORO Professional sont approuvées.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function CommercialContentPage() {
   const [contents, setContents] = useState<Content[]>([]);
   const [selected, setSelected] = useState<Version>();
@@ -303,15 +363,17 @@ export default function CommercialContentPage() {
             Administration commerciale
           </p>
           <h1 className="text-3xl font-semibold text-slate-950">
-            Contenu commercial gouverné
+            Contenus et clauses
           </h1>
           <p className="max-w-3xl text-sm text-slate-600">
-            Définissez ce que CORO Professional présente au client, vérifiez sa
-            disponibilité et faites approuver explicitement le contenu. Les
-            brouillons et contenus non vérifiés ne sont jamais des promesses
-            client.
+            Ce que les offres CORO Professional disent au client (« comprend /
+            ne comprend pas ») et les clauses contractuelles qui les
+            accompagnent. Seule la version approuvée la plus récente est
+            utilisée ; les brouillons et contenus non vérifiés ne sont jamais
+            des promesses client.
           </p>
         </header>
+        <ClauseStatusCard />
         <div aria-live="polite" aria-atomic="true">
           {message && (
             <p
@@ -383,7 +445,7 @@ export default function CommercialContentPage() {
                 {contents.map((content) => (
                   <section key={content.id}>
                     <h3 className="text-sm font-semibold text-slate-700">
-                      {content.code}
+                      {content.code === "CORO_PROFESSIONAL" ? "CORO Professional" : content.code}
                     </h3>
                     <div className="mt-2 space-y-2">
                       {content.versions.map((version) => (
@@ -429,7 +491,9 @@ export default function CommercialContentPage() {
                     >
                       {blockers.length
                         ? `${blockers.length} point${blockers.length > 1 ? "s" : ""} à traiter`
-                        : "Prêt pour approbation"}
+                        : selected.status === "APPROVED"
+                          ? "En vigueur dans les offres"
+                          : "Prêt pour approbation"}
                     </span>
                   </div>
                   <nav
@@ -476,8 +540,8 @@ export default function CommercialContentPage() {
                       </h2>
                       <p className="mt-1 text-sm text-slate-600">
                         Classez chaque élément selon son rôle commercial. Cela
-                        ne modifie ni Packaging, ni Pricing, ni les droits
-                        opérationnels.
+                        ne modifie ni le catalogue, ni les prix, ni les droits
+                        d’accès des clients.
                       </p>
                     </div>
                     {groups.map(({ intent, bindings }) => (
