@@ -99,9 +99,9 @@ export const COMMERCIAL_FAMILY_REGISTRY = Object.freeze([
     labelFr: 'CORO Incident et opérations',
     labelEn: 'CORO Incident & Operations',
     descriptionFr:
-      'Gestion d’incident et contexte opérationnel associé. Incluse dans CORO Sentinelle.',
+      'Gestion d’incident, alarme incendie et contexte opérationnel associé. Incluse dans le socle CORO Professional (portail client).',
     descriptionEn:
-      'Incident management and related operational context. Included in CORO Sentinelle.',
+      'Incident management, fire alarm and related operational context. Included in the CORO Professional core (client portal).',
     displayOrder: 30,
     availability: 'LIMITED',
     capabilityCodes: ['INCIDENT'],
