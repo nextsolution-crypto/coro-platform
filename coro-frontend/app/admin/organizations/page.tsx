@@ -94,6 +94,8 @@ export default function OrganizationsAdminPage() {
   const { user, isAuthenticated, initAuth } = useAuthStore();
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [orgQuery, setOrgQuery] = useState("");
+  const [orgFilter, setOrgFilter] = useState<"ACTIVE" | "SUSPENDED" | "ALL">("ALL");
   const [loading, setLoading] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
   const [step, setStep] = useState(1);
@@ -316,133 +318,166 @@ export default function OrganizationsAdminPage() {
         </button>
       </div>
 
-      <div className="grid gap-3">
-        {organizations.map((org) => {
-          const lc =
-            licenseColors[org.licenseType] || licenseColors.ESSAI_GRATUIT;
-          return (
-            <div
-              key={org.id}
-              className="rounded-md p-5"
-              style={{
-                backgroundColor: "#FFFFFF",
-                border: "1px solid #E9ECEF",
-                boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-                opacity: org.isActive ? 1 : 0.6,
-              }}
-            >
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-                  <h3
-                    className="font-semibold break-words"
-                    style={{ color: "#2C3E50" }}
-                  >
-                    {org.name}
-                  </h3>
-                  {org.isInternal && (
-                    <span
-                      className="text-xs px-2 py-0.5 rounded font-medium"
-                      style={{ backgroundColor: "#2C3E50", color: "#FFFFFF" }}
-                    >
-                      CORO interne
-                    </span>
-                  )}
-                  {!org.isActive && (
-                    <span
-                      className="text-xs px-2 py-0.5 rounded font-medium"
-                      style={{
-                        backgroundColor: "#FDEDEC",
-                        color: "#C0392B",
-                        border: "1px solid #F1948A",
-                      }}
-                    >
-                      Suspendue
-                    </span>
-                  )}
-                </div>
-                {!org.isInternal && (
-                  <select
-                    value={org.licenseType}
-                    onChange={(e) =>
-                      handleChangeLicense(org.id, e.target.value)
-                    }
-                    className="w-full sm:w-auto text-xs px-2.5 py-2 sm:py-1.5 rounded-full font-medium focus:outline-none"
-                    style={{
-                      backgroundColor: lc.bg,
-                      color: lc.text,
-                      border: `1px solid ${lc.border}`,
-                    }}
-                  >
-                    <option value="ESSAI_GRATUIT">Essai gratuit</option>
-                    <option value="STANDARD">Standard</option>
-                    <option value="ENTREPRISE">Entreprise</option>
-                  </select>
-                )}
-              </div>
-              <div
-                className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm mb-4"
-                style={{ color: "#6C757D" }}
+      <div
+        className="rounded-md"
+        style={{ backgroundColor: "#FFFFFF", border: "1px solid #DEE2E6" }}
+      >
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 p-3"
+          style={{ borderBottom: "1px solid #DEE2E6" }}
+        >
+          <div role="group" aria-label="Filtrer par état" className="flex flex-wrap gap-2">
+            {(
+              [
+                ["ALL", `Toutes (${organizations.length})`],
+                ["ACTIVE", `Actives (${organizations.filter((o) => o.isActive).length})`],
+                ["SUSPENDED", `Suspendues (${organizations.filter((o) => !o.isActive).length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={orgFilter === key}
+                onClick={() => setOrgFilter(key)}
+                className="rounded px-3 py-1.5 text-xs font-semibold"
+                style={{
+                  border: `1px solid ${orgFilter === key ? "#C0392B" : "#DEE2E6"}`,
+                  backgroundColor: orgFilter === key ? "#FDEDEC" : "#FFFFFF",
+                  color: orgFilter === key ? "#C0392B" : "#2C3E50",
+                }}
               >
-                <div
-                  className="rounded px-3 py-2"
-                  style={{ backgroundColor: "#F8F9FA" }}
-                >
-                  <span className="font-medium">{org._count.users}</span>{" "}
-                  utilisateur{org._count.users !== 1 ? "s" : ""}
-                </div>
-                <div
-                  className="rounded px-3 py-2"
-                  style={{ backgroundColor: "#F8F9FA" }}
-                >
-                  <span className="font-medium">{org._count.projects}</span>{" "}
-                  projet{org._count.projects !== 1 ? "s" : ""}
-                </div>
-                <div
-                  className="rounded px-3 py-2"
-                  style={{ backgroundColor: "#F8F9FA" }}
-                >
-                  <span className="font-medium">{org._count.clients}</span>{" "}
-                  client{org._count.clients !== 1 ? "s" : ""}
-                </div>
-                <div
-                  className="rounded px-3 py-2"
-                  style={{ backgroundColor: "#F8F9FA" }}
-                >
-                  <span className="font-medium">{org._count.buildings}</span>{" "}
-                  bâtiment{org._count.buildings !== 1 ? "s" : ""}
-                </div>
-                <div
-                  className="rounded px-3 py-2"
-                  style={{ backgroundColor: "#F8F9FA" }}
-                >
-                  <span className="font-medium">{org._count.clientUsers}</span>{" "}
-                  compte{org._count.clientUsers !== 1 ? "s" : ""} client
-                </div>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button
-                  onClick={() => router.push(`/admin/organizations/${org.id}`)}
-                  className="w-full sm:w-auto text-xs font-semibold px-3 py-2 sm:py-1.5 rounded text-white"
-                  style={{ backgroundColor: "#2C3E50" }}
-                >
-                  Ouvrir
-                </button>
-                {!org.isInternal && (
-                  <button
-                    onClick={() => handleToggleActive(org.id, !org.isActive)}
-                    className="w-full sm:w-auto text-xs font-medium px-3 py-2 sm:py-1.5 rounded transition-colors"
-                    style={{
-                      border: `1px solid ${org.isActive ? "#DEE2E6" : "#A9DFBF"}`,
-                      color: org.isActive ? "#6C757D" : "#27AE60",
-                    }}
+                {label}
+              </button>
+            ))}
+          </div>
+          <input
+            aria-label="Rechercher une organisation"
+            value={orgQuery}
+            onChange={(e) => setOrgQuery(e.target.value)}
+            placeholder="Rechercher une organisation"
+            className="rounded px-3 py-1.5 text-sm"
+            style={{ border: "1px solid #DEE2E6", minWidth: 240 }}
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" style={{ borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ color: "#6C757D", textAlign: "left" }}>
+                {[
+                  "Organisation",
+                  "Palier d’usage",
+                  "Utilisateurs",
+                  "Projets",
+                  "Clients",
+                  "Bâtiments",
+                  "Comptes client",
+                  "Créée le",
+                  "",
+                ].map((h, i) => (
+                  <th
+                    key={h || i}
+                    className="px-3 py-2 text-xs font-semibold whitespace-nowrap"
+                    style={{ borderBottom: "1px solid #DEE2E6", textAlign: i >= 2 && i <= 6 ? "right" : "left" }}
                   >
-                    {org.isActive ? "Suspendre" : "Réactiver"}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {organizations
+                .filter(
+                  (org) =>
+                    (orgFilter === "ALL" ||
+                      (orgFilter === "ACTIVE" ? org.isActive : !org.isActive)) &&
+                    org.name
+                      .toLocaleLowerCase("fr-CA")
+                      .includes(orgQuery.trim().toLocaleLowerCase("fr-CA")),
+                )
+                .map((org) => {
+                  const lc =
+                    licenseColors[org.licenseType] || licenseColors.ESSAI_GRATUIT;
+                  const cell = { borderBottom: "1px solid #F1F3F5" };
+                  return (
+                    <tr key={org.id} style={{ opacity: org.isActive ? 1 : 0.6 }}>
+                      <td className="px-3 py-2.5" style={cell}>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/admin/organizations/${org.id}`)}
+                          className="text-left font-semibold"
+                          style={{ color: "#2C3E50" }}
+                        >
+                          {org.name}
+                        </button>
+                        <span className="ml-2 inline-flex gap-1 align-middle">
+                          {org.isInternal && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded font-medium" style={{ backgroundColor: "#2C3E50", color: "#FFFFFF" }}>
+                              CORO interne
+                            </span>
+                          )}
+                          {!org.isActive && (
+                            <span className="text-[11px] px-1.5 py-0.5 rounded font-medium" style={{ backgroundColor: "#FDEDEC", color: "#C0392B" }}>
+                              Suspendue
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5" style={cell}>
+                        {org.isInternal ? (
+                          <span className="text-xs" style={{ color: "#6C757D" }}>—</span>
+                        ) : (
+                          <select
+                            aria-label={`Palier d’usage de ${org.name}`}
+                            title="Essai gratuit : 1 utilisateur et 1 projet. Standard et Entreprise : sans limite. L’activation d’un contrat passe automatiquement l’essai en Standard."
+                            value={org.licenseType}
+                            onChange={(e) => handleChangeLicense(org.id, e.target.value)}
+                            className="text-xs px-2 py-1 rounded-full font-medium focus:outline-none"
+                            style={{ backgroundColor: lc.bg, color: lc.text, border: `1px solid ${lc.border}` }}
+                          >
+                            <option value="ESSAI_GRATUIT">Essai gratuit (1 util., 1 projet)</option>
+                            <option value="STANDARD">Standard</option>
+                            <option value="ENTREPRISE">Entreprise</option>
+                          </select>
+                        )}
+                      </td>
+                      {[org._count.users, org._count.projects, org._count.clients, org._count.buildings, org._count.clientUsers].map((n, i) => (
+                        <td key={i} className="px-3 py-2.5 text-right tabular-nums" style={{ ...cell, color: "#2C3E50" }}>
+                          {n}
+                        </td>
+                      ))}
+                      <td className="px-3 py-2.5 whitespace-nowrap" style={{ ...cell, color: "#6C757D" }}>
+                        {new Date(org.createdAt).toLocaleDateString("fr-CA", { day: "numeric", month: "short", year: "numeric" })}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-right" style={cell}>
+                        <button
+                          onClick={() => router.push(`/admin/organizations/${org.id}`)}
+                          className="text-xs font-semibold px-3 py-1.5 rounded text-white"
+                          style={{ backgroundColor: "#2C3E50" }}
+                        >
+                          Ouvrir
+                        </button>
+                        {!org.isInternal && (
+                          <button
+                            onClick={() => handleToggleActive(org.id, !org.isActive)}
+                            className="ml-2 text-xs font-medium px-3 py-1.5 rounded"
+                            style={{
+                              border: `1px solid ${org.isActive ? "#DEE2E6" : "#A9DFBF"}`,
+                              color: org.isActive ? "#6C757D" : "#27AE60",
+                            }}
+                          >
+                            {org.isActive ? "Suspendre" : "Réactiver"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+        <p className="px-3 py-2 text-xs" style={{ color: "#ADB5BD" }}>
+          Palier d’usage : « Essai gratuit » limite l’organisation à 1 utilisateur et 1 projet ; « Standard » et « Entreprise » n’ont pas de limite. L’activation d’un contrat passe automatiquement un essai en Standard. Les modules vendus (droits d’accès) se gèrent dans le dossier commercial.
+        </p>
       </div>
 
       {/* ── WIZARD ── */}

@@ -20,8 +20,8 @@ export function contractAttention(
   now: Date,
 ): { level: 'OK' | 'WATCH' | 'ACTION'; reason: string | null } {
   if (status === 'DRAFT') return { level: 'ACTION', reason: 'Brouillon : à faire approuver' };
-  if (status === 'APPROVED' && !revision?.signedAt) return { level: 'ACTION', reason: 'Approuvé : signature à enregistrer' };
-  if (status === 'APPROVED' || status === 'SCHEDULED') return { level: 'ACTION', reason: 'Signé : à activer' };
+  if (status === 'APPROVED') return { level: 'ACTION', reason: 'Approuvé : signature à enregistrer' };
+  if (status === 'SCHEDULED') return { level: 'ACTION', reason: 'Signé : à activer' };
   if (status !== 'ACTIVE') return { level: 'OK', reason: null };
   const end = revision?.termEndAt ?? revision?.effectiveUntil;
   if (!end) return { level: 'OK', reason: null };

@@ -16,6 +16,11 @@ import {
 
 type JsonRecord = Record<string, unknown>;
 type TabCode = (typeof ORGANIZATION_360_TABS)[number][0];
+const LICENSE_LABELS: Record<string, string> = {
+  ESSAI_GRATUIT: "Palier essai gratuit (1 utilisateur, 1 projet)",
+  STANDARD: "Palier standard (sans limite)",
+  ENTREPRISE: "Palier entreprise (sans limite)",
+};
 type Overview = {
   organization: { name: string; isActive: boolean; licenseType: string };
   counts: Record<string, number>;
@@ -120,7 +125,7 @@ export default function Organization360Page() {
                 className="text-xs font-semibold uppercase tracking-widest"
                 style={{ color: palette.red }}
               >
-                Fiche organisation · Mode observation
+                Fiche organisation
               </p>
               <h1
                 className="mt-2 text-3xl font-semibold"
@@ -129,7 +134,10 @@ export default function Organization360Page() {
                 {overview?.organization.name ?? "Organisation"}
               </h1>
               <p className="mt-1 text-sm" style={{ color: palette.muted }}>
-                {overview?.organization.licenseType ?? "—"} ·{" "}
+                {LICENSE_LABELS[overview?.organization.licenseType ?? ""] ??
+                  overview?.organization.licenseType ??
+                  "—"}{" "}
+                ·{" "}
                 {overview?.organization.isActive ? "Active" : "Suspendue"}
               </p>
             </div>
@@ -137,7 +145,7 @@ export default function Organization360Page() {
               className="rounded-full px-3 py-1 text-xs font-semibold"
               style={{ background: "#FFF4E5", color: "#9A6700" }}
             >
-              AUCUNE CONTRAINTE APPLIQUÉE
+              Droits d’accès en observation : rien n’est bloqué
             </span>
           </div>
           <Link
@@ -556,7 +564,7 @@ function CommercialPanel({ data }: { data: JsonRecord }) {
       </div>
       <KeyValues
         rows={[
-          ["Type de licence (ancien)", legacy.licenseType],
+          ["Palier d’usage (limites utilisateurs et projets)", legacy.licenseType],
           ["Statut de l’organisation", legacy.organizationStatus],
           ["Contrat en vigueur", current?.reference ?? "NOT_CONFIGURED"],
           ["Statut du contrat", current?.status ?? "NOT_CONFIGURED"],
@@ -975,7 +983,20 @@ const CODE_LABELS: Record<string, string> = {
   DIRECT: "Directe",
   PARTNER: "Partenaire",
   INTERNAL: "Interne",
-  ESSAI_GRATUIT: "Essai gratuit",
+  ESSAI_GRATUIT: "Essai gratuit (1 utilisateur, 1 projet)",
+  STANDARD: "Standard (sans limite)",
+  ENTREPRISE: "Entreprise (sans limite)",
+  EXPLICIT_ENTITLEMENT_APPLY: "Droits ouverts explicitement (contrat ou essai)",
+  CONTRACT: "Contrat",
+  TRIAL: "Essai",
+  MANUAL_OVERRIDE: "Dérogation manuelle",
+  DISTRIBUTION: "Distribution partenaire",
+  EXPIRED: "Échu",
+  TERMINATED: "Résilié",
+  CANCELLED: "Annulé",
+  APPROVED: "Approuvé",
+  SIGNED: "Signé",
+  SCHEDULED: "Planifié",
 };
 function codeLabel(value: unknown): string {
   const raw = value === null || value === undefined ? "UNKNOWN" : String(value);

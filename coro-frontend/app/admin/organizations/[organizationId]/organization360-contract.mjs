@@ -1,8 +1,8 @@
 export const ORGANIZATION_360_TABS = Object.freeze([
-  ['overview', 'Overview'], ['users', 'Users'], ['clients', 'Clients'], ['sites', 'Sites'],
-  ['capabilities', 'Capabilities'], ['commercial', 'Commercial'], ['usage', 'Usage'],
-  ['measurement', 'Measurement'],
-  ['security', 'Security'], ['audit-events', 'Audit'],
+  ['overview', 'Vue d’ensemble'], ['users', 'Utilisateurs'], ['clients', 'Clients'], ['sites', 'Bâtiments'],
+  ['capabilities', 'Fonctions et droits'], ['commercial', 'Commercial'], ['usage', 'Utilisation'],
+  ['measurement', 'Mesure de l’usage'],
+  ['security', 'Sécurité'], ['audit-events', 'Journal d’audit'],
 ]);
 
 export const renderTabListForContract = () =>
