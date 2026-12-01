@@ -48,9 +48,9 @@ describe('Phase 2A PostgreSQL invariants', () => {
   });
   afterAll(() => prisma.$disconnect());
 
-  it('seed exactement 15 capabilities, 45 scopes et aucun prix', async () => {
-    await expect(prisma.commercialCapability.count()).resolves.toBe(15);
-    await expect(prisma.capabilityScopePolicy.count()).resolves.toBe(45);
+  it('seed exactement 16 capabilities (dont DISPLAY), 48 scopes et aucun prix', async () => {
+    await expect(prisma.commercialCapability.count()).resolves.toBe(16);
+    await expect(prisma.capabilityScopePolicy.count()).resolves.toBe(48);
     const migrations = await prisma.$queryRaw<Array<{ finishedAt: Date }>>`
       SELECT "finished_at" AS "finishedAt"
       FROM "_prisma_migrations"
