@@ -170,8 +170,8 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/admin/metering', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'supervision'], validation: ['test:metering', 'test:skin', 'test:design-system'] },
   { pattern: '/admin/qr-codes', family: 'super-admin', shell: 'app', status: 'legacy-only', styling: ['inline-hex'], sensitivity: ['permissions'] },
   { pattern: '/admin/web-ai', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'supervision'], validation: ['test:design-system'] },
-  { pattern: '/admin/product-catalog', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['tailwind'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:commercial-catalog', 'test:skin', 'test:design-system'] },
-  { pattern: '/admin/product-catalog/capabilities', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['tailwind'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:commercial-catalog', 'test:skin', 'test:design-system'] },
+  { pattern: '/admin/product-catalog', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:commercial-catalog', 'test:skin', 'test:design-system'] },
+  { pattern: '/admin/product-catalog/capabilities', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:commercial-catalog', 'test:skin', 'test:design-system'] },
   { pattern: '/admin/product-catalog/price-books', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['tailwind'], sensitivity: ['destructive', 'permissions', 'financial-legal'], validation: ['test:commercial-catalog', 'test:skin', 'test:design-system'] },
   // ── auth (3) ──
   { pattern: '/', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['none'] },
