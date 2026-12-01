@@ -164,9 +164,9 @@ export const COMMERCIAL_FAMILY_REGISTRY = Object.freeze([
     labelFr: 'CORO Network',
     labelEn: 'CORO Network',
     descriptionFr:
-      'Supervision consolidée d’un parc de bâtiments. Incluse dans CORO Professional, non vendue séparément.',
+      'Supervision consolidée d’un parc de bâtiments. Option sur devis, activée par le fondateur (pas encore au simulateur).',
     descriptionEn:
-      'Consolidated building-portfolio supervision. Included in CORO Professional, not sold separately.',
+      'Consolidated building-portfolio supervision. Quoted option, enabled by the founder (not yet in the simulator).',
     displayOrder: 70,
     availability: 'FUTURE',
     capabilityCodes: ['NETWORK'],

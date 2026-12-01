@@ -96,6 +96,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | Fiche « Contenus et clauses → CORO Professional » alignée (version 3) : Incident, alarme incendie, bouton panique et rapport post-incident dans toutes les offres (plus seulement avec Sentinelle) ; Poste de sécurité + CORO Report inclus ; Network et Display présentés comme options sur devis. |
 | 2026-12-01 | Bascule observation / strict du contrôle des options dans « Fonctions actives par client ». |
 | 2026-12-01 | CORO Display devient un droit d’accès (`DISPLAY`) pilotable par interrupteur. |
 | 2026-12-01 | Interrupteurs des options (Sentinelle, Population, Network) dans « Fonctions actives par client ». |
