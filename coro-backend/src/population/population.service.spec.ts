@@ -2033,6 +2033,7 @@ describe('PopulationService', () => {
         undefined,
         undefined,
         'program-1',
+        expect.objectContaining({}),
       );
     });
 
@@ -2299,6 +2300,7 @@ describe('PopulationService', () => {
         undefined,
         undefined,
         'program-1',
+        expect.objectContaining({}),
       );
     });
 
