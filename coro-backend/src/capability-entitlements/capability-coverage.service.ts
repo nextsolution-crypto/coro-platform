@@ -79,6 +79,67 @@ export class CapabilityCoverageService {
     }
   }
 
+  /**
+   * Vue d'ensemble de toutes les organisations actives : ce qui est actif
+   * dans chacune (droit d'organisation, de client ou de bâtiment) et les
+   * écarts avec le site calculés sur l'ensemble de la plateforme.
+   */
+  async summary(now = new Date()) {
+    const organizations = await this.prisma.organization.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, isInternal: true },
+      orderBy: { name: 'asc' },
+    });
+    const scoped = await this.prisma.capabilityEntitlement.findMany({
+      where: { organization: { isActive: true }, scope: { not: 'ORGANIZATION' } },
+      select: {
+        organizationId: true,
+        source: true,
+        capability: { select: { code: true } },
+        revisions: {
+          orderBy: { versionNumber: 'desc' },
+          take: 1,
+          select: { lifecycle: true, enabled: true, effectiveFrom: true, effectiveUntil: true },
+        },
+      },
+    });
+    const live = (r?: { lifecycle: string; enabled: boolean; effectiveFrom: Date; effectiveUntil: Date | null }) =>
+      Boolean(r && r.lifecycle === 'GRANTED' && r.enabled && r.effectiveFrom <= now && (!r.effectiveUntil || r.effectiveUntil > now));
+    const rows: Array<{ id: string; name: string; isInternal: boolean; offers: Record<string, boolean>; partial: boolean }> = [];
+    for (const org of organizations) {
+      const scopedCodes = new Set(
+        scoped.filter((e) => e.organizationId === org.id && live(e.revisions[0])).map((e) => e.capability.code),
+      );
+      const offers: Record<string, boolean> = {};
+      for (const offer of COVERAGE_OFFERS)
+        offers[offer.key] =
+          offer.codes.some((code) => scopedCodes.has(code)) ||
+          (await Promise.all(offer.codes.map((code) => this.active(org.id, code, {})))).some(Boolean);
+      rows.push({ id: org.id, name: org.name, isInternal: org.isInternal, offers, partial: scopedCodes.size > 0 });
+    }
+    const technical = Object.fromEntries(
+      COVERAGE_OFFERS.map((offer) => [offer.key, (offer.technicalFlags ?? []).every((flag) => process.env[flag] === 'true')]),
+    );
+    const activeAnywhere = (key: string) => rows.some((row) => !row.isInternal && row.offers[key]);
+    const gaps = COVERAGE_OFFERS.flatMap((offer) => {
+      const found: Array<{ offer: string; kind: string; message: string }> = [];
+      if (offer.siteRoute && !activeAnywhere(offer.key))
+        found.push({ offer: offer.key, kind: 'PROMISED_NOT_ACTIVE', message: `Présenté sur le site (${offer.siteRoute}) mais actif chez aucune organisation cliente.` });
+      if (!offer.siteRoute && activeAnywhere(offer.key))
+        found.push({ offer: offer.key, kind: 'ACTIVE_NOT_ON_SITE', message: 'Actif chez au moins une organisation cliente mais présenté sur aucune page du site.' });
+      if (offer.technicalFlags?.length && activeAnywhere(offer.key) && !technical[offer.key])
+        found.push({ offer: offer.key, kind: 'LICENSED_NOT_DEPLOYED', message: 'Vendu à un client, mais désactivé techniquement sur le serveur.' });
+      return found;
+    });
+    return {
+      generatedAt: now.toISOString(),
+      enforcementMode: capabilityEnforcementMode(),
+      offers: COVERAGE_OFFERS.map(({ key, label, siteRoute }) => ({ key, label, siteRoute, technicallyEnabled: technical[key] })),
+      organizations: rows,
+      gaps,
+    };
+  }
+
   async coverage(organizationId: string) {
     const clients = await this.prisma.client.findMany({
       where: { organizationId, isActive: true },

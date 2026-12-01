@@ -436,3 +436,14 @@ export class CapabilityCoverageController {
     return this.coverage.coverage(organizationId);
   }
 }
+
+/** Vue d'ensemble des fonctions actives dans toutes les organisations (lecture seule). */
+@Controller('admin/v1/capability-coverage')
+@UseGuards(AuthGuard('jwt'), PlatformRolesGuard)
+@SuperAdminOnly()
+export class CapabilityCoverageSummaryController {
+  constructor(private readonly coverage: CapabilityCoverageService) {}
+  @Get('summary') summary() {
+    return this.coverage.summary(new Date());
+  }
+}
