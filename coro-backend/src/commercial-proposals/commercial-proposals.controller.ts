@@ -25,6 +25,7 @@ import {
   CreateProspectDto,
   CreateRevisionDto,
   ConvertProspectDto,
+  ProspectStatusChangeDto,
   GenerateProposalPdfDto,
   SnapshotPopulationDto,
   TransitionProposalDto,
@@ -246,5 +247,19 @@ export class CommercialProspectsController {
     @Request() r: Req,
   ) {
     return this.service.convertProspect(id, d, r.user);
+  }
+  @Post(':id/disqualify') disqualify(
+    @Param('id') id: string,
+    @Body() d: ProspectStatusChangeDto,
+    @Request() r: Req,
+  ) {
+    return this.service.setProspectDisqualified(id, true, d, r.user);
+  }
+  @Post(':id/reactivate') reactivate(
+    @Param('id') id: string,
+    @Body() d: ProspectStatusChangeDto,
+    @Request() r: Req,
+  ) {
+    return this.service.setProspectDisqualified(id, false, d, r.user);
   }
 }

@@ -75,6 +75,9 @@ export class ConvertProspectDto {
   @IsString() reason!: string;
   @IsOptional() @IsString() organizationName?: string;
 }
+export class ProspectStatusChangeDto {
+  @IsString() reason!: string;
+}
 export class CreateProposalDto {
   @IsString() reference!: string;
   @IsString() title!: string;
