@@ -90,12 +90,13 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 - **CORO Display** : droit d’accès `DISPLAY` (portée organisation ou client) pilotable par interrupteur ; la gestion dans le portail est contrôlée en mode strict, les écrans (mode urgence) ne sont jamais coupés.
 - **Population et Display** : simulateur de prix à développer (en attendant : sur devis).
-- **Coût des SMS** : Incident étant au socle, les SMS d’urgence de tous les clients sont à la charge de CORO (crédit Brevo à surveiller au Centre de contrôle).
+- **SMS** (décision du 1er déc. 2026) : l’envoi n’est **jamais limité** (sécurité des personnes) ; les frais de SMS sont **facturés en sus** selon l’usage (coût majoré de 15 %). CORO avance le coût Brevo : crédit à surveiller au Centre de contrôle. Reste à brancher la refacturation (relevé d’usage par client).
 
 ## Historique
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | SMS sans limite d’envoi ; frais de SMS facturés en sus selon l’usage (fiche CORO Professional v4). |
 | 2026-12-01 | Fiche « Contenus et clauses → CORO Professional » alignée (version 3) : Incident, alarme incendie, bouton panique et rapport post-incident dans toutes les offres (plus seulement avec Sentinelle) ; Poste de sécurité + CORO Report inclus ; Network et Display présentés comme options sur devis. |
 | 2026-12-01 | Bascule observation / strict du contrôle des options dans « Fonctions actives par client ». |
 | 2026-12-01 | CORO Display devient un droit d’accès (`DISPLAY`) pilotable par interrupteur. |
