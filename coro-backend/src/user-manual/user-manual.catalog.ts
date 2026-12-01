@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-01.1';
+export const MANUAL_VERSION = '2026-12-01.2';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2106,7 +2106,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['super', 'admin', 'plateforme', 'organisations', 'permissions', 'catalogue', 'tarifs', 'fonctions', 'codes', 'qr', 'metering', 'control', 'center', 'changelog', 'procédures', 'health', 'rex', 'carte', 'globale', 'assistant', 'web', 'pilot', 'entitlements'],
     'À quoi sert chaque écran réservé à l’équipe CORO.',
     [
-      'Organisations : comptes clients et firmes-conseils de la plateforme, en tableau avec recherche. Le palier d’usage « Essai gratuit » limite à 1 utilisateur et 1 projet ; l’activation d’un contrat le passe automatiquement en Standard (sans limite). Fonctions actives par client : compare les fonctions vendues et les droits réellement actifs, et signale les écarts.',
+      'Organisations : comptes clients et firmes-conseils de la plateforme, en tableau avec recherche. Le palier d’usage « Essai gratuit » limite à 1 utilisateur et 1 projet ; l’activation d’un contrat le passe automatiquement en Standard (sans limite). Fonctions actives par client : vue d’ensemble de toutes les organisations (fonctions incluses au socle et options), écarts avec le site, et interrupteurs des options (Sentinelle, Population, Network) par organisation, client ou bâtiment : essai ou accès offert avec date de fin et raison, prolongation, désactivation. Un accès issu d’un contrat est verrouillé : il suit le terme et le renouvellement du contrat, et se modifie dans le dossier commercial.',
       'Catalogue et tarifs, Contenus et clauses, Émetteur légal, Configuration tarifaire, Hypothèses de coûts et de valeur, Clauses commerciales, Simulateur avancé, Entitlements et Réconciliation : la chaîne commerciale, du prix au droit actif.',
       'Permissions plateforme : attribution gouvernée des droits techniques.',
       'Codes QR : codes permanents dont la destination peut changer, jamais l’adresse imprimée. Chaque modification exige une raison et conserve son historique.',

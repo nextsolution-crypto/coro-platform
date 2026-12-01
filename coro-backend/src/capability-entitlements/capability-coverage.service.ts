@@ -155,6 +155,10 @@ export class CapabilityCoverageService {
     };
   }
 
+  options(organizationId: string, now = new Date()) {
+    return optionsMatrix(this.prisma, organizationId, now);
+  }
+
   async coverage(organizationId: string) {
     const clients = await this.prisma.client.findMany({
       where: { organizationId, isActive: true },
@@ -254,4 +258,124 @@ export class CapabilityCoverageService {
       gaps,
     };
   }
+}
+
+/** Options vendues à part, pilotées par interrupteurs (docs/CORO_PERIMETRE_MODULES.md). */
+export const SWITCHABLE_OPTIONS = [
+  { code: 'SENTINELLE', label: 'CORO Sentinelle', priceNote: 'Prix par site, par mois' },
+  { code: 'SENTINELLE_POPULATION', label: 'Sentinelle Population', priceNote: 'Sur devis' },
+  { code: 'NETWORK', label: 'CORO Network', priceNote: 'Sur devis' },
+] as const;
+
+type GrantRow = {
+  id: string;
+  scope: string;
+  clientId: string | null;
+  buildingId: string | null;
+  source: string;
+  lockVersion: number;
+  capability: { code: string };
+  sourceContract: { id: string; reference: string; title: string; status: string } | null;
+  sourceContractRevision: {
+    revisionNumber: number;
+    status: string;
+    termEndAt: Date | null;
+    effectiveUntil: Date | null;
+    renewalMode: string;
+    renewalNoticeDays: number | null;
+  } | null;
+  revisions: Array<{
+    id: string;
+    lifecycle: string;
+    enabled: boolean;
+    effectiveFrom: Date;
+    effectiveUntil: Date | null;
+    reason: string;
+  }>;
+};
+
+/** État courant d'un droit : actif maintenant, à venir, échu, désactivé, suspendu ou révoqué. */
+export function grantState(
+  revision: GrantRow['revisions'][number] | undefined,
+  now: Date,
+): 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'DISABLED' | 'SUSPENDED' | 'REVOKED' | 'UNKNOWN' {
+  if (!revision) return 'UNKNOWN';
+  if (revision.lifecycle === 'REVOKED') return 'REVOKED';
+  if (revision.lifecycle === 'SUSPENDED') return 'SUSPENDED';
+  if (!revision.enabled) return 'DISABLED';
+  if (revision.effectiveFrom > now) return 'SCHEDULED';
+  if (revision.effectiveUntil && revision.effectiveUntil <= now) return 'EXPIRED';
+  return 'ACTIVE';
+}
+
+export async function optionsMatrix(prisma: PrismaService, organizationId: string, now = new Date()) {
+  const [organization, clients, grants] = await Promise.all([
+    prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
+    prisma.client.findMany({
+      where: { organizationId, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        buildings: { where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } },
+      },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.capabilityEntitlement.findMany({
+      where: { organizationId, capability: { code: { in: SWITCHABLE_OPTIONS.map((o) => o.code) } } },
+      select: {
+        id: true,
+        scope: true,
+        clientId: true,
+        buildingId: true,
+        source: true,
+        lockVersion: true,
+        capability: { select: { code: true } },
+        sourceContract: { select: { id: true, reference: true, title: true, status: true } },
+        sourceContractRevision: {
+          select: { revisionNumber: true, status: true, termEndAt: true, effectiveUntil: true, renewalMode: true, renewalNoticeDays: true },
+        },
+        revisions: {
+          orderBy: { versionNumber: 'desc' },
+          take: 1,
+          select: { id: true, lifecycle: true, enabled: true, effectiveFrom: true, effectiveUntil: true, reason: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }) as Promise<GrantRow[]>,
+  ]);
+  return {
+    asOf: now.toISOString(),
+    enforcementMode: capabilityEnforcementMode(),
+    organization,
+    options: SWITCHABLE_OPTIONS,
+    clients,
+    grants: grants
+      .map((g) => {
+        const revision = g.revisions[0];
+        return {
+          id: g.id,
+          code: g.capability.code,
+          scope: g.scope,
+          clientId: g.clientId,
+          buildingId: g.buildingId,
+          source: g.source,
+          lockVersion: g.lockVersion,
+          revisionId: revision?.id ?? null,
+          state: grantState(revision, now),
+          effectiveFrom: revision?.effectiveFrom.toISOString() ?? null,
+          effectiveUntil: revision?.effectiveUntil?.toISOString() ?? null,
+          reason: revision?.reason ?? null,
+          contract: g.sourceContract
+            ? {
+                ...g.sourceContract,
+                revisionNumber: g.sourceContractRevision?.revisionNumber ?? null,
+                termEndAt: (g.sourceContractRevision?.termEndAt ?? g.sourceContractRevision?.effectiveUntil)?.toISOString() ?? null,
+                renewalMode: g.sourceContractRevision?.renewalMode ?? null,
+                renewalNoticeDays: g.sourceContractRevision?.renewalNoticeDays ?? null,
+              }
+            : null,
+        };
+      })
+      .filter((g) => g.state !== 'REVOKED'),
+  };
 }

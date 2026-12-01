@@ -83,6 +83,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 | `coro-backend/src/commercial-simulator/commercial-family.registry.ts` | Libellés et descriptions des familles du catalogue (socle vs options). |
 | Fiche **Contenus et clauses → CORO Professional** (base de données, version approuvée) | Texte « comprend / ne comprend pas » des offres. |
 | `coro-client-portal/app/components/PortalLayout.tsx` | Menus du portail. |
+| `SWITCHABLE_OPTIONS` (`capability-coverage.service.ts`) et `coro-frontend/components/admin/OptionsSwitchboard.tsx` | Interrupteurs des options dans « Fonctions actives par client » (essai, offert, contrat verrouillé). |
 | `coro-website` | Pages publiques : ne jamais présenter une option comme incluse, ni l’inverse. |
 
 ## 8. Points ouverts
@@ -95,4 +96,5 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | Interrupteurs des options (Sentinelle, Population, Network) dans « Fonctions actives par client ». |
 | 2026-12-01 | Création. Incident (avec alarme incendie), CORO AI / Knowledge, Poste de sécurité + CORO Report et Performance au socle. Sentinelle, Population, Display, Network en option. Population et Display sur devis. |

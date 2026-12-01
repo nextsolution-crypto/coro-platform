@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/auth.store";
+import OptionsSwitchboard from "@/components/admin/OptionsSwitchboard";
 
 type Offer = { key: string; label: string; siteRoute: string | null; includedIn?: string | null; technicallyEnabled: boolean };
 type Gap = { offer: string; kind: string; message: string };
@@ -152,10 +153,11 @@ export default function CapabilityCoveragePage() {
                   ))}
                 </tbody>
               </table>
-              <p style={{ margin: 0, padding: "8px 14px", fontSize: 12, color: "#ADB5BD" }}>Cliquez sur une organisation pour voir le détail par client et par bâtiment ci-dessous.</p>
+              <p style={{ margin: 0, padding: "8px 14px", fontSize: 12, color: "#ADB5BD" }}>Cliquez sur une organisation pour gérer ses options (interrupteurs) et voir le détail par client et par bâtiment ci-dessous.</p>
             </section>
+            {organizationId && <OptionsSwitchboard key={organizationId} organizationId={organizationId} />}
             <h2 style={{ margin: "0 0 10px", fontSize: 17, color: "#2C3E50" }}>
-              Détail : {summary.organizations.find((o) => o.id === organizationId)?.name ?? "organisation"}
+              Détail (lecture seule) : {summary.organizations.find((o) => o.id === organizationId)?.name ?? "organisation"}
             </h2>
           </>
         )}
