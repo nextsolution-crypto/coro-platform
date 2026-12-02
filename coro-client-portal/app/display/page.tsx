@@ -101,6 +101,8 @@ export default function DisplayPage() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Plan | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [previewIsPdf, setPreviewIsPdf] = useState(false);
+  const [previewError, setPreviewError] = useState("");
   const [zoom, setZoom] = useState(1);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
   const [category, setCategory] = useState(categories[0]);
@@ -148,7 +150,15 @@ export default function DisplayPage() {
   const openPreview = async (plan: Plan) => {
     if (!permissions.has("DISPLAY_CLIENT_PREVIEW")) return;
     if (preview) URL.revokeObjectURL(preview);
-    const file = await apiDownload(plan.previewPath);
+    setPreviewError("");
+    let file: Awaited<ReturnType<typeof apiDownload>>;
+    try {
+      file = await apiDownload(plan.previewPath);
+    } catch {
+      setPreviewError("L’aperçu de ce plan n’est pas disponible pour le moment.");
+      return;
+    }
+    setPreviewIsPdf(file.blob.type === "application/pdf");
     setPreview(URL.createObjectURL(file.blob));
     setSelected(plan);
     setPoint(null);
@@ -301,6 +311,14 @@ export default function DisplayPage() {
             ))}
           </section>
         )}
+        {previewError && (
+          <p role="alert" style={{ color: "#C0392B", fontSize: 14, margin: "12px 0" }}>{previewError}</p>
+        )}
+        {selected && preview && previewIsPdf && (
+          <p style={{ color: "#6C757D", fontSize: 13, margin: "12px 0 0" }}>
+            Plan en PDF : pour signaler une correction, décrivez l’endroit concerné dans le message.
+          </p>
+        )}
         {selected && preview && (
           <section className={styles.previewSection} ref={previewFrame}>
             <div className={styles.previewHead}>
@@ -341,6 +359,7 @@ export default function DisplayPage() {
                 className={styles.canvas}
                 style={{ transform: `scale(${zoom})` }}
                 onClick={(e) => {
+                  if (previewIsPdf) return;
                   const r = e.currentTarget.getBoundingClientRect();
                   setPoint({
                     x: Number(
@@ -359,10 +378,18 @@ export default function DisplayPage() {
                 }}
               >
                 {/* Blob URLs are authenticated, short-lived previews and cannot use next/image. */}
-                <img
-                  src={preview}
-                  alt={`Aperçu privé de ${selected.projectFile.name}`}
-                />
+                {previewIsPdf ? (
+                  <iframe
+                    src={preview}
+                    title={`Aperçu privé de ${selected.projectFile.name}`}
+                    style={{ width: "100%", height: "75vh", border: 0, background: "#FFFFFF" }}
+                  />
+                ) : (
+                  <img
+                    src={preview}
+                    alt={`Aperçu privé de ${selected.projectFile.name}`}
+                  />
+                )}
                 {point && (
                   <span
                     aria-hidden="true"
