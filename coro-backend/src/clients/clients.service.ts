@@ -239,15 +239,25 @@ export class ClientsService {
    */
   async updateClientUserDisplayAccess(clientId: string, clientUserId: string, enabled: unknown, actor: any) {
     this.assertOrganizationAdmin(actor);
+    return this.updateDisplayAccessInOrganization(actor.organizationId, clientId, clientUserId, enabled, actor);
+  }
+
+  /** Même réglage, par le super administrateur, pour le client d'une autre organisation. */
+  async updatePlatformClientUserDisplayAccess(organizationId: string, clientId: string, clientUserId: string, enabled: unknown, actor: any) {
+    this.assertSuperAdmin(actor);
+    return this.updateDisplayAccessInOrganization(organizationId, clientId, clientUserId, enabled, actor);
+  }
+
+  private async updateDisplayAccessInOrganization(organizationId: string, clientId: string, clientUserId: string, enabled: unknown, actor: any) {
     if (typeof enabled !== 'boolean') throw new BadRequestException('Valeur « enabled » attendue (vrai ou faux).');
-    await this.assertOwnership(clientId, actor.organizationId);
+    await this.assertOwnership(clientId, organizationId);
     const current = await this.prisma.clientUser.findFirst({
-      where: { id: clientUserId, clientId, organizationId: actor.organizationId },
+      where: { id: clientUserId, clientId, organizationId: organizationId },
       select: { id: true, displayPermissions: true, displayBuildingIds: true },
     });
     if (!current) throw new NotFoundException('Compte client introuvable');
     const buildings = enabled
-      ? (await this.prisma.building.findMany({ where: { clientId, organizationId: actor.organizationId, isActive: true }, select: { id: true } })).map((b) => b.id)
+      ? (await this.prisma.building.findMany({ where: { clientId, organizationId: organizationId, isActive: true }, select: { id: true } })).map((b) => b.id)
       : [];
     const keep = current.displayPermissions.filter((p) => !CLIENT_DISPLAY_PERMISSIONS.includes(p));
     const displayPermissions = enabled ? [...keep, ...CLIENT_DISPLAY_PERMISSIONS] : keep;
@@ -264,7 +274,7 @@ export class ClientsService {
           entityId: clientUserId,
           description: enabled ? 'Accès CORO Display accordé au compte client.' : 'Accès CORO Display retiré du compte client.',
           userId: actor.userId,
-          organizationId: actor.organizationId,
+          organizationId: organizationId,
           metadata: { clientId, buildings: buildings.length, previous: current.displayPermissions },
         },
       });

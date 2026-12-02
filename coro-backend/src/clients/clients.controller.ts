@@ -290,6 +290,17 @@ export class PlatformClientAdministrationController {
     );
   }
 
+  @Put(':organizationId/clients/:clientId/client-users/:clientUserId/display-access')
+  updateDisplayAccess(
+    @Param('organizationId') organizationId: string,
+    @Param('clientId') clientId: string,
+    @Param('clientUserId') clientUserId: string,
+    @Body() body: { enabled?: unknown },
+    @Request() req: any,
+  ) {
+    return this.clientsService.updatePlatformClientUserDisplayAccess(organizationId, clientId, clientUserId, body?.enabled, req.user);
+  }
+
   @Get(
     ':organizationId/clients/:clientId/client-users/:clientUserId/operational-permissions',
   )

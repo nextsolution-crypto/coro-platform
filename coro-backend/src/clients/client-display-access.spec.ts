@@ -38,3 +38,13 @@ describe('Accès CORO Display d’un compte client', () => {
     await expect(setup(null).svc.updateClientUserDisplayAccess('c1', 'cu1', true, actor)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('Accès CORO Display par le super administrateur', () => {
+  it('s’applique au client d’une autre organisation', async () => {
+    const { svc, tx } = setup({ id: 'cu1', displayPermissions: [], displayBuildingIds: [] });
+    svc.assertSuperAdmin = jest.fn();
+    const res = await svc.updatePlatformClientUserDisplayAccess('org-demo', 'c1', 'cu1', true, { userId: 'sa', organizationId: 'org-internal', role: 'SUPER_ADMIN' });
+    expect(res.displayBuildingIds).toEqual(['b1', 'b2']);
+    expect(tx.auditLog.create.mock.calls[0][0].data.organizationId).toBe('org-demo');
+  });
+});
