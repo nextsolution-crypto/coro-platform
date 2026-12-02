@@ -24,6 +24,8 @@ interface ReferralCredit {
   description?: string | null;
   approvedAt?: string | null;
   appliedAt?: string | null;
+  appliedInvoiceId?: string | null;
+  appliedInvoice?: { id: string; number: string | null; status: string; createdAt: string; organizationId: string } | null;
   createdAt: string;
 }
 
@@ -476,7 +478,9 @@ export default function ReferralsAdminPage() {
         un client partage son lien de recommandation. Le prospect s’inscrit
         (Inscrite), vous confirmez qu’il est admissible (Qualifiée), il signe
         un contrat (Convertie), puis vous approuvez la récompense : un crédit
-        CORO de 250 $ est accordé au client qui a recommandé (Récompensée). Les
+        CORO de 250 $ est accordé au client qui a recommandé (Récompensée). Le
+        crédit est déduit automatiquement, avant taxes, de la prochaine facture
+        préparée pour ce client (ligne « Crédit de recommandation »). Les
         compteurs sont cumulatifs : une recommandation récompensée compte aussi
         comme qualifiée et convertie.
       </div>
@@ -815,9 +819,19 @@ export default function ReferralsAdminPage() {
                             '#27AE60',
                         }}
                       >
-                        Crédit CORO
-                        approuvé
+                        {approvedCredit.status === 'APPLIED'
+                          ? `Crédit CORO appliqué à la facture ${approvedCredit.appliedInvoice?.number ?? '(brouillon du ' + (approvedCredit.appliedInvoice ? new Date(approvedCredit.appliedInvoice.createdAt).toLocaleDateString('fr-CA') : '—') + ')'}`
+                          : 'Crédit CORO approuvé, en attente : il sera déduit de la prochaine facture du client'}
                       </p>
+                      {approvedCredit.appliedInvoice && (
+                        <a
+                          href={`/admin/commercial/billing/${approvedCredit.appliedInvoice.organizationId}`}
+                          className="text-xs font-semibold"
+                          style={{ color: '#C0392B' }}
+                        >
+                          Ouvrir la facture →
+                        </a>
+                      )}
 
                       <p
                         className="text-xs mt-0.5"

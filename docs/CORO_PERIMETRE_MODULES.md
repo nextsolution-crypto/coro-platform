@@ -97,6 +97,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-01 | Crédits de recommandation (250 $) déduits automatiquement, avant taxes, de la prochaine facture du client qui a recommandé ; remis en attente si la facture est annulée. |
 | 2026-12-01 | Futur module « Communication de masse municipale » inscrit aux priorités (distinct de Population). |
 | 2026-12-01 | SMS ventilés par bâtiment : une ligne de facture par immeuble. |
 | 2026-12-01 | Refacturation automatique des SMS : journal d’usage par organisation et brouillon de facture mensuel. |

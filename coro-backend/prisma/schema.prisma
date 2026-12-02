@@ -10416,11 +10416,14 @@ model ReferralCredit {
   approvedAt DateTime?
   appliedAt  DateTime?
   expiresAt  DateTime?
+  /// Facture sur laquelle le crédit a été déduit (ligne « Crédit de recommandation »).
+  appliedInvoiceId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([organizationId])
+  @@index([appliedInvoiceId])
   @@index([referralId])
   @@index([status])
   @@index([createdAt])

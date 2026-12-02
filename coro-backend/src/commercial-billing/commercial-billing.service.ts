@@ -135,6 +135,37 @@ export class CommercialBillingService {
         if (subtotal < 0n) throw new BadRequestException('INVOICE_LINE_NEGATIVE');
         return { ...line, quantity, unitAmountMinor: unit, adjustmentMinor: adjustment, subtotalMinor: subtotal };
       });
+      // Crédits de recommandation : réduction au moment de la vente, donc
+      // taxes calculées sur le montant réduit (Revenu Québec, « Réductions de
+      // prix »). Seuls les crédits entiers qui tiennent dans le sous-total
+      // taxable sont déduits ; les autres attendent la prochaine facture.
+      const appliedCreditIds: string[] = [];
+      if (dto.applyReferralCredits !== false) {
+        const credits = await tx.referralCredit.findMany({
+          where: { organizationId, type: 'REFERRAL_REWARD', status: 'APPROVED', appliedInvoiceId: null, amountCents: { gt: 0 }, OR: [{ expiresAt: null }, { expiresAt: { gt: start } }] },
+          orderBy: [{ approvedAt: 'asc' }, { createdAt: 'asc' }],
+          include: { referral: { select: { prospectCompanyName: true, referredOrganization: { select: { name: true } } } } },
+        });
+        let room = lines.filter((line) => line.taxable).reduce((sum, line) => sum + line.subtotalMinor, 0n);
+        let order = lines.reduce((max, line) => Math.max(max, line.displayOrder), 0);
+        for (const credit of credits) {
+          const amount = BigInt(credit.amountCents);
+          if (amount > room) continue;
+          room -= amount;
+          const referred = credit.referral?.referredOrganization?.name ?? credit.referral?.prospectCompanyName;
+          lines.push({
+            description: `Crédit de recommandation${referred ? ` — ${referred}` : ''} (programme de recommandation CORO)`.slice(0, 300),
+            sourceSnapshotLineId: undefined,
+            quantity: new Prisma.Decimal(1),
+            unitAmountMinor: 0n,
+            adjustmentMinor: -amount,
+            subtotalMinor: -amount,
+            taxable: true,
+            displayOrder: ++order,
+          } as (typeof lines)[number]);
+          appliedCreditIds.push(credit.id);
+        }
+      }
       const subtotal = lines.reduce((sum, line) => sum + line.subtotalMinor, 0n);
       const taxableSubtotal = lines.filter((line) => line.taxable).reduce((sum, line) => sum + line.subtotalMinor, 0n);
       const federal = this.tax(taxableSubtotal, tax.federalRatePartsPerMillion);
@@ -146,7 +177,14 @@ export class CommercialBillingService {
         idempotencyKey: dto.idempotencyKey, lifecycleReason: reason, createdByUserId: actor.userId,
         lines: { create: lines.map((line) => ({ description: line.description, sourceSnapshotLineId: line.sourceSnapshotLineId, quantity: line.quantity, unitAmountMinor: line.unitAmountMinor, subtotalMinor: line.subtotalMinor, adjustmentMinor: line.adjustmentMinor, taxable: line.taxable, displayOrder: line.displayOrder })) },
       }, include: invoiceInclude });
-      await this.audit.record(tx, { actorUserId: actor.userId, action: 'COMMERCIAL_INVOICE_DRAFT_CREATED', targetType: 'CommercialInvoice', targetId: created.id, organizationId, reason, afterData: this.json({ status: created.status, totalMinor: created.totalMinor, currency: created.currency }) });
+      if (appliedCreditIds.length) {
+        const applied = await tx.referralCredit.updateMany({
+          where: { id: { in: appliedCreditIds }, status: 'APPROVED', appliedInvoiceId: null },
+          data: { status: 'APPLIED', appliedAt: new Date(), appliedInvoiceId: created.id },
+        });
+        if (applied.count !== appliedCreditIds.length) throw new ConflictException('REFERRAL_CREDIT_CONFLICT');
+      }
+      await this.audit.record(tx, { actorUserId: actor.userId, action: 'COMMERCIAL_INVOICE_DRAFT_CREATED', targetType: 'CommercialInvoice', targetId: created.id, organizationId, reason, afterData: this.json({ status: created.status, totalMinor: created.totalMinor, currency: created.currency, referralCreditsApplied: appliedCreditIds.length }) });
       return this.serialize(created);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
@@ -174,6 +212,12 @@ export class CommercialBillingService {
         cancelledAt: action === 'cancel' ? now : undefined,
       } });
       if (result.count !== 1) throw new ConflictException('INVOICE_VERSION_CONFLICT');
+      // Facture annulée : ses crédits de recommandation redeviennent disponibles.
+      if (action === 'cancel')
+        await tx.referralCredit.updateMany({
+          where: { appliedInvoiceId: id, status: 'APPLIED' },
+          data: { status: 'APPROVED', appliedAt: null, appliedInvoiceId: null },
+        });
       const after = await tx.commercialInvoice.findUniqueOrThrow({ where: { id }, include: invoiceInclude });
       await this.audit.record(tx, { actorUserId: actor.userId, action: `COMMERCIAL_INVOICE_${rule.to}`, targetType: 'CommercialInvoice', targetId: id, targetLabel: after.number, organizationId, reason, beforeData: this.json({ status: before.status }), afterData: this.json({ status: after.status, dueDate: after.dueDate, automaticSubscriptionSuspension: false }) });
       return this.serialize(after);
