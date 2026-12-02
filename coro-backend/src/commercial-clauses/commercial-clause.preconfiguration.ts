@@ -113,7 +113,7 @@ const b01PreviousStandardClauseDrafts: Array<
     titleEN: 'Renewal',
     isRequired: true,
     applicabilities: all,
-    parameters: [],
+    parameters: [p('renewalNoticeDays', 'DURATION_DAYS')],
     legalReviewNotes:
       'Durée de renouvellement TO_CONFIRM; ne pas approuver avant décision.',
     textFR:
@@ -231,12 +231,12 @@ const b01PreviousStandardClauseDrafts: Array<
     titleEN: 'Delays',
     isRequired: true,
     applicabilities: all,
-    parameters: [],
-    legalReviewNotes: "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : seuil de 30 jours fixé dans le texte.",
+    parameters: [p('delayThresholdDays', 'DURATION_DAYS')],
+    legalReviewNotes: 'Seuil TO_CONFIRM.',
     textFR:
-      "Chaque partie informe l’autre par écrit, avec diligence, de tout retard prévisible dans l’exécution de ses obligations, de sa cause et de sa durée estimée. Lorsqu’un retard est attribuable au Client (renseignements, accès au bâtiment, approbations ou ressources non fournis), à un tiers ou à une force majeure, les échéances de CORO sont prolongées d’une durée équivalente et CORO n’en est pas responsable. Si un retard attribuable au Client dépasse trente (30) jours civils, CORO peut facturer les services déjà rendus et convenir avec le Client d’un nouvel échéancier; tout frais de remobilisation est présenté au Client avant d’être engagé. Un retard n’entraîne aucune pénalité, sauf stipulation expresse dans l’offre acceptée.",
+      'Chaque partie informe rapidement l’autre d’un retard prévisible. Les conséquences d’un retard attribuable au Client, à un tiers ou à une dépendance seront évaluées de bonne foi; tout seuil contractuel demeure À CONFIRMER.',
     textEN:
-      "Each party promptly notifies the other in writing of any foreseeable delay in performing its obligations, its cause and its estimated duration. Where a delay is attributable to the Customer (information, building access, approvals or resources not provided), to a third party or to force majeure, CORO’s deadlines are extended by an equivalent period and CORO is not liable for it. If a delay attributable to the Customer exceeds thirty (30) calendar days, CORO may invoice services already rendered and agree with the Customer on a new schedule; any remobilization fee is presented to the Customer before it is incurred. A delay gives rise to no penalty unless expressly provided in the accepted offer.",
+      'Each party will promptly inform the other of a foreseeable delay. The effects of a delay attributable to the Customer, a third party or a dependency will be assessed in good faith; any contractual threshold remains TO BE CONFIRMED.',
   },
   {
     category: 'ADDITIONAL_FEES',
@@ -257,12 +257,12 @@ const b01PreviousStandardClauseDrafts: Array<
     titleEN: 'Penalties and interest',
     isRequired: false,
     applicabilities: conditional,
-    parameters: [],
-    legalReviewNotes: "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : intérêt 1 %/mois (12 %/an), aucune pénalité implicite.",
+    parameters: [p('penaltyAmountMinor', 'MONEY_MINOR')],
+    legalReviewNotes: 'Aucun montant approuvé; validation juridique requise.',
     textFR:
-      "Aucune pénalité, somme forfaitaire ni indemnité de résiliation n’est applicable, sauf si elle est expressément prévue dans l’offre acceptée. Toute somme impayée à son échéance porte intérêt au taux de un pour cent (1 %) par mois, soit douze pour cent (12 %) par année, à compter du trentième (30e) jour civil suivant l’échéance et après un avis écrit au Client. Les montants contestés de bonne foi et signalés avant l’échéance ne portent pas intérêt tant que la contestation est en cours de traitement.",
+      'Aucune pénalité ni somme forfaitaire n’est applicable à moins d’être expressément indiquée dans l’offre acceptée et permise par la loi. Tout montant ou mécanisme demeure À CONFIRMER et doit faire l’objet d’une revue juridique.',
     textEN:
-      "No penalty, liquidated sum or termination fee applies unless expressly provided in the accepted offer. Any amount unpaid when due bears interest at the rate of one percent (1%) per month, being twelve percent (12%) per year, from the thirtieth (30th) calendar day after the due date and after written notice to the Customer. Amounts disputed in good faith and reported before the due date bear no interest while the dispute is being handled.",
+      'No penalty or liquidated amount applies unless expressly stated in the accepted offer and permitted by law. Any amount or mechanism remains TO BE CONFIRMED and requires legal review.',
   },
   {
     category: 'CONFIDENTIALITY',
@@ -382,7 +382,8 @@ export const B01_PREVIOUS_STANDARD_CLAUSE_DRAFTS: StandardClauseDraft[] =
 const founderPolicyAlignment: Partial<
   Record<
     CommercialClauseCategory,
-    Pick<StandardClauseDraft, 'textFR' | 'textEN' | 'legalReviewNotes'>
+    Pick<StandardClauseDraft, 'textFR' | 'textEN' | 'legalReviewNotes'> &
+      Partial<Pick<StandardClauseDraft, 'parameters'>>
   >
 > = {
   GOVERNING_LAW: {
@@ -394,6 +395,7 @@ const founderPolicyAlignment: Partial<
       'The agreement is governed by the laws applicable in Québec and the federal laws of Canada applicable there, without regard to conflict-of-law rules. Subject to public-order rules, any dispute arising from the agreement falls within the jurisdiction of the courts of the judicial district of Montréal.',
   },
   RENEWAL: {
+    parameters: [],
     legalReviewNotes:
       'Mécanisme commercial confirmé; droits impératifs et articulation avec les dates contractuelles à valider juridiquement.',
     textFR:
@@ -424,6 +426,24 @@ const founderPolicyAlignment: Partial<
       "Disponibilité du service. CORO vise une disponibilité mensuelle de 99,5 % de la plateforme (application conseiller, portail client et API), mesurée par sa surveillance externe. Ne sont pas comptés comme indisponibilité : les maintenances planifiées annoncées au moins 48 heures à l’avance, réalisées de préférence entre 22 h et 6 h (heure de Montréal) et totalisant au plus 8 heures par mois; les maintenances urgentes nécessaires à la sécurité; les défaillances de fournisseurs tiers (messagerie SMS et courriel, opérateurs, Internet) ainsi que les équipements, réseaux ou configurations du Client; les fonctions identifiées comme préversion; et les cas de force majeure.\nSoutien. Les demandes sont traitées du lundi au vendredi, de 8 h 30 à 17 h (heure de Montréal), hors jours fériés au Québec. Objectifs de première réponse : 4 heures ouvrables pour un problème bloquant, 1 jour ouvrable pour un problème gênant et 3 jours ouvrables pour un problème mineur ou une suggestion. CORO informe le contact désigné du Client de toute interruption importante et de son rétablissement.\nRecours. Si la disponibilité mensuelle est inférieure à l’objectif, le Client obtient, sur demande présentée dans les 30 jours suivant la fin du mois concerné, un crédit sur la facture suivante égal à 5 % des frais mensuels d’abonnement sous 99,5 %, 10 % sous 99 % et 25 % sous 97 %. Si la disponibilité est inférieure à 97 % pendant deux mois consécutifs, le Client peut résilier sans pénalité et obtenir le remboursement de la portion prépayée non utilisée. Ces crédits et ce droit de résiliation constituent les seuls recours du Client pour l’indisponibilité du service, sous réserve de la loi applicable.\nMesures d’urgence. CORO complète les moyens d’alerte et d’intervention du Client sans les remplacer. Le Client maintient ses systèmes et procédures réglementaires, notamment l’alarme incendie et l’appel au 911. L’acceptation par un fournisseur, l’envoi et la livraison confirmée d’un message sont des événements distincts, et la livraison de tous les messages n’est pas garantie.",
     textEN:
       "Service availability. CORO targets a monthly availability of 99.5% for the platform (advisor application, client portal and API), measured by its external monitoring. The following are not counted as unavailability: scheduled maintenance announced at least 48 hours in advance, preferably performed between 10:00 p.m. and 6:00 a.m. (Montréal time) and totalling no more than 8 hours per month; urgent maintenance required for security; failures of third-party providers (SMS and email messaging, carriers, Internet) and the Customer’s equipment, networks or configurations; features identified as preview; and force majeure events.\nSupport. Requests are handled Monday through Friday, from 8:30 a.m. to 5:00 p.m. (Montréal time), excluding Québec statutory holidays. First-response targets: 4 business hours for a blocking issue, 1 business day for a disruptive issue and 3 business days for a minor issue or a suggestion. CORO informs the Customer’s designated contact of any significant interruption and of its restoration.\nRemedies. If monthly availability falls below the target, the Customer receives, upon request made within 30 days after the end of the month concerned, a credit on the next invoice equal to 5% of the monthly subscription fees below 99.5%, 10% below 99% and 25% below 97%. If availability is below 97% for two consecutive months, the Customer may terminate without penalty and obtain a refund of the unused prepaid portion. These credits and this termination right are the Customer’s sole remedies for service unavailability, subject to applicable law.\nEmergency measures. CORO supplements the Customer’s alerting and response means without replacing them. The Customer maintains its regulatory systems and procedures, including the fire alarm and calls to 911. Provider acceptance, dispatch and confirmed delivery of a message are distinct events, and delivery of every message is not guaranteed.",
+  },
+  DELAYS: {
+    parameters: [],
+    legalReviewNotes:
+      "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : seuil de 30 jours fixé dans le texte.",
+    textFR:
+      "Chaque partie informe l’autre par écrit, avec diligence, de tout retard prévisible dans l’exécution de ses obligations, de sa cause et de sa durée estimée. Lorsqu’un retard est attribuable au Client (renseignements, accès au bâtiment, approbations ou ressources non fournis), à un tiers ou à une force majeure, les échéances de CORO sont prolongées d’une durée équivalente et CORO n’en est pas responsable. Si un retard attribuable au Client dépasse trente (30) jours civils, CORO peut facturer les services déjà rendus et convenir avec le Client d’un nouvel échéancier; tout frais de remobilisation est présenté au Client avant d’être engagé. Un retard n’entraîne aucune pénalité, sauf stipulation expresse dans l’offre acceptée.",
+    textEN:
+      "Each party promptly notifies the other in writing of any foreseeable delay in performing its obligations, its cause and its estimated duration. Where a delay is attributable to the Customer (information, building access, approvals or resources not provided), to a third party or to force majeure, CORO’s deadlines are extended by an equivalent period and CORO is not liable for it. If a delay attributable to the Customer exceeds thirty (30) calendar days, CORO may invoice services already rendered and agree with the Customer on a new schedule; any remobilization fee is presented to the Customer before it is incurred. A delay gives rise to no penalty unless expressly provided in the accepted offer.",
+  },
+  PENALTIES: {
+    parameters: [],
+    legalReviewNotes:
+      "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : intérêt 1 %/mois (12 %/an), aucune pénalité implicite.",
+    textFR:
+      "Aucune pénalité, somme forfaitaire ni indemnité de résiliation n’est applicable, sauf si elle est expressément prévue dans l’offre acceptée. Toute somme impayée à son échéance porte intérêt au taux de un pour cent (1 %) par mois, soit douze pour cent (12 %) par année, à compter du trentième (30e) jour civil suivant l’échéance et après un avis écrit au Client. Les montants contestés de bonne foi et signalés avant l’échéance ne portent pas intérêt tant que la contestation est en cours de traitement.",
+    textEN:
+      "No penalty, liquidated sum or termination fee applies unless expressly provided in the accepted offer. Any amount unpaid when due bears interest at the rate of one percent (1%) per month, being twelve percent (12%) per year, from the thirtieth (30th) calendar day after the due date and after written notice to the Customer. Amounts disputed in good faith and reported before the due date bear no interest while the dispute is being handled.",
   },
   SCOPE_CHANGE: {
     legalReviewNotes:
