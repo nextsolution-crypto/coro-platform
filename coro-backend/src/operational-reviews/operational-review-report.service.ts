@@ -61,7 +61,7 @@ export class OperationalReviewReportService {
     const buildingIds = Array.from(new Set(reviews.map((r) => r.buildingId).filter((id): id is string => Boolean(id))));
     const [orgs, buildings, reports] = await Promise.all([
       this.prisma.organization.findMany({ where: { id: { in: orgIds } }, select: { id: true, name: true } }),
-      buildingIds.length ? this.prisma.building.findMany({ where: { id: { in: buildingIds } }, select: { id: true, name: true } }) : Promise.resolve([]),
+      buildingIds.length ? this.prisma.building.findMany({ where: { id: { in: buildingIds } }, select: { id: true, name: true } }) : Promise.resolve([] as { id: string; name: string }[]),
       this.prisma.operationalReviewReport.findMany({
         where: { operationalReviewId: { in: reviews.map((r) => r.id) }, language: 'FR', format: 'PDF' },
         select: { operationalReviewId: true, reviewVersion: true, reportVersion: true, status: true },
