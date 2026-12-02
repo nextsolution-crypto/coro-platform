@@ -233,7 +233,7 @@ export class ClientDisplayService {
     if (!row?.variantStorageKey || !row.variantSha256)
       throw new NotFoundException('Rendu autorisé introuvable.');
     if (
-      !['image/png', 'image/jpeg', 'image/webp'].includes(
+      !['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(
         row.variantMimeType ?? '',
       )
     )
