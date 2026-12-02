@@ -309,9 +309,33 @@ export class ReferralsService {
         ),
     };
 
+    // Facture sur laquelle chaque crédit a été déduit.
+    const invoiceIds = Array.from(
+      new Set(
+        referrals.flatMap((referral) =>
+          referral.credits
+            .map((credit) => credit.appliedInvoiceId)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ),
+    );
+    const invoices = invoiceIds.length
+      ? await this.prisma.commercialInvoice.findMany({
+          where: { id: { in: invoiceIds } },
+          select: { id: true, number: true, status: true, createdAt: true, organizationId: true },
+        })
+      : [];
+
     return {
       summary,
-      referrals,
+      referrals: referrals.map((referral) => ({
+        ...referral,
+        credits: referral.credits.map((credit) => ({
+          ...credit,
+          appliedInvoice:
+            invoices.find((invoice) => invoice.id === credit.appliedInvoiceId) ?? null,
+        })),
+      })),
     };
   }
 
@@ -479,9 +503,9 @@ export class ReferralsService {
    *
    * Crée un crédit approuvé pour l'organisation référente.
    *
-   * Le crédit est APPROVED et non APPLIED :
-   * nous n'avons pas encore de moteur de facturation
-   * permettant de l'appliquer automatiquement.
+   * Le crédit est APPROVED : il est déduit automatiquement
+   * (ligne « Crédit de recommandation ») de la prochaine facture
+   * préparée pour l'organisation, puis passe à APPLIED.
    */
   async reward(id: string) {
     return this.prisma.$transaction(async tx => {

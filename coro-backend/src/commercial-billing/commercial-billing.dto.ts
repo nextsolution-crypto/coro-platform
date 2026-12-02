@@ -42,6 +42,8 @@ export class CreateInvoiceDto {
   @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => InvoiceLineDto)
   lines!: InvoiceLineDto[];
+  /** Déduire les crédits de recommandation approuvés (par défaut : oui). */
+  @IsOptional() @IsBoolean() applyReferralCredits?: boolean;
 }
 
 export class BillingTransitionDto {
