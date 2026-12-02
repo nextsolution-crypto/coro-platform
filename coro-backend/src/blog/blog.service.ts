@@ -58,6 +58,7 @@ export class BlogService {
         titleEn: true,
         excerptFr: true,
         excerptEn: true,
+        seoDescFr: true,
         coverImage: true,
         category: true,
         tags: true,
