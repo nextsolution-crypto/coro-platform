@@ -78,7 +78,7 @@ export default function NewBlogPostPage() {
   };
 
   const handleSave = async (publish = false) => {
-    if (!form.titleFr || !form.contentFr) { alert('Le titre et le contenu FR sont obligatoires.'); return; }
+    if (!form.titleFr || !form.contentFr) { toast('Le titre et le contenu FR sont obligatoires.', 'error'); return; }
     setSaving(true);
     try {
       const payload = { ...form, tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [], publishedAt: dateOnly(form.publishedAt) };
@@ -97,7 +97,7 @@ export default function NewBlogPostPage() {
 
   const handleSchedule = async () => {
     if (!scheduledDate) return;
-    if (!form.titleFr || !form.contentFr) { alert('Le titre et le contenu FR sont obligatoires.'); return; }
+    if (!form.titleFr || !form.contentFr) { toast('Le titre et le contenu FR sont obligatoires.', 'error'); return; }
     setScheduling(true);
     try {
       const payload = { ...form, tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [], publishedAt: dateOnly(form.publishedAt), scheduledAt: null };
