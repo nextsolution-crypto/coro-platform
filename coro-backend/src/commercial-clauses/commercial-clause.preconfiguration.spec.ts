@@ -55,6 +55,13 @@ describe('B01 standard clause preconfiguration registry', () => {
     expect(byCategory.get('SERVICE_AVAILABILITY')?.textEN).not.toContain(
       '99.9%',
     );
+    // Décision du 2 déc. 2026 : les cinq dernières clauses sont complètes (aucun « À CONFIRMER »).
+    for (const category of ['DELAYS', 'PENALTIES', 'RENEWAL', 'TERMINATION', 'DATA_RETENTION_AND_RETURN'] as const) {
+      expect(byCategory.get(category)?.textFR).not.toMatch(/À CONFIRMER/);
+      expect(byCategory.get(category)?.textEN).not.toMatch(/TO BE CONFIRMED/);
+    }
+    expect(byCategory.get('PENALTIES')?.textEN).toContain('twelve percent (12%) per year');
+    expect(byCategory.get('PENALTIES')?.parameters).toEqual([]);
     // Décision du 2 déc. 2026 : objectif 99,5 %, crédits plafonnés, 911 maintenu par le client.
     expect(byCategory.get('SERVICE_AVAILABILITY')?.textEN).toContain('99.5%');
     expect(byCategory.get('SERVICE_AVAILABILITY')?.textFR).toContain('25 % sous 97 %');
