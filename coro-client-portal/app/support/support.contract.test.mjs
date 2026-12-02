@@ -10,7 +10,8 @@ const shared = read("./support-shared.ts");
 const layout = read("../components/PortalLayout.tsx");
 
 test("le portail propose « Aide et support » dans le menu", () => {
-  assert.match(layout, /\{ label: "Aide et support", path: "\/support", icon: LifeBuoy \}/);
+  // Accessible dans le menu ☰ (page secondaire, hors de la barre principale).
+  assert.match(layout, /\{ label: "Aide et support", path: "\/support", icon: LifeBuoy(, secondary: true)? \}/);
 });
 
 test("le client choisit un type, la question va à sa firme-conseil", () => {

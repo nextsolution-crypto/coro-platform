@@ -189,10 +189,10 @@ export default function PortalLayout({
       : []),
     { label: "Conformité", path: "/documents", icon: FileText },
     { label: "CORO AI", path: "/knowledge", icon: Sparkles },
-    { label: "Mandats partenaires", path: "/partner-mandates", icon: Handshake },
-    { label: "Manuel d’utilisation", path: "/manual", icon: BookOpenCheck },
-    { label: "Aide et support", path: "/support", icon: LifeBuoy },
-    { label: "Nouveautés", path: "/nouveautes", icon: Sparkles },
+    { label: "Mandats partenaires", path: "/partner-mandates", icon: Handshake, secondary: true },
+    { label: "Manuel d’utilisation", path: "/manual", icon: BookOpenCheck, secondary: true },
+    { label: "Aide et support", path: "/support", icon: LifeBuoy, secondary: true },
+    { label: "Nouveautés", path: "/nouveautes", icon: Sparkles, secondary: true },
     { label: "Carte", path: "/map", icon: Map },
     { label: "Activités", path: "/activities", icon: Calendar },
     ...(sentinelleHidden
@@ -207,7 +207,7 @@ export default function PortalLayout({
       icon: HardDriveDownload,
     },
     { label: "Notifications", path: "/notifications", icon: Bell, badge: 0 },
-    { label: "Mon profil", path: "/profile", icon: User },
+    { label: "Mon profil", path: "/profile", icon: User, secondary: true },
   ];
   const navItems = offlineVaultMode
     ? onlineNavItems.filter((item) => item.path === "/offline-documents")
@@ -364,7 +364,9 @@ export default function PortalLayout({
             }}
             aria-label="Navigation principale"
           >
-            {navItemsWithBadge.map((item) => {
+            {/* Les pages secondaires (aide, manuel, nouveautés, profil…) restent dans le menu ☰ :
+                la barre ne déborde plus. */}
+            {navItemsWithBadge.filter((item) => !(item as { secondary?: boolean }).secondary).map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
               return (
