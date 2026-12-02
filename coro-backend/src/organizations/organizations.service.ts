@@ -514,14 +514,25 @@ private async generateUniqueReferralCode(): Promise<string> {
   }
 
   async findAllProjectsGlobal() {
+    // Vue de supervision : métadonnées seulement (jamais configData ni le contenu des documents).
     return this.prisma.project.findMany({
       where: { isActive: true },
-      orderBy: { createdAt: 'desc' },
-      include: {
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        documentType: true,
+        status: true,
+        year: true,
+        progress: true,
+        createdAt: true,
+        updatedAt: true,
+        approvedAt: true,
         organization: { select: { id: true, name: true, isInternal: true } },
         client: { select: { id: true, name: true } },
-        building: { select: { id: true, name: true } },
+        building: { select: { id: true, name: true, city: true } },
         user: { select: { id: true, firstName: true, lastName: true, email: true } },
+        mandate: { select: { dateLimite: true } },
       },
     });
   }
