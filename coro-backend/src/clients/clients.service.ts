@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type {
   CorrectiveActionPermission,
+  DisplayPermission,
   IncidentPermission,
   OperationalReviewPermission,
 } from '@prisma/client';
@@ -24,6 +25,14 @@ import {
   RevokeClientUserIncidentAuthorityDto,
   SetClientUserIncidentPermissionsDto,
 } from './dto/incident-authorization.dto';
+
+const CLIENT_DISPLAY_PERMISSIONS: DisplayPermission[] = [
+  'DISPLAY_CLIENT_PLAN_READ',
+  'DISPLAY_CLIENT_PREVIEW',
+  'DISPLAY_CLIENT_LOCATION_READ',
+  'DISPLAY_CLIENT_OBSERVATION_SUBMIT',
+  'DISPLAY_CLIENT_OBSERVATION_READ',
+] as DisplayPermission[];
 
 @Injectable()
 export class ClientsService {
@@ -217,7 +226,49 @@ export class ClientsService {
         operationalReviewPermissions: true,
         correctiveActionPermissions: true,
         incidentPermissions: true,
+        displayPermissions: true,
+        displayBuildingIds: true,
       },
+    });
+  }
+
+  /**
+   * Accès CORO Display d'un compte client (lecture des plans d'évacuation publiés, aperçu,
+   * emplacements des écrans, signalement d'une correction). Accordé pour tous les bâtiments
+   * du client; le portail croise toujours avec les bâtiments du compte.
+   */
+  async updateClientUserDisplayAccess(clientId: string, clientUserId: string, enabled: unknown, actor: any) {
+    this.assertOrganizationAdmin(actor);
+    if (typeof enabled !== 'boolean') throw new BadRequestException('Valeur « enabled » attendue (vrai ou faux).');
+    await this.assertOwnership(clientId, actor.organizationId);
+    const current = await this.prisma.clientUser.findFirst({
+      where: { id: clientUserId, clientId, organizationId: actor.organizationId },
+      select: { id: true, displayPermissions: true, displayBuildingIds: true },
+    });
+    if (!current) throw new NotFoundException('Compte client introuvable');
+    const buildings = enabled
+      ? (await this.prisma.building.findMany({ where: { clientId, organizationId: actor.organizationId, isActive: true }, select: { id: true } })).map((b) => b.id)
+      : [];
+    const keep = current.displayPermissions.filter((p) => !CLIENT_DISPLAY_PERMISSIONS.includes(p));
+    const displayPermissions = enabled ? [...keep, ...CLIENT_DISPLAY_PERMISSIONS] : keep;
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.clientUser.update({
+        where: { id: clientUserId },
+        data: { displayPermissions, displayBuildingIds: buildings },
+        select: { id: true, displayPermissions: true, displayBuildingIds: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          action: enabled ? 'CLIENT_USER_DISPLAY_ACCESS_GRANTED' : 'CLIENT_USER_DISPLAY_ACCESS_REVOKED',
+          entityType: 'ClientUser',
+          entityId: clientUserId,
+          description: enabled ? 'Accès CORO Display accordé au compte client.' : 'Accès CORO Display retiré du compte client.',
+          userId: actor.userId,
+          organizationId: actor.organizationId,
+          metadata: { clientId, buildings: buildings.length, previous: current.displayPermissions },
+        },
+      });
+      return updated;
     });
   }
 

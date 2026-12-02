@@ -68,6 +68,16 @@ export class ClientsController {
     return this.clientsService.findClientUsers(id, req.user);
   }
 
+  @Put(':id/client-users/:clientUserId/display-access')
+  updateClientUserDisplayAccess(
+    @Param('id') id: string,
+    @Param('clientUserId') clientUserId: string,
+    @Body() body: { enabled?: unknown },
+    @Request() req: any,
+  ) {
+    return this.clientsService.updateClientUserDisplayAccess(id, clientUserId, body?.enabled, req.user);
+  }
+
   @Get(':id/client-users/:clientUserId/operational-permissions')
   getClientUserOperationalPermissions(
     @Param('id') id: string,
