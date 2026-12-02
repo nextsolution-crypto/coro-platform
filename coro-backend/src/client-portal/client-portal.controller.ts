@@ -2561,6 +2561,11 @@ export class ClientPortalController {
     );
   }
 
+  @Get('whats-new')
+  getWhatsNew() {
+    return this.clientPortalService.getPlatformNews();
+  }
+
   @Get('notifications')
   async getNotifications(@Request() req: any) {
     return this.clientPortalService.getClientNotifications(

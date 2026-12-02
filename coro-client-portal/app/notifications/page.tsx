@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiGet, getUser } from '../store/auth';
 import PortalLayout from '../components/PortalLayout';
-import { Bell, FileText, CheckCircle, Clock, CalendarCheck, CalendarX } from 'lucide-react';
+import { Bell, FileText, CheckCircle, Clock, CalendarCheck, CalendarX, Sparkles } from 'lucide-react';
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border: string }> = {
   TO_SIGN:      { icon: CheckCircle, color: '#8E44AD', bg: '#F4ECF7', border: '#D2B4DE' },
@@ -12,6 +12,7 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border
   UPCOMING_ACTIVITY: { icon: CalendarCheck, color: '#2471A3', bg: '#EBF5FB', border: '#AED6F1' },
   BOOKING_CONFIRMED: { icon: CalendarCheck, color: '#27AE60', bg: '#EAFAF1', border: '#A9DFBF' },
   BOOKING_REFUSED:   { icon: CalendarX,     color: '#C0392B', bg: '#FDEDEC', border: '#F5B7B1' },
+  PLATFORM_NEWS:     { icon: Sparkles,      color: '#2C3E50', bg: '#F8F9FA', border: '#DEE2E6' },
 };
 
 export default function NotificationsPage() {

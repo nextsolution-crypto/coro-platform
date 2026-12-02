@@ -2461,6 +2461,16 @@ export class ClientPortalService {
     });
   }
 
+  /** Nouveautés CORO destinées aux clients (page « Nouveautés » du portail). */
+  async getPlatformNews() {
+    return this.prisma.changelogEntry.findMany({
+      where: { audience: { in: ['CLIENTS', 'ALL'] }, entryDate: { lte: new Date() } },
+      orderBy: { entryDate: 'desc' },
+      take: 100,
+      select: { id: true, title: true, description: true, entryDate: true, kind: true },
+    });
+  }
+
   async getClientNotifications(
     clientId: string,
     organizationId: string,
@@ -2632,6 +2642,30 @@ export class ClientPortalService {
         projectId: b.projectId,
         href: '/activities',
         createdAt: b.updatedAt,
+      });
+    }
+
+    // Nouveautés CORO destinées aux clients, publiées depuis 14 jours.
+    const recentNews = await this.prisma.changelogEntry.findMany({
+      where: {
+        audience: { in: ['CLIENTS', 'ALL'] },
+        entryDate: { lte: now, gte: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000) },
+      },
+      orderBy: { entryDate: 'desc' },
+      take: 5,
+      select: { id: true, title: true, entryDate: true },
+    });
+    for (const n of recentNews) {
+      notifications.push({
+        id: `news-${n.id}`,
+        type: 'PLATFORM_NEWS',
+        priority: 'LOW',
+        title: 'Nouveauté CORO',
+        message: n.title,
+        building: '',
+        projectId: null,
+        href: '/nouveautes',
+        createdAt: n.entryDate,
       });
     }
 

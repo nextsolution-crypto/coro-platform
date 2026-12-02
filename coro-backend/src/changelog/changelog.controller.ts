@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Delete, Body, Param, UseGuards, Request, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Request, ForbiddenException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ChangelogService } from './changelog.service';
+import type { ChangelogInput } from './changelog.service';
 
 @Controller('changelog')
 @UseGuards(AuthGuard('jwt'))
@@ -13,6 +14,12 @@ export class ChangelogController {
     }
   }
 
+  /** Nouveautés destinées aux conseillers (tout utilisateur de l'app). Déclarée avant ':id'. */
+  @Get('feed')
+  feed() {
+    return this.changelogService.feed('ADVISORS');
+  }
+
   @Get()
   findAll(@Request() req: any) {
     this.assertSuperAdmin(req);
@@ -20,9 +27,15 @@ export class ChangelogController {
   }
 
   @Post()
-  create(@Body() body: { title: string; description: string }, @Request() req: any) {
+  create(@Body() body: ChangelogInput, @Request() req: any) {
     this.assertSuperAdmin(req);
     return this.changelogService.create(body);
+  }
+
+  @Put(':id')
+  update(@Param('id') id: string, @Body() body: ChangelogInput, @Request() req: any) {
+    this.assertSuperAdmin(req);
+    return this.changelogService.update(id, body);
   }
 
   @Delete(':id')
