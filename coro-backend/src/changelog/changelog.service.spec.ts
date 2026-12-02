@@ -45,3 +45,20 @@ describe('Nouveautés', () => {
     await expect(svc.create({ title: '', description: 'D' })).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe('Date de publication', () => {
+  const { publicationDate, montrealToday } = require('./changelog.service');
+  const now = new Date('2026-12-02T14:19:00Z'); // 9 h 19 à Montréal
+  it('aujourd’hui = tout de suite (visible et notifiable)', () => {
+    expect(montrealToday(now)).toBe('2026-12-02');
+    expect(publicationDate('2026-12-02', now).getTime()).toBe(now.getTime());
+  });
+  it('date passée = midi ce jour-là ; date future = minuit à Montréal', () => {
+    expect(publicationDate('2026-11-30', now).toISOString()).toBe('2026-11-30T17:00:00.000Z');
+    expect(publicationDate('2026-12-10', now).toISOString()).toBe('2026-12-10T05:00:00.000Z');
+    expect(publicationDate('2027-07-01', now).toISOString()).toBe('2027-07-01T04:00:00.000Z');
+  });
+  it('le soir à Montréal, « aujourd’hui » reste le jour de Montréal', () => {
+    expect(montrealToday(new Date('2026-12-03T03:00:00Z'))).toBe('2026-12-02');
+  });
+});

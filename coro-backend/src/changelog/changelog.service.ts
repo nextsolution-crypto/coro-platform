@@ -13,6 +13,28 @@ export interface ChangelogInput {
   notify?: boolean;
 }
 
+/** Jour courant à Montréal (AAAA-MM-JJ). */
+export function montrealToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/**
+ * Date de publication : aujourd'hui (heure de Montréal) = tout de suite ; date passée = midi ce jour-là ;
+ * date future = début de cette journée à Montréal (la nouveauté apparaît à minuit).
+ */
+export function publicationDate(day: string | undefined, now = new Date()): Date {
+  if (!day) return now;
+  const today = montrealToday(now);
+  if (day === today) return now;
+  if (day < today) return new Date(`${day}T12:00:00-05:00`);
+  const probe = new Date(`${day}T12:00:00Z`);
+  const offset = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', timeZoneName: 'shortOffset' })
+    .formatToParts(probe).find((p) => p.type === 'timeZoneName')?.value.replace('GMT', '') || '-5';
+  const hours = Number(offset.split(':')[0]);
+  const sign = hours < 0 ? '-' : '+';
+  return new Date(`${day}T00:00:00${sign}${String(Math.abs(hours)).padStart(2, '0')}:00`);
+}
+
 const FEED_SELECT = { id: true, title: true, description: true, entryDate: true, kind: true, audience: true } as const;
 
 @Injectable()
@@ -62,7 +84,7 @@ export class ChangelogService {
         description: description!,
         audience: data.audience || 'ADVISORS',
         kind: data.kind || 'NEW',
-        entryDate: data.entryDate ? new Date(data.entryDate + 'T12:00:00') : new Date(),
+        entryDate: publicationDate(data.entryDate),
       },
     });
     const notified = data.notify ? await this.notifyAdvisors(entry) : 0;
@@ -73,6 +95,9 @@ export class ChangelogService {
     const current = await this.prisma.changelogEntry.findUnique({ where: { id } });
     if (!current) throw new NotFoundException('Entrée introuvable');
     const { title, description } = this.validate(data, true);
+    // Jour inchangé d'une nouveauté déjà visible : on garde l'heure d'origine.
+    const dateChanged = data.entryDate !== undefined &&
+      (data.entryDate !== montrealToday(current.entryDate) || current.entryDate.getTime() > Date.now());
     const entry = await this.prisma.changelogEntry.update({
       where: { id },
       data: {
@@ -80,7 +105,7 @@ export class ChangelogService {
         ...(description !== undefined ? { description } : {}),
         ...(data.audience !== undefined ? { audience: data.audience } : {}),
         ...(data.kind !== undefined ? { kind: data.kind } : {}),
-        ...(data.entryDate !== undefined ? { entryDate: new Date(data.entryDate + 'T12:00:00') } : {}),
+        ...(dateChanged ? { entryDate: publicationDate(data.entryDate) } : {}),
       },
     });
     const notified = data.notify ? await this.notifyAdvisors(entry) : 0;
