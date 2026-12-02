@@ -9,6 +9,7 @@ import styles from "./display.module.css";
 import ObservationManager from "./ObservationManager";
 import DeviceSupervision, { type SupervisedDevice } from "./DeviceSupervision";
 import EmergencyOperations from "./EmergencyOperations";
+import RotationContents from "./RotationContents";
 
 type Location = {
   id: string;
@@ -1657,6 +1658,11 @@ export default function DisplayManagerPage() {
         {orgId &&
           user?.displayPermissions?.includes("DISPLAY_OBSERVATION_READ") && (
             <ObservationManager organizationId={orgId} />
+          )}
+        {orgId &&
+          (user?.role === "SUPER_ADMIN" ||
+            user?.displayPermissions?.includes("DISPLAY_CONTENT_MANAGE")) && (
+            <RotationContents organizationId={orgId} />
           )}
       </main>
     </AppLayout>

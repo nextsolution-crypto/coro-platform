@@ -42,6 +42,7 @@ export interface ClientUser {
     | "DISPLAY_CLIENT_LOCATION_READ"
     | "DISPLAY_CLIENT_OBSERVATION_SUBMIT"
     | "DISPLAY_CLIENT_OBSERVATION_READ"
+    | "DISPLAY_CLIENT_CONTENT_SUBMIT"
   >;
   displayBuildingIds: string[];
 }

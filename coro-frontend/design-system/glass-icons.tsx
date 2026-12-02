@@ -1,6 +1,7 @@
 import {
   Handshake,
   Network,
+  MonitorPlay,
   Activity, ArrowLeftRight, BadgeCheck, BarChart3, Bell, BookOpen, Building2, Calculator, CalendarCheck, CalendarDays,
   CalendarRange, ChevronDown, ClipboardList, Circle, Coins, FilePlus2, FileSignature, FileText, FileWarning,
   Files, FolderKanban, FolderTree, Gauge, Gem, Gift, Globe, HeartPulse, History, Landmark, LayoutDashboard,
@@ -72,6 +73,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/commercial/proposals': Files,
   '/admin/rex-reports': FileWarning,
   '/admin/privacy-incidents': ShieldCheck,
+  '/admin/display-content': MonitorPlay,
   '/admin/referrals': Gift,
   '/admin/map': Globe,
   '/admin/health': HeartPulse,

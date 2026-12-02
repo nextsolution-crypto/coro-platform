@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { apiDownload, apiGet, apiPost, getUser } from "../store/auth";
 import PortalLayout from "../components/PortalLayout";
 import styles from "./display.module.css";
+import ContentLibrary from "./ContentLibrary";
 
 type Plan = {
   id: string;
@@ -477,6 +478,9 @@ export default function DisplayPage() {
               </form>
             )}
           </section>
+        )}
+        {permissions.has("DISPLAY_CLIENT_CONTENT_SUBMIT") && (
+          <ContentLibrary buildings={workspace?.buildings ?? []} />
         )}
         {permissions.has("DISPLAY_CLIENT_OBSERVATION_READ") && (
           <section className={styles.history}>

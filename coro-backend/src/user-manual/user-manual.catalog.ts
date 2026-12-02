@@ -2292,6 +2292,7 @@ export const MANUAL_NAVIGATION_COVERAGE: Readonly<
     '/admin/commercial/contracts': 'preparer-offre',
     '/admin/commercial/sms-billing': 'outils-plateforme',
     '/admin/privacy-incidents': 'outils-plateforme',
+    '/admin/display-content': 'outils-plateforme',
     '/admin/commercial/content': 'outils-plateforme',
     '/admin/commercial/legal-issuer': 'outils-plateforme',
     '/admin/commercial/simulator': 'outils-plateforme',

@@ -16,10 +16,12 @@ import type { Response } from 'express';
 import { OrganizationStatusGuard } from '../auth/organization-status.guard';
 import type { SpatialActor } from '../spatial/spatial-authorization.service';
 import { DisplayWebService } from './display-web.service';
+import { sendContentFile } from '../display-content/display-content.controller';
 import {
   ActivateWebDisplayDto,
   ConfirmWebDisplayDto,
   CreateWebActivationDto,
+  PlayReportDto,
   RevokeWebSessionDto,
 } from './dto/display-web.dto';
 
@@ -72,6 +74,25 @@ export class DisplayWebPublicController {
       "default-src 'none'; frame-ancestors 'none'; sandbox",
     );
     response.send(file.bytes);
+  }
+
+  @Get('d/:publicDisplayId/rotation/:contentId')
+  async rotation(
+    @Param('publicDisplayId') id: string,
+    @Param('contentId') contentId: string,
+    @Headers('authorization') auth: string | undefined,
+    @Res() response: Response,
+  ) {
+    sendContentFile(response, await this.web.rotationFile(id, contentId, auth));
+  }
+
+  @Post('d/:publicDisplayId/plays')
+  plays(
+    @Param('publicDisplayId') id: string,
+    @Headers('authorization') auth: string | undefined,
+    @Body() body: PlayReportDto,
+  ) {
+    return this.web.recordPlays(id, auth, body.items);
   }
 
   @Post('d/:publicDisplayId/confirm')

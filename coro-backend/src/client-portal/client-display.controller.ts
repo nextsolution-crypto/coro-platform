@@ -13,6 +13,9 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ClientJwtGuard } from './client-jwt.guard';
+import { DisplayContentService } from '../display-content/display-content.service';
+import type { ContentUploadInput } from '../display-content/display-content.service';
+import { sendContentFile } from '../display-content/display-content.controller';
 import {
   ClientDisplayService,
   type ClientDisplayActor,
@@ -78,5 +81,42 @@ export class ClientDisplayController {
       "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
     );
     res.send(file.bytes);
+  }
+}
+
+/** Portail client : contenus d'affichage proposés à CORO (communication, publicité, sensibilisation). */
+@Controller('client-portal/display/content')
+@UseGuards(ClientJwtGuard)
+export class ClientDisplayContentController {
+  constructor(private readonly content: DisplayContentService) {}
+
+  @Get()
+  list(@Request() req: { clientUser: ClientDisplayActor }) {
+    return this.content.clientList(req.clientUser);
+  }
+
+  @Post()
+  submit(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Body() body: ContentUploadInput,
+  ) {
+    return this.content.clientSubmit(req.clientUser, body);
+  }
+
+  @Post(':id/retire')
+  retire(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Param('id') id: string,
+  ) {
+    return this.content.clientRetire(req.clientUser, id);
+  }
+
+  @Get(':id/file')
+  async file(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    sendContentFile(res, await this.content.clientFile(req.clientUser, id));
   }
 }

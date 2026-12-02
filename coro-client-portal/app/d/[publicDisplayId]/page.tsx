@@ -13,10 +13,21 @@ type PublicStatus = {
   capability?: string;
   emergencyEligible?: boolean;
 };
+type RotationItem = { id: string; sha256: string; mimeType: string; contentPath: string };
+type Rotation = {
+  planSeconds: number;
+  communicationSeconds: number;
+  safetySeconds: number;
+  communication: RotationItem[];
+  safety: RotationItem[];
+};
+type Slot = { kind: "PLAN" } | { kind: "COMMUNICATION" | "SAFETY"; item: RotationItem };
 type Manifest = {
   capability: string;
   emergencyEligible: boolean;
   pollingSeconds: number;
+  rotation?: Rotation | null;
+  emergencyHold?: boolean;
   publication: null | {
     id: string;
     versionNumber: number;
@@ -52,6 +63,10 @@ export default function DisplayWebPlayer({ params }: { params: Promise<{ publicD
   const contentRef = useRef("");
   const publicationRef = useRef("");
   const syncInFlight = useRef(false);
+  // Rotation : images approuvées par CORO, en mémoire seulement (jamais hors ligne).
+  const rotationBlobs = useRef(new Map<string, string>());
+  const playCounts = useRef(new Map<string, { plays: number; seconds: number }>());
+  const [slot, setSlot] = useState<Slot>({ kind: "PLAN" });
 
   const loadStatus = useCallback(async (id: string) => {
     setStatusLoading(true);
@@ -77,6 +92,49 @@ export default function DisplayWebPlayer({ params }: { params: Promise<{ publicD
     });
   }, [loadStatus, params]);
 
+  const loadRotation = useCallback(async (rotation: Rotation | null) => {
+    const wanted = new Map<string, RotationItem>();
+    for (const item of [...(rotation?.communication ?? []), ...(rotation?.safety ?? [])])
+      wanted.set(`${item.id}:${item.sha256}`, item);
+    for (const [key, url] of rotationBlobs.current) {
+      if (!wanted.has(key)) {
+        URL.revokeObjectURL(url);
+        rotationBlobs.current.delete(key);
+      }
+    }
+    for (const [key, item] of wanted) {
+      if (rotationBlobs.current.has(key)) continue;
+      try {
+        const response = await fetch(`${API}${item.contentPath}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!response.ok) continue;
+        rotationBlobs.current.set(key, URL.createObjectURL(await response.blob()));
+      } catch {
+        // Un contenu secondaire indisponible est simplement sauté : le plan reste affiché.
+      }
+    }
+  }, [token]);
+
+  const flushPlays = useCallback(async () => {
+    if (!playCounts.current.size) return;
+    const items = [...playCounts.current.entries()].map(([contentId, v]) => ({ contentId, ...v }));
+    playCounts.current = new Map();
+    try {
+      await json(`${API}/display-public/d/${publicDisplayId}/plays`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+    } catch {
+      for (const item of items) {
+        const prev = playCounts.current.get(item.contentId) ?? { plays: 0, seconds: 0 };
+        playCounts.current.set(item.contentId, { plays: prev.plays + item.plays, seconds: prev.seconds + item.seconds });
+      }
+    }
+  }, [publicDisplayId, token]);
+
   const sync = useCallback(async () => {
     if (!publicDisplayId || !token || syncInFlight.current) return;
     syncInFlight.current = true;
@@ -87,6 +145,8 @@ export default function DisplayWebPlayer({ params }: { params: Promise<{ publicD
       setManifest(next);
       setOffline(false);
       setError("");
+      await loadRotation(next.rotation ?? null);
+      await flushPlays();
       if (!next.publication) {
         publicationRef.current = "";
         if (contentRef.current) URL.revokeObjectURL(contentRef.current);
@@ -130,7 +190,55 @@ export default function DisplayWebPlayer({ params }: { params: Promise<{ publicD
     } finally {
       syncInFlight.current = false;
     }
-  }, [publicDisplayId, token]);
+  }, [publicDisplayId, token, loadRotation, flushPlays]);
+
+  // Cycle plan → communication → sensibilisation. Plan seul hors ligne, en urgence ou sans rotation.
+  const activeRotation = !offline && !manifest?.emergencyHold ? manifest?.rotation ?? null : null;
+  // Clé stable : la synchronisation toutes les 30 s ne doit pas redémarrer le cycle.
+  const rotationKey = activeRotation ? JSON.stringify(activeRotation) : "";
+  useEffect(() => {
+    const rotation: Rotation | null = rotationKey ? JSON.parse(rotationKey) : null;
+    if (!rotation || !content) {
+      setSlot({ kind: "PLAN" });
+      return;
+    }
+    let cancelled = false;
+    let timer = 0;
+    let cycle = 0;
+    const ready = (items: RotationItem[]) => items.filter((i) => rotationBlobs.current.has(`${i.id}:${i.sha256}`));
+    const sequence = () => {
+      const steps: Array<{ slot: Slot; seconds: number }> = [{ slot: { kind: "PLAN" }, seconds: rotation.planSeconds }];
+      const comm = ready(rotation.communication);
+      const safety = ready(rotation.safety);
+      if (comm.length) steps.push({ slot: { kind: "COMMUNICATION", item: comm[cycle % comm.length] }, seconds: rotation.communicationSeconds });
+      if (safety.length) steps.push({ slot: { kind: "SAFETY", item: safety[cycle % safety.length] }, seconds: rotation.safetySeconds });
+      return steps;
+    };
+    const run = (steps: Array<{ slot: Slot; seconds: number }>, index: number) => {
+      if (cancelled) return;
+      if (index >= steps.length) {
+        cycle += 1;
+        run(sequence(), 0);
+        return;
+      }
+      const step = steps[index];
+      setSlot(step.slot);
+      timer = window.setTimeout(() => {
+        if (step.slot.kind !== "PLAN") {
+          const id = step.slot.item.id;
+          const prev = playCounts.current.get(id) ?? { plays: 0, seconds: 0 };
+          playCounts.current.set(id, { plays: prev.plays + 1, seconds: prev.seconds + step.seconds });
+        }
+        run(steps, index + 1);
+      }, step.seconds * 1000);
+    };
+    run(sequence(), 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      setSlot({ kind: "PLAN" });
+    };
+  }, [rotationKey, content]);
 
   useEffect(() => {
     void sync();
@@ -141,6 +249,7 @@ export default function DisplayWebPlayer({ params }: { params: Promise<{ publicD
 
   useEffect(() => () => {
     if (contentRef.current) URL.revokeObjectURL(contentRef.current);
+    for (const url of rotationBlobs.current.values()) URL.revokeObjectURL(url);
   }, []);
 
   async function activate(event: FormEvent) {
@@ -193,8 +302,17 @@ export default function DisplayWebPlayer({ params }: { params: Promise<{ publicD
     );
   return (
     <main className={styles.player}>
-      <header><span>CORO Display</span><span>{offline ? "Hors ligne — dernière version conservée" : "Synchronisé"}</span></header>
-      {content ? <img src={content} alt="Plan d’évacuation approuvé" /> : <p>{error || "Aucun plan approuvé publié pour cet emplacement."}</p>}
+      <header><span>CORO Display</span><span>{offline ? "Hors ligne — dernière version conservée" : manifest?.emergencyHold ? "Plan seul — situation d’urgence en cours" : slot.kind === "PLAN" ? "Synchronisé" : slot.kind === "SAFETY" ? "Sensibilisation" : "Communication"}</span></header>
+      {content && slot.kind !== "PLAN" && rotationBlobs.current.get(`${slot.item.id}:${slot.item.sha256}`) ? (
+        <img
+          src={rotationBlobs.current.get(`${slot.item.id}:${slot.item.sha256}`)}
+          alt={slot.kind === "SAFETY" ? "Message de sensibilisation approuvé" : "Communication approuvée"}
+        />
+      ) : content ? (
+        <img src={content} alt="Plan d’évacuation approuvé" />
+      ) : (
+        <p>{error || "Aucun plan approuvé publié pour cet emplacement."}</p>
+      )}
       <footer>Profil {manifest?.capability ?? "WEB_VIEW_ONLY"} · urgence réelle non admissible</footer>
     </main>
   );

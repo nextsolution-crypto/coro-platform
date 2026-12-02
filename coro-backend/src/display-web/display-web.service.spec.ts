@@ -26,7 +26,9 @@ describe('DisplayWebService security', () => {
   const authorization: any = { require: jest.fn() };
   const audit: any = { record: jest.fn() };
   const storage: any = { downloadPrivate: jest.fn() };
-  const service = new DisplayWebService(prisma, authorization, audit, storage);
+  const service = new DisplayWebService(prisma, authorization, audit, storage, {
+    forScreen: jest.fn(async () => ({ rotation: null, emergencyHold: false })),
+  } as any);
   const validPublicJwk = generateKeyPairSync('ec', {
     namedCurve: 'prime256v1',
   }).publicKey.export({ format: 'jwk' });
