@@ -581,3 +581,15 @@
   color: var(--p-red);
   font-weight: 700;
 }
+
+.rexLink {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #C0392B;
+  text-decoration: none;
+}
+.rexLink:hover {
+  text-decoration: underline;
+}
