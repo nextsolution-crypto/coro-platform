@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import api from '@/lib/api';
 import AppLayout from '@/components/layout/AppLayout';
-import { Plus, Eye, EyeOff, Edit2, Trash2, Globe } from 'lucide-react';
+import { Plus, Eye, EyeOff, Edit2, Trash2, Globe, Search } from 'lucide-react';
 
 const CATEGORIES = [
   'Réglementation & Normes',
@@ -20,11 +20,40 @@ export default function BlogAdminPage() {
   const { isAuthenticated, user } = useAuthStore();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [confirming, setConfirming] = useState<{ id: string; action: 'delete' | 'unpublish' } | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) { router.push('/login'); return; }
+    if (user?.role !== 'SUPER_ADMIN') { router.push('/dashboard'); return; }
     fetchPosts();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user]);
+
+  const statusOf = (p: any) => p.isPublished ? 'published' : p.scheduledAt ? 'scheduled' : 'draft';
+  const seoGaps = (p: any) => [
+    !p.coverImage && 'image',
+    !p.excerptFr && 'extrait',
+    !p.seoDescFr && 'description SEO',
+    !p.titleEn && 'titre EN',
+  ].filter(Boolean) as string[];
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return posts
+      .filter(p => category === 'all' || (p.category || 'Sans catégorie') === category)
+      .filter(p => status === 'all' || statusOf(p) === status)
+      .filter(p => !q || [p.titleFr, p.titleEn, p.slug, ...(p.tags || [])].some((v: string) => (v || '').toLowerCase().includes(q)))
+      .sort((a, b) => new Date(b.publishedAt || b.scheduledAt || b.createdAt).getTime() - new Date(a.publishedAt || a.scheduledAt || a.createdAt).getTime());
+  }, [posts, search, category, status]);
+
+  const categoryCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    posts.forEach(p => { const k = p.category || 'Sans catégorie'; c[k] = (c[k] || 0) + 1; });
+    return c;
+  }, [posts]);
 
   const fetchPosts = async () => {
     try {
@@ -35,18 +64,21 @@ export default function BlogAdminPage() {
   };
 
   const handlePublish = async (id: string, isPublished: boolean) => {
+    setError('');
     try {
       await api.post(`/blog/${id}/${isPublished ? 'unpublish' : 'publish'}`);
+      setConfirming(null);
       fetchPosts();
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); setError('Action impossible pour le moment.'); }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Supprimer l'article "${title}" ?`)) return;
+  const handleDelete = async (id: string) => {
+    setError('');
     try {
       await api.delete(`/blog/${id}`);
+      setConfirming(null);
       fetchPosts();
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); setError('Suppression impossible pour le moment.'); }
   };
 
   return (
@@ -68,6 +100,38 @@ export default function BlogAdminPage() {
           Nouvel article
         </button>
       </div>
+
+      {error && (
+        <div className="rounded p-3 mb-4 text-sm" style={{ backgroundColor: '#FDEDEC', color: '#C0392B', border: '1px solid #F1948A' }}>{error}</div>
+      )}
+
+      {!loading && posts.length > 0 && (
+        <div className="flex flex-col gap-3 mb-5">
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#ADB5BD' }} />
+            <input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="Rechercher un article (titre FR ou EN, adresse, mot-clé)…"
+              className="w-full pl-9 pr-4 py-2.5 text-sm rounded focus:outline-none"
+              style={{ border: '1px solid #DEE2E6', color: '#2C3E50', backgroundColor: '#FFFFFF' }} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[['all', `Toutes (${posts.length})`], ...Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, `${k} (${v})`])].map(([k, label]) => (
+              <button key={k} type="button" onClick={() => setCategory(k)} className="text-xs px-3 py-1.5 rounded"
+                style={{ cursor: 'pointer', backgroundColor: category === k ? '#2C3E50' : '#FFFFFF', color: category === k ? '#FFFFFF' : '#2C3E50', border: '1px solid #DEE2E6' }}>
+                {label}
+              </button>
+            ))}
+            <select value={status} onChange={e => setStatus(e.target.value)} className="text-xs px-2 py-1.5 rounded focus:outline-none"
+              style={{ border: '1px solid #DEE2E6', color: '#2C3E50', backgroundColor: '#FFFFFF' }}>
+              <option value="all">Tous les statuts</option>
+              <option value="published">Publiés</option>
+              <option value="scheduled">Programmés</option>
+              <option value="draft">Brouillons</option>
+            </select>
+          </div>
+          <p className="text-xs" style={{ color: '#6C757D' }}>{filtered.length} article{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}, du plus récent au plus ancien.</p>
+        </div>
+      )}
 
       {loading ? (
         <div className="text-center py-12">
@@ -91,7 +155,7 @@ export default function BlogAdminPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {posts.map(post => (
+          {filtered.map(post => (
             <div key={post.id}
               className="rounded-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4"
               style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
@@ -121,6 +185,12 @@ export default function BlogAdminPage() {
                     }}>
                     {post.isPublished ? '✓ Publié' : post.scheduledAt ? `📅 ${new Date(post.scheduledAt).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Brouillon'}
                   </span>
+                  {seoGaps(post).length > 0 && (
+                    <span className="text-xs px-2 py-0.5 rounded-full" title="Éléments manquants pour le référencement"
+                      style={{ backgroundColor: '#FEF9E7', color: '#B9770E', border: '1px solid #FAD7A0' }}>
+                      Manque : {seoGaps(post).join(', ')}
+                    </span>
+                  )}
                 </div>
                 <p className="font-semibold truncate" style={{ color: '#2C3E50' }}>{post.titleFr}</p>
                 <p className="text-xs mt-1 truncate" style={{ color: '#ADB5BD' }}>{post.titleEn}</p>
@@ -134,6 +204,16 @@ export default function BlogAdminPage() {
               </div>
 
               {/* Actions */}
+              {confirming?.id === post.id ? (
+                <div className="flex items-center gap-2 flex-shrink-0 text-xs" style={{ color: '#C0392B' }}>
+                  {confirming?.action === 'delete' ? 'Supprimer définitivement cet article ?' : 'Retirer cet article du site public ?'}
+                  <button onClick={() => confirming?.action === 'delete' ? handleDelete(post.id) : handlePublish(post.id, true)}
+                    className="px-2 py-1 rounded text-white" style={{ backgroundColor: '#C0392B' }}>
+                    {confirming?.action === 'delete' ? 'Supprimer' : 'Dépublier'}
+                  </button>
+                  <button onClick={() => setConfirming(null)} className="px-2 py-1 rounded" style={{ border: '1px solid #DEE2E6', color: '#6C757D' }}>Annuler</button>
+                </div>
+              ) : (
               <div className="flex items-center gap-2 flex-shrink-0">
                 {post.isPublished && (
                   <a href={`https://getcoro.io/blog/${post.slug}`} target="_blank" rel="noreferrer"
@@ -146,7 +226,7 @@ export default function BlogAdminPage() {
                   </a>
                 )}
                 <button
-                  onClick={() => handlePublish(post.id, post.isPublished)}
+                  onClick={() => post.isPublished ? setConfirming({ id: post.id, action: 'unpublish' }) : handlePublish(post.id, false)}
                   className="p-2 rounded transition-colors"
                   style={{
                     color: post.isPublished ? '#F39C12' : '#27AE60',
@@ -167,7 +247,7 @@ export default function BlogAdminPage() {
                   <Edit2 size={15} />
                 </button>
                 <button
-                  onClick={() => handleDelete(post.id, post.titleFr)}
+                  onClick={() => setConfirming({ id: post.id, action: 'delete' })}
                   className="p-2 rounded transition-colors"
                   style={{ color: '#ADB5BD', border: '1px solid #DEE2E6' }}
                   onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FDEDEC'; e.currentTarget.style.color = '#C0392B'; }}
@@ -176,6 +256,7 @@ export default function BlogAdminPage() {
                   <Trash2 size={15} />
                 </button>
               </div>
+              )}
             </div>
           ))}
         </div>
