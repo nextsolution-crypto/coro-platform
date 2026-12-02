@@ -691,12 +691,18 @@ export default function IncidentDetailPage() {
           </div>
 
           {/* REX */}
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF', overflow: 'hidden' }}>
+          <div id="rex" style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF', overflow: 'hidden', scrollMarginTop: 80 }}>
             <div style={{ padding: '12px 20px', borderBottom: '1px solid #E9ECEF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#2C3E50' }}>📋 Retour d'expérience (REX)</h2>
               <span style={{ fontSize: 11, color: '#ADB5BD' }}>Retour d’expérience</span>
             </div>
             <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <p style={{ margin: 0, padding: '10px 12px', borderRadius: 6, background: '#F8F9FA', border: '1px solid #E9ECEF', fontSize: 13, color: '#6C757D' }}>
+                Le REX sert à tirer les leçons. Pour consigner les faits de l’événement, créez un rapport d’événement dans le Poste de sécurité.{' '}
+                <a href={`/security-workstation?buildingId=${encodeURIComponent(buildingId)}&tab=reports`} style={{ color: '#C0392B', fontWeight: 600 }}>
+                  Créer un rapport d’événement →
+                </a>
+              </p>
               {[
                 { key: 'rexWentWell',          label: '✅ Ce qui a bien fonctionné' },
                 { key: 'rexToImprove',         label: '⚠️ Points à améliorer' },

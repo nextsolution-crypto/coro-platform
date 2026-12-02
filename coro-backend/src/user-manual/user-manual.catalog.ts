@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-01.5';
+export const MANUAL_VERSION = '2026-12-01.6';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -783,7 +783,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Conservation : incidents 36 mois, incidents avec blessés 5 ans, exercices 24 mois.',
       'Le REX est en lecture seule sans la permission de supervision Incident.',
-      'La copie imprimée est informative; pour un rapport probant, rédigez un rapport CORO Report au Poste de sécurité.',
+      'La copie imprimée est informative; pour consigner les faits de façon probante, rédigez un rapport d’événement (CORO Report) au Poste de sécurité.',
       'Une question au manuel ne crée ni ne termine un incident.',
     ],
   ),
@@ -1452,20 +1452,21 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   ),
   article(
     'coro-report',
-    'Rédiger, faire réviser et exporter un rapport CORO Report',
+    'Rédiger un rapport d’événement (CORO Report) : consigner les faits',
     'Opérations',
     client,
     '/security-workstation',
-    ['rapport', 'report', 'incident', 'formulaire', 'modèle', 'révision', 'réviseur', 'approuver', 'pdf', 'export', 'sceau', 'pièce', 'jointe'],
-    'Documenter un événement après coup avec un formulaire gouverné, le faire réviser par une autre personne, puis l’exporter en PDF probant.',
+    ['rapport', 'événement', 'evenement', 'faits', 'report', 'incident', 'formulaire', 'modèle', 'révision', 'réviseur', 'approuver', 'pdf', 'export', 'sceau', 'pièce', 'jointe', 'agent'],
+    'Consigner les faits d’un événement (qui, quoi, où, quand) avec un formulaire gouverné, le faire réviser par une autre personne, puis l’exporter en PDF probant. Pour tirer les leçons d’un incident, utilisez plutôt son REX.',
     [
-      'Dans le Poste de sécurité, ouvrez l’onglet Rapports, choisissez le bâtiment puis le type de rapport (modèle).',
+      'Dans le Poste de sécurité, ouvrez l’onglet Rapports d’événement, choisissez le bâtiment puis Nouveau rapport d’événement et le type de rapport (modèle).',
       'Remplissez le formulaire section par section (Précédent, Suivant), puis utilisez Vérifier l’aperçu. Les heures saisies sont celles de votre appareil, enregistrées avec leur fuseau. Sauvegardez pour reprendre plus tard.',
       'Ajoutez au besoin une pièce jointe : PDF ou JPG, 25 Mo maximum. Elle passe par l’antivirus avant d’être accessible.',
       'Choisissez le réviseur parmi les personnes admissibles du bâtiment, puis Soumettre.',
       'Le réviseur utilise Prendre en charge, puis Approuver ou Demander correction (ou refuse). Une demande de correction renvoie le rapport à l’auteur.',
       'Après approbation, utilisez Générer le PDF. Le PDF porte le sceau numérique CORO et une page de certification bilingue; un jeton d’horodatage émis par une autorité indépendante est conservé avec l’export. Pour vérifier l’intégrité, ouvrez le panneau Signatures de votre lecteur PDF. Selon les droits, le rapport peut ensuite être publié.',
       'Utilisez Télécharger : chaque téléchargement est consigné dans le journal.',
+      'Si le rapport est rattaché à un incident, le lien Faire le REX de cet incident ouvre directement la section REX de l’incident.',
     ],
     'Le rapport suit le circuit Brouillon, Soumis, En révision, Approuvé (ou Corrections demandées, Refusé), puis Publié, et son PDF probant est vérifiable.',
     [
@@ -1481,6 +1482,60 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Le sceau atteste l’intégrité et l’origine du document; il ne constitue pas une certification de conformité réglementaire. Votre lecteur PDF peut indiquer un signataire inconnu : le certificat est émis par CORO, pas par une autorité publique.',
       'Si un export ne porte pas de signature numérique, son authenticité se confirme auprès de CORO avec le numéro de rapport, la version et l’empreinte.',
       'Les archives historiques importées se consultent en lecture (valeurs originales conservées).',
+    ],
+  ),
+  article(
+    'rex-incident',
+    'Faire le REX d’un incident : tirer les leçons',
+    'Opérations',
+    client,
+    '/incidents',
+    ['rex', 'retour', 'expérience', 'experience', 'leçons', 'lecons', 'amélioration', 'recommandations', 'actions', 'correctives', 'incident', 'exercice', 'bilan', 'post-incident'],
+    'Le REX (retour d’expérience) analyse un incident ou un exercice une fois terminé : ce qui a bien fonctionné, ce qui est à améliorer, les recommandations et les actions correctives. Il ne sert pas à consigner les faits : c’est le rôle du rapport d’événement.',
+    [
+      'Ouvrez Incidents (ou Sentinelle, Historique des urgences), puis l’incident terminé.',
+      'Allez à la section Retour d’expérience (REX). Si les faits ne sont pas encore consignés, utilisez le lien Créer un rapport d’événement : il ouvre le Poste de sécurité sur le bon bâtiment.',
+      'Remplissez Ce qui a bien fonctionné, Points à améliorer, Recommandations et Actions correctives proposées, puis enregistrez.',
+      'Transformez chaque action retenue en action corrective suivie jusqu’à sa fermeture (voir l’article sur les actions correctives).',
+      'Imprimez au besoin le rapport d’intervention en 7 sections, qui reprend le REX.',
+      'Après une alerte Population, le REX suit un circuit complet (brouillon, révision, finalisation) et produit un rapport PDF officiel référencé (REX-AAAA-NNNNNN).',
+    ],
+    'Les leçons de l’incident sont consignées et les actions correctives sont suivies.',
+    [
+      'coro-client-portal/app/sentinelle/[buildingId]/incidents/[incidentId]/page.tsx',
+      'coro-client-portal/app/sentinelle/[buildingId]/population/reviews/[reviewId]/page.tsx',
+      'coro-backend/src/operational-reviews/operational-reviews.service.ts',
+    ],
+    ['Permission de supervision Incident (ou droits REX accordés par votre firme-conseil) pour modifier le REX.'],
+    [
+      'Le REX n’est pas un rapport de faits : pour décrire l’événement (qui, quoi, où, quand), rédigez un rapport d’événement au Poste de sécurité.',
+      'Le contenu du REX reste confidentiel à votre organisation.',
+    ],
+  ),
+  article(
+    'rapport-evenement-ou-rex',
+    'Rapport d’événement ou REX : lequel utiliser ?',
+    'Opérations',
+    both,
+    '/security-workstation',
+    ['rapport', 'événement', 'evenement', 'rex', 'retour', 'expérience', 'différence', 'difference', 'lequel', 'choisir', 'coro', 'report', 'faits', 'leçons', 'incident'],
+    'Deux outils complémentaires : le rapport d’événement (CORO Report) consigne les faits ; le REX (retour d’expérience) tire les leçons.',
+    [
+      'Rapport d’événement (CORO Report) : pendant ou juste après l’événement, souvent rédigé par un agent ou le personnel du bâtiment. Il répond à « que s’est-il passé ? » : qui, quoi, où, quand, personnes impliquées, photos, suites immédiates. Il est révisé, approuvé et exporté en PDF probant. Où : Poste de sécurité, onglet Rapports d’événement.',
+      'REX (retour d’expérience) : après la fin d’un incident, d’un exercice ou d’une alerte Population, rempli par le responsable. Il répond à « qu’en retenons-nous ? » : ce qui a bien fonctionné, ce qui est à améliorer, recommandations et actions correctives. Où : fiche de l’incident, section Retour d’expérience (REX).',
+      'Exemple : une alarme incendie suivie d’une évacuation. L’agent rédige un rapport d’événement (faits, heures, personnes); le responsable fait ensuite le REX (ce qui a bien ou mal fonctionné, actions correctives).',
+      'Les deux se relient : la fiche d’incident propose Créer un rapport d’événement, et un rapport rattaché à un incident propose Faire le REX de cet incident.',
+    ],
+    'Vous savez quel outil utiliser : les faits dans un rapport d’événement, les leçons dans le REX.',
+    [
+      'coro-client-portal/app/security-workstation/page.tsx',
+      'coro-client-portal/app/sentinelle/[buildingId]/incidents/[incidentId]/page.tsx',
+      'coro-frontend/app/incident-reports/page.tsx',
+    ],
+    undefined,
+    [
+      'Un incident sérieux peut avoir plusieurs rapports d’événement et un seul REX.',
+      'Un exercice d’évacuation mène directement au REX et au rapport d’évacuation; un rapport d’événement n’est requis que si un fait particulier doit être consigné.',
     ],
   ),
   article(

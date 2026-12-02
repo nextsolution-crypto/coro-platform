@@ -65,7 +65,7 @@ const labels: Record<Tab, string> = {
   shifts: "Quarts et relève",
   directives: "Consignes",
   followups: "Suivis",
-  reports: "Rapports",
+  reports: "Rapports d’événement",
 };
 
 const asItems = (value: any): Item[] =>
@@ -408,8 +408,8 @@ export default function SecurityWorkstationPage() {
             <p className={`${styles.eyebrow} coro-eyebrow`}>CORO REPORT · OPÉRATIONS</p>
             <h1 className="coro-title">Poste de sécurité</h1>
             <p>
-              Main courante, quarts, consignes, suivis et rapports de votre
-              bâtiment.
+              Main courante, quarts, consignes, suivis et rapports d’événement
+              de votre bâtiment.
             </p>
           </div>
           <label className={styles.buildingPicker}>
@@ -479,9 +479,11 @@ export default function SecurityWorkstationPage() {
                 </p>
                 {tab === "reports" && buildingId && (
                   <p className={styles.vocabularyNote}>
-                    Un <strong>rapport</strong> documente un événement après
-                    coup. Une <strong>urgence</strong> en cours se déclenche et
-                    se suit dans CORO Incident :{" "}
+                    Un <strong>rapport d’événement</strong> consigne les faits
+                    (qui, quoi, où, quand). Une <strong>urgence</strong> en
+                    cours se déclenche et se suit dans CORO Incident ; les
+                    leçons à en tirer se notent ensuite dans le{" "}
+                    <strong>REX</strong> (retour d’expérience) de l’incident :{" "}
                     <a href={`/sentinelle/${encodeURIComponent(buildingId)}/incident`}>
                       ouvrir les urgences du bâtiment →
                     </a>
@@ -510,7 +512,7 @@ export default function SecurityWorkstationPage() {
                         onClick={() => setShowHistorical((current) => !current)}
                       >
                         {showHistorical
-                          ? "Afficher les rapports CORO"
+                          ? "Afficher les rapports d’événement"
                           : "Afficher les archives"}
                       </button>
                     )}
@@ -591,7 +593,7 @@ export default function SecurityWorkstationPage() {
                   {tab === "log"
                     ? "Nouvelle entrée"
                     : tab === "reports"
-                      ? "Nouveau rapport"
+                      ? "Nouveau rapport d’événement"
                       : tab === "shifts"
                         ? "Nouveau quart"
                         : tab === "directives"
@@ -668,7 +670,7 @@ function Overview({
       ["shifts", Users, "Ouvrir un quart et préparer la relève"],
       ["directives", BookOpenCheck, "Consulter et confirmer les consignes"],
       ["followups", CheckCircle2, "Assigner et fermer les suivis"],
-      ["reports", FileText, "Créer, approuver et exporter les rapports"],
+      ["reports", FileText, "Consigner les faits d’un événement, approuver et exporter"],
     ];
   const available = new Set(
     capabilities.filter((item) => item.available).map((item) => item.feature),
@@ -992,7 +994,7 @@ function ReportActions({
                     expectedLockVersion: item.lockVersion,
                     idempotencyKey: uuid(),
                   }),
-                "Rapport soumis.",
+                "Rapport d’événement soumis.",
               )
             }
           >
@@ -1053,7 +1055,7 @@ function ReportActions({
                   expectedLockVersion: item.lockVersion,
                   idempotencyKey: uuid(),
                 }),
-              "Rapport publié.",
+              "Rapport d’événement publié.",
             )
           }
         >
@@ -1278,12 +1280,20 @@ function ReportDialog({
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
-        aria-label="Détail du rapport"
+        aria-label="Détail du rapport d’événement"
       >
         <header>
           <div>
-            <p className={styles.eyebrow}>Rapport</p>
+            <p className={styles.eyebrow}>Rapport d’événement</p>
             <h2>{report?.reportNumber ?? "Chargement…"}</h2>
+            {report?.incidentEventId && report?.buildingId && (
+              <a
+                className={styles.rexLink}
+                href={`/sentinelle/${encodeURIComponent(String(report.buildingId))}/incidents/${encodeURIComponent(String(report.incidentEventId))}#rex`}
+              >
+                Faire le REX de cet incident →
+              </a>
+            )}
           </div>
           <button
             type="button"
@@ -1568,7 +1578,7 @@ function CreateDialog({
           content: prepared.normalized,
           idempotencyKey: uuid(),
         }),
-      "Brouillon de rapport créé.",
+      "Brouillon de rapport d’événement créé.",
       (reason) => {
         const details =
           reason instanceof ApiError && Array.isArray(reason.details)
@@ -1654,7 +1664,7 @@ function CreateDialog({
                     </ul>
                   </div>
                 )}
-                <Field label="Titre du rapport">
+                <Field label="Titre du rapport d’événement">
                   <input
                     required
                     maxLength={240}
