@@ -1055,14 +1055,19 @@ export class ApprovalService {
           }),
         ),
       );
+      // Le journal exige exactement un acteur : la relance automatique est attribuée au
+      // responsable du projet (métadonnée automatic). Sans cette trace, le compteur de
+      // relances restait à zéro et le client était relancé à chaque passage.
       await this.prisma.auditLog.create({
         data: {
           action: 'DOCUMENT_REMINDER',
           entityType: 'PROJECT',
           entityId: project.id,
           projectId: project.id,
-          description: `Relance signature n° ${reminders.length + 1}`,
+          userId: project.userId,
+          description: `Relance signature automatique n° ${reminders.length + 1}`,
           metadata: {
+            automatic: true,
             recipients: users.length,
             delivered: results.filter(
               (r) => r.status === 'fulfilled' && (r.value as any)?.success,
