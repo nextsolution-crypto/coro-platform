@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import api from '@/lib/api';
 import AppLayout from '@/components/layout/AppLayout';
+import { PROCEDURE_ACTIVATION_RULES, PROCEDURE_RULE_GROUPS, PROCEDURE_DOCUMENT_TYPES } from '@/lib/procedure-activation-rules';
 import { Plus, Trash2, ChevronDown, ChevronUp, ArrowLeft, Save } from 'lucide-react';
 
 // ============================================================
@@ -296,6 +297,10 @@ export default function ProcedureEditPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [overrides, setOverrides] = useState(0);
+  const [confirmRetire, setConfirmRetire] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => { initAuth(); }, []);
 
@@ -306,14 +311,25 @@ export default function ProcedureEditPage() {
 
   const fetchData = async () => {
     try {
-      const res = await api.get(`/procedures/${id}`, { params: { organizationId: 'default' } });
+      // Modèle CORO commun, jamais la version personnalisée d'une organisation.
+      const res = await api.get(`/procedures/${id}/default`);
       setContent(res.data.content as ProcedureContent);
+      setIsActive(res.data.isActive !== false);
+      setOverrides(res.data.overrides || 0);
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   };
 
   const handleSave = async () => {
     if (!content) return;
+    if (!content.documentTypes || content.documentTypes.length === 0) {
+      setError('Choisissez au moins un type de document.');
+      return;
+    }
+    if (!PROCEDURE_ACTIVATION_RULES[content.activationRule]) {
+      setError('Choisissez une condition d’inclusion valide.');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -411,22 +427,55 @@ export default function ProcedureEditPage() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full xl:w-auto">
           {error && <p className="text-sm" style={{ color: '#C0392B' }}>{error}</p>}
           {saved && <p className="text-sm" style={{ color: '#27AE60' }}>✓ Sauvegardé</p>}
-          <button
-            onClick={async () => {
-              if (!confirm('Supprimer définitivement cette procédure ? Tous les overrides liés seront aussi supprimés.')) return;
-              try {
-                await api.delete(`/procedures/${id}/default`);
-                router.push('/admin/procedures');
-              } catch (err: any) {
-                setError(err.response?.data?.message || 'Erreur lors de la suppression.');
-              }
-            }}
-            className="w-full sm:w-auto justify-center flex items-center gap-2 px-3 py-2 rounded text-sm transition-colors"
-            style={{ border: '1px solid #DEE2E6', color: '#C0392B' }}
-            onMouseEnter={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}
-            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
-            Supprimer
-          </button>
+          {isActive ? (
+            confirmRetire ? (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 px-3 py-2 rounded text-sm"
+                style={{ backgroundColor: '#FDEDEC', border: '1px solid #F1948A', color: '#2C3E50' }}>
+                <span>Retirer de la bibliothèque ? Elle ne sera plus incluse dans les nouveaux plans (réversible).</span>
+                <button type="button" disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api.delete(`/procedures/${id}/default`);
+                      setIsActive(false);
+                      setConfirmRetire(false);
+                    } catch (err: any) {
+                      setError(err.response?.data?.message || 'Erreur lors du retrait.');
+                    } finally { setBusy(false); }
+                  }}
+                  className="px-3 py-1 rounded text-white text-sm" style={{ backgroundColor: '#C0392B' }}>
+                  Retirer
+                </button>
+                <button type="button" onClick={() => setConfirmRetire(false)}
+                  className="px-3 py-1 rounded text-sm" style={{ border: '1px solid #DEE2E6', color: '#6C757D', backgroundColor: '#FFFFFF' }}>
+                  Annuler
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmRetire(true)}
+                className="w-full sm:w-auto justify-center flex items-center gap-2 px-3 py-2 rounded text-sm transition-colors"
+                style={{ border: '1px solid #DEE2E6', color: '#C0392B' }}
+                onMouseEnter={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}
+                onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+                Retirer de la bibliothèque
+              </button>
+            )
+          ) : (
+            <button type="button" disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await api.post(`/procedures/${id}/default/restore`);
+                  setIsActive(true);
+                } catch (err: any) {
+                  setError(err.response?.data?.message || 'Erreur lors de la remise en service.');
+                } finally { setBusy(false); }
+              }}
+              className="w-full sm:w-auto justify-center flex items-center gap-2 px-3 py-2 rounded text-sm"
+              style={{ border: '1px solid #A9DFBF', color: '#1E8449', backgroundColor: '#EAFAF1' }}>
+              Remettre dans la bibliothèque
+            </button>
+          )}
           <button onClick={handleSave} disabled={saving}
             className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2 rounded text-white text-sm font-medium disabled:opacity-50"
             style={{ backgroundColor: '#C0392B' }}
@@ -437,6 +486,18 @@ export default function ProcedureEditPage() {
           </button>
         </div>
       </div>
+
+      {!isActive && (
+        <div className="rounded p-3 mb-4 text-sm" style={{ backgroundColor: '#F8F9FA', color: '#6C757D', border: '1px solid #DEE2E6' }}>
+          Procédure retirée : elle n’est plus proposée ni incluse dans les plans générés. Son contenu et les personnalisations sont conservés.
+        </div>
+      )}
+      <p className="text-xs mb-4" style={{ color: '#6C757D' }}>
+        Vous modifiez le <strong>modèle CORO</strong> commun. Il s’applique aux prochains plans générés.
+        {overrides > 0
+          ? ` ${overrides} personnalisation${overrides > 1 ? 's' : ''} (organisation ou projet) de cette procédure reste${overrides > 1 ? 'nt' : ''} prioritaire${overrides > 1 ? 's' : ''} et ne ${overrides > 1 ? 'sont' : 'est'} pas modifiée${overrides > 1 ? 's' : ''}.`
+          : ' Aucune organisation ne l’a personnalisée.'}
+      </p>
 
       {/* Infos générales */}
       <div className="rounded-md p-4 sm:p-6 mb-6" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
@@ -484,6 +545,40 @@ export default function ProcedureEditPage() {
               placeholder="ex: alerte, alarme..."
               className="w-full text-sm rounded px-3 py-2 focus:outline-none"
               style={{ border: '1px solid #DEE2E6', color: '#2C3E50' }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+          <div>
+            <label className="block text-xs font-semibold mb-1 uppercase" style={{ color: '#6C757D' }}>Incluse automatiquement quand…</label>
+            <select value={PROCEDURE_ACTIVATION_RULES[content.activationRule] ? content.activationRule : ''}
+              onChange={e => setContent({ ...content, activationRule: e.target.value })}
+              className="w-full text-sm rounded px-3 py-2 focus:outline-none"
+              style={{ border: `1px solid ${PROCEDURE_ACTIVATION_RULES[content.activationRule] ? '#DEE2E6' : '#C0392B'}`, color: '#2C3E50', backgroundColor: '#FFFFFF' }}>
+              {!PROCEDURE_ACTIVATION_RULES[content.activationRule] && (
+                <option value="" disabled>Règle inconnue ({content.activationRule || 'aucune'}) — à corriger</option>
+              )}
+              {PROCEDURE_RULE_GROUPS.map(g => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.keys.map(k => <option key={k} value={k}>{PROCEDURE_ACTIVATION_RULES[k]}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <p className="text-xs mt-1" style={{ color: '#ADB5BD' }}>Selon la configuration du bâtiment ou du plan. Le conseiller peut toujours l’ajouter ou la retirer manuellement dans un projet.</p>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1 uppercase" style={{ color: '#6C757D' }}>Types de document</label>
+            <div className="flex flex-wrap gap-3 pt-1.5">
+              {PROCEDURE_DOCUMENT_TYPES.map(t => {
+                const list = content.documentTypes || [];
+                return (
+                  <label key={t} className="flex items-center gap-1.5 text-sm" style={{ color: '#2C3E50' }}>
+                    <input type="checkbox" checked={list.includes(t)}
+                      onChange={e => setContent({ ...content, documentTypes: e.target.checked ? [...list, t] : list.filter(x => x !== t) })} />
+                    {t}
+                  </label>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

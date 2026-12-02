@@ -6,7 +6,9 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { getAllProcedures } from '../generator/procedures/index';
+import { ACTIVATION_RULES, getAllProcedures } from '../generator/procedures/index';
+
+export const PROCEDURE_DOCUMENT_TYPES = ['PMU', 'PSI', 'PCA', 'PGC', 'PRA', 'PUE'];
 import { harmonizeStep } from '../generator/step-style';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -336,9 +338,9 @@ export class ProceduresService implements OnModuleInit {
   }
 
   // ── Toutes les procédures par défaut ───────────────────────
-  async findAll() {
+  async findAll(options: { includeRetired?: boolean } = {}) {
     return this.prisma.procedureDefault.findMany({
-      where: { isActive: true },
+      where: options.includeRetired ? {} : { isActive: true },
       orderBy: { code: 'asc' },
       select: {
         id: true,
@@ -692,6 +694,7 @@ export class ProceduresService implements OnModuleInit {
 
   // ── Modifier la procédure par défaut (SUPER_ADMIN) ─────────
   async updateDefault(id: string, content: any) {
+    this.assertValidDefinition(content);
     id = await this.resolveDefaultId(id);
     const proc = await this.prisma.procedureDefault.findUnique({
       where: { id },
@@ -711,12 +714,13 @@ export class ProceduresService implements OnModuleInit {
 
   // ── Créer une nouvelle procédure par défaut (SUPER_ADMIN) ──
   async createDefault(content: any) {
+    this.assertValidDefinition(content);
     const existing = await this.prisma.procedureDefault.findUnique({
       where: { code: content.code },
     });
 
     if (existing) {
-      throw new Error(
+      throw new BadRequestException(
         `Une procédure avec le code ${content.code} existe déjà.`,
       );
     }
@@ -761,12 +765,54 @@ export class ProceduresService implements OnModuleInit {
       throw new NotFoundException('Procédure introuvable');
     }
 
-    await this.prisma.procedureOverride.deleteMany({
-      where: { procedureId: id },
-    });
-
-    return this.prisma.procedureDefault.delete({
+    // Retrait réversible : la procédure n'est plus proposée ni générée
+    // (tous les lecteurs filtrent isActive), mais elle et les
+    // personnalisations des organisations et des projets sont conservées.
+    return this.prisma.procedureDefault.update({
       where: { id },
+      data: { isActive: false },
+      select: { id: true, code: true, isActive: true },
     });
+  }
+
+  async findDefault(id: string) {
+    id = await this.resolveDefaultId(id);
+    const proc = await this.prisma.procedureDefault.findUnique({
+      where: { id },
+      select: { id: true, code: true, isActive: true, updatedAt: true, content: true },
+    });
+    if (!proc) {
+      throw new NotFoundException('Procédure introuvable');
+    }
+    const overrides = await this.prisma.procedureOverride.count({ where: { procedureId: id } });
+    return { ...proc, content: this.styled(proc.content), overrides };
+  }
+
+  // ── Remettre une procédure retirée dans la bibliothèque ────
+  async restoreDefault(id: string) {
+    id = await this.resolveDefaultId(id);
+    const proc = await this.prisma.procedureDefault.findUnique({ where: { id }, select: { id: true } });
+    if (!proc) {
+      throw new NotFoundException('Procédure introuvable');
+    }
+    return this.prisma.procedureDefault.update({
+      where: { id },
+      data: { isActive: true },
+      select: { id: true, code: true, isActive: true },
+    });
+  }
+
+  /** Règle d'activation et types de document : valeurs connues du générateur seulement. */
+  private assertValidDefinition(content: any) {
+    const rule = content?.activationRule;
+    if (rule !== undefined && !Object.prototype.hasOwnProperty.call(ACTIVATION_RULES, rule)) {
+      throw new BadRequestException(`Règle d'activation inconnue : ${String(rule)}.`);
+    }
+    const types = content?.documentTypes;
+    if (types !== undefined) {
+      if (!Array.isArray(types) || types.length === 0 || types.some((t: unknown) => !PROCEDURE_DOCUMENT_TYPES.includes(t as string))) {
+        throw new BadRequestException('Types de document invalides (au moins un parmi PMU, PSI, PCA, PGC, PRA, PUE).');
+      }
+    }
   }
 }
