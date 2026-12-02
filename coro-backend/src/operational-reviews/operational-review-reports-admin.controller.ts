@@ -15,6 +15,12 @@ export class OperationalReviewReportsAdminController {
     return id;
   }
 
+  @Get()
+  list(@Request() request: { user?: { userId?: string; role?: string } }) {
+    this.assertSuperAdmin(request);
+    return this.reports.listForAdmin();
+  }
+
   @Get('by-reference/:reference')
   findByReference(@Param('reference') reference: string, @Request() request: { user?: { userId?: string; role?: string } }) {
     this.assertSuperAdmin(request);
