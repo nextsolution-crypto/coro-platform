@@ -50,6 +50,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: "/manual", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex", "css-module"] },
   { pattern: "/incidents", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },
   { pattern: "/support", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },
+  { pattern: "/nouveautes", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },
   { pattern: "/support/[id]", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },
   {
     pattern: "/",

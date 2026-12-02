@@ -192,6 +192,7 @@ export default function PortalLayout({
     { label: "Mandats partenaires", path: "/partner-mandates", icon: Handshake },
     { label: "Manuel d’utilisation", path: "/manual", icon: BookOpenCheck },
     { label: "Aide et support", path: "/support", icon: LifeBuoy },
+    { label: "Nouveautés", path: "/nouveautes", icon: Sparkles },
     { label: "Carte", path: "/map", icon: Map },
     { label: "Activités", path: "/activities", icon: Calendar },
     ...(sentinelleHidden

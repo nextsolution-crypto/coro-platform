@@ -131,6 +131,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/settings/training-questionnaires', family: 'admin', shell: 'app', status: 'legacy-only', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
   { pattern: '/settings/feedback', family: 'admin', shell: 'none', status: 'beta', render: 'skin', styling: ['none'] },
   { pattern: '/support', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
+  { pattern: '/nouveautes', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/support/[id]', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/support/console', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:ui-units', 'test:design-system'] },
   { pattern: '/support/console/[id]', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:ui-units', 'test:design-system'] },

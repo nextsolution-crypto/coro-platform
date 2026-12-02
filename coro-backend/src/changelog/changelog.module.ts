@@ -7,5 +7,6 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [ChangelogController],
   providers: [ChangelogService],
+  exports: [ChangelogService],
 })
 export class ChangelogModule {}

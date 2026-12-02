@@ -4218,11 +4218,19 @@ model Module7Data {
 }
 
 model ChangelogEntry {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   title       String
   description String
-  entryDate   DateTime @default(now())
-  createdAt   DateTime @default(now())
+  entryDate   DateTime  @default(now())
+  /// Qui voit la nouveauté : ADVISORS (app conseiller), CLIENTS (portail client) ou ALL.
+  audience    String    @default("ADVISORS")
+  /// NEW (nouvelle fonction), IMPROVED (amélioration) ou FIXED (correction).
+  kind        String    @default("NEW")
+  notifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  @@index([audience, entryDate])
 }
 
 model ProcedureDefault {

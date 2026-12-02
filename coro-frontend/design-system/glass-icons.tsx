@@ -5,7 +5,7 @@ import {
   CalendarRange, ChevronDown, ClipboardList, Circle, Coins, FilePlus2, FileSignature, FileText, FileWarning,
   Files, FolderKanban, FolderTree, Gauge, Gem, Gift, Globe, HeartPulse, History, Landmark, LayoutDashboard,
   Inbox, KeyRound, Library, LifeBuoy, ListChecks, Map as MapIcon, Menu, MessageSquare, Package, PenLine, Pilcrow, Radar, Route, Scale,
-  QrCode, Search, Settings, Shapes, ShieldCheck, SlidersHorizontal, Tags, Target, Timer, TrendingUp, UserCog, Users, X,
+  QrCode, Search, Settings, Shapes, Sparkles, ShieldCheck, SlidersHorizontal, Tags, Target, Timer, TrendingUp, UserCog, Users, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -31,6 +31,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/display': LayoutDashboard,
   '/library': Library,
   '/manual': BookOpen,
+  '/nouveautes': Sparkles,
   '/settings': Settings,
   '/bookings': CalendarCheck,
   '/settings/users': UserCog,

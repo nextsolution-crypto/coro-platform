@@ -65,6 +65,7 @@ const NAV_GROUPS = [
       { label: 'Bibliothèque', path: '/library',   icon: '📚' },
       { label: 'Manuel d’utilisation', path: '/manual', icon: '📖' },
       { label: 'Centre d’aide', path: '/support', icon: '🛟' },
+      { label: 'Nouveautés',   path: '/nouveautes', icon: '✨' },
       { label: 'Paramètres',   path: '/settings',  icon: '⚙️' },
     ],
   },
@@ -157,7 +158,7 @@ const SUPER_ADMIN_OTHER_GROUP = {
     { label: 'Tous les projets', path: '/admin/projects',      icon: '📁' },
     { label: 'Procédures',      path: '/admin/procedures',     icon: '📋' },
     { label: 'Tâches globales', path: '/admin/task-templates', icon: '✅' },
-    { label: 'Journal des versions',       path: '/admin/changelog',      icon: '📝' },
+    { label: 'Nouveautés à publier', path: '/admin/changelog',  icon: '📝' },
     { label: 'Blogue',          path: '/blog',                 icon: '✍️' },
   ],
 };
