@@ -682,6 +682,11 @@ export default function PortalLayout({
         }}
       >
         {children}
+        <p style={{ margin: "40px 0 0", textAlign: "center", fontSize: 12, color: "#ADB5BD" }}>
+          <a href="https://getcoro.io/privacy" target="_blank" rel="noopener noreferrer" style={{ color: "#ADB5BD" }}>
+            Politique de confidentialité
+          </a>
+        </p>
       </main>
 
       <ToastContainer toasts={toasts} removeToast={removeToast} />

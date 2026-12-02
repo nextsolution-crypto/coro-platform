@@ -804,6 +804,14 @@ export default function KioskPage() {
           {selectedType === 'VISITEUR' && <KioskInput label="Personne visitée" value={form.hostName} onChange={(v) => setForm((f) => ({ ...f, hostName: v }))} />}
           <KioskInput label="Raison de la visite" value={form.reason} onChange={(v) => setForm((f) => ({ ...f, reason: v }))} />
           <KioskInput label="Étage / Zone" value={form.floor} onChange={(v) => setForm((f) => ({ ...f, floor: v }))} />
+          {/* Avis de collecte (Loi 25) : finalité, détenteur, conservation, droits. */}
+          <p data-testid="kiosk-privacy-notice" style={{ margin: '4px 0 0', fontSize: 12, lineHeight: 1.45, color: '#6C757D' }}>
+            Ces renseignements servent au registre de présence du bâtiment : savoir qui est sur place en cas d’évacuation
+            ou d’urgence. Ils sont recueillis pour le gestionnaire de l’immeuble, hébergés au Canada par CORO et conservés
+            selon ses règles, puis détruits. Pour y accéder ou les faire corriger : getcoro.io/privacy.
+            <br />
+            <span lang="en">This information is used for the building presence register, for evacuation and emergencies. Privacy: getcoro.io/privacy.</span>
+          </p>
           <button
             type="button"
             onClick={handleCheckin}

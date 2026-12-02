@@ -249,6 +249,11 @@ export default function LoginPage() {
         <p style={{ textAlign: 'center', fontSize: 13, color: '#6C757D', margin: '12px 0 0' }}>
           Autre problème d&apos;accès ? Communiquez avec votre administrateur.
         </p>
+        <p style={{ textAlign: 'center', fontSize: 12, margin: '12px 0 0' }}>
+          <a href="https://getcoro.io/privacy" target="_blank" rel="noopener noreferrer" style={{ color: '#6C757D' }}>
+            Politique de confidentialité
+          </a>
+        </p>
 
         <p style={{ textAlign: 'center', fontSize: 12, color: '#CED4DA', margin: '16px 0 0' }}>
           © 2026 CORO —{' '}

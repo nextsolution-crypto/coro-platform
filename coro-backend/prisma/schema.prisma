@@ -11405,3 +11405,38 @@ model PlatformAlertNotice {
 
   @@index([sentAt])
 }
+
+/// Registre des incidents de confidentialité (Loi 25, Règlement sur les incidents de confidentialité, art. 11).
+/// Conservé au moins 5 ans après la prise de connaissance; aucune suppression n'est offerte.
+model PrivacyIncident {
+  id                        String    @id @default(uuid())
+  reference                 String    @unique
+  discoveredAt              DateTime
+  occurredFrom              DateTime?
+  occurredTo                DateTime?
+  occurredDateUnknown       Boolean   @default(false)
+  circumstances             String
+  informationConcerned      String
+  informationUnknownReason  String?
+  personsAffected           Int?
+  personsAffectedEstimated  Boolean   @default(false)
+  organizationId            String?
+  /// UNDETERMINED (évaluation en cours), NO (pas de risque sérieux de préjudice) ou YES.
+  seriousRisk               String    @default("UNDETERMINED")
+  riskAssessment            String?
+  caiNotifiedAt             DateTime?
+  personsNotifiedAt         DateTime?
+  publicNoticeAt            DateTime?
+  publicNoticeReason        String?
+  measures                  String?
+  /// OPEN ou CLOSED.
+  status                    String    @default("OPEN")
+  closedAt                  DateTime?
+  createdById               String
+  updatedById               String
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@index([discoveredAt])
+  @@index([status])
+}
