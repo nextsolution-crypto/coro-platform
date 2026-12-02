@@ -6,6 +6,13 @@ import api from '@/lib/api';
 import AppLayout from '@/components/layout/AppLayout';
 import { X, Maximize2, Minimize2, Users, Building2, FileText } from 'lucide-react';
 
+const HEALTH: Record<string, { color: string; glow: string; label: string }> = {
+  VALIDATED:   { color: '#27AE60', glow: 'rgba(39,174,96,0.5)',  label: 'Tout validé' },
+  IN_PROGRESS: { color: '#F39C12', glow: 'rgba(243,156,18,0.5)', label: 'En cours' },
+  TO_RENEW:    { color: '#E74C3C', glow: 'rgba(231,76,60,0.5)',  label: 'À renouveler' },
+  NONE:        { color: '#4A5568', glow: 'rgba(74,85,104,0.4)',  label: 'Aucun document' },
+};
+
 const LICENSE_CONFIG: Record<string, { color: string; glow: string; label: string }> = {
   ESSAI_GRATUIT: { color: '#F39C12', glow: 'rgba(243,156,18,0.5)',  label: 'Essai gratuit' },
   STANDARD:      { color: '#2980B9', glow: 'rgba(41,128,185,0.5)',  label: 'Standard' },
@@ -61,10 +68,10 @@ export default function AdminMapPage() {
     }
     if (!mapRef.current) return;
 
-    const withC = organizations.filter(o => o.latitude && o.longitude);
-    const center: [number, number] = withC.length > 0
-      ? [withC.reduce((s, o) => s + o.latitude, 0) / withC.length,
-         withC.reduce((s, o) => s + o.longitude, 0) / withC.length]
+    const points = organizations.flatMap((o: any) => (o.buildings || []).map((b: any) => ({ org: o, b })));
+    const center: [number, number] = points.length > 0
+      ? [points.reduce((s: number, p: any) => s + p.b.latitude, 0) / points.length,
+         points.reduce((s: number, p: any) => s + p.b.longitude, 0) / points.length]
       : [46.5, -72.5];
 
     const map = L.map(mapRef.current, { center, zoom: 7, zoomControl: false, attributionControl: false });
@@ -83,70 +90,46 @@ export default function AdminMapPage() {
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    withC.forEach(org => {
+    // Un point par bâtiment : couleur = santé documentaire, contour = licence de l'organisation.
+    points.forEach(({ org, b }: any) => {
       const lic = LICENSE_CONFIG[org.licenseType] || LICENSE_CONFIG.ESSAI_GRATUIT;
-      const isInternal = org.isInternal;
-
-      // Couleur = santé documentaire
-      const allProjects = org.metrics.projects;
-      const validated = org.metrics.validated;
-      const inProgress = org.metrics.inProgress;
-      let healthColor = '#4A5568';
-      let healthGlow = 'rgba(74,85,104,0.4)';
-      if (allProjects === 0) {
-        healthColor = '#4A5568'; healthGlow = 'rgba(74,85,104,0.4)';
-      } else if (validated === allProjects) {
-        healthColor = '#27AE60'; healthGlow = 'rgba(39,174,96,0.5)';
-      } else if (inProgress > 0) {
-        healthColor = '#F39C12'; healthGlow = 'rgba(243,156,18,0.5)';
-      } else {
-        healthColor = '#E74C3C'; healthGlow = 'rgba(231,76,60,0.5)';
-      }
-      if (isInternal) { healthColor = '#C0392B'; healthGlow = 'rgba(192,57,43,0.6)'; }
-
-      // Taille = nombre de bâtiments (min 36, max 60)
-      const size = Math.min(Math.max(36 + org.metrics.buildings * 3, 36), 60);
-      const innerSize = Math.round(size * 0.38);
-      const pulse1 = size;
-      const pulse2 = Math.round(size * 0.68);
-
-      // Badge licence
-      const licColor = lic.color;
-      const licLabel = org.isInternal ? 'INT' : org.licenseType === 'ENTREPRISE' ? 'ENT' : org.licenseType === 'STANDARD' ? 'STD' : 'ESS';
-
+      const health = HEALTH[b.health] || HEALTH.NONE;
+      const ring = org.isInternal ? '#C0392B' : lic.color;
       const markerHtml = `
-        <div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;">
-          <div style="position:absolute;width:${pulse1}px;height:${pulse1}px;border-radius:50%;background:${healthColor};opacity:0.15;animation:pulse 2.5s ease-out infinite;"></div>
-          <div style="position:absolute;width:${pulse2}px;height:${pulse2}px;border-radius:50%;background:${healthColor};opacity:0.25;animation:pulse 2.5s ease-out infinite;animation-delay:0.4s;"></div>
-          <div style="position:relative;width:${innerSize}px;height:${innerSize}px;border-radius:50%;background:${healthColor};border:2.5px solid rgba(255,255,255,0.9);box-shadow:0 0 14px ${healthGlow},0 0 28px ${healthGlow};z-index:10;display:flex;align-items:center;justify-content:center;">
-          </div>
-          <div style="position:absolute;top:-4px;right:-4px;background:${licColor};color:#FFFFFF;font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;border:1.5px solid #0F1923;letter-spacing:0.04em;z-index:20;">
-            ${licLabel}
-          </div>
+        <div style="position:relative;width:22px;height:22px;display:flex;align-items:center;justify-content:center;">
+          <div style="position:absolute;width:22px;height:22px;border-radius:50%;background:${health.color};opacity:0.18;"></div>
+          <div style="width:12px;height:12px;border-radius:50%;background:${health.color};border:2.5px solid ${ring};box-shadow:0 0 10px ${health.glow};"></div>
         </div>`;
-
-      const iconSize: [number, number] = [size, size];
-      const icon = L.divIcon({ html: markerHtml, className: '', iconSize, iconAnchor: [size/2, size/2] });
-      const marker = L.marker([org.latitude, org.longitude], { icon });
-
+      const icon = L.divIcon({ html: markerHtml, className: '', iconSize: [22, 22], iconAnchor: [11, 11] });
+      const marker = L.marker([b.latitude, b.longitude], { icon });
       marker.on('click', () => {
         setSelected(org);
-        map.panTo([org.latitude, org.longitude], { animate: true, duration: 0.5 });
+        map.panTo([b.latitude, b.longitude], { animate: true, duration: 0.5 });
       });
-
+      const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
       marker.bindTooltip(`
-        <div style="font-size:12px;font-weight:700;color:#E2E8F0;">${org.name}</div>
-        <div style="font-size:10px;color:${healthColor};margin-top:2px;">${isInternal ? 'CORO Internal' : lic.label}</div>
-        ${org.mainCity ? `<div style="font-size:10px;color:#8899AA;margin-top:1px;">${org.mainCity}</div>` : ''}
-      `, { permanent: false, direction: 'top', offset: [0, -26], className: 'coro-dark-tooltip' });
-
+        <div style="font-size:12px;font-weight:700;color:#E2E8F0;">${esc(b.name)}</div>
+        <div style="font-size:10px;color:#8899AA;margin-top:1px;">${esc(org.name)}${b.city ? ' · ' + esc(b.city) : ''}</div>
+        <div style="font-size:10px;color:${health.color};margin-top:2px;">${health.label} · ${b.projects} document${b.projects > 1 ? 's' : ''}</div>
+      `, { permanent: false, direction: 'top', offset: [0, -12], className: 'coro-dark-tooltip' });
       marker.addTo(map);
     });
 
-    if (withC.length > 1) {
-      const bounds = L.latLngBounds(withC.map((o: any) => [o.latitude, o.longitude]));
-      map.fitBounds(bounds, { padding: [80, 80] });
+    if (points.length > 1) {
+      const bounds = L.latLngBounds(points.map((p: any) => [p.b.latitude, p.b.longitude]));
+      map.fitBounds(bounds, { padding: [90, 90], maxZoom: 13 });
+    } else if (points.length === 1) {
+      map.setView([points[0].b.latitude, points[0].b.longitude], 12);
     }
+  };
+
+  const focusOrg = (org: any) => {
+    const L = (window as any).L;
+    const map = mapInstanceRef.current;
+    const coords = (org.buildings || []).map((b: any) => [b.latitude, b.longitude]);
+    if (!L || !map || coords.length === 0) return;
+    if (coords.length === 1) map.setView(coords[0], 13, { animate: true });
+    else map.fitBounds(L.latLngBounds(coords), { padding: [90, 90], maxZoom: 13 });
   };
 
   const stats = {
@@ -237,9 +220,9 @@ export default function AdminMapPage() {
           </div>
         ))}
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          <p style={{ margin: '0 0 4px', fontSize: 9, fontWeight: 700, color: '#4A5568', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Taille du marqueur</p>
-          <p style={{ margin: 0, fontSize: 11, color: '#8899AA' }}>∝ Nombre de bâtiments</p>
-          <p style={{ margin: '4px 0 0', fontSize: 9, color: '#4A5568' }}>Badge = type de licence</p>
+          <p style={{ margin: '0 0 4px', fontSize: 9, fontWeight: 700, color: '#4A5568', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Lecture</p>
+          <p style={{ margin: 0, fontSize: 11, color: '#8899AA' }}>Un point = un bâtiment</p>
+          <p style={{ margin: '4px 0 0', fontSize: 10, color: '#8899AA' }}>Contour = licence de l’organisation</p>
         </div>
       </div>
 
@@ -374,9 +357,7 @@ export default function AdminMapPage() {
                 <button key={org.id} type="button"
                   onClick={() => {
                     setSelected(org);
-                    if (org.latitude && org.longitude && mapInstanceRef.current) {
-                      mapInstanceRef.current.panTo([org.latitude, org.longitude], { animate: true });
-                    }
+                    focusOrg(org);
                   }}
                   style={{
                     flexShrink: 0, width: 180, padding: '10px 12px',
@@ -390,7 +371,7 @@ export default function AdminMapPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <div style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: color, flexShrink: 0 }} />
                     <span style={{ fontSize: 9, color, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                      {org.isInternal ? 'Internal' : lic.label}
+                      {org.isInternal ? 'Interne' : lic.label}
                     </span>
                   </div>
                   <p style={{ margin: '0 0 2px', fontSize: 12, fontWeight: 700, color: '#E2E8F0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{org.name}</p>
