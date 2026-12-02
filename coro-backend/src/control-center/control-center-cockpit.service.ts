@@ -919,6 +919,7 @@ export class ControlCenterCockpitService {
       mfaFailed24,
       clientFailed24,
       clientMfaFailed24,
+      unknownAccountFailed24,
       trustedNew7,
       clientTrustedNew7,
       superAdmins,
@@ -928,6 +929,7 @@ export class ControlCenterCockpitService {
       this.metricTotal('auth.platform.mfa_failed', since24),
       this.metricTotal('auth.client.login_failed', since24),
       this.metricTotal('auth.client.mfa_failed', since24),
+      this.metricTotal('auth.platform.login_failed_unknown', since24),
       this.prisma.trustedDevice.count({
         where: { createdAt: { gte: since7 } },
       }),
@@ -966,6 +968,8 @@ export class ControlCenterCockpitService {
       loginFailed24h: platformFailed24 + clientFailed24,
       platformLoginFailed24h: platformFailed24,
       clientLoginFailed24h: clientFailed24,
+      /** Adresses inconnues ou comptes inactifs (bruit, balayage); les sondes de déploiement ne sont pas comptées. */
+      unknownAccountFailed24h: unknownAccountFailed24,
       mfaFailed24h: mfaFailed24 + clientMfaFailed24,
       peakFailuresPerHour48h: peakHour,
       trustedDevicesNew7d: trustedNew7 + clientTrustedNew7,
@@ -1234,6 +1238,15 @@ export class ControlCenterCockpitService {
         severity: 'MEDIUM',
         category: 'SÉCURITÉ',
         title: `${security.loginFailed24h} connexions échouées en 24 h`,
+        detail: 'Mauvais mot de passe sur des comptes existants (les sondes de déploiement ne sont pas comptées).',
+      });
+    if ((security.unknownAccountFailed24h ?? 0) >= 50)
+      push({
+        key: 'security.unknown-accounts',
+        severity: 'MEDIUM',
+        category: 'SÉCURITÉ',
+        title: `${security.unknownAccountFailed24h} tentatives sur des adresses inconnues en 24 h`,
+        detail: 'Possible balayage d’adresses courriel. La double authentification bloque l’accès même avec un mot de passe trouvé.',
       });
 
     return sortTodos(todos);

@@ -21,6 +21,18 @@ export const PLATFORM_MFA_MAX_ATTEMPTS = 5;
 const sha256 = (value: string) =>
   crypto.createHash('sha256').update(value).digest('hex');
 
+/**
+ * Classement des échecs de connexion pour le centre de contrôle :
+ * - sondes de déploiement (adresses en .invalid, qui ne peuvent appartenir à personne) : ignorées;
+ * - compte inexistant ou inactif : compté à part (bruit ou balayage d'adresses);
+ * - mauvais mot de passe d'un compte actif : le signal à surveiller.
+ */
+export function loginFailureMetric(email: unknown, accountActive: boolean): string {
+  const address = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (/@[^@\s]+\.invalid$/.test(address)) return 'auth.platform.probe';
+  return accountActive ? 'auth.platform.login_failed' : 'auth.platform.login_failed_unknown';
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -83,7 +95,7 @@ export class AuthService {
     const user = await this.usersService.findByEmail(email);
     if (!user?.isActive || !(await bcrypt.compare(password, user.password))) {
       this.logger.warn('[AUTH] Login rejected.');
-      PlatformMonitor.count('auth.platform.login_failed');
+      PlatformMonitor.count(loginFailureMetric(email, Boolean(user?.isActive)));
       throw new UnauthorizedException('Identifiants invalides');
     }
     if (trustedToken) {
