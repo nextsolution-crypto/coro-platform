@@ -1661,7 +1661,8 @@ export default function DisplayManagerPage() {
           )}
         {orgId &&
           (user?.role === "SUPER_ADMIN" ||
-            user?.displayPermissions?.includes("DISPLAY_CONTENT_MANAGE")) && (
+            user?.displayPermissions?.includes("DISPLAY_CONTENT_MANAGE") ||
+            user?.displayPermissions?.includes("DISPLAY_PLAN_PUBLISH")) && (
             <RotationContents organizationId={orgId} />
           )}
       </main>
