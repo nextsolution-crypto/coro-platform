@@ -169,7 +169,9 @@ export class ClientDisplayService {
           building: { select: { name: true } },
           floor: { select: { name: true, code: true } },
           zone: { select: { name: true, code: true } },
-          location: { select: { label: true, code: true, publicDisplayId: true } },
+          location: {
+            select: { label: true, code: true, publicDisplayId: true },
+          },
           projectFile: { select: { name: true } },
         },
         orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
@@ -233,9 +235,13 @@ export class ClientDisplayService {
     if (!row?.variantStorageKey || !row.variantSha256)
       throw new NotFoundException('Rendu autorisé introuvable.');
     if (
-      !['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(
-        row.variantMimeType ?? '',
-      )
+      ![
+        'image/png',
+        'image/jpeg',
+        'image/webp',
+        'image/svg+xml',
+        'application/pdf',
+      ].includes(row.variantMimeType ?? '')
     )
       throw new NotFoundException('Format de rendu privé non autorisé.');
     const bytes = await this.storage.downloadPrivate(row.variantStorageKey);
