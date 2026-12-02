@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PageSection } from '@/components/page/PageSection';
 import type { LegalContent } from './content';
-import { legalIdentity } from './content';
+import { legalIdentity, privacyOfficer } from './content';
 import styles from './page.module.css';
 
 /**
@@ -37,6 +37,13 @@ export function LegalV2({ content: t, id, extra }: { content: LegalContent; id: 
                 <div className={styles.contact}>
                   <p className={styles.contactBody}>
                     <strong>{t.contactLabel}</strong><br />
+                    {t.officerTitle && (
+                      <>
+                        {t.officerTitle}<br />
+                        <a className={styles.contactLink} href={`mailto:${privacyOfficer.email}`}>{privacyOfficer.email}</a><br />
+                        <br />
+                      </>
+                    )}
                     {legalIdentity.name}<br />
                     {legalIdentity.neq}<br />
                     {legalIdentity.addressLines.map((line) => <span key={line}>{line}<br /></span>)}

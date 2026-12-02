@@ -1,19 +1,21 @@
 import type { Locale } from '@/lib/site/locale';
 
 /**
- * /privacy content — MIG-06. Legal copy is frozen verbatim from the pre-migration implementation (see
- * tests/fixtures/privacy-baseline.json for the preservation baseline). This file changes NOTHING about the legal
- * text: same sections, same order, same wording, same dates, same legal identity. Only the presentation layer moved.
+ * /privacy content — MIG-06, mise à jour Loi 25 du 2 décembre 2026 (responsable désigné, fournisseurs et lieux de
+ * traitement, intelligence artificielle, modules Sentinelle / Population / Display, conservation pour le compte des
+ * clients). Les titres de section restent ceux de tests/fixtures/privacy-baseline.json.
  */
 export type LegalSection = { readonly title: string; readonly paragraphs?: readonly string[]; readonly bullets?: readonly string[]; readonly contact?: boolean };
 export type LegalContent = {
   readonly metaTitle: string; readonly metaDescription: string; readonly title: string; readonly eyebrow: string;
   readonly updated: string; readonly intro: string; readonly sections: readonly LegalSection[];
   readonly contactLabel: string;
+  /** Titre du responsable de la protection des renseignements personnels, affiché avec son adresse dédiée. */
+  readonly officerTitle?: string;
 };
 
-const LAST_UPDATED_FR = '10 septembre 2026';
-const LAST_UPDATED_EN = 'September 10, 2026';
+const LAST_UPDATED_FR = '2 décembre 2026';
+const LAST_UPDATED_EN = 'December 2, 2026';
 
 const fr: LegalContent = {
   metaTitle: 'Politique de confidentialité CORO | Protection des données',
@@ -23,6 +25,7 @@ const fr: LegalContent = {
   updated: `Dernière mise à jour : ${LAST_UPDATED_FR}`,
   intro: 'CORO accorde une grande importance à la protection des renseignements personnels. La présente politique explique, de manière transparente, quels renseignements peuvent être recueillis lorsque vous visitez notre site Web, demandez une démonstration ou utilisez la plateforme CORO, pourquoi ils sont utilisés, avec qui ils peuvent être communiqués et quels sont vos droits.',
   contactLabel: 'Responsable de la protection des renseignements personnels',
+  officerTitle: 'Mathieu Montaroux, propriétaire de CORO',
   sections: [
     { title: '1. Portée de la politique', paragraphs: [
       'La présente politique s’applique aux renseignements personnels recueillis dans le cadre de l’exploitation de CORO, plateforme SaaS exploitée sous le nom CORO par Mathieu Montaroux, entreprise individuelle immatriculée au Registraire des entreprises du Québec, NEQ 2282543935. Elle couvre notamment le site getcoro.io, la plateforme app.getcoro.io, nos formulaires, nos communications et nos services de soutien.',
@@ -35,6 +38,8 @@ const fr: LegalContent = {
       'Renseignements transmis lorsque vous communiquez avec nous, demandez une démonstration, du soutien ou des renseignements.',
       'Données techniques et de sécurité nécessaires au fonctionnement du service, comme l’adresse IP, les journaux de connexion et d’activité, les informations sur le navigateur ou l’appareil et les événements de sécurité.',
       'Renseignements administratifs ou de facturation lorsque ceux-ci sont nécessaires à la gestion d’un abonnement ou d’une relation commerciale.',
+      'Selon les modules activés par l’organisation cliente : registre de présence d’un bâtiment (nom, entreprise, personne visitée, raison et heures de la visite, saisis à la borne CORO Sentinelle), coordonnées des membres de l’équipe d’urgence, inscriptions aux alertes Sentinelle Population (numéro de mobile et preuve de consentement) et journaux d’affichage des écrans CORO Display.',
+      'Données d’utilisation des messages, comme le nombre de SMS envoyés par bâtiment et par incident, utilisées pour la facturation; le contenu des SMS n’y est pas conservé.',
     ] },
     { title: '3. Pourquoi nous utilisons ces renseignements', paragraphs: ['Nous utilisons les renseignements personnels uniquement pour des fins déterminées et légitimes liées à nos activités et à la fourniture de CORO.'], bullets: [
       'Créer, administrer et sécuriser les comptes utilisateurs.',
@@ -55,6 +60,7 @@ const fr: LegalContent = {
     ] },
     { title: '6. Communication à des tiers et fournisseurs', paragraphs: [
       'CORO ne vend pas les renseignements personnels. Nous pouvons toutefois faire appel à des fournisseurs de services qui nous aident à exploiter, sécuriser, maintenir ou soutenir la plateforme. Ces fournisseurs ne reçoivent que les renseignements nécessaires à l’exécution de leurs fonctions et sont assujettis aux mesures contractuelles ou autres protections appropriées.',
+      'Nos principaux fournisseurs sont : DigitalOcean (hébergement de la plateforme, des fichiers et des sauvegardes, centre de données de Toronto, Canada); Brevo (envoi des courriels et des SMS, Union européenne); Anthropic (traitement par intelligence artificielle, États-Unis); Formspree (formulaires de demande du site, États-Unis).',
       'Des renseignements peuvent également être communiqués lorsque la loi l’exige, pour répondre à une ordonnance valide, protéger nos droits, prévenir une fraude ou un incident de sécurité, ou dans le cadre d’une opération commerciale autorisée par la loi.',
     ] },
     { title: '6A. Messages texte et consentement SMS', paragraphs: [
@@ -63,7 +69,8 @@ const fr: LegalContent = {
       'Ils peuvent être traités uniquement par les fournisseurs de services nécessaires à la transmission, à la sécurité et à l’exploitation du service, sous réserve de protections appropriées.',
     ] },
     { title: '7. Hébergement et localisation des données', paragraphs: [
-      'L’infrastructure applicative principale de CORO est hébergée au Canada. Certains services de soutien nécessaires au fonctionnement de la plateforme — notamment selon les fonctionnalités utilisées — peuvent toutefois entraîner le traitement de certains renseignements à l’extérieur du Canada. Notre architecture est conçue afin de favoriser la souveraineté des données et de répondre aux attentes des organisations canadiennes en matière de protection de l’information.',
+      'La plateforme, ses bases de données, ses fichiers et ses sauvegardes sont hébergés au Canada, dans un centre de données situé à Toronto (Ontario), donc à l’extérieur du Québec. Certains services nécessaires au fonctionnement de la plateforme traitent toutefois des renseignements à l’extérieur du Canada : l’envoi des courriels et des SMS (Union européenne) et les fonctions d’intelligence artificielle (États-Unis).',
+      'Intelligence artificielle : les fonctions CORO AI (questions sur les documents et sources admissibles), le générateur de procédures, la traduction automatique des documents et l’assistante Sophie du site Web transmettent le texte nécessaire à la demande à notre fournisseur d’intelligence artificielle, aux États-Unis. Ce texte peut contenir des renseignements personnels lorsque les documents ou la question en contiennent. Il sert uniquement à produire la réponse demandée; selon les conditions de notre fournisseur, il n’est pas utilisé pour entraîner ses modèles. Aucune décision n’est prise à votre sujet uniquement par un traitement automatisé : les réponses sont des aides que les utilisateurs vérifient.',
       'Lorsque des renseignements personnels doivent être communiqués ou traités à l’extérieur du Québec, CORO effectue les évaluations requises et met en place les mesures de protection appropriées conformément à la législation applicable.',
     ] },
     { title: '8. Mesures de sécurité', paragraphs: [
@@ -73,6 +80,7 @@ const fr: LegalContent = {
     { title: '9. Conservation et destruction', paragraphs: [
       'Les renseignements personnels sont conservés uniquement pendant la période nécessaire aux fins pour lesquelles ils ont été recueillis, pour fournir les services, respecter nos obligations contractuelles et légales, résoudre les différends ou protéger nos droits.',
       'À la fin de la période de conservation applicable, les renseignements sont détruits de façon sécuritaire ou anonymisés lorsque la loi le permet et lorsque l’anonymisation répond aux exigences applicables.',
+      'Les renseignements saisis dans un module d’une organisation cliente, comme le registre de présence d’un bâtiment, sont conservés pour le compte de cette organisation, selon ses règles de conservation et pendant la durée de son abonnement, puis détruits ou remis à sa demande.',
     ] },
     { title: '10. Témoins de connexion et technologies similaires', paragraphs: [
       'Le site Web et la plateforme peuvent utiliser des témoins de connexion ou des technologies similaires nécessaires au fonctionnement, à la sécurité, à la gestion des sessions et aux préférences de l’utilisateur.',
@@ -105,6 +113,7 @@ const en: LegalContent = {
   updated: `Last updated: ${LAST_UPDATED_EN}`,
   intro: 'CORO places great importance on protecting personal information. This policy explains, transparently, what information may be collected when you visit our website, request a demonstration or use the CORO platform, why it is used, with whom it may be shared and what rights you have.',
   contactLabel: 'Privacy Officer',
+  officerTitle: 'Mathieu Montaroux, owner of CORO',
   sections: [
     { title: '1. Scope of this policy', paragraphs: [
       'This policy applies to personal information collected in connection with the operation of CORO, a SaaS platform operated under the CORO trade name by Mathieu Montaroux, a sole proprietorship registered with the Québec Enterprise Register, NEQ 2282543935. It applies in particular to getcoro.io, app.getcoro.io, our forms, communications and support services.',
@@ -117,6 +126,8 @@ const en: LegalContent = {
       'Information provided when you contact us, request a demonstration, support or information.',
       'Technical and security data necessary to operate the service, such as IP address, login and activity logs, browser or device information and security events.',
       'Administrative or billing information where required to manage a subscription or commercial relationship.',
+      'Depending on the modules enabled by the client organization: building presence register (name, company, person visited, reason and times of the visit, entered at the CORO Sentinelle kiosk), emergency team contact information, Sentinelle Population alert registrations (mobile number and proof of consent) and CORO Display screen logs.',
+      'Message usage data, such as the number of SMS sent per building and per incident, used for billing; SMS content is not kept there.',
     ] },
     { title: '3. Why we use this information', paragraphs: ['We use personal information only for identified and legitimate purposes related to our activities and the delivery of CORO.'], bullets: [
       'Create, administer and secure user accounts.',
@@ -137,6 +148,7 @@ const en: LegalContent = {
     ] },
     { title: '6. Disclosure to third parties and service providers', paragraphs: [
       'CORO does not sell personal information. We may, however, use service providers that help us operate, secure, maintain or support the platform. Those providers receive only the information necessary to perform their functions and are subject to appropriate contractual or other safeguards.',
+      'Our main providers are: DigitalOcean (hosting of the platform, files and backups, Toronto data centre, Canada); Brevo (email and SMS delivery, European Union); Anthropic (artificial intelligence processing, United States); Formspree (website request forms, United States).',
       'Information may also be disclosed when required by law, to respond to a valid order, protect our rights, prevent fraud or a security incident, or as part of a business transaction permitted by law.',
     ] },
     { title: '6A. Text messages and SMS consent', paragraphs: [
@@ -145,7 +157,8 @@ const en: LegalContent = {
       'They may be processed only by service providers required to transmit, secure, and operate the service, subject to appropriate safeguards.',
     ] },
     { title: '7. Hosting and data location', paragraphs: [
-      'CORO’s primary application infrastructure is hosted in Canada. However, certain supporting services required to operate the platform — depending on the features used — may process certain information outside Canada. Our architecture is designed to support data sovereignty and the expectations of Canadian organizations regarding information protection.',
+      'The platform, its databases, files and backups are hosted in Canada, in a data centre located in Toronto (Ontario), and therefore outside Quebec. Some services required to operate the platform nonetheless process information outside Canada: email and SMS delivery (European Union) and artificial intelligence features (United States).',
+      'Artificial intelligence: CORO AI (questions about eligible documents and sources), the procedure generator, automatic document translation and the website assistant Sophie send the text needed for the request to our artificial intelligence provider in the United States. This text may contain personal information when the documents or the question contain it. It is used only to produce the requested answer; under our provider’s terms, it is not used to train its models. No decision about you is made solely through automated processing: answers are aids that users verify.',
       'Where personal information must be disclosed or processed outside Quebec, CORO conducts the required assessments and implements appropriate safeguards in accordance with applicable legislation.',
     ] },
     { title: '8. Security safeguards', paragraphs: [
@@ -155,6 +168,7 @@ const en: LegalContent = {
     { title: '9. Retention and destruction', paragraphs: [
       'Personal information is retained only for as long as necessary for the purposes for which it was collected, to provide services, meet contractual and legal obligations, resolve disputes or protect our rights.',
       'At the end of the applicable retention period, information is securely destroyed or anonymized where permitted by law and where the anonymization meets applicable requirements.',
+      'Information entered in a client organization’s module, such as a building presence register, is kept on behalf of that organization, according to its retention rules and for the duration of its subscription, then destroyed or returned at its request.',
     ] },
     { title: '10. Cookies and similar technologies', paragraphs: [
       'The website and platform may use cookies or similar technologies required for operation, security, session management and user preferences.',
@@ -180,6 +194,11 @@ const en: LegalContent = {
 };
 
 export const privacyContent: Record<Locale, LegalContent> = { fr, en };
+
+/** Responsable de la protection des renseignements personnels (Loi 25 : titre et coordonnées publiés). */
+export const privacyOfficer = {
+  email: 'security@getcoro.io',
+} as const;
 
 export const legalIdentity = {
   name: 'CORO', neq: 'NEQ 2282543935', addressLines: ['2879 Boul. Pierre-Bernard', 'Montréal (QC), H1L 4R2', 'Canada'],

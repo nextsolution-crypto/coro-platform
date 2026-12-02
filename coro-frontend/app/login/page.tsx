@@ -671,7 +671,10 @@ export default function LoginPage() {
           "
           style={{ color: '#ADB5BD' }}
         >
-          CORO v1.0 — 2026
+          CORO v1.0 — 2026 ·{' '}
+          <a href="https://getcoro.io/privacy" target="_blank" rel="noopener noreferrer" style={{ color: '#6C757D', textDecoration: 'underline' }}>
+            Politique de confidentialité
+          </a>
         </p>
 
       </div>

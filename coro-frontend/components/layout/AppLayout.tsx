@@ -153,6 +153,7 @@ const SUPER_ADMIN_OTHER_GROUP = {
       icon: '⚿',
     },
     { label: 'Rapports REX', path: '/admin/rex-reports', icon: '📄' },
+    { label: 'Incidents de confidentialité', path: '/admin/privacy-incidents', icon: '🔏' },
     { label: 'Recommandations', path: '/admin/referrals',     icon: '🎁' },
     { label: 'Carte globale',    path: '/admin/map',           icon: '🌍' },
     { label: 'Tous les projets', path: '/admin/projects',      icon: '📁' },
@@ -776,6 +777,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         {glass ? <span className="flex items-center gap-2"><item.Icon size={16} strokeWidth={1.8} aria-hidden="true" />{item.text}</span> : item.label}
                       </button>
                     ))}
+                    <a href="https://getcoro.io/privacy" target="_blank" rel="noopener noreferrer"
+                      onClick={() => setShowProfileMenu(false)}
+                      className="block w-full text-left px-4 py-2 text-sm transition-colors"
+                      style={{ color: p.text('#6C757D') }}>
+                      Politique de confidentialité
+                    </a>
                     <div style={{ borderTop: `1px solid ${p.line('#E9ECEF')}`, margin: '4px 0' }} />
                     <button onClick={() => { handleLogout(); setShowProfileMenu(false); }}
                       className="w-full text-left px-4 py-2 text-sm transition-colors"

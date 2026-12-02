@@ -71,6 +71,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/commercial/clauses': Pilcrow,
   '/admin/commercial/proposals': Files,
   '/admin/rex-reports': FileWarning,
+  '/admin/privacy-incidents': ShieldCheck,
   '/admin/referrals': Gift,
   '/admin/map': Globe,
   '/admin/health': HeartPulse,

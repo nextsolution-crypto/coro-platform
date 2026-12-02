@@ -122,6 +122,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/admin/projects', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/referrals', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/rex-reports', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
+  { pattern: '/admin/privacy-incidents', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'] },
   { pattern: '/admin/task-templates', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/blog', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
   { pattern: '/blog/[id]/edit', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'] },
