@@ -47,7 +47,7 @@ describe('B01 standard clause preconfiguration registry', () => {
     expect(byCategory.get('LIABILITY')?.textEN).toContain('gross fault');
     expect(byCategory.get('LIABILITY')?.textFR).toContain('préjudice corporel');
     expect(byCategory.get('SUPPORT_AND_MAINTENANCE')?.textEN).toContain(
-      '9:00 a.m. to 5:00 p.m. America/Toronto',
+      '8:30 a.m. to 5:00 p.m. Montréal time',
     );
     expect(byCategory.get('SUPPORT_AND_MAINTENANCE')?.textEN).toContain(
       'No 24/7 support',
@@ -55,6 +55,10 @@ describe('B01 standard clause preconfiguration registry', () => {
     expect(byCategory.get('SERVICE_AVAILABILITY')?.textEN).not.toContain(
       '99.9%',
     );
+    // Décision du 2 déc. 2026 : objectif 99,5 %, crédits plafonnés, 911 maintenu par le client.
+    expect(byCategory.get('SERVICE_AVAILABILITY')?.textEN).toContain('99.5%');
+    expect(byCategory.get('SERVICE_AVAILABILITY')?.textFR).toContain('25 % sous 97 %');
+    expect(byCategory.get('SERVICE_AVAILABILITY')?.textFR).toContain('911');
     expect(byCategory.get('DATA_RETENTION_AND_RETURN')?.textEN).toContain(
       'thirty (30) calendar days',
     );
