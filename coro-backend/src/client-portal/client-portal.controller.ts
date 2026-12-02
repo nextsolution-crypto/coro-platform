@@ -2549,6 +2549,8 @@ export class ClientPortalController {
       organizationId: req.clientUser.organizationId,
       incidentEventId: incidentId,
       permission: IncidentPermission.INCIDENT_SUPERVISE,
+      // Le retour d'expérience se fait une fois l'incident résolu.
+      allowResolvedReplay: true,
     });
     await this.clientPortalService.assertIncidentAccess(
       incidentId,

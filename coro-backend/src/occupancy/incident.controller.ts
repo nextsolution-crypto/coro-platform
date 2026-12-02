@@ -264,7 +264,7 @@ export class IncidentController {
   @RequirePlatformPermission(PlatformPermission.INCIDENT_SUPERVISE)
   @Put(':incidentId/rex')
   async updateRex(@Param('incidentId') incidentId: string, @Body() body: UpdateIncidentRexDto, @Request() req: any) {
-    await this.service.requireIncidentAuthority({ actorType: 'USER', actorId: req.user.userId || req.user.sub, organizationId: req.user.organizationId, incidentEventId: incidentId, permission: PlatformPermission.INCIDENT_SUPERVISE as any });
+    await this.service.requireIncidentAuthority({ actorType: 'USER', actorId: req.user.userId || req.user.sub, organizationId: req.user.organizationId, incidentEventId: incidentId, permission: PlatformPermission.INCIDENT_SUPERVISE as any, allowResolvedReplay: true });
     return this.service.updateRex(incidentId, body, req.user.organizationId);
   }
 }

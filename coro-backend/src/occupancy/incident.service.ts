@@ -360,7 +360,11 @@ export class IncidentService {
         select: { buildingId: true, status: true, isActive: true },
       });
       const resolvedReplay = input.allowResolvedReplay && incident?.status === IncidentStatus.RESOLVED;
-      if (!incident || (!resolvedReplay && (!incident.isActive || !['PRE_ALERT', 'ACTIVE', 'CONTAINED'].includes(incident.status)))) {
+      // Consultation (historique, rapport, REX) : un incident terminé ou annulé reste lisible
+      // par les personnes qui ont l'autorité sur le bâtiment. Les commandes restent refusées.
+      const closedRead = (input.permission as string) === 'INCIDENT_READ'
+        && ['RESOLVED', 'CANCELLED'].includes(incident?.status as string);
+      if (!incident || (!resolvedReplay && !closedRead && (!incident.isActive || !['PRE_ALERT', 'ACTIVE', 'CONTAINED'].includes(incident.status)))) {
         throw new NotFoundException('Incident actif introuvable.');
       }
       buildingId = incident.buildingId;
