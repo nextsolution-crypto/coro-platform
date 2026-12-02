@@ -14,6 +14,7 @@ describe('Délai du mandat démarré par l’activité', () => {
   it('reconnaît relevé technique et inspections', () => {
     expect(delayKindForActivityCode('releve_technique')).toBe('SURVEY');
     expect(delayKindForActivityCode('inspection_code')).toBe('INSPECTION');
+    expect(delayKindForActivityCode('visite_conformite')).toBe('INSPECTION');
     expect(delayKindForActivityCode('inspection_securite_physique')).toBe('INSPECTION');
     expect(delayKindForActivityCode('formation_epi')).toBeNull();
   });

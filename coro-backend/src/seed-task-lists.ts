@@ -36,7 +36,7 @@ async function main() {
     },
     {
       name: 'Exercice d\'évacuation',
-      description: 'Tâches pour la planification et l\'exécution d\'un exercice d\'évacuation ou de table',
+      description: 'Tâches pour la planification et l\'exécution d\'un exercice d\'évacuation',
       category: 'ACTIVITE',
       documentTypes: [],
       isDefault: true,
@@ -48,6 +48,28 @@ async function main() {
         { categoryName: 'OPÉRATION', taskTitle: 'Validation, contrôle qualité', order: 3 },
         { categoryName: 'OPÉRATION', taskTitle: 'Envoi du rapport au client format PDF', order: 4 },
         { categoryName: 'OPÉRATION', taskTitle: 'Déposer les fichiers dans le Drive', order: 5 },
+        { categoryName: 'ADMINISTRATION', taskTitle: 'Demande de facturation', order: 1 },
+      ],
+    },
+    {
+      name: 'Exercice de table',
+      description: 'Tâches pour la conception, l\'animation et le rapport d\'un exercice de table (simulation en salle)',
+      category: 'ACTIVITE',
+      documentTypes: [],
+      isDefault: true,
+      templates: [
+        { categoryName: 'PRÉPARATION', taskTitle: 'Prise de contact avec le client et définition des objectifs de l\'exercice', order: 1 },
+        { categoryName: 'PRÉPARATION', taskTitle: 'Choisir le scénario et identifier les participants (cellule de crise, équipe d\'urgence)', order: 2 },
+        { categoryName: 'PRÉPARATION', taskTitle: 'Rédiger le scénario, la chronologie et les injects', order: 3 },
+        { categoryName: 'PRÉPARATION', taskTitle: 'Préparer le matériel d\'animation et la grille d\'observation', order: 4 },
+        { categoryName: 'PRÉPARATION', taskTitle: 'Fixer la date et la salle, convoquer les participants', order: 5 },
+        { categoryName: 'OPÉRATION', taskTitle: 'Animation de l\'exercice de table', order: 1 },
+        { categoryName: 'OPÉRATION', taskTitle: 'Observation et prise de notes selon la grille', order: 2 },
+        { categoryName: 'OPÉRATION', taskTitle: 'Débriefing à chaud avec les participants', order: 3 },
+        { categoryName: 'OPÉRATION', taskTitle: 'Rédaction du rapport d\'exercice et des recommandations', order: 4 },
+        { categoryName: 'OPÉRATION', taskTitle: 'Validation, contrôle qualité', order: 5 },
+        { categoryName: 'APPROBATION CLIENT', taskTitle: 'Envoi du rapport au client format PDF', order: 1 },
+        { categoryName: 'APPROBATION CLIENT', taskTitle: 'Présentation des recommandations au client', order: 2 },
         { categoryName: 'ADMINISTRATION', taskTitle: 'Demande de facturation', order: 1 },
       ],
     },
@@ -187,7 +209,7 @@ async function main() {
   }
 
   // Réglage CORO par défaut : relier chaque type d'activité système à sa liste globale
-  // (même correspondance que la migration 20261231050000_default_activity_task_lists).
+  // (mêmes correspondances que les migrations 20261231050000, 20261231100000 et 20261231310000).
   const DEFAULT_LINKS: Array<[string, string[]]> = [
     ['creation_document', ['Production documentaire']],
     ['formation_equipe_urgence', ["Formation mesures d'urgence"]],
@@ -199,11 +221,13 @@ async function main() {
     ['formation_comportement', ["Formation mesures d'urgence"]],
     ['formation_locataires', ["Formation mesures d'urgence"]],
     ['formation_sst_batiment_occupe', ["Formation mesures d'urgence"]],
-    ['exercice_table', ["Exercice d'évacuation"]],
+    ['exercice_table', ['Exercice de table']],
     ['exercice_evacuation', ["Exercice d'évacuation"]],
     ['releve_technique', ['Relevé technique']],
     ['inspection_securite_physique', ['Inspection']],
     ['inspection_code', ['Inspection']],
+    ['visite_conformite', ['Visite de conformité']],
+    ['plan_evacuation_mural', ["Plan d'évacuation mural"]],
   ];
   for (const [code, listNames] of DEFAULT_LINKS) {
     const type = await prisma.activityType.findFirst({ where: { code, organizationId: null, isSystem: true } });

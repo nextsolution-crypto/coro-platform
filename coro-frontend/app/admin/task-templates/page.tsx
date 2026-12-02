@@ -38,6 +38,7 @@ interface TaskList {
   documentTypes: string[];
   isDefault: boolean;
   templates: Template[];
+  activityTypeLinks?: { policy: { activityType: { id: string; nameFR: string } } }[];
 }
 
 const stepRank = (c: string) => {
@@ -182,7 +183,7 @@ export default function GlobalTaskListsPage() {
           <div className="h-1 w-16 mt-2" style={{ backgroundColor: '#C0392B' }} />
           <p className="text-sm mt-3" style={{ color: '#6C757D', maxWidth: 760 }}>
             {lists.length} listes modèles, {totalTasks} tâches, proposées à toutes les organisations : un conseiller les importe
-            dans un projet (onglet « Listes de tâches ») ou elles s’ajoutent selon le type d’activité. Chaque import crée une copie :
+            dans un projet (onglet « Listes de tâches »), et chaque service vendu (type d’activité, réglé dans Paramètres → Types d’activités) copie automatiquement les siennes dans ses activités. Chaque import crée une copie :
             modifier une liste ici ne change pas les projets déjà en cours. Les organisations peuvent aussi créer leurs propres listes.
           </p>
         </div>
@@ -256,6 +257,11 @@ export default function GlobalTaskListsPage() {
                       <span className="text-xs" style={{ color: '#ADB5BD' }}>{list.templates.length} tâche{list.templates.length > 1 ? 's' : ''} · {groups.length} étape{groups.length > 1 ? 's' : ''}</span>
                     </div>
                     {list.description && <p className="text-xs mt-0.5" style={{ color: '#6C757D' }}>{list.description}</p>}
+                    <p className="text-xs mt-0.5" style={{ color: (list.activityTypeLinks || []).length ? '#2C3E50' : '#B9770E' }}>
+                      {(list.activityTypeLinks || []).length
+                        ? <>Copiée automatiquement par : {(list.activityTypeLinks || []).map(l => l.policy.activityType.nameFR).join(' · ')}</>
+                        : 'Reliée à aucun service : elle ne s’ajoute que si un conseiller l’importe à la main.'}
+                    </p>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
                     {confirmDisableList === list.id ? (
