@@ -2,7 +2,7 @@ import { deliveryDays, loadMandateRules } from './mandate-rules';
 
 // Types d'activité qui font démarrer le délai de livraison du mandat une fois réalisés.
 export const SURVEY_ACTIVITY_CODES = new Set(['releve_technique']);
-export const INSPECTION_ACTIVITY_CODES = new Set(['inspection_securite_physique', 'inspection_code']);
+export const INSPECTION_ACTIVITY_CODES = new Set(['inspection_securite_physique', 'inspection_code', 'visite_conformite']);
 
 export type DelayKind = 'SURVEY' | 'INSPECTION';
 
@@ -16,7 +16,7 @@ export function delayKindForActivityCode(code: string | null | undefined): Delay
 /**
  * Démarre le délai du mandat (forfaitaire, pas encore démarré) à la date de réalisation :
  * - relevé technique : délai du document (court/long selon les heures, ou plan d'évacuation) ;
- * - inspection : délai de remise du rapport d'inspection.
+ * - inspection ou visite de conformité : délai de remise du rapport.
  * La date de départ est celle de l'activité si elle est passée, sinon aujourd'hui.
  */
 export async function startMandateDelay(

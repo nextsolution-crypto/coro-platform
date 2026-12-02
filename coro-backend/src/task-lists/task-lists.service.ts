@@ -53,6 +53,11 @@ export class TaskListsService {
           orderBy: [{ categoryName: 'asc' }, { order: 'asc' }],
         },
         _count: { select: { templates: true } },
+        // Services (types d'activité CORO) qui copient cette liste dans leurs activités.
+        activityTypeLinks: {
+          where: { isActive: true, policy: { organizationId: null, activityType: { isActive: true } } },
+          select: { policy: { select: { activityType: { select: { id: true, nameFR: true } } } } },
+        },
       },
       orderBy: { name: 'asc' },
     });
