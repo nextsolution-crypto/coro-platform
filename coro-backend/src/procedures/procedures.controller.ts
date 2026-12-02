@@ -23,8 +23,11 @@ export class ProceduresController {
 
   // ── Toutes les procédures par défaut ───────────────────────
   @Get()
-  findAll() {
-    return this.proceduresService.findAll();
+  findAll(@Query('includeRetired') includeRetired: string | undefined, @Request() req: any) {
+    // Les procédures retirées ne sont visibles que du super-administrateur.
+    return this.proceduresService.findAll({
+      includeRetired: includeRetired === '1' && req.user?.role === 'SUPER_ADMIN',
+    });
   }
 
   // ── Toutes les procédures d'un projet (avec overrides) ─────
@@ -48,7 +51,16 @@ export class ProceduresController {
     return this.proceduresService.createDefault(body.content);
   }
 
-  // ── Supprimer une procédure par défaut (SUPER_ADMIN) ───────
+  // ── Remettre une procédure retirée (SUPER_ADMIN) ──────────
+  @Post(':id/default/restore')
+  restoreDefault(@Param('id') id: string, @Request() req: any) {
+    if (req.user.role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Accès réservé au super-administrateur.');
+    }
+    return this.proceduresService.restoreDefault(id);
+  }
+
+  // ── Retirer une procédure par défaut (SUPER_ADMIN, réversible) ──
   @Delete(':id/default')
   deleteDefault(@Param('id') id: string, @Request() req: any) {
     if (req.user.role !== 'SUPER_ADMIN') {
@@ -108,6 +120,17 @@ export class ProceduresController {
   @Delete(':id/organization')
   resetOrganizationVersion(@Param('id') id: string, @Request() req: any) {
     return this.proceduresService.resetOrganizationVersion(id, req.user);
+  }
+
+  // ── Version modèle CORO, sans personnalisation (éditeur SUPER_ADMIN) ──
+  // L'éditeur doit partir du modèle commun, jamais de la version
+  // personnalisée de l'organisation du super-administrateur.
+  @Get(':id/default')
+  findDefault(@Param('id') id: string, @Request() req: any) {
+    if (req.user.role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Accès réservé au super-administrateur.');
+    }
+    return this.proceduresService.findDefault(id);
   }
 
   @Get(':id')

@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import api from '@/lib/api';
 import AppLayout from '@/components/layout/AppLayout';
 import { Search, ChevronRight } from 'lucide-react';
+import { PROCEDURE_ACTIVATION_RULES, PROCEDURE_RULE_GROUPS, PROCEDURE_DOCUMENT_TYPES, activationRuleLabel } from '@/lib/procedure-activation-rules';
 
 interface ProcedureDefault {
   id: string;
@@ -18,6 +19,7 @@ interface ProcedureDefault {
     titleEN: string;
     headerColor: string;
     documentTypes: string[];
+    activationRule?: string;
   };
 }
 
@@ -28,6 +30,9 @@ export default function ProceduresAdminPage() {
   const [procedures, setProcedures] = useState<ProcedureDefault[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [showRetired, setShowRetired] = useState(false);
+  const [newTypes, setNewTypes] = useState<string[]>(['PMU', 'PSI']);
   const [showModal, setShowModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -49,19 +54,28 @@ export default function ProceduresAdminPage() {
 
   const fetchData = async () => {
     try {
-      const res = await api.get('/procedures');
+      const res = await api.get('/procedures', { params: { includeRetired: '1' } });
       setProcedures(res.data);
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   };
 
-  const filtered = procedures.filter(p =>
-    p.code.toLowerCase().includes(search.toLowerCase()) ||
-    p.content?.titleFR?.toLowerCase().includes(search.toLowerCase())
+  const active = procedures.filter(p => p.isActive);
+  const retired = procedures.filter(p => !p.isActive);
+  const q = search.trim().toLowerCase();
+  const filtered = (showRetired ? retired : active).filter(p =>
+    (typeFilter === 'all' || (p.content?.documentTypes || []).includes(typeFilter)) &&
+    (!q || p.code.toLowerCase().includes(q) ||
+      p.content?.titleFR?.toLowerCase().includes(q) ||
+      p.content?.titleEN?.toLowerCase().includes(q) ||
+      activationRuleLabel(p.content?.activationRule).toLowerCase().includes(q))
   );
+  const countByType = (t: string) => active.filter(p => (p.content?.documentTypes || []).includes(t)).length;
+  const unknownRules = active.filter(p => !p.content?.activationRule || !PROCEDURE_ACTIVATION_RULES[p.content.activationRule]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (newTypes.length === 0) { setCreateError('Choisissez au moins un type de document.'); return; }
     setCreating(true);
     setCreateError('');
     try {
@@ -73,13 +87,14 @@ export default function ProceduresAdminPage() {
         headerColor: newProc.headerColor,
         icon: newProc.icon,
         activationRule: newProc.activationRule,
-        documentTypes: ['PMU', 'PSI'],
+        documentTypes: newTypes,
         roleSections: [],
         directivesGenerales: [],
       };
       const res = await api.post('/procedures/default', { content });
       setShowModal(false);
       setNewProc({ code: '', titleFR: '', titleEN: '', headerColor: '#7F8C8D', icon: '', activationRule: 'always' });
+      setNewTypes(['PMU', 'PSI']);
       await fetchData();
       // Rediriger vers l'éditeur de la nouvelle procédure
       router.push(`/admin/procedures/${res.data.id}`);
@@ -108,7 +123,8 @@ export default function ProceduresAdminPage() {
             Bibliothèque de procédures
           </h2>
           <p className="text-sm mt-1" style={{ color: '#6C757D' }}>
-            {procedures.length} procédures par défaut — modifications appliquées à toutes les organisations
+            {active.length} procédures en vigueur{retired.length > 0 ? ` · ${retired.length} retirée${retired.length > 1 ? 's' : ''}` : ''} — modèle commun à toutes les organisations.
+            Une modification s’applique aux prochains plans générés ; les personnalisations des organisations et des projets restent prioritaires.
           </p>
         </div>
         <div className="flex gap-2">
@@ -133,6 +149,36 @@ export default function ProceduresAdminPage() {
         </div>
       </div>
 
+      {unknownRules.length > 0 && (
+        <div className="rounded p-3 mb-4 text-sm" style={{ backgroundColor: '#FDEDEC', color: '#C0392B', border: '1px solid #F1948A' }}>
+          {unknownRules.length} procédure{unknownRules.length > 1 ? 's ont' : ' a'} une règle d’activation inconnue et n’apparai{unknownRules.length > 1 ? 'ssent' : 't'} dans aucun plan :{' '}
+          {unknownRules.map(p => p.code).join(', ')}. Ouvrez-la et choisissez une règle valide.
+        </div>
+      )}
+
+      {/* Filtres par type */}
+      <div className="flex flex-wrap gap-2 mb-3">
+        {[{ key: 'all', label: 'Toutes', value: active.length }, ...PROCEDURE_DOCUMENT_TYPES.map(t => ({ key: t, label: t, value: countByType(t) }))]
+          .filter(k => k.key === 'all' || k.value > 0)
+          .map(k => {
+            const on = typeFilter === k.key && !showRetired;
+            return (
+              <button key={k.key} type="button" onClick={() => { setTypeFilter(k.key); setShowRetired(false); }}
+                className="text-sm px-3 py-1.5 rounded"
+                style={{ cursor: 'pointer', backgroundColor: on ? '#2C3E50' : '#FFFFFF', color: on ? '#FFFFFF' : '#2C3E50', border: '1px solid #DEE2E6' }}>
+                {k.label} <span style={{ opacity: 0.7 }}>({k.value})</span>
+              </button>
+            );
+          })}
+        {retired.length > 0 && (
+          <button type="button" onClick={() => { setShowRetired(v => !v); setTypeFilter('all'); }}
+            className="text-sm px-3 py-1.5 rounded"
+            style={{ cursor: 'pointer', backgroundColor: showRetired ? '#6C757D' : '#FFFFFF', color: showRetired ? '#FFFFFF' : '#6C757D', border: '1px solid #DEE2E6' }}>
+            Retirées ({retired.length})
+          </button>
+        )}
+      </div>
+
       {/* Recherche */}
       <div className="relative mb-6">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#ADB5BD' }} />
@@ -140,7 +186,7 @@ export default function ProceduresAdminPage() {
           type="text"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Rechercher par code ou titre..."
+          placeholder="Rechercher par code, titre (FR ou EN) ou condition d’inclusion…"
           className="w-full pl-9 pr-4 py-2.5 text-sm rounded focus:outline-none"
           style={{ border: '1px solid #DEE2E6', color: '#2C3E50', backgroundColor: '#FFFFFF' }}
         />
@@ -175,13 +221,29 @@ export default function ProceduresAdminPage() {
               </div>
             </div>
             <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+              <span className="text-xs px-2 py-0.5 rounded"
+                title="Condition pour que la procédure soit incluse automatiquement dans un plan"
+                style={{
+                  whiteSpace: 'nowrap',
+                  backgroundColor: PROCEDURE_ACTIVATION_RULES[proc.content?.activationRule || ''] ? '#F8F9FA' : '#FDEDEC',
+                  color: PROCEDURE_ACTIVATION_RULES[proc.content?.activationRule || ''] ? '#6C757D' : '#C0392B',
+                  border: '1px solid #E9ECEF',
+                }}>
+                {activationRuleLabel(proc.content?.activationRule)}
+              </span>
               <span className="text-xs whitespace-nowrap" style={{ color: '#ADB5BD' }}>
                 {proc.content?.documentTypes?.join(', ')}
               </span>
+              {!proc.isActive && (
+                <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: '#6C757D', color: '#FFFFFF' }}>Retirée</span>
+              )}
               <ChevronRight size={14} style={{ color: '#ADB5BD' }} />
             </div>
           </div>
         ))}
+        {filtered.length === 0 && (
+          <p className="px-4 py-8 text-center text-sm" style={{ color: '#ADB5BD' }}>Aucune procédure ne correspond.</p>
+        )}
       </div>
       {showModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4"
@@ -245,19 +307,29 @@ export default function ProceduresAdminPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 uppercase" style={{ color: '#6C757D' }}>Règle d'activation</label>
+                <label className="block text-xs font-semibold mb-1 uppercase" style={{ color: '#6C757D' }}>Incluse automatiquement quand…</label>
                 <select value={newProc.activationRule}
                   onChange={e => setNewProc({ ...newProc, activationRule: e.target.value })}
                   className="w-full text-sm rounded px-3 py-2 focus:outline-none"
                   style={{ border: '1px solid #DEE2E6', color: '#2C3E50' }}>
-                  <option value="always">Toujours active</option>
-                  <option value="has_gas">Gaz naturel</option>
-                  <option value="has_sprinklers">Gicleurs</option>
-                  <option value="has_generator">Génératrice</option>
-                  <option value="has_elevators">Ascenseurs</option>
-                  <option value="has_hazardous_materials">Matières dangereuses</option>
-                  <option value="industriel">Bâtiment industriel</option>
+                  {PROCEDURE_RULE_GROUPS.map(g => (
+                    <optgroup key={g.label} label={g.label}>
+                      {g.keys.map(k => <option key={k} value={k}>{PROCEDURE_ACTIVATION_RULES[k]}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1 uppercase" style={{ color: '#6C757D' }}>Types de document *</label>
+                <div className="flex flex-wrap gap-3">
+                  {PROCEDURE_DOCUMENT_TYPES.map(t => (
+                    <label key={t} className="flex items-center gap-1.5 text-sm" style={{ color: '#2C3E50' }}>
+                      <input type="checkbox" checked={newTypes.includes(t)}
+                        onChange={e => setNewTypes(e.target.checked ? [...newTypes, t] : newTypes.filter(x => x !== t))} />
+                      {t}
+                    </label>
+                  ))}
+                </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button type="button" onClick={() => { setShowModal(false); setCreateError(''); }}

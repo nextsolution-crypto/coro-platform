@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-01.6';
+export const MANUAL_VERSION = '2026-12-02.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2171,7 +2171,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'CORO AI · Assistant Web : ce que les visiteurs demandent à Sophie, son taux de réponse, sa consommation et son coût estimé sur 30 jours, sans conversations ni coordonnées. Quand un visiteur veut une démo ou une offre, Sophie lui propose un court formulaire (consentement obligatoire) qui crée un prospect dans Dossiers commerciaux.',
       'Tableau commercial : le tableau de vente. Entonnoir (prospects actifs, propositions en préparation et envoyées avec leur valeur annuelle, acceptées, contrats actifs, taux de signature), liste « À relancer cette semaine » (propositions sans réponse depuis 14 jours ou qui expirent, demandes reçues par Sophie sans proposition, essais qui se terminent, renouvellements), évolution sur 12 mois, provenance des prospects et contrôles d’écarts techniques.',
       'Rapports REX, Recommandations, Carte globale (santé documentaire), Tous les projets : vues de supervision de toute la plateforme. L’ancien indice de santé est maintenant dans le Centre de contrôle.',
-      'Procédures et Tâches globales : bibliothèque de procédures et modèles de tâches communs à toutes les organisations. Changelog : historique public des nouveautés. Blogue : articles du site public. Test Scenario Pilot : scénarios d’essai encadrés.',
+      'Procédures : modèle CORO commun des procédures (titre, condition d’inclusion automatique, types de document, étapes par rôle). Une modification s’applique aux prochains plans ; les personnalisations des organisations et des projets restent prioritaires. Une procédure se retire de la bibliothèque sans rien détruire et peut être remise. Tâches globales : modèles de tâches communs à toutes les organisations. Changelog : historique public des nouveautés. Blogue : articles du site public. Test Scenario Pilot : scénarios d’essai encadrés.',
     ],
     'Vous savez quel écran ouvrir pour chaque tâche d’exploitation de la plateforme.',
     [
