@@ -467,7 +467,21 @@ export default function ReferralsAdminPage() {
         </div>
       )}
 
-      {/* Statistiques principales */}
+      {/* Règles du programme (site public, programme-recommandation) */}
+      <div
+        className="rounded p-3 mb-4 text-sm"
+        style={{ backgroundColor: '#FFFFFF', border: '1px solid #DEE2E6', color: '#6C757D' }}
+      >
+        <strong style={{ color: '#2C3E50' }}>Comment ça fonctionne :</strong>{' '}
+        un client partage son lien de recommandation. Le prospect s’inscrit
+        (Inscrite), vous confirmez qu’il est admissible (Qualifiée), il signe
+        un contrat (Convertie), puis vous approuvez la récompense : un crédit
+        CORO de 250 $ est accordé au client qui a recommandé (Récompensée). Les
+        compteurs sont cumulatifs : une recommandation récompensée compte aussi
+        comme qualifiée et convertie.
+      </div>
+
+      {/* Statistiques principales (entonnoir cumulatif) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <StatCard
           label="Recommandations"
@@ -479,14 +493,17 @@ export default function ReferralsAdminPage() {
         <StatCard
           label="Qualifiées"
           value={
-            data?.summary.qualified ?? 0
+            (data?.summary.qualified ?? 0) +
+            (data?.summary.converted ?? 0) +
+            (data?.summary.rewarded ?? 0)
           }
         />
 
         <StatCard
           label="Converties"
           value={
-            data?.summary.converted ?? 0
+            (data?.summary.converted ?? 0) +
+            (data?.summary.rewarded ?? 0)
           }
         />
 
