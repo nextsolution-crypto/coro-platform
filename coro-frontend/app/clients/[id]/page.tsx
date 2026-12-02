@@ -10,6 +10,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { formatPhone } from '@/lib/formatPhone';
 import { toast } from '@/lib/toast';
 import OperationalPermissionsPanel from './OperationalPermissionsPanel';
+import ClientDisplayAccessPanel from './ClientDisplayAccessPanel';
 
 interface Client {
   id: string;
@@ -464,6 +465,7 @@ export default function ClientDetailPage() {
             </div>
           )}
           {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && <OperationalPermissionsPanel clientId={clientId} />}
+          {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && <ClientDisplayAccessPanel clientId={clientId} />}
         </div>
       </div>
     </AppLayout>
