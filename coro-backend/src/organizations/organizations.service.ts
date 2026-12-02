@@ -666,13 +666,27 @@ private async generateUniqueReferralCode(): Promise<string> {
           validated: validatedProjects,
           inProgress: inProgressProjects,
         },
-        buildings: withCoords.map(b => ({
-          id: b.id,
-          name: b.name,
-          city: b.city,
-          latitude: b.latitude,
-          longitude: b.longitude,
-        })),
+        // Chaque bâtiment avec sa santé documentaire (la carte affiche les
+        // bâtiments, pas un centroïde trompeur entre deux villes).
+        buildings: withCoords.map(b => {
+          const total = b.projects.length;
+          const validated = b.projects.filter(p => p.status === 'VALIDATED').length;
+          const inProgress = b.projects.filter(p => ['DRAFT', 'IN_PROGRESS', 'REVIEW'].includes(p.status)).length;
+          const health =
+            total === 0 ? 'NONE'
+            : validated === total ? 'VALIDATED'
+            : inProgress > 0 ? 'IN_PROGRESS'
+            : 'TO_RENEW';
+          return {
+            id: b.id,
+            name: b.name,
+            city: b.city,
+            latitude: b.latitude,
+            longitude: b.longitude,
+            projects: total,
+            health,
+          };
+        }),
       };
     });
   }
