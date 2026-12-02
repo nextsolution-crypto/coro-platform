@@ -156,6 +156,7 @@ enum DisplayPermission {
   DISPLAY_CLIENT_LOCATION_READ
   DISPLAY_CLIENT_OBSERVATION_SUBMIT
   DISPLAY_CLIENT_OBSERVATION_READ
+  DISPLAY_CLIENT_CONTENT_SUBMIT
   DISPLAY_OBSERVATION_READ
   DISPLAY_OBSERVATION_QUALIFY
   DISPLAY_OBSERVATION_ASSIGN
@@ -11439,4 +11440,89 @@ model PrivacyIncident {
 
   @@index([discoveredAt])
   @@index([status])
+}
+
+// ── CORO Display : contenus de rotation (communication/publicité et sensibilisation) ──
+enum DisplayContentKind {
+  COMMUNICATION
+  SAFETY
+}
+
+enum DisplayContentSource {
+  CORO
+  CLIENT
+}
+
+enum DisplayContentStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  RETIRED
+}
+
+/// Contenu affiché entre deux passages du plan. Tout contenu est approuvé par CORO avant diffusion.
+model DisplayContent {
+  id                      String               @id @default(uuid())
+  source                  DisplayContentSource
+  organizationId          String?
+  clientId                String?
+  kind                    DisplayContentKind
+  sponsored               Boolean              @default(false)
+  advertiserName          String?
+  title                   String
+  storageKey              String               @unique
+  sha256                  String               @db.Char(64)
+  mimeType                String
+  sizeBytes               Int
+  validFrom               DateTime?
+  validUntil              DateTime?
+  targetClientIds         String[]             @default([])
+  targetBuildingIds       String[]             @default([])
+  status                  DisplayContentStatus @default(PENDING_REVIEW)
+  submittedByUserId       String?
+  submittedByClientUserId String?
+  submittedByName         String
+  reviewedByUserId        String?
+  reviewedAt              DateTime?
+  reviewNote              String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  plays                   DisplayContentPlay[]
+
+  @@index([status, kind])
+  @@index([clientId, status])
+}
+
+/// Réglage de rotation par client (désactivée par défaut) et part de CORO sur les publicités du client.
+model DisplayRotationSetting {
+  id                      String   @id @default(uuid())
+  clientId                String   @unique
+  organizationId          String
+  enabled                 Boolean  @default(false)
+  includeCoroContent      Boolean  @default(true)
+  planSeconds             Int      @default(40)
+  communicationSeconds    Int      @default(10)
+  safetySeconds           Int      @default(10)
+  coroRevenueSharePercent Int      @default(0)
+  updatedByUserId         String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+/// Preuve de diffusion agrégée par contenu, écran et jour (base des redevances).
+model DisplayContentPlay {
+  id             String         @id @default(uuid())
+  contentId      String
+  content        DisplayContent @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  organizationId String
+  clientId       String
+  buildingId     String
+  locationId     String
+  day            DateTime       @db.Date
+  plays          Int            @default(0)
+  seconds        Int            @default(0)
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([contentId, locationId, day])
+  @@index([day])
 }

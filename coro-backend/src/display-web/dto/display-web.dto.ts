@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsInt,
   IsObject,
   IsString,
@@ -7,7 +9,9 @@ import {
   Matches,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateWebActivationDto {
   @IsInt()
@@ -43,4 +47,27 @@ export class RevokeWebSessionDto {
   @IsString()
   @Length(3, 500)
   reason!: string;
+}
+
+export class PlayReportItemDto {
+  @IsUUID()
+  contentId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(2000)
+  plays!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  seconds!: number;
+}
+
+export class PlayReportDto {
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => PlayReportItemDto)
+  items!: PlayReportItemDto[];
 }

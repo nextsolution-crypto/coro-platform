@@ -72,3 +72,10 @@ test("public status failures leave the bootstrap screen and offer an explicit re
   assert.match(source, /onClick=\{\(\) => void loadStatus\(publicDisplayId\)\}/);
   assert.match(source, /Réessayer/);
 });
+
+test("rotation shows only CORO-approved content and falls back to the plan offline or in an emergency", () => {
+  assert.match(source, /!offline && !manifest\?\.emergencyHold \? manifest\?\.rotation \?\? null : null/);
+  assert.match(source, /Plan seul — situation d’urgence en cours/);
+  assert.match(source, /const rotationKey = activeRotation \? JSON\.stringify\(activeRotation\) : ""/);
+  assert.match(source, /\/plays`/);
+});

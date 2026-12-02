@@ -25,9 +25,9 @@ const destinationsWithAliases = destinations.map((destination) => {
   return destination;
 });
 
-test("les 62 destinations réelles sont toutes auditées et uniques", () => {
-  assert.equal(destinations.length, 62);
-  assert.equal(new Set(destinations.map(({ path: destination }) => destination)).size, 62);
+test("les 63 destinations réelles sont toutes auditées et uniques", () => {
+  assert.equal(destinations.length, 63);
+  assert.equal(new Set(destinations.map(({ path: destination }) => destination)).size, 63);
 });
 
 for (const [pathname, expected] of [
@@ -97,7 +97,7 @@ test("la destination active pilote sa visibilité sans déplacer le contenu prin
   assert.doesNotMatch(layout, /scrollIntoView\(/);
 });
 
-test("les 108 pages applicatives réelles ont au plus une destination active", () => {
+test("les 109 pages applicatives réelles ont au plus une destination active", () => {
   const appRoot = path.resolve(__dirname, "../../app");
   const pages = [];
   const visit = (directory) => {
@@ -108,7 +108,7 @@ test("les 108 pages applicatives réelles ont au plus une destination active", (
     }
   };
   visit(appRoot);
-  assert.equal(pages.length, 108);
+  assert.equal(pages.length, 109);
 
   for (const page of pages) {
     const relative = path.relative(appRoot, path.dirname(page)).replaceAll("\\", "/");

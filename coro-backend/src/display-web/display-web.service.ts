@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SpatialActor } from '../spatial/spatial-authorization.service';
 import { SpatialAuthorizationService } from '../spatial/spatial-authorization.service';
 import { StorageService } from '../storage/storage.service';
+import { DisplayContentService } from '../display-content/display-content.service';
 import type {
   ActivateWebDisplayDto,
   ConfirmWebDisplayDto,
@@ -38,6 +39,7 @@ export class DisplayWebService {
     private readonly authorization: SpatialAuthorizationService,
     private readonly audit: AdminAuditService,
     private readonly storage: StorageService,
+    private readonly rotationContent: DisplayContentService,
   ) {}
 
   async publicStatus(publicDisplayId: string) {
@@ -354,10 +356,20 @@ export class DisplayWebService {
       where: { id: session.id },
       data: { lastSeenAt: new Date() },
     });
+    // Rotation (communication/publicité, sensibilisation) : seulement si un plan est publié,
+    // jamais pendant une urgence ou un exercice dans le bâtiment.
+    const rotation = publication
+      ? await this.rotationContent.forScreen(
+          session,
+          (id) => `/display-public/d/${publicDisplayId}/rotation/${id}`,
+        )
+      : { rotation: null, emergencyHold: false };
     return {
       capability: session.capability,
       emergencyEligible: false,
       pollingSeconds: 30,
+      rotation: rotation.rotation,
+      emergencyHold: rotation.emergencyHold,
       publication: publication
         ? {
             ...publication,
@@ -431,6 +443,24 @@ export class DisplayWebService {
       },
     });
     return { accepted: true };
+  }
+
+  async rotationFile(
+    publicDisplayId: string,
+    contentId: string,
+    bearer: string | undefined,
+  ) {
+    const session = await this.requireSession(publicDisplayId, bearer);
+    return this.rotationContent.screenFile(session, contentId);
+  }
+
+  async recordPlays(
+    publicDisplayId: string,
+    bearer: string | undefined,
+    items: Array<{ contentId?: unknown; plays?: unknown; seconds?: unknown }>,
+  ) {
+    const session = await this.requireSession(publicDisplayId, bearer);
+    return this.rotationContent.recordPlays(session, items);
   }
 
   private async requireSession(

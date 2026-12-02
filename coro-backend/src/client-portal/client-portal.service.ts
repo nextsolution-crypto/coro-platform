@@ -2645,6 +2645,34 @@ export class ClientPortalService {
       });
     }
 
+    // CORO Display : décisions de CORO sur les contenus d'affichage du client (14 jours).
+    const displayDecisions = await this.prisma.displayContent.findMany({
+      where: {
+        source: 'CLIENT',
+        clientId,
+        organizationId,
+        status: { in: ['APPROVED', 'REJECTED'] },
+        reviewedAt: { gte: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000) },
+      },
+      orderBy: { reviewedAt: 'desc' },
+      take: 10,
+      select: { id: true, title: true, status: true, reviewedAt: true, reviewNote: true },
+    });
+    for (const d of displayDecisions) {
+      const refused = d.status === 'REJECTED';
+      notifications.push({
+        id: `display-content-${d.id}-${d.status}`,
+        type: refused ? 'DISPLAY_CONTENT_REJECTED' : 'DISPLAY_CONTENT_APPROVED',
+        priority: refused ? 'MEDIUM' : 'LOW',
+        title: refused ? "Contenu d'affichage refusé" : "Contenu d'affichage approuvé",
+        message: refused && d.reviewNote ? `${d.title} — ${d.reviewNote}` : d.title,
+        building: '',
+        projectId: null,
+        href: '/display',
+        createdAt: d.reviewedAt!,
+      });
+    }
+
     // Nouveautés CORO destinées aux clients, publiées depuis 14 jours.
     const recentNews = await this.prisma.changelogEntry.findMany({
       where: {

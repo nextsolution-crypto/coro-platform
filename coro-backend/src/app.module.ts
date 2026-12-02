@@ -23,6 +23,7 @@ import { LanguageCheckModule } from './language-check/language-check.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { ChangelogModule } from './changelog/changelog.module';
 import { PrivacyIncidentsModule } from './privacy-incidents/privacy-incidents.module';
+import { DisplayContentModule } from './display-content/display-content.module';
 import { ProceduresModule } from './procedures/procedures.module';
 import { SupportModule } from './support/support.module';
 import { VersionsModule } from './versions/versions.module';
@@ -152,6 +153,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     OrganizationsModule,
     ChangelogModule,
     PrivacyIncidentsModule,
+    DisplayContentModule,
     ProceduresModule,
     SupportModule,
     VersionsModule,
