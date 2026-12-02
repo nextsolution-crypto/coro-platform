@@ -57,6 +57,11 @@ export interface ScreenSession {
 }
 
 const MAX_BYTES = 8 * 1024 * 1024;
+/** Le conseiller qui gère les contenus ou qui publie les plans sur les écrans gère aussi la rotation. */
+const ADVISOR_CONTENT_PERMISSIONS = [
+  'DISPLAY_CONTENT_MANAGE',
+  'DISPLAY_PLAN_PUBLISH',
+];
 const RASTER_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const ACTIVE_INCIDENT_STATUSES = ['PRE_ALERT', 'ACTIVE', 'CONTAINED'];
 const EMERGENCY_COMMAND_TYPES = [
@@ -799,12 +804,14 @@ export class DisplayContentService {
         id: actor.userId,
         organizationId,
         isActive: true,
-        displayPermissions: { has: 'DISPLAY_CONTENT_MANAGE' as never },
+        displayPermissions: { hasSome: ADVISOR_CONTENT_PERMISSIONS as never[] },
       },
       select: { displayBuildingIds: true },
     });
     if (!user)
-      throw new ForbiddenException('Permission Display « contenus » requise.');
+      throw new ForbiddenException(
+        'Permission Display requise (contenus ou publication des plans).',
+      );
     return this.prisma.building.findMany({
       where: { organizationId, id: { in: user.displayBuildingIds } },
       select: { id: true, name: true, clientId: true },
@@ -1028,7 +1035,9 @@ export class DisplayContentService {
         where: {
           organizationId: row.organizationId,
           isActive: true,
-          displayPermissions: { has: 'DISPLAY_CONTENT_MANAGE' as never },
+          displayPermissions: {
+            hasSome: ADVISOR_CONTENT_PERMISSIONS as never[],
+          },
           displayBuildingIds: { hasSome: buildings.map((b) => b.id) },
         },
         select: { id: true },
