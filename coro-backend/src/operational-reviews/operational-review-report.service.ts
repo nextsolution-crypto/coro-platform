@@ -42,6 +42,49 @@ export class OperationalReviewReportService {
     return records.map((record, index) => ({ ...this.publicRecord(record, review.reference), isCurrent: index === 0 }));
   }
 
+  /**
+   * Vue d'ensemble pour le super-administrateur : métadonnées seulement
+   * (référence, organisation, bâtiment, origine, état, rapports). Les titres,
+   * constats et recommandations restent confidentiels au client.
+   */
+  async listForAdmin(take = 100) {
+    const reviews = await this.prisma.operationalReview.findMany({
+      orderBy: { updatedAt: 'desc' },
+      take: Math.min(Math.max(take, 1), 200),
+      select: {
+        id: true, reference: true, version: true, status: true, organizationId: true, buildingId: true,
+        incidentEventId: true, exerciseReportId: true, populationOperationalEventId: true,
+        finalizedAt: true, updatedAt: true,
+      },
+    });
+    const orgIds = Array.from(new Set(reviews.map((r) => r.organizationId)));
+    const buildingIds = Array.from(new Set(reviews.map((r) => r.buildingId).filter((id): id is string => Boolean(id))));
+    const [orgs, buildings, reports] = await Promise.all([
+      this.prisma.organization.findMany({ where: { id: { in: orgIds } }, select: { id: true, name: true } }),
+      buildingIds.length ? this.prisma.building.findMany({ where: { id: { in: buildingIds } }, select: { id: true, name: true } }) : Promise.resolve([]),
+      this.prisma.operationalReviewReport.findMany({
+        where: { operationalReviewId: { in: reviews.map((r) => r.id) }, language: 'FR', format: 'PDF' },
+        select: { operationalReviewId: true, reviewVersion: true, reportVersion: true, status: true },
+      }),
+    ]);
+    return reviews.map((r) => {
+      const own = reports.filter((rep) => rep.operationalReviewId === r.id && rep.reviewVersion === r.version);
+      const latest = [...own].sort((a, b) => b.reportVersion - a.reportVersion)[0];
+      return {
+        reference: r.reference,
+        reviewVersion: r.version,
+        status: r.status,
+        organizationName: orgs.find((o) => o.id === r.organizationId)?.name ?? null,
+        buildingName: buildings.find((b) => b.id === r.buildingId)?.name ?? null,
+        source: r.incidentEventId ? 'INCIDENT' : r.exerciseReportId ? 'EXERCISE' : r.populationOperationalEventId ? 'POPULATION' : 'OTHER',
+        finalizedAt: r.finalizedAt,
+        updatedAt: r.updatedAt,
+        reportCount: own.length,
+        latestReport: latest ? { reportVersion: latest.reportVersion, status: latest.status } : null,
+      };
+    });
+  }
+
   async findByReference(reference: string) {
     const review = await this.prisma.operationalReview.findUnique({ where: { reference }, select: { id: true, reference: true, version: true, status: true } });
     if (!review) throw new NotFoundException('REX introuvable.');
