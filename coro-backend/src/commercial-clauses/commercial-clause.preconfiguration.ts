@@ -113,7 +113,7 @@ const b01PreviousStandardClauseDrafts: Array<
     titleEN: 'Renewal',
     isRequired: true,
     applicabilities: all,
-    parameters: [p('renewalNoticeDays', 'DURATION_DAYS')],
+    parameters: [],
     legalReviewNotes:
       'Durée de renouvellement TO_CONFIRM; ne pas approuver avant décision.',
     textFR:
@@ -231,12 +231,12 @@ const b01PreviousStandardClauseDrafts: Array<
     titleEN: 'Delays',
     isRequired: true,
     applicabilities: all,
-    parameters: [p('delayThresholdDays', 'DURATION_DAYS')],
-    legalReviewNotes: 'Seuil TO_CONFIRM.',
+    parameters: [],
+    legalReviewNotes: "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : seuil de 30 jours fixé dans le texte.",
     textFR:
-      'Chaque partie informe rapidement l’autre d’un retard prévisible. Les conséquences d’un retard attribuable au Client, à un tiers ou à une dépendance seront évaluées de bonne foi; tout seuil contractuel demeure À CONFIRMER.',
+      "Chaque partie informe l’autre par écrit, avec diligence, de tout retard prévisible dans l’exécution de ses obligations, de sa cause et de sa durée estimée. Lorsqu’un retard est attribuable au Client (renseignements, accès au bâtiment, approbations ou ressources non fournis), à un tiers ou à une force majeure, les échéances de CORO sont prolongées d’une durée équivalente et CORO n’en est pas responsable. Si un retard attribuable au Client dépasse trente (30) jours civils, CORO peut facturer les services déjà rendus et convenir avec le Client d’un nouvel échéancier; tout frais de remobilisation est présenté au Client avant d’être engagé. Un retard n’entraîne aucune pénalité, sauf stipulation expresse dans l’offre acceptée.",
     textEN:
-      'Each party will promptly inform the other of a foreseeable delay. The effects of a delay attributable to the Customer, a third party or a dependency will be assessed in good faith; any contractual threshold remains TO BE CONFIRMED.',
+      "Each party promptly notifies the other in writing of any foreseeable delay in performing its obligations, its cause and its estimated duration. Where a delay is attributable to the Customer (information, building access, approvals or resources not provided), to a third party or to force majeure, CORO’s deadlines are extended by an equivalent period and CORO is not liable for it. If a delay attributable to the Customer exceeds thirty (30) calendar days, CORO may invoice services already rendered and agree with the Customer on a new schedule; any remobilization fee is presented to the Customer before it is incurred. A delay gives rise to no penalty unless expressly provided in the accepted offer.",
   },
   {
     category: 'ADDITIONAL_FEES',
@@ -257,12 +257,12 @@ const b01PreviousStandardClauseDrafts: Array<
     titleEN: 'Penalties and interest',
     isRequired: false,
     applicabilities: conditional,
-    parameters: [p('penaltyAmountMinor', 'MONEY_MINOR')],
-    legalReviewNotes: 'Aucun montant approuvé; validation juridique requise.',
+    parameters: [],
+    legalReviewNotes: "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : intérêt 1 %/mois (12 %/an), aucune pénalité implicite.",
     textFR:
-      'Aucune pénalité ni somme forfaitaire n’est applicable à moins d’être expressément indiquée dans l’offre acceptée et permise par la loi. Tout montant ou mécanisme demeure À CONFIRMER et doit faire l’objet d’une revue juridique.',
+      "Aucune pénalité, somme forfaitaire ni indemnité de résiliation n’est applicable, sauf si elle est expressément prévue dans l’offre acceptée. Toute somme impayée à son échéance porte intérêt au taux de un pour cent (1 %) par mois, soit douze pour cent (12 %) par année, à compter du trentième (30e) jour civil suivant l’échéance et après un avis écrit au Client. Les montants contestés de bonne foi et signalés avant l’échéance ne portent pas intérêt tant que la contestation est en cours de traitement.",
     textEN:
-      'No penalty or liquidated amount applies unless expressly stated in the accepted offer and permitted by law. Any amount or mechanism remains TO BE CONFIRMED and requires legal review.',
+      "No penalty, liquidated sum or termination fee applies unless expressly provided in the accepted offer. Any amount unpaid when due bears interest at the rate of one percent (1%) per month, being twelve percent (12%) per year, from the thirtieth (30th) calendar day after the due date and after written notice to the Customer. Amounts disputed in good faith and reported before the due date bear no interest while the dispute is being handled.",
   },
   {
     category: 'CONFIDENTIALITY',
@@ -405,9 +405,9 @@ const founderPolicyAlignment: Partial<
     legalReviewNotes:
       'Délai de remède commercial confirmé; exceptions légales et manquements graves à valider juridiquement.',
     textFR:
-      'Sous réserve des droits et exceptions prévus par la loi, une partie peut résilier l’entente pour un manquement contractuel important de l’autre partie qui demeure non corrigé trente (30) jours civils après la réception d’un avis écrit décrivant le manquement. Ce délai s’applique réciproquement lorsqu’un remède est possible. Un avis ne suspend ni ne résilie automatiquement l’entente. Les cas où la loi permet une résiliation immédiate, ainsi que les manquements graves ou irrémédiables, doivent faire l’objet d’une appréciation distincte. Aucune pénalité de résiliation n’est créée par la présente clause.',
+      'Sous réserve des droits et exceptions prévus par la loi, une partie peut résilier l’entente pour un manquement contractuel important de l’autre partie qui demeure non corrigé trente (30) jours civils après la réception d’un avis écrit décrivant le manquement. Ce délai s’applique réciproquement lorsqu’un remède est possible. Un avis ne suspend ni ne résilie automatiquement l’entente. Les cas où la loi permet une résiliation immédiate, ainsi que les manquements graves ou irrémédiables, doivent faire l’objet d’une appréciation distincte. Aucune pénalité de résiliation n’est créée par la présente clause. Les sommes dues pour les services rendus jusqu’à la date de résiliation demeurent payables. En cas de résiliation pour un manquement de CORO, le Client obtient le remboursement de la portion prépayée non utilisée. Le sort des données suit la clause « Conservation et retour des données ».',
     textEN:
-      'Subject to rights and exceptions under applicable law, either party may terminate the agreement for the other party’s material contractual breach that remains uncured thirty (30) calendar days after receipt of written notice describing the breach. This period applies reciprocally where cure is possible. Notice does not automatically suspend or terminate the agreement. Circumstances where immediate termination is permitted by law, as well as serious or irremediable breaches, require separate assessment. This clause creates no termination penalty.',
+      'Subject to rights and exceptions under applicable law, either party may terminate the agreement for the other party’s material contractual breach that remains uncured thirty (30) calendar days after receipt of written notice describing the breach. This period applies reciprocally where cure is possible. Notice does not automatically suspend or terminate the agreement. Circumstances where immediate termination is permitted by law, as well as serious or irremediable breaches, require separate assessment. This clause creates no termination penalty. Amounts owed for services rendered up to the termination date remain payable. If the agreement is terminated for CORO’s breach, the Customer receives a refund of the unused prepaid portion. Data is handled under the “Data retention and return” clause.',
   },
   SUPPORT_AND_MAINTENANCE: {
     legalReviewNotes:
@@ -459,11 +459,11 @@ const founderPolicyAlignment: Partial<
   },
   DATA_RETENTION_AND_RETURN: {
     legalReviewNotes:
-      'Validation technique requise pour les mécanismes d’exportation et la politique distincte de conservation des sauvegardes.',
+      "Approuvée par le fondateur le 2 déc. 2026 (revue interne) : remise sur 30 jours, suppression sous 90 jours, sauvegardes selon leur cycle.",
     textFR:
-      'Pendant les trente (30) jours civils suivant la fin du contrat, le Client peut demander le retour de ses données au moyen des mécanismes d’exportation techniquement pris en charge et sous réserve du droit applicable. Les données admissibles peuvent ensuite faire l’objet d’une suppression contrôlée ou d’une anonymisation, sous réserve des obligations de conservation légale, de preuve, de sécurité et de traçabilité. La suppression des sauvegardes suit une politique technique de conservation distincte qui doit être validée avant approbation juridique. Aucune date ferme d’achèvement de suppression ni aucun format d’exportation particulier n’est promis par le présent brouillon.',
+      "Pendant la durée de l’abonnement, le Client peut exporter ses documents et ses registres au moyen des fonctions d’exportation de la plateforme. Pendant les trente (30) jours civils suivant la fin du contrat, le Client peut demander par écrit la remise de ses données dans les formats offerts par la plateforme, notamment PDF pour les documents et CSV pour les registres. Après ce délai, CORO supprime ou anonymise les données du Client dans les quatre-vingt-dix (90) jours, sous réserve des renseignements qu’elle doit conserver en vertu de la loi (notamment fiscaux et le registre des incidents de confidentialité) et des journaux de sécurité. Les copies de sauvegarde sont effacées selon leur cycle de conservation technique et ne servent qu’à la restauration du service. CORO confirme la suppression par écrit sur demande.",
     textEN:
-      'For thirty (30) calendar days after contract termination, the Customer may request return of its data using technically supported export mechanisms and subject to applicable law. Eligible data may then be subject to controlled deletion or anonymization, subject to legal retention, evidence, security and traceability obligations. Backup deletion follows a separate technical retention policy that must be validated before legal approval. This draft promises neither a fixed deletion-completion deadline nor a particular export format.',
+      "During the subscription, the Customer may export its documents and registers using the platform’s export features. During the thirty (30) calendar days after the end of the contract, the Customer may request in writing the return of its data in the formats offered by the platform, including PDF for documents and CSV for registers. After that period, CORO deletes or anonymizes the Customer’s data within ninety (90) days, except information it must keep under the law (including tax records and the register of confidentiality incidents) and security logs. Backup copies are erased according to their technical retention cycle and are used only to restore the service. CORO confirms deletion in writing upon request.",
   },
   LIABILITY: {
     legalReviewNotes:
