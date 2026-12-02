@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 
 export class CreateTaskTemplateDto {
+  @IsOptional() @IsString() @MaxLength(80) taskListId?: string;
   @IsString() @MaxLength(120) categoryName: string;
   @IsString() @MaxLength(300) taskTitle: string;
   @IsOptional() @IsArray() @IsString({ each: true }) documentTypes?: string[];

@@ -79,7 +79,14 @@ export class TaskTemplatesService {
 
   async createGlobal(dto: any, actor: any) {
     return this.prisma.$transaction(async (tx) => {
-      const created = await tx.taskTemplate.create({ data: { categoryName: dto.categoryName, taskTitle: dto.taskTitle, documentTypes: dto.documentTypes || [], order: dto.order || 0, organizationId: null } });
+      // Une tâche globale appartient à une liste globale (sinon elle n'est importée nulle part).
+      let order = dto.order || 0;
+      if (dto.taskListId) {
+        const list = await tx.taskList.findFirst({ where: { id: dto.taskListId, organizationId: null, isActive: true }, select: { id: true } });
+        if (!list) throw new NotFoundException('Liste globale introuvable');
+        if (!dto.order) order = (await tx.taskTemplate.count({ where: { taskListId: list.id, isActive: true, categoryName: dto.categoryName } })) + 1;
+      }
+      const created = await tx.taskTemplate.create({ data: { taskListId: dto.taskListId || null, categoryName: dto.categoryName, taskTitle: dto.taskTitle, documentTypes: dto.documentTypes || [], order, organizationId: null } });
       await this.audit.record(tx, { actorUserId: actor.userId, action: 'GLOBAL_TASK_TEMPLATE_CREATED', targetType: 'TaskTemplate', targetId: created.id, targetLabel: created.taskTitle, afterData: { categoryName: created.categoryName, taskTitle: created.taskTitle } });
       return created;
     });
