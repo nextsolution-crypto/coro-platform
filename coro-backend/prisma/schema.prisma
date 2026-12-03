@@ -11526,3 +11526,70 @@ model DisplayContentPlay {
   @@unique([contentId, locationId, day])
   @@index([day])
 }
+
+// ── CORO Display : demandes de mise en service des clients (traitées par CORO) ──
+enum DisplayServiceRequestType {
+  NEW_SCREEN
+  PLAN_CHANGE
+  MOVE_SCREEN
+  REMOVE_SCREEN
+  SCREEN_DOWN
+  OTHER
+}
+
+enum DisplayServiceRequestStatus {
+  RECEIVED
+  PLANNED
+  IN_PROGRESS
+  DONE
+  REFUSED
+  CANCELLED
+}
+
+model DisplayServiceRequest {
+  id                      String                         @id @default(uuid())
+  reference               String                         @unique
+  organizationId          String
+  clientId                String
+  buildingId              String
+  locationId              String?
+  publicationId           String?
+  pointX                  Float?
+  pointY                  Float?
+  type                    DisplayServiceRequestType
+  status                  DisplayServiceRequestStatus    @default(RECEIVED)
+  floorLabel              String?
+  desiredPlace            String?
+  description             String
+  photoStorageKey         String?
+  photoMimeType           String?
+  plannedFor              DateTime?
+  refusalReason           String?
+  requestedByClientUserId String?
+  requestedByName         String
+  completedAt             DateTime?
+  completedPublicationId  String?
+  billable                Boolean                        @default(false)
+  billingAmountCents      Int?
+  billingNote             String?
+  billedAt                DateTime?
+  billedByUserId          String?
+  createdAt               DateTime                       @default(now())
+  updatedAt               DateTime                       @updatedAt
+  messages                DisplayServiceRequestMessage[]
+
+  @@index([status, type])
+  @@index([clientId, createdAt])
+}
+
+model DisplayServiceRequestMessage {
+  id         String                @id @default(uuid())
+  requestId  String
+  request    DisplayServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorType String
+  authorName String
+  body       String
+  createdAt  DateTime              @default(now())
+
+  @@index([requestId, createdAt])
+}

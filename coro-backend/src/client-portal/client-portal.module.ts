@@ -1,3 +1,4 @@
+import { DisplayTechnicianModule } from '../display-technician/display-technician.module';
 import { DisplayContentModule } from '../display-content/display-content.module';
 import { TrainingQuestionnairesModule } from '../training-questionnaires/training-questionnaires.module';
 import { Module } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { requireJwtSecret } from '../auth/auth-security.config';
 import { AuthModule } from '../auth/auth.module';
 import { ClientPilotPolicyService } from './client-pilot-policy.service';
 import {
+  ClientDisplayRequestsController,
   ClientDisplayContentController,
   ClientDisplayController,
 } from './client-display.controller';
@@ -44,6 +46,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
   imports: [
     PrismaModule,
     DisplayContentModule,
+    DisplayTechnicianModule,
     ExportModule,
     StorageModule,
     BookingsModule,
@@ -65,6 +68,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
   controllers: [
     ClientPortalController,
     ClientAuthController,
+    ClientDisplayRequestsController,
     ClientDisplayContentController,
     ClientDisplayController,
     ClientIncidentReportsController,

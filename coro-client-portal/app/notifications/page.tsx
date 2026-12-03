@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiGet, getUser } from '../store/auth';
 import PortalLayout from '../components/PortalLayout';
-import { Bell, FileText, CheckCircle, Clock, CalendarCheck, CalendarX, Sparkles, MonitorCheck, MonitorX } from 'lucide-react';
+import { Bell, FileText, CheckCircle, Clock, CalendarCheck, CalendarX, Sparkles, Monitor, MonitorCheck, MonitorX } from 'lucide-react';
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border: string }> = {
   TO_SIGN:      { icon: CheckCircle, color: '#8E44AD', bg: '#F4ECF7', border: '#D2B4DE' },
@@ -15,6 +15,9 @@ const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border
   PLATFORM_NEWS:     { icon: Sparkles,      color: '#2C3E50', bg: '#F8F9FA', border: '#DEE2E6' },
   DISPLAY_CONTENT_APPROVED: { icon: MonitorCheck, color: '#1E7B4F', bg: '#E6F6EE', border: '#B7E4CC' },
   DISPLAY_CONTENT_REJECTED: { icon: MonitorX,     color: '#C0392B', bg: '#FDECEA', border: '#F5C6C0' },
+  DISPLAY_REQUEST_UPDATED: { icon: Monitor,      color: '#8A6D1A', bg: '#FFF6DB', border: '#F5E3A3' },
+  DISPLAY_REQUEST_DONE:    { icon: MonitorCheck, color: '#1E7B4F', bg: '#E6F6EE', border: '#B7E4CC' },
+  DISPLAY_REQUEST_REFUSED: { icon: MonitorX,     color: '#C0392B', bg: '#FDECEA', border: '#F5C6C0' },
 };
 
 export default function NotificationsPage() {

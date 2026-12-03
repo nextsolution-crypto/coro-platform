@@ -6,6 +6,7 @@ import { SpatialModule } from '../spatial/spatial.module';
 import { StorageModule } from '../storage/storage.module';
 import { DisplayTechnicianController } from './display-technician.controller';
 import { DisplayTechnicianService } from './display-technician.service';
+import { DisplayServiceRequestsService } from './display-service-requests.service';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { DisplayTechnicianService } from './display-technician.service';
     DisplayWebModule,
   ],
   controllers: [DisplayTechnicianController],
-  providers: [DisplayTechnicianService],
-  exports: [DisplayTechnicianService],
+  providers: [DisplayTechnicianService, DisplayServiceRequestsService],
+  exports: [DisplayTechnicianService, DisplayServiceRequestsService],
 })
 export class DisplayTechnicianModule {}

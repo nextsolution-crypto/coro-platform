@@ -1,5 +1,7 @@
 import {
   Body,
+  Patch,
+  Query,
   Controller,
   Get,
   Param,
@@ -13,6 +15,8 @@ import type { Response } from 'express';
 import { SuperAdminOnly } from '../auth/platform-roles.decorator';
 import { PlatformRolesGuard } from '../auth/platform-roles.guard';
 import { DisplayTechnicianService } from './display-technician.service';
+import { DisplayServiceRequestsService } from './display-service-requests.service';
+import type { RequestUpdateInput } from './display-service-requests.service';
 import type {
   TechnicianFinalizeInput,
   TechnicianStartInput,
@@ -23,7 +27,10 @@ import type {
 @UseGuards(AuthGuard('jwt'), PlatformRolesGuard)
 @SuperAdminOnly()
 export class DisplayTechnicianController {
-  constructor(private readonly service: DisplayTechnicianService) {}
+  constructor(
+    private readonly service: DisplayTechnicianService,
+    private readonly requests: DisplayServiceRequestsService,
+  ) {}
 
   @Get('overview')
   overview() {
@@ -89,5 +96,52 @@ export class DisplayTechnicianController {
     @Request() req: { user: { userId: string } },
   ) {
     return this.service.activation(req.user.userId, locationId);
+  }
+
+  @Get('requests')
+  requestsList(@Query('scope') scope?: string) {
+    return this.requests.adminList(scope);
+  }
+
+  @Patch('requests/:id')
+  requestUpdate(
+    @Param('id') id: string,
+    @Body() body: RequestUpdateInput,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.requests.adminUpdate(req.user.userId, id, body);
+  }
+
+  @Post('requests/:id/messages')
+  requestMessage(
+    @Param('id') id: string,
+    @Body() body: { body?: string },
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.requests.adminMessage(req.user.userId, id, body.body);
+  }
+
+  @Post('requests/:id/billing')
+  requestBilling(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      billable?: boolean;
+      amountCents?: number | null;
+      note?: string | null;
+      billed?: boolean;
+    },
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.requests.adminBilling(req.user.userId, id, body);
+  }
+
+  @Get('requests/:id/photo')
+  async requestPhoto(@Param('id') id: string, @Res() res: Response) {
+    const file = await this.requests.adminPhoto(id);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(file.bytes);
   }
 }

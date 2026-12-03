@@ -16,6 +16,8 @@ import { ClientJwtGuard } from './client-jwt.guard';
 import { DisplayContentService } from '../display-content/display-content.service';
 import type { ContentUploadInput } from '../display-content/display-content.service';
 import { sendContentFile } from '../display-content/display-content.controller';
+import { DisplayServiceRequestsService } from '../display-technician/display-service-requests.service';
+import type { ClientRequestInput } from '../display-technician/display-service-requests.service';
 import {
   ClientDisplayService,
   type ClientDisplayActor,
@@ -118,5 +120,55 @@ export class ClientDisplayContentController {
     @Res() res: Response,
   ) {
     sendContentFile(res, await this.content.clientFile(req.clientUser, id));
+  }
+}
+
+/** Portail client : demandes de mise en service CORO Display (réalisées par CORO). */
+@Controller('client-portal/display/requests')
+@UseGuards(ClientJwtGuard)
+export class ClientDisplayRequestsController {
+  constructor(private readonly requests: DisplayServiceRequestsService) {}
+
+  @Get()
+  list(@Request() req: { clientUser: ClientDisplayActor }) {
+    return this.requests.clientList(req.clientUser);
+  }
+
+  @Post()
+  create(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Body() body: ClientRequestInput,
+  ) {
+    return this.requests.clientCreate(req.clientUser, body);
+  }
+
+  @Post(':id/messages')
+  message(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Param('id') id: string,
+    @Body() body: { body?: string },
+  ) {
+    return this.requests.clientMessage(req.clientUser, id, body.body);
+  }
+
+  @Post(':id/cancel')
+  cancel(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Param('id') id: string,
+  ) {
+    return this.requests.clientCancel(req.clientUser, id);
+  }
+
+  @Get(':id/photo')
+  async photo(
+    @Request() req: { clientUser: ClientDisplayActor },
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.requests.clientPhoto(req.clientUser, id);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(file.bytes);
   }
 }

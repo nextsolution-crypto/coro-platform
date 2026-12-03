@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SpatialActor } from '../spatial/spatial-authorization.service';
 import { SpatialService } from '../spatial/spatial.service';
 import { StorageService } from '../storage/storage.service';
+import { DisplayServiceRequestsService } from './display-service-requests.service';
 
 export interface TechnicianStartInput {
   buildingId?: string;
@@ -33,6 +34,7 @@ export interface TechnicianFinalizeInput {
   youAreHereY?: number;
   orientationDegrees?: number;
   note?: string;
+  serviceRequestId?: string | null;
 }
 
 const PDF_MAGIC = Buffer.from('%PDF-');
@@ -72,6 +74,7 @@ export class DisplayTechnicianService {
     private readonly renderJobs: DisplayPdfRenderJobService,
     private readonly renderer: DisplayPlanRendererService,
     private readonly web: DisplayWebService,
+    private readonly requests: DisplayServiceRequestsService,
   ) {}
 
   private actorFor(userId: string, organizationId: string): SpatialActor {
@@ -621,6 +624,13 @@ export class DisplayTechnicianService {
       } as never,
       actor,
     );
+    if (input.serviceRequestId)
+      await this.requests.completeFromPublication(
+        userId,
+        input.serviceRequestId,
+        published.id,
+        draft.locationId,
+      );
     const location = await this.prisma.displayLocation.findUnique({
       where: { id: draft.locationId },
       select: { publicDisplayId: true, label: true },

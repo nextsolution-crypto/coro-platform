@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-02.6';
+export const MANUAL_VERSION = '2026-12-02.7';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1605,15 +1605,15 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Ouvrez CORO Display dans le menu du portail. Filtrez par bâtiment ou utilisez Rechercher.',
       'Utilisez Prévisualiser pour voir le plan, Ajuster pour le zoom, ou Plein écran. Copier l’URL donne l’adresse de l’affichage.',
-      'Si une information est fausse (sortie, point de rassemblement, « Vous êtes ici »…), utilisez Proposer une correction : choisissez la catégorie et la priorité suggérée (Information, Mineure, Majeure, Critique), décrivez l’erreur, puis Soumettre l’observation.',
-      'Suivez vos demandes dans Mes propositions : référence, plan, priorité, statut et date de mise à jour.',
+      'Si une information est fausse (sortie, point de rassemblement, « Vous êtes ici »…), utilisez Proposer une correction : cliquez sur le plan à l’endroit de l’erreur, choisissez la catégorie et la priorité suggérée (Information, Mineure, Majeure, Critique), décrivez l’erreur, puis Envoyer la demande de modification. Elle rejoint vos Demandes de mise en service, traitées par CORO.',
+      'Les observations envoyées avant décembre 2026 restent visibles dans Mes propositions ; les nouvelles corrections se suivent dans Demandes de mise en service.',
       'La section Contenus d’affichage, sur la même page, sert à proposer des messages à diffuser entre deux passages du plan (voir le chapitre « Proposer vos contenus d’affichage »).',
     ],
     'Votre observation est enregistrée avec une référence et suivie jusqu’à sa clôture.',
     ['coro-client-portal/app/display/page.tsx'],
     ['Permission de consultation des plans CORO Display sur le bâtiment.'],
     [
-      'Une observation ne modifie pas le plan affiché : la correction suit le circuit d’approbation de votre firme-conseil.',
+      'Une demande de modification ne change pas le plan affiché : CORO corrige le plan, le publie, puis la demande passe à Terminée.',
       'Pour une erreur dangereuse sur un plan affiché, prévenez aussi directement le responsable du bâtiment.',
     ],
   ),
@@ -1663,6 +1663,9 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Le plan est en ligne : les écrans déjà activés à cet emplacement l’affichent dans les 30 secondes et l’ancienne version est remplacée automatiquement.',
       'Pour un nouvel écran, cliquez Générer le code d’activation, ouvrez l’adresse affichée sur l’écran, saisissez le code (valide 15 minutes) et passez le navigateur en plein écran.',
       'Onglet Écrans : tous les écrans de tous les clients, avec le plan en ligne et l’état de connexion (En ligne, Hors ligne depuis…, Jamais connecté). Remplacer le plan ouvre l’assistant déjà rempli ; Code d’activation en génère un nouveau.',
+      'Onglet Demandes : les demandes des clients, les pannes en premier (URGENT). Ouvrez une demande pour lire le détail, voir la photo et répondre au client. Planifier (avec la date), En cours, Terminée ou Refuser (raison obligatoire, visible par le client) : le client est avisé à chaque étape.',
+      'Traiter avec l’assistant ouvre l’assistant déjà rempli à partir de la demande ; à la publication, la demande passe seule à Terminée.',
+      'Onglet À facturer : chaque demande Nouvel écran terminée s’y inscrit. Saisissez le montant, Enregistrer, puis Marquer facturée une fois la facture émise.',
     ],
     'Le plan approuvé est affiché sur l’écran de l’emplacement, avec le repère « Vous êtes ici » au bon endroit et dans la bonne direction.',
     [
@@ -1816,6 +1819,34 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Image PNG, JPEG ou WebP, 8 Mo au maximum ; format écran 16:9 (par exemple 1920 × 1080) et texte lisible à distance conseillés.',
       'Rien n’est diffusé sans l’approbation de CORO. Pendant un incident ou un exercice, vos messages sont suspendus et seul le plan reste affiché.',
       'Les publicités vendues par vous peuvent donner lieu à une redevance à CORO selon votre entente.',
+    ],
+  ),
+  article(
+    'display-demandes-client',
+    'Demander une mise en service CORO Display (nouvel écran, modification, panne)',
+    'CORO Display',
+    client,
+    '/display',
+    ['display', 'demande', 'mise en service', 'nouvel écran', 'installer', 'modification', 'déplacer', 'retirer', 'panne', 'écran noir', 'supprimer'],
+    'Demander à CORO un nouvel écran, une modification de plan, un déplacement, un retrait ou une réparation, et suivre la demande jusqu’à sa réalisation.',
+    [
+      'Ouvrez CORO Display dans le menu du portail, section Demandes de mise en service, puis Nouvelle demande.',
+      'Choisissez le type : Nouvel écran, Modification du plan, Déplacement d’un écran, Retrait d’un écran, Écran en panne ou Autre demande.',
+      'Choisissez le bâtiment. Pour une modification, un déplacement, un retrait ou une panne, choisissez l’écran concerné. Pour un nouvel écran, indiquez l’étage et l’endroit souhaité.',
+      'Décrivez la demande et ajoutez au besoin une photo (PNG, JPEG ou WebP, 8 Mo au maximum), puis Envoyer la demande à CORO. Une référence DS-AAAA-NNN vous est donnée.',
+      'Pour une erreur sur un plan affiché, vous pouvez aussi utiliser Proposer une correction après Prévisualiser : cliquez sur le plan à l’endroit de l’erreur ; la demande de modification est créée avec ce point.',
+      'Suivez le statut : Reçue, Planifiée (avec la date d’intervention), En cours, Terminée ou Refusée (avec la raison). Une notification vous avise à chaque étape.',
+      'Cliquez sur la référence pour voir le détail et échanger des messages avec CORO. Tant qu’elle est Reçue, une demande peut être annulée.',
+    ],
+    'CORO réalise la mise en service et vous voyez la demande passer à Terminée ; le nouveau plan s’affiche alors sur l’écran.',
+    [
+      'coro-client-portal/app/display/DisplayRequests.tsx',
+      'coro-backend/src/display-technician/display-service-requests.service.ts',
+    ],
+    ['Accès CORO Display sur le bâtiment.'],
+    [
+      'Pour un danger immédiat (issue bloquée, équipement manquant), prévenez aussi sans délai le responsable du bâtiment : une demande ne déclenche ni alerte ni incident.',
+      'La mise en service d’un nouvel écran peut être facturée selon votre entente avec CORO.',
     ],
   ),
   article(
