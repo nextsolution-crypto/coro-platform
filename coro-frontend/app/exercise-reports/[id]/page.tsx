@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Download, FileArchive, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Download, Eye, FileArchive, RefreshCw } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import api from '@/lib/api';
 import styles from './report.module.css';
@@ -19,12 +19,13 @@ export default function ExerciseReportPage() {
   useEffect(() => { void load(); }, [load]);
   async function transition(action: string) { setBusy(true); setError(''); try { const response = await api.post(`/exercise-reports/${id}/${action}`, { lockVersion: report.lockVersion, requestId: crypto.randomUUID(), reason }); setReport(response.data); } catch (caught: any) { setError(caught?.response?.data?.message ?? 'Transition refusée. Actualisez le rapport.'); } finally { setBusy(false); } }
   async function download(version: number) { const response = await api.get(`/exercise-reports/${id}/versions/${version}/download`, { responseType: 'blob' }); const url = URL.createObjectURL(response.data); const a = document.createElement('a'); a.href = url; a.download = `rapport-exercice-${id}-v${version}.pdf`; a.click(); URL.revokeObjectURL(url); }
+  async function preview() { setBusy(true); setError(''); try { const response = await api.get(`/exercise-reports/${id}/preview`, { responseType: 'blob' }); const url = URL.createObjectURL(response.data); const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = `apercu-rapport-exercice-${id}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); } catch { setError('L’aperçu PDF n’a pas pu être produit. Réessayez dans un moment.'); } finally { setBusy(false); } }
   async function closure() { const response = await api.get(`/exercise-reports/${id}/closure-export`, { responseType: 'blob' }); const url = URL.createObjectURL(response.data); const a = document.createElement('a'); a.href = url; a.download = `cloture-exercice-${id}.tar.gz`; a.click(); URL.revokeObjectURL(url); }
   if (!report) return <AppLayout><main className={styles.page}><button className={styles.back} onClick={() => router.back()}><ArrowLeft size={18}/>Retour</button><p role="status">{error || 'Chargement…'}</p></main></AppLayout>;
   const actions = report.status === 'DRAFT' ? [['submit-review','Soumettre en revue']] : report.status === 'IN_REVIEW' ? [['review','Confirmer la revue'],['reject','Retourner pour correction'],['approve','Approuver']] : report.status === 'APPROVED' ? [['publish','Publier']] : report.status === 'PUBLISHED' ? [['revisions','Ouvrir une nouvelle révision']] : [];
   return <AppLayout><main className={styles.page}>
     <button className={styles.back} onClick={() => router.back()}><ArrowLeft size={18}/>Activités</button>
-    <header className={styles.header}><div><span className={styles.eyebrow}>PREUVE DE CONTINUITÉ</span><h1>{report.activityLabel}</h1><p>{report.buildingName} · {report.buildingAddress}</p></div><button className={styles.secondary} onClick={() => void load()}><RefreshCw size={16}/>Actualiser</button></header>
+    <header className={styles.header}><div><span className={styles.eyebrow}>PREUVE DE CONTINUITÉ</span><h1>{report.activityLabel}</h1><p>{report.buildingName} · {report.buildingAddress}</p></div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className={styles.secondary} disabled={busy} onClick={() => void preview()}><Eye size={16}/>{busy ? 'Préparation…' : 'Aperçu PDF'}</button><button className={styles.secondary} onClick={() => void load()}><RefreshCw size={16}/>Actualiser</button></div></header>
     <div className={styles.status}><strong>{labels[report.status] ?? report.status}</strong><span>LockVersion {report.lockVersion}</span><span>{report.type}</span></div>
     {error && <p className={styles.error} role="alert">{error}</p>}
     <section className={styles.card}><h2>Décision gouvernée</h2><label htmlFor="reason">Justification obligatoire</label><textarea id="reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={1000}/><div className={styles.actions}>{actions.map(([action,label]) => <button key={action} disabled={busy || reason.trim().length < 3} onClick={() => void transition(action)}>{label}</button>)}</div></section>

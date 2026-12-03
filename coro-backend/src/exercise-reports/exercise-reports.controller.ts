@@ -258,6 +258,20 @@ export class ExerciseReportsController {
     return this.governance.newRevision(id, dto, req.user);
   }
 
+  @Get('exercise-reports/:id/preview')
+  @EvidenceReadAccess()
+  async preview(
+    @Param('id') id: string,
+    @Request() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ) {
+    const pdf = await this.governance.preview(id, req.user);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Disposition', 'inline; filename="apercu-rapport-exercice.pdf"');
+    res.send(pdf);
+  }
+
   @Get('exercise-reports/:id/versions')
   versions(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
     return this.governance.versions(id, req.user);

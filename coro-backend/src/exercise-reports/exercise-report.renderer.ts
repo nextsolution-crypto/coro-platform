@@ -1,6 +1,15 @@
+import { Logger } from '@nestjs/common';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { launchHardenedPdfBrowser } from '../pdf-engine/hardened-pdf-browser';
+import {
+  ExerciseReportBranding,
+  buildExerciseReportDocument,
+} from './exercise-report.html';
 
+/** Ancien rendu texte (pdf-lib), conservé comme repli. */
 export const EXERCISE_REPORT_GENERATOR_VERSION = 'coro-exercise-report/1.0.0';
+/** Rendu officiel mis en page (gabarit de référence). */
+export const EXERCISE_REPORT_LAYOUT_GENERATOR_VERSION = 'coro-exercise-report/2.0.0';
 
 const clean = (value: unknown) =>
   String(value ?? '')
@@ -8,6 +17,59 @@ const clean = (value: unknown) =>
     .trim();
 
 export class ExerciseReportRenderer {
+  private readonly logger = new Logger(ExerciseReportRenderer.name);
+
+  /**
+   * PDF mis en page (Chromium durci, réseau et JavaScript coupés). En cas d'échec
+   * du moteur, repli sur le rendu texte pour ne jamais bloquer une publication.
+   */
+  async renderOfficial(
+    report: any,
+    version: number,
+    template: any,
+    branding: ExerciseReportBranding,
+    options: { preview?: boolean } = {},
+  ): Promise<{ pdf: Buffer; generator: string }> {
+    try {
+      const doc = buildExerciseReportDocument(report, branding, {
+        preview: options.preview,
+        versionNumber: options.preview ? undefined : version,
+      });
+      const browser = await launchHardenedPdfBrowser();
+      try {
+        const page = await browser.newPage();
+        await page.setContent(doc.html, { waitUntil: 'load' });
+        const bytes = await page.pdf({
+          format: 'Letter',
+          printBackground: true,
+          displayHeaderFooter: true,
+          headerTemplate: doc.headerTemplate,
+          footerTemplate: doc.footerTemplate,
+          margin: { top: '26mm', right: '18mm', bottom: '20mm', left: '18mm' },
+        });
+        const pdf = await PDFDocument.load(bytes);
+        pdf.setTitle(`Rapport d'exercice - ${String(report.activityLabel ?? '')}`);
+        pdf.setAuthor(branding.organizationName || 'CORO');
+        pdf.setCreator(EXERCISE_REPORT_LAYOUT_GENERATOR_VERSION);
+        pdf.setProducer('CORO');
+        return {
+          pdf: Buffer.from(await pdf.save({ useObjectStreams: false })),
+          generator: EXERCISE_REPORT_LAYOUT_GENERATOR_VERSION,
+        };
+      } finally {
+        await browser.close();
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Rendu mis en page indisponible, repli sur le rendu texte : ${String((error as { message?: unknown })?.message ?? error).slice(0, 200)}`,
+      );
+      return {
+        pdf: await this.render(report, version, template),
+        generator: EXERCISE_REPORT_GENERATOR_VERSION,
+      };
+    }
+  }
+
   async render(report: any, version: number, template: any): Promise<Buffer> {
     const pdf = await PDFDocument.create();
     const regular = await pdf.embedFont(StandardFonts.Helvetica);
