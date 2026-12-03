@@ -22,6 +22,15 @@ describe('Exception démo : analyse IA des photos de visite terrain', () => {
     expect(prisma.demoCommunicationEvent.upsert.mock.calls[0][0].create.simulated).toBe(false);
   });
 
+  it.each(['EXERCISE_VOICE_TRANSCRIPTION', 'EXERCISE_REPORT_PREFILL'])(
+    'laisse passer %s (rapports d’exercice) en démo SIMULATE',
+    async (operation) => {
+      const { policy } = service('SIMULATE');
+      const decision = await policy.evaluate({ organizationId: 'demo', channel: 'AI_PROVIDER' as any, operation, payload: {} });
+      expect(decision.disposition).toBe('LIVE');
+    },
+  );
+
   it('garde les autres usages de l’IA simulés en démo', async () => {
     const { policy } = service('SIMULATE');
     const decision = await policy.evaluate({ organizationId: 'demo', channel: 'AI_PROVIDER' as any, operation: 'CUSTOM_PROCEDURE_GENERATION', payload: {} });
