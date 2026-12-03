@@ -11639,3 +11639,51 @@ model FieldVisitPhoto {
   @@index([projectId, createdAt])
   @@index([organizationId, status])
 }
+
+/// Notes vocales, transcriptions importées (PDF de Wave, texte) et pré-remplissage IA d'un rapport d'exercice.
+/// kind : AUDIO | PDF | TEXT ; status : PROCESSING | READY | FAILED ; tag : NOTE | INPUT | RESPONSE | POSITIVE | GAP.
+model ExerciseVoiceNote {
+  id                String    @id @default(uuid())
+  organizationId    String
+  reportId          String
+  kind              String
+  status            String    @default("PROCESSING")
+  tag               String    @default("NOTE")
+  storageKey        String?   @unique
+  sha256            String?   @db.Char(64)
+  mimeType          String?
+  sizeBytes         Int?
+  fileName          String?
+  durationSeconds   Int?
+  recordedAt        DateTime?
+  transcript        String?
+  transcriptModel   String?
+  error             String?
+  usedForPrefillAt  DateTime?
+  createdById       String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([reportId, createdAt])
+  @@index([organizationId, status])
+}
+
+/// Proposition de pré-remplissage d'un rapport d'exercice par CORO AI (jamais écrite au rapport sans validation humaine).
+/// status : PROCESSING | READY | FAILED | APPLIED
+model ExercisePrefillRun {
+  id             String    @id @default(uuid())
+  organizationId String
+  reportId       String
+  status         String    @default("PROCESSING")
+  noteIds        String[]
+  proposal       Json?
+  model          String?
+  error          String?
+  createdById    String
+  appliedById    String?
+  appliedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([reportId, createdAt])
+}
