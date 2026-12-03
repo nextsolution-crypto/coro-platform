@@ -1243,6 +1243,20 @@ export default function ConfiguratorPage() {
         <div className="flex-1 min-w-0 xl:overflow-y-auto p-3 sm:p-4 lg:p-6">
           {currentSection && (
             <div>
+              {/* Tablette en portrait et téléphone : la liste des sections est masquée, ce bouton l'ouvre. */}
+              <button
+                type="button"
+                onClick={() => setNavPanelOpen(true)}
+                className="lg:hidden w-full mb-4 flex items-center justify-between gap-3 rounded-md px-4 text-left"
+                style={{ minHeight: 48, border: '1px solid #DEE2E6', background: '#FFFFFF', color: '#2C3E50' }}
+                aria-haspopup="dialog"
+                aria-expanded={navPanelOpen}
+              >
+                <span className="text-sm font-semibold">☰ Sections</span>
+                <span className="text-sm" style={{ color: '#6C757D' }}>
+                  {activeSection + 1} / {sections.length} — {currentSection.title}
+                </span>
+              </button>
               <div className="flex items-start gap-3 mb-5 sm:mb-6">
                 <span className="text-2xl sm:text-3xl flex-shrink-0">{currentSection.icon}</span>
                 <div>
