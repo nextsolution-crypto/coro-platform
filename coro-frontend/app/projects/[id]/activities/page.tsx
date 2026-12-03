@@ -239,8 +239,8 @@ export default function ActivitiesPage() {
             onClick={() => router.push(`/projects/${projectId}`)}>
             {project?.name}
           </span>
-          <span className="hidden sm:inline" style={{ color: '#DEE2E6' }}>|</span>
-          <span className="hidden sm:inline text-sm font-medium whitespace-nowrap" style={{ color: '#C0392B' }}>Activités annuelles</span>
+          <span className="hidden lg:inline" style={{ color: '#DEE2E6' }}>|</span>
+          <span className="hidden lg:inline text-sm font-medium whitespace-nowrap" style={{ color: '#C0392B' }}>Activités annuelles</span>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button onClick={handleDuplicate} disabled={duplicating || activities.length === 0}
@@ -249,7 +249,7 @@ export default function ActivitiesPage() {
             onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8F9FA'}
             onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
             <Copy size={14} />
-            {duplicating ? 'Duplication...' : <><span className="sm:hidden">Dupliquer</span><span className="hidden sm:inline">Dupliquer pour l&apos;an prochain</span></>}
+            {duplicating ? 'Duplication...' : <><span className="lg:hidden">Dupliquer</span><span className="hidden lg:inline">Dupliquer pour l&apos;an prochain</span></>}
           </button>
           <button onClick={() => setShowAddModal(true)}
             className="text-white text-sm font-medium px-3 sm:px-4 py-2 rounded flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap"
@@ -257,7 +257,7 @@ export default function ActivitiesPage() {
             onMouseEnter={e => e.currentTarget.style.backgroundColor = '#A93226'}
             onMouseLeave={e => e.currentTarget.style.backgroundColor = '#C0392B'}>
             <Plus size={15} />
-            <span className="sm:hidden">Ajouter</span><span className="hidden sm:inline">Ajouter une activité</span>
+            <span className="lg:hidden">Ajouter</span><span className="hidden lg:inline">Ajouter une activité</span>
           </button>
         </div>
       </div>
