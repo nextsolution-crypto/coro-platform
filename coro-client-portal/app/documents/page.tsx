@@ -75,6 +75,32 @@ const DOC_COLORS: Record<string, string> = {
   PUE: "#16A085",
 };
 
+function PendingExerciseReports() {
+  const router = useRouter();
+  const [pending, setPending] = useState<Array<{ id: string; projectId: string; activityLabel: string; buildingName: string }>>([]);
+  useEffect(() => {
+    apiGet("/client-portal/exercise-reports")
+      .then((list: any[]) => setPending((list || []).filter((r) => r.status === "AWAITING" && !r.myDecision && !r.revisionInProgress)))
+      .catch(() => setPending([]));
+  }, []);
+  if (!pending.length) return null;
+  return (
+    <div role="status" style={{ background: "#FFF8E1", border: "1px solid #F5D78E", borderRadius: 6, padding: "12px 14px", margin: "0 0 16px", color: "#5C4300" }}>
+      <strong>{pending.length === 1 ? "Un rapport d’exercice attend votre approbation" : `${pending.length} rapports d’exercice attendent votre approbation`}</strong>
+      <ul style={{ margin: "6px 0 0 18px", padding: 0 }}>
+        {pending.map((r) => (
+          <li key={r.id} style={{ margin: "4px 0" }}>
+            <button type="button" onClick={() => router.push(`/documents/${r.projectId}`)}
+              style={{ background: "none", border: 0, padding: 0, color: "#7A5200", textDecoration: "underline", cursor: "pointer", font: "inherit", minHeight: 32, textAlign: "left" }}>
+              {r.activityLabel} — {r.buildingName}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function DocumentsPage() {
   const router = useRouter();
 
@@ -190,6 +216,7 @@ export default function DocumentsPage() {
   return (
     <PortalLayout>
       <div className={styles.page}>
+        <PendingExerciseReports />
         {/* En-tête */}
         <header className={styles.header}>
           <p className={`${styles.eyebrow} coro-eyebrow`}>Conformité</p>

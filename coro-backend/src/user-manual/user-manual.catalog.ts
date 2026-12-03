@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-03.3';
+export const MANUAL_VERSION = '2026-12-03.4';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1030,6 +1030,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Touchez Pré-remplir le rapport avec CORO AI. Après environ une minute, une proposition apparaît, section par section : synthèse, participants, chronologie, points positifs, lacunes numérotées L1, L2… avec priorité, impact et recommandation, puis plan d’action.',
       'Relisez la proposition : décochez ce qui ne convient pas, corrigez le texte, et lisez l’encadré À compléter, qui liste ce qui manquait dans vos notes. Les numéros [N] renvoient aux notes sources.',
       'Touchez Ajouter les éléments retenus au rapport. Les éléments ajoutés portent la mention IA dans le rapport. Vous pouvez ajouter d’autres notes et relancer : seuls les nouveaux éléments retenus s’ajoutent.',
+      'Après la revue interne, publiez le rapport : la version officielle est envoyée au portail du client pour approbation et signature, comme un plan. Le bloc Approbation du client suit l’envoi, les relances et la réponse ; le PDF signé inclut l’attestation d’approbation. Si le client demande une correction, ouvrez une nouvelle révision et publiez-la de nouveau.',
       'Touchez Aperçu PDF, en haut du rapport, pour voir le document final mis en page (logo et nom de votre organisation, sections 1 à 7, lacunes, plan d’action, cote globale). L’aperçu porte la mention « Aperçu — non officiel » ; la version officielle est produite à la publication.',
     ],
     'Le brouillon du rapport contient les éléments que vous avez validés, avec leur origine.',
@@ -1041,6 +1042,27 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'La première utilisation du micro demande une autorisation du navigateur. Sur iPad, utilisez Safari ou Chrome à jour.',
       'Évitez de dicter des renseignements personnels inutiles (santé, coordonnées personnelles).',
     ],
+  ),
+  article(
+    'rapport-exercice-signature-client',
+    'Approuver et signer un rapport d’exercice',
+    'Apprentissage',
+    client,
+    '/documents',
+    ['rapport', 'exercice', 'signer', 'signature', 'approuver', 'correction', 'évacuation', 'table'],
+    'Consulter le rapport officiel d’un exercice, puis l’approuver et le signer, ou demander une correction.',
+    [
+      'Quand un rapport d’exercice est publié, vous recevez un courriel et un bandeau l’annonce en haut de Documents.',
+      'Ouvrez le document du bâtiment concerné, puis la section Rapports d’exercice.',
+      'Touchez Consulter le rapport (PDF) pour le lire.',
+      'S’il est conforme, touchez Approuver et signer, inscrivez votre nom complet et, au besoin, un commentaire, puis Signer.',
+      'Sinon, touchez Demander une correction et décrivez ce qu’il faut changer : votre conseiller est avisé et vous renverra une nouvelle version.',
+      'Une fois signé, Télécharger le rapport signé donne le PDF officiel suivi de l’attestation d’approbation (nom, date, heure, version et empreinte du document).',
+    ],
+    'Le rapport est signé et l’attestation est jointe au PDF officiel.',
+    ['coro-client-portal/app/documents/[id]/ExerciseReportsSection.tsx'],
+    undefined,
+    ['Des rappels automatiques sont envoyés tous les 3 jours ouvrables, jusqu’à 5 fois, tant que le rapport n’est ni signé ni commenté.', 'La signature vaut pour la version affichée ; une nouvelle version devra être approuvée de nouveau.'],
   ),
   article(
     'rex-client',

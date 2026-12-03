@@ -26,6 +26,7 @@ import { PrivacyIncidentsModule } from './privacy-incidents/privacy-incidents.mo
 import { DisplayContentModule } from './display-content/display-content.module';
 import { DisplayTechnicianModule } from './display-technician/display-technician.module';
 import { FieldVisitModule } from './field-visit/field-visit.module';
+import { ExerciseReportClientModule } from './exercise-report-client/exercise-report-client.module';
 import { ProceduresModule } from './procedures/procedures.module';
 import { SupportModule } from './support/support.module';
 import { VersionsModule } from './versions/versions.module';
@@ -158,6 +159,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     DisplayContentModule,
     DisplayTechnicianModule,
     FieldVisitModule,
+    ExerciseReportClientModule,
     ProceduresModule,
     SupportModule,
     VersionsModule,
