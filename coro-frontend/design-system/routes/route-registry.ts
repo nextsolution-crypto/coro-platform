@@ -77,6 +77,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/projects/[id]', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'documents'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/projects/[id]/activities', family: 'work', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind', 'css-module'], sensitivity: ['destructive'] },
   { pattern: '/projects/[id]/mandate', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'emergency-content'], validation: ['test:skin', 'test:design-system'] },
+  { pattern: '/projects/[id]/visite', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/projects/[id]/procedures', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'emergency-content'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/security-workstation', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['css-module', 'inline-hex'], sensitivity: ['documents', 'emergency-content', 'permissions'], validation: ['test:security-workstation', 'test:skin', 'test:design-system'] },
   { pattern: '/timelog', family: 'work', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
