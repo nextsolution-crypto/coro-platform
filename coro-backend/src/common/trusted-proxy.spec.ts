@@ -26,6 +26,27 @@ describe('configureTrustedProxies (audit M3-02)', () => {
     expect(res.body.ip).toBe('203.0.113.7');
   });
 
+  it('retient l’adresse du client transmise par Cloudflare, pas celle du serveur Cloudflare', async () => {
+    const res = await request(app())
+      .get('/ip')
+      .set('X-Forwarded-For', '203.0.113.7, 172.70.50.170');
+    expect(res.body.ip).toBe('203.0.113.7');
+  });
+
+  it('ignore une adresse inventée par le client devant Cloudflare', async () => {
+    const res = await request(app())
+      .get('/ip')
+      .set('X-Forwarded-For', '198.51.100.9, 203.0.113.7, 2606:4700::1');
+    expect(res.body.ip).toBe('203.0.113.7');
+  });
+
+  it('ne fait pas confiance à un relais public qui n’est pas Cloudflare', async () => {
+    const res = await request(app())
+      .get('/ip')
+      .set('X-Forwarded-For', '198.51.100.9, 8.8.8.8');
+    expect(res.body.ip).toBe('8.8.8.8');
+  });
+
   it('keeps the socket address when no proxy header is present', async () => {
     const res = await request(app()).get('/ip');
     expect(res.body.ip).toMatch(/127\.0\.0\.1|::1/);
