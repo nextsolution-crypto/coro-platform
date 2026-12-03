@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PlatformPermission, Prisma } from '@prisma/client';
 import { PlatformAuthorityService } from '../auth/platform-authority.service';
-import { AdviserActor, projectAccessWhere } from '../auth/project-access';
+import { AdviserActor, projectAccessWhere, projectReadWhere } from '../auth/project-access';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface ExerciseReportResourceScope {
@@ -66,9 +66,9 @@ export class ExerciseReportAccessService {
     return { ...this.scope(canonical), authorization: 'PLATFORM_AUTHORITY' };
   }
 
-  /** Governed lifecycle/export path: customer identities never inherit
-   * Platform Authority from their tenant role. The target tenant is resolved
-   * from the canonical report before the exact permission is evaluated. */
+  /** Cycle de vie et exports : les conseillers de l'organisation du rapport y accèdent
+   * par leur projet (lecture) ; les autres identités passent par l'autorité de plateforme,
+   * évaluée sur l'organisation canonique du rapport. */
   async governedReport(
     id: string,
     actor: AdviserActor,
@@ -93,6 +93,16 @@ export class ExerciseReportAccessService {
       canonical.building.organizationId !== canonical.organizationId ||
       canonical.project.buildingId !== canonical.buildingId
     ) throw this.notFound();
+    // Circuit des documents de conformité (comme les plans) : le conseiller produit,
+    // un collègue de la même organisation révise, approuve ou renvoie en correction.
+    // La règle « le producteur ne s'approuve pas » est appliquée par la gouvernance.
+    if (actor.organizationId === canonical.organizationId) {
+      const readable = await this.prisma.exerciseReport.count({
+        where: { id, project: { is: projectReadWhere(actor) } },
+      });
+      if (readable !== 1) throw this.notFound();
+      return { ...this.scope(canonical), authorization: 'CUSTOMER_PROJECT_SCOPE' };
+    }
     try {
       await this.authority.requirePermission(actor, permission, canonical.organizationId);
     } catch {

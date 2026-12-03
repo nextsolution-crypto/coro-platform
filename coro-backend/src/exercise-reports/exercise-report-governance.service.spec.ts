@@ -158,21 +158,12 @@ describe('ExerciseReportGovernanceService', () => {
     expect(h.tx.exerciseReportAuditEvent.create).not.toHaveBeenCalled();
   });
 
-  it('enforces reviewer-approver separation', async () => {
-    const h = harness({
-      ...report,
-      status: ExerciseReportStatus.IN_REVIEW,
-      reviewedAt: new Date(),
-      reviewedById: actor.userId,
-    });
-    await expect(
-      h.service.approve(report.id, dto, actor),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(h.authority.requirePermission).toHaveBeenCalledWith(
-      actor,
-      PlatformPermission.EXERCISE_REPORT_APPROVE,
-      'org-1',
-    );
+  it('le producteur du rapport ne peut ni l’approuver ni le renvoyer : un collègue doit le réviser', async () => {
+    for (const producer of [{ reviewSubmittedById: actor.userId }, { createdById: actor.userId }]) {
+      const h = harness({ ...report, status: ExerciseReportStatus.IN_REVIEW, ...producer });
+      await expect(h.service.approve(report.id, dto, actor)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(h.service.reject(report.id, dto, actor)).rejects.toBeInstanceOf(ForbiddenException);
+    }
   });
 
   it('denies portfolio aggregation without an explicit active Network assignment', async () => {
