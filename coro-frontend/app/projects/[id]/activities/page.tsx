@@ -227,52 +227,52 @@ export default function ActivitiesPage() {
     <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
 
       {/* Topbar */}
-      <div className="flex items-center justify-between px-6 py-4 sticky top-0 z-40"
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 sticky top-0 z-40"
         style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid #DEE2E6', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <h1 className="text-xl font-bold cursor-pointer" style={{ color: '#2C3E50' }}
             onClick={() => router.push('/dashboard')}>
             CO<span style={{ color: '#C0392B' }}>RO</span>
           </h1>
           <span style={{ color: '#DEE2E6' }}>|</span>
-          <span className="text-sm cursor-pointer" style={{ color: '#6C757D' }}
+          <span className="text-sm cursor-pointer truncate min-w-0" style={{ color: '#6C757D' }} title={project?.name}
             onClick={() => router.push(`/projects/${projectId}`)}>
             {project?.name}
           </span>
-          <span style={{ color: '#DEE2E6' }}>|</span>
-          <span className="text-sm font-medium" style={{ color: '#C0392B' }}>Activités annuelles</span>
+          <span className="hidden sm:inline" style={{ color: '#DEE2E6' }}>|</span>
+          <span className="hidden sm:inline text-sm font-medium whitespace-nowrap" style={{ color: '#C0392B' }}>Activités annuelles</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button onClick={handleDuplicate} disabled={duplicating || activities.length === 0}
-            className="text-sm px-4 py-2 rounded flex items-center gap-2 disabled:opacity-50"
-            style={{ border: '1px solid #DEE2E6', color: '#6C757D' }}
+            className="text-sm px-3 sm:px-4 py-2 rounded flex flex-1 sm:flex-none items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap"
+            style={{ border: '1px solid #DEE2E6', color: '#6C757D', minHeight: 40 }}
             onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8F9FA'}
             onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
             <Copy size={14} />
-            {duplicating ? 'Duplication...' : 'Dupliquer pour l\'an prochain'}
+            {duplicating ? 'Duplication...' : <><span className="sm:hidden">Dupliquer</span><span className="hidden sm:inline">Dupliquer pour l&apos;an prochain</span></>}
           </button>
           <button onClick={() => setShowAddModal(true)}
-            className="text-white text-sm font-medium px-4 py-2 rounded flex items-center gap-2"
-            style={{ backgroundColor: '#C0392B' }}
+            className="text-white text-sm font-medium px-3 sm:px-4 py-2 rounded flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap"
+            style={{ backgroundColor: '#C0392B', minHeight: 40 }}
             onMouseEnter={e => e.currentTarget.style.backgroundColor = '#A93226'}
             onMouseLeave={e => e.currentTarget.style.backgroundColor = '#C0392B'}>
             <Plus size={15} />
-            Ajouter une activité
+            <span className="sm:hidden">Ajouter</span><span className="hidden sm:inline">Ajouter une activité</span>
           </button>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-6 py-8">
+      <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
 
         {/* Progression */}
         {total > 0 && (
           <div className="rounded-md p-5 mb-6" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
-            <div className="flex items-center justify-between mb-3">
-              <div>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#ADB5BD' }}>Progression annuelle</p>
-                <p className="text-2xl font-black" style={{ color: '#2C3E50' }}>{done}/{total} activités terminées</p>
+                <p className="text-lg sm:text-2xl font-black" style={{ color: '#2C3E50' }}>{done}/{total} activités terminées</p>
               </div>
-              <span className="text-3xl font-black"
+              <span className="text-2xl sm:text-3xl font-black flex-shrink-0"
                 style={{ color: pct === 100 ? '#27AE60' : pct > 50 ? '#F39C12' : '#C0392B' }}>
                 {pct}%
               </span>
@@ -299,9 +299,9 @@ export default function ActivitiesPage() {
               const status = STATUS_CONFIG[activity.status] || STATUS_CONFIG['a_faire'];
               const label = activity.customLabel || activity.label;
               return (
-                <div key={activity.id} className="rounded-md p-4"
+                <div key={activity.id} className="rounded-md p-3 sm:p-4"
                   style={{ backgroundColor: '#FFFFFF', border: '1px solid #E9ECEF' }}>
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3 lg:gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="text-sm font-semibold" style={{ color: '#2C3E50' }}>{label}</span>
@@ -328,7 +328,7 @@ export default function ActivitiesPage() {
                           </button>
                         )}
                       </div>
-                      <div className="flex items-center gap-4 text-xs" style={{ color: '#6C757D' }}>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" style={{ color: '#6C757D' }}>
                         {activity.assigneeEmail && <span>👤 {(() => { const advisor = advisors.find(item => item.email.toLowerCase() === String(activity.assigneeEmail).toLowerCase()); return advisor ? `${advisor.firstName} ${advisor.lastName}`.trim() : activity.assigneeEmail; })()}</span>}
                         {activity.clientEmail && <span>🏢 {activity.clientEmail}</span>}
                         {taskSummary(activity).total > 0 && <span>☑ {taskSummary(activity).done}/{taskSummary(activity).total} tâches · {taskSummary(activity).hours} h saisies</span>}
@@ -337,43 +337,43 @@ export default function ActivitiesPage() {
                         <p className="text-xs mt-1" style={{ color: '#6C757D' }}>{activity.notes}</p>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <label className="text-xs"><input type="checkbox" checked={activity.clientVisible ?? true}
+                    <div className="flex flex-wrap items-center gap-2 lg:flex-shrink-0 lg:justify-end">
+                      <label className="text-xs inline-flex items-center gap-1 whitespace-nowrap" style={{ minHeight: 36 }}><input type="checkbox" checked={activity.clientVisible ?? true}
                         onChange={e => handleClientAccess(activity, 'clientVisible', e.target.checked)} /> Visible client</label>
-                      <label className="text-xs"><input type="checkbox" checked={activity.clientBookable ?? false}
+                      <label className="text-xs inline-flex items-center gap-1 whitespace-nowrap" style={{ minHeight: 36 }}><input type="checkbox" checked={activity.clientBookable ?? false}
                         disabled={!activity.clientVisible}
                         onChange={e => handleClientAccess(activity, 'clientBookable', e.target.checked)} /> Réservable<InfoTip text="Le client peut choisir lui-même une date dans son portail. Sa demande arrive dans « Demandes client » du planning et devient confirmée quand le responsable accepte." manual="planning" /></label>
                       <select value={activity.status}
                         onChange={e => handleStatusChange(activity, e.target.value)}
                         className="text-xs px-2 py-1.5 rounded font-medium border-0 outline-none cursor-pointer"
-                        style={{ backgroundColor: status.bg, color: status.color }}>
+                        style={{ backgroundColor: status.bg, color: status.color, minHeight: 36 }}>
                         {Object.entries(STATUS_CONFIG).map(([key, val]) => (
                           <option key={key} value={key}>{val.label}</option>
                         ))}
                       </select>
                       {activity.scheduledDate && (
                         <button onClick={() => handleDownloadIcs(activity.id, label)}
-                          className="p-1.5 rounded transition-colors"
-                          title="Télécharger invitation Outlook (.ics)"
-                          style={{ color: '#2980B9', border: '1px solid #AED6F1' }}
+                          className="p-1.5 rounded transition-colors inline-flex items-center justify-center"
+                          title="Télécharger invitation Outlook (.ics)" aria-label="Télécharger l’invitation Outlook"
+                          style={{ color: '#2980B9', border: '1px solid #AED6F1', minWidth: 36, minHeight: 36 }}
                           onMouseEnter={e => e.currentTarget.style.backgroundColor = '#EBF5FB'}
                           onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
                           <Download size={14} />
                         </button>
                       )}
                       {(activity.exerciseReport || ['exercice_table', 'exercice_evacuation'].includes(activity.type)) && (
-                        <button onClick={() => void openExerciseReport(activity)} className="px-3 py-2 rounded text-xs font-bold" style={{ color: '#245E4C', border: '1px solid #8FB5A7' }}>
+                        <button onClick={() => void openExerciseReport(activity)} className="px-3 py-2 rounded text-xs font-bold whitespace-nowrap" style={{ color: '#245E4C', border: '1px solid #8FB5A7', minHeight: 36 }}>
                           {activity.exerciseReport ? 'Rapport d’exercice' : 'Créer le rapport'}
                         </button>
                       )}
                       {String(activity.type || '').startsWith('formation') && (
-                        <button onClick={() => setQuestionnaireActivity({ id: activity.id, label })} className="px-3 py-2 rounded text-xs font-bold" style={{ color: '#6C3483', border: '1px solid #D2B4DE' }}>
+                        <button onClick={() => setQuestionnaireActivity({ id: activity.id, label })} className="px-3 py-2 rounded text-xs font-bold whitespace-nowrap" style={{ color: '#6C3483', border: '1px solid #D2B4DE', minHeight: 36 }}>
                           Questionnaire QR
                         </button>
                       )}
                       <button onClick={() => handleDelete(activity.id)}
-                        className="p-1.5 rounded transition-colors"
-                        style={{ color: '#C0392B', border: '1px solid #F1948A' }}
+                        className="p-1.5 rounded transition-colors inline-flex items-center justify-center" aria-label="Supprimer l’activité"
+                        style={{ color: '#C0392B', border: '1px solid #F1948A', minWidth: 36, minHeight: 36 }}
                         onMouseEnter={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}
                         onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
                         <Trash2 size={14} />

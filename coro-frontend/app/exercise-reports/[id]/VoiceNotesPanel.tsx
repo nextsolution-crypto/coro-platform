@@ -217,7 +217,7 @@ export default function VoiceNotesPanel({ reportId, report, onReportChange }: { 
   const selectedCount = (Object.keys(picked) as Section[]).reduce((n, s) => n + picked[s].filter(Boolean).length, 0) + Object.values(fields).filter(Boolean).length;
 
   return (
-    <section style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: 20, marginBottom: 16, color: C.text }}>
+    <section style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: 'clamp(12px, 3vw, 20px)', marginBottom: 16, color: C.text, minWidth: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
         <h2 style={{ margin: 0, fontSize: 18 }}>Notes de terrain et CORO AI</h2>
         <span style={{ color: C.muted, fontSize: 13 }}>{notes.length} note{notes.length > 1 ? 's' : ''} · {ready} prête{ready > 1 ? 's' : ''} pour l’analyse</span>
@@ -252,7 +252,7 @@ export default function VoiceNotesPanel({ reportId, report, onReportChange }: { 
         {notes.map((n, i) => {
           const when = new Date(n.recordedAt || n.createdAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
           const kind = n.kind === 'AUDIO' ? `Note vocale${n.durationSeconds ? ` · ${clock(n.durationSeconds)}` : ''}` : n.kind === 'PDF' ? `PDF · ${n.fileName || 'transcription'}` : 'Texte';
-          return <li key={n.id} style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 12, background: C.bg }}>
+          return <li key={n.id} style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 'clamp(10px, 2.5vw, 12px)', background: C.bg, minWidth: 0, overflowWrap: 'anywhere' }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
               <strong>[{i + 1}] {when}</strong><span style={{ color: C.muted }}>{kind}</span>
               {editable && n.kind !== 'PDF'
@@ -275,10 +275,10 @@ export default function VoiceNotesPanel({ reportId, report, onReportChange }: { 
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
               {n.hasAudio && (audioUrls[n.id]
                 ? <audio controls src={audioUrls[n.id]} style={{ height: 36, maxWidth: '100%' }}/>
-                : <button style={{ ...btn(), minHeight: 36 }} onClick={() => void listen(n.id)}><Play size={14}/>Écouter</button>)}
-              {editable && n.status !== 'PROCESSING' && editing[n.id] === undefined && <button style={{ ...btn(), minHeight: 36 }} onClick={() => setEditing(x => ({ ...x, [n.id]: n.transcript || '' }))}>{n.transcript ? 'Corriger le texte' : 'Saisir le texte'}</button>}
-              {editable && n.status === 'FAILED' && n.kind !== 'TEXT' && <button style={{ ...btn(), minHeight: 36 }} onClick={() => void noteAction(n.id, 'retry')}><RotateCcw size={14}/>Relancer</button>}
-              {editable && <button style={{ ...btn(), minHeight: 36, color: C.red }} onClick={() => void noteAction(n.id, 'discard')}><Trash2 size={14}/>Retirer</button>}
+                : <button style={{ ...btn(), minHeight: 36, padding: '0 10px', fontSize: 13 }} onClick={() => void listen(n.id)}><Play size={14}/>Écouter</button>)}
+              {editable && n.status !== 'PROCESSING' && editing[n.id] === undefined && <button style={{ ...btn(), minHeight: 36, padding: '0 10px', fontSize: 13 }} onClick={() => setEditing(x => ({ ...x, [n.id]: n.transcript || '' }))}>{n.transcript ? 'Corriger le texte' : 'Saisir le texte'}</button>}
+              {editable && n.status === 'FAILED' && n.kind !== 'TEXT' && <button style={{ ...btn(), minHeight: 36, padding: '0 10px', fontSize: 13 }} onClick={() => void noteAction(n.id, 'retry')}><RotateCcw size={14}/>Relancer</button>}
+              {editable && <button style={{ ...btn(), minHeight: 36, padding: '0 10px', fontSize: 13, color: C.red }} onClick={() => void noteAction(n.id, 'discard')}><Trash2 size={14}/>Retirer</button>}
             </div>
           </li>;
         })}
@@ -296,7 +296,7 @@ export default function VoiceNotesPanel({ reportId, report, onReportChange }: { 
         {run?.status === 'APPLIED' && <p style={{ color: C.ok, fontSize: 13 }}><Check size={14}/> Proposition ajoutée au rapport. Ajoutez d’autres notes puis relancez si besoin.</p>}
       </div>}
 
-      {editable && draft && <div style={{ marginTop: 16, background: C.aiBg, borderRadius: 6, padding: 16 }}>
+      {editable && draft && <div style={{ marginTop: 16, background: C.aiBg, borderRadius: 6, padding: 'clamp(10px, 3vw, 16px)' }}>
         <h3 style={{ margin: '0 0 4px', color: C.ai, fontSize: 16 }}>Proposition de CORO AI — à relire</h3>
         <p style={{ fontSize: 13, color: C.muted, margin: '0 0 12px' }}>Décochez ce qui ne convient pas et corrigez le texte au besoin. Les numéros [N] renvoient aux notes ci-dessus.</p>
         {draft.missingInformation.length > 0 && <div style={{ background: C.warnBg, color: C.warn, borderRadius: 4, padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>
@@ -353,7 +353,7 @@ function Group({ title, count, children }: { title: string; count: number; child
 }
 
 function Row({ checked, onToggle, title, note, sources, children }: { checked: boolean; onToggle: () => void; title?: string; note?: string; sources?: number[]; children: React.ReactNode }) {
-  return <div style={{ display: 'flex', gap: 10, background: '#FFFFFF', border: '1px solid #E3E6EA', borderRadius: 6, padding: 10, opacity: checked ? 1 : 0.5 }}>
+  return <div style={{ display: 'flex', gap: 10, background: '#FFFFFF', border: '1px solid #E3E6EA', borderRadius: 6, padding: 10, opacity: checked ? 1 : 0.5, minWidth: 0 }}>
     <input type="checkbox" checked={checked} onChange={onToggle} aria-label="Retenir cet élément" style={{ width: 22, height: 22, flex: '0 0 auto', marginTop: 4, accentColor: '#C0392B' }}/>
     <div style={{ flex: 1, minWidth: 0 }}>
       {(title || note || sources?.length) && <div style={{ fontSize: 12, color: '#6C757D', marginBottom: 4, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
