@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-03.7';
+export const MANUAL_VERSION = '2026-12-03.8';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1035,6 +1035,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['Activités du mandat planifiées dans les projets du client.'],
     [
       'L’avancement compte les activités réalisées (Fait) sur les activités prévues ; les activités annulées sont exclues.',
+      'Une formation est réalisée dès que sa tâche « Formation client » est cochée dans l’onglet Tâches ; un exercice, dès que son rapport est publié. Une activité dont la date est passée sans être réalisée apparaît en retard, aussi chez le client.',
       'Les bâtiments sont toujours en ordre alphabétique : la page ne classe pas les bâtiments entre eux.',
       'Votre appréciation et votre commentaire sont visibles par le client dans son portail.',
     ],
