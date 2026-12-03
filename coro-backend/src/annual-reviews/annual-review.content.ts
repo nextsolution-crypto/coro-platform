@@ -123,9 +123,10 @@ export const ANNUAL_REVIEW_TOOL = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['buildingId', 'strengths', 'weaknesses', 'recommendations'],
+          required: ['buildingId', 'buildingName', 'strengths', 'weaknesses', 'recommendations'],
           properties: {
-            buildingId: { type: 'string' },
+            buildingId: { type: 'string', description: 'Identifiant exact du bâtiment (après « ### Bâtiment »), sans le nom.' },
+            buildingName: { type: 'string' },
             strengths: { ...list, description: 'Bons coups du bâtiment (2 à 4 phrases courtes).' },
             weaknesses: { ...list, description: 'Lacunes du bâtiment (2 à 4 phrases courtes).' },
             recommendations: { ...list, description: 'Recommandations du bâtiment (1 à 4).' },
@@ -194,13 +195,27 @@ function strings(value: unknown, max: number, maxLen: number): string[] {
 }
 
 /** Nettoie la réponse de l'IA ; un bâtiment inconnu est ignoré, un bâtiment absent garde l'ébauche calculée. */
-export function sanitizeAnnualContent(raw: unknown, fallback: ReviewContent, buildingIds: string[]): ReviewContent {
+export function sanitizeAnnualContent(
+  raw: unknown,
+  fallback: ReviewContent,
+  buildingIds: string[],
+  buildingNames: Record<string, string> = {},
+): ReviewContent {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const known = new Set(buildingIds);
+  const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const byName = new Map(Object.entries(buildingNames).map(([id, name]) => [norm(name), id]));
   const buildings: Record<string, BuildingContent> = { ...fallback.buildings };
   for (const b of Array.isArray(input.buildings) ? input.buildings : []) {
     const item = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
-    const id = typeof item.buildingId === 'string' ? item.buildingId.trim() : '';
+    const given = typeof item.buildingId === 'string' ? item.buildingId.trim() : '';
+    // L'IA reprend parfois le nom du bâtiment ou « id — nom » au lieu de l'identifiant seul.
+    const id = known.has(given)
+      ? given
+      : (buildingIds.find((k) => given.includes(k)) ??
+        byName.get(norm(given)) ??
+        byName.get(norm(String(item.buildingName ?? ''))) ??
+        '');
     if (!known.has(id)) continue;
     buildings[id] = {
       strengths: strings(item.strengths, 8, 600),

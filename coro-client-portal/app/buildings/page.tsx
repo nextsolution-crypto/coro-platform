@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Building2, FileText, MapPin, Siren } from 'lucide-react';
+import { Building2, FileText, Siren } from 'lucide-react';
 import { apiGet, getUser, type ClientUser } from '../store/auth';
 import PortalLayout from '../components/PortalLayout';
 import pageStyles from './buildings.module.css';
@@ -166,7 +166,7 @@ function Row({ b, year, photo }: { b: BuildingRow; year: number; photo?: Buildin
     <div className={styles.identity}>
       {photo?.photoBase64 ? <img className={styles.thumb} src={photo.photoBase64} alt="" /> : <div className={styles.thumb}><Building2 size={26} /></div>}
       <h2 className={styles.name}><Link href={`/buildings/${b.id}`}>{b.name}</Link></h2>
-      {(b.address || b.city) && <p className={styles.address}><MapPin size={11} style={{ verticalAlign: -1 }} /> {[b.address, b.city].filter(Boolean).join(', ')}</p>}
+      {(b.address || b.city) && <p className={styles.address}>{[b.address, b.city].filter(Boolean).join(', ')}</p>}
       <div className={styles.buttons}>
         <Link href={`/buildings/${b.id}`}><FileText size={13} /> Ouvrir</Link>
         <Link href={`/sentinelle/${b.id}`} className={styles.danger}><Siren size={13} /> Sentinelle</Link>

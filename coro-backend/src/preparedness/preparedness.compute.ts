@@ -173,12 +173,13 @@ export function buildYear(input: {
     const acts = input.activities
       .filter((a) => projectBuilding.get(a.projectId) === b.id)
       .map((a) => {
-        const state = activityState(a, today);
+        const report = reportByActivity.get(a.id);
+        // Un exercice dont le rapport est publié est réalisé, même si l'activité n'a pas été cochée.
+        const state = report?.status === 'PUBLISHED' && a.status !== 'annule' ? 'DONE' : activityState(a, today);
         if (!state) return null;
         const t = activityTypeKey(a);
         columns.set(t.key, t.label);
-        const date = a.reportedDate ?? a.scheduledDate;
-        const report = reportByActivity.get(a.id);
+        const date = state === 'DONE' && report ? (reportDate(report) ?? a.reportedDate ?? a.scheduledDate) : (a.reportedDate ?? a.scheduledDate);
         return {
           id: a.id,
           label: a.customLabel || a.label,

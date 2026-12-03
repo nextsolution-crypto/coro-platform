@@ -51,6 +51,16 @@ describe('Bilan annuel', () => {
     expect(c.meta?.aiStatus).toBe('READY');
   });
 
+  it('retrouve un bâtiment désigné par son nom ou par « id — nom »', () => {
+    const fb = fallbackContent(computed);
+    const c = sanitizeAnnualContent({ buildings: [
+      { buildingId: 'b1 — Tour A', strengths: ['Par id'], weaknesses: [], recommendations: [] },
+      { buildingId: 'Tour B', strengths: ['Par nom'], weaknesses: [], recommendations: [] },
+    ] }, fb, ['b1', 'b2'], { b1: 'Tour A', b2: 'Tour B' });
+    expect(c.buildings.b1.strengths).toEqual(['Par id']);
+    expect(c.buildings.b2.strengths).toEqual(['Par nom']);
+  });
+
   it('borne le contenu modifié par le conseiller aux bâtiments du bilan', () => {
     const c = sanitizeEditedContent({ global: { summary: 'S', strengths: ['a', '', 'b'] }, buildings: { b1: { strengths: ['x'] }, autre: { strengths: ['y'] } } }, ['b1', 'b2'], { aiStatus: 'READY' });
     expect(c.global.strengths).toEqual(['a', 'b']);
