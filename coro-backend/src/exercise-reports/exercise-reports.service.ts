@@ -402,7 +402,7 @@ export class ExerciseReportsService {
   }
 
   async getDraft(id: string, user: AdviserActor) {
-    const scope = await this.access.report(
+    const scope = await this.access.readReport(
       id,
       user,
       PlatformPermission.EXERCISE_REPORT_REVIEW,

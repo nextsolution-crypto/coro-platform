@@ -222,7 +222,7 @@ export class ExerciseReportClientService {
   // ── Application (conseiller) ────────────────────────────────
 
   async advisorStatus(actor: AdviserActor, reportId: string) {
-    const scope = await this.access.report(reportId, actor, PlatformPermission.EXERCISE_REPORT_REVIEW);
+    const scope = await this.access.readReport(reportId, actor, PlatformPermission.EXERCISE_REPORT_REVIEW);
     const report = await this.prisma.exerciseReport.findFirst({
       where: { id: reportId, organizationId: scope.organizationId },
       include: { versions: true },
@@ -250,7 +250,7 @@ export class ExerciseReportClientService {
   }
 
   async advisorSignedPdf(actor: AdviserActor, reportId: string) {
-    const scope = await this.access.report(reportId, actor, PlatformPermission.EXERCISE_REPORT_REVIEW);
+    const scope = await this.access.readReport(reportId, actor, PlatformPermission.EXERCISE_REPORT_REVIEW);
     const report = await this.prisma.exerciseReport.findFirst({
       where: { id: reportId, organizationId: scope.organizationId },
       include: { versions: true },

@@ -125,7 +125,7 @@ function harness() {
       callback(tx),
     ),
   };
-  const access = {
+  const access: any = {
     activity: jest.fn().mockResolvedValue({
       id: 'activity-a',
       organizationId: 'org-a',
@@ -141,6 +141,8 @@ function harness() {
       authorization: 'CUSTOMER_PROJECT_SCOPE',
     }),
   };
+  // La lecture (révision par un collègue) suit la même règle d'accès dans ces tests.
+  access.readReport = jest.fn((...args: unknown[]) => access.report(...args));
   return {
     tx,
     prisma,

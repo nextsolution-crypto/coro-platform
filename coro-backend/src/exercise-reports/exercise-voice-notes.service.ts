@@ -151,11 +151,10 @@ export class ExerciseVoiceNotesService {
   ) {}
 
   private async scope(reportId: string, actor: AdviserActor, requireDraft = false) {
-    const scope = await this.access.report(
-      reportId,
-      actor,
-      PlatformPermission.EXERCISE_REPORT_REVIEW,
-    );
+    // Lecture ouverte aux collègues (révision) ; toute modification exige l'accès au projet.
+    const scope = requireDraft
+      ? await this.access.report(reportId, actor, PlatformPermission.EXERCISE_REPORT_REVIEW)
+      : await this.access.readReport(reportId, actor, PlatformPermission.EXERCISE_REPORT_REVIEW);
     const report = await this.prisma.exerciseReport.findFirst({
       where: { id: reportId, organizationId: scope.organizationId },
       select: { id: true, organizationId: true, status: true },

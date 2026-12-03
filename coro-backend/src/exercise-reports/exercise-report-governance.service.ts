@@ -546,7 +546,7 @@ export class ExerciseReportGovernanceService {
   /** Aperçu PDF d'un rapport, quel que soit son statut ; jamais conservé ni publié. */
   async preview(id: string, actor: AdviserActor) {
     // Même accès que la lecture du brouillon (projet), sans rien créer ni conserver.
-    const scope = await this.access.report(
+    const scope = await this.access.readReport(
       id,
       actor,
       PlatformPermission.EXERCISE_REPORT_REVIEW,
