@@ -486,7 +486,7 @@ export default function DisplayTechnicianPage() {
                         <img ref={imageRef} src={raster} alt="Plan à placer" onClick={placeMarker} style={{ display: 'block', width: '100%', height: 'auto', userSelect: 'none' }} draggable={false} />
                         {marker && (
                           <span aria-hidden="true" style={{ position: 'absolute', left: `${marker.x * 100}%`, top: `${marker.y * 100}%`, width: 0, height: 0, transform: `rotate(${heading}deg)`, pointerEvents: 'none' }}>
-                            <svg viewBox="-20 -42 40 62" width="40" height="62" style={{ position: 'absolute', left: -20, top: -42, overflow: 'visible' }}>
+                            <svg viewBox="-20 -42 40 62" width="40" height="62" style={{ position: 'absolute', left: -20, top: -42, width: 40, height: 62, minWidth: 40, minHeight: 62, maxWidth: 'none', overflow: 'visible', display: 'block' }}>
                               <path d="M 0 -38 L -9 -20 L 9 -20 Z" fill="#d71920" stroke="#FFFFFF" strokeWidth="3" />
                               <circle cx="0" cy="0" r="14" fill="#d71920" stroke="#FFFFFF" strokeWidth="4" />
                             </svg>
