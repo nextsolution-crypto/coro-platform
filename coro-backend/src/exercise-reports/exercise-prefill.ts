@@ -4,6 +4,12 @@
  * et nettoyage strict de la réponse avant qu'un humain la valide.
  */
 
+import {
+  FINDING_CATEGORIES,
+  FINDING_CATEGORY_CODES,
+  isTechnicalCategory,
+} from '../preparedness/finding-categories';
+
 export const PREFILL_MODEL = 'claude-sonnet-4-6';
 export const NOTE_TAGS = ['NOTE', 'INPUT', 'RESPONSE', 'POSITIVE', 'GAP'] as const;
 export type NoteTag = (typeof NOTE_TAGS)[number];
@@ -49,6 +55,9 @@ export interface PrefillProposal {
   globalRating: string | null;
   conclusion: string | null;
   durationMinutes: number | null;
+  occupantCount: number | null;
+  occupantCountNote: string | null;
+  evacuationSeconds: number | null;
   participants: Array<{
     name: string;
     teamFunction: string | null;
@@ -65,6 +74,7 @@ export interface PrefillProposal {
   }>;
   positives: Array<{
     theme: string | null;
+    category: string | null;
     title: string;
     description: string;
     sourceNotes: number[];
@@ -72,6 +82,9 @@ export interface PrefillProposal {
   gaps: Array<{
     ref: string;
     theme: string | null;
+    category: string | null;
+    urgent: boolean;
+    verifyBy: string | null;
     title: string;
     description: string;
     priority: string | null;
@@ -110,6 +123,9 @@ export const PREFILL_TOOL = {
       'globalRating',
       'conclusion',
       'durationMinutes',
+      'occupantCount',
+      'occupantCountNote',
+      'evacuationSeconds',
       'participants',
       'timeline',
       'positives',
@@ -133,6 +149,18 @@ export const PREFILL_TOOL = {
       },
       conclusion: nullableString,
       durationMinutes: { type: ['integer', 'null'] },
+      occupantCount: {
+        type: ['integer', 'null'],
+        description: "Nombre d'occupants évacués s'il est dit dans les notes.",
+      },
+      occupantCountNote: {
+        ...nullableString,
+        description: 'Estimation telle que dite (ex. « environ 1 500 », « 600 à 900 ») si le nombre exact est inconnu.',
+      },
+      evacuationSeconds: {
+        type: ['integer', 'null'],
+        description: "Temps d'évacuation en secondes (ex. 8 min 36 s = 516), seulement s'il est dit.",
+      },
       participants: {
         type: 'array',
         items: {
@@ -168,9 +196,14 @@ export const PREFILL_TOOL = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['theme', 'title', 'description', 'sourceNotes'],
+          required: ['theme', 'category', 'title', 'description', 'sourceNotes'],
           properties: {
             theme: nullableString,
+            category: {
+              type: ['string', 'null'],
+              enum: [...FINDING_CATEGORY_CODES, null],
+              description: 'Catégorie commune du constat (voir la liste dans la consigne).',
+            },
             title: { type: 'string' },
             description: { type: 'string' },
             sourceNotes,
@@ -182,10 +215,23 @@ export const PREFILL_TOOL = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['ref', 'theme', 'title', 'description', 'priority', 'impact', 'recommendation', 'sourceNotes'],
+          required: ['ref', 'theme', 'category', 'urgent', 'verifyBy', 'title', 'description', 'priority', 'impact', 'recommendation', 'sourceNotes'],
           properties: {
             ref: { type: 'string', description: 'L1, L2, L3…' },
             theme: nullableString,
+            category: {
+              type: ['string', 'null'],
+              enum: [...FINDING_CATEGORY_CODES, null],
+              description: 'Catégorie commune du constat (voir la liste dans la consigne).',
+            },
+            urgent: {
+              type: 'boolean',
+              description: 'Vrai seulement pour un correctif technique à régler sans délai (issue bloquée, module pompier hors service…).',
+            },
+            verifyBy: {
+              ...nullableString,
+              description: 'Pour un correctif technique : à qui le faire vérifier (gestionnaire, fournisseur d’alarme incendie, fournisseur d’ascenseur…).',
+            },
             title: { type: 'string' },
             description: { type: 'string' },
             priority: { type: ['string', 'null'], enum: [...PRIORITIES, null] },
@@ -223,6 +269,10 @@ const TYPE_LABELS: Record<string, string> = {
   EVACUATION: "exercice d'évacuation",
   TABLETOP: 'exercice de table (simulation)',
 };
+
+const CATEGORY_LINES = FINDING_CATEGORIES.map(
+  (c) => `  [${c.code}] ${c.label}${c.technical ? ' (technique)' : ''}`,
+).join('\n');
 
 export function buildPrefillPrompt(context: PrefillContext, notes: PrefillNote[]) {
   const header = [
@@ -263,6 +313,9 @@ Règles :
 - Chronologie : un intrant (INPUT) est une information ou un événement injecté par l'animateur ou survenu ; une réaction (RESPONSE) est ce que les participants ont fait. Garde l'ordre des notes. Les heures des notes vocales sont en UTC : convertis-les à l'heure de l'Est (UTC-5 en hiver, UTC-4 en été) seulement si le contexte le permet, sinon reprends l'heure dite dans la note.
 - Points positifs : regroupe-les par thème lorsque c'est utile (ex. alerte, évacuation, rassemblement, communication, rôles).
 - Lacunes : numérote-les L1, L2… ; pour chacune, priorité (Élevée, Moyenne, Faible), impact sur la sécurité ou la conformité, et recommandation concrète.
+- Catégorie : classe chaque point positif et chaque lacune dans une seule catégorie de la liste ci-dessous (code entre crochets). Les catégories marquées « technique » visent un équipement ou un système du bâtiment à faire vérifier par un fournisseur ou le gestionnaire ; pour celles-là, remplis verifyBy et mets urgent à vrai seulement si la sécurité est compromise sans délai.
+${CATEGORY_LINES}
+- Occupants et temps d'évacuation : reprends seulement ce qui est dit (nombre exact dans occupantCount, sinon l'estimation dite dans occupantCountNote ; temps converti en secondes dans evacuationSeconds).
 - Actions : une action par recommandation importante, liée à sa lacune par gapRef. Ne mets un responsable que s'il est nommé dans les notes.
 - globalRating : seulement si les notes permettent de juger l'ensemble, sinon null.
 - Les étiquettes des notes (Intrant, Réaction, Point positif, Lacune) sont des indices posés par le conseiller : respecte-les sauf contradiction évidente.
@@ -318,6 +371,13 @@ function sources(value: unknown, noteCount: number): number[] {
   ].slice(0, 20);
 }
 
+function boundedInt(value: unknown, min: number, max: number): number | null {
+  const n = Number(value);
+  return value !== null && value !== '' && Number.isInteger(n) && n >= min && n <= max
+    ? n
+    : null;
+}
+
 function list(value: unknown, max: number): Record<string, unknown>[] {
   return Array.isArray(value)
     ? value
@@ -335,6 +395,9 @@ export function sanitizeProposal(raw: unknown, noteCount: number): PrefillPropos
       ref: '',
       originalRef: typeof gap.ref === 'string' ? gap.ref.trim() : '',
       theme: cleanText(gap.theme, 120),
+      category: pick(gap.category, FINDING_CATEGORY_CODES) as string | null,
+      urgent: gap.urgent === true,
+      verifyBy: cleanText(gap.verifyBy, 200),
       title: cleanText(gap.title, 300),
       description: cleanText(gap.description, 4000),
       priority: pick(gap.priority, PRIORITIES),
@@ -343,7 +406,13 @@ export function sanitizeProposal(raw: unknown, noteCount: number): PrefillPropos
       sourceNotes: sources(gap.sourceNotes, noteCount),
     }))
     .filter((gap) => gap.title && gap.description)
-    .map((gap, index) => ({ ...gap, ref: `L${index + 1}` }));
+    .map((gap, index) => ({
+      ...gap,
+      ref: `L${index + 1}`,
+      // Urgence et vérification ne concernent que les correctifs techniques.
+      urgent: isTechnicalCategory(gap.category) ? gap.urgent : false,
+      verifyBy: isTechnicalCategory(gap.category) ? gap.verifyBy : null,
+    }));
   // Les lacunes sont renumérotées L1… ; les actions suivent la nouvelle numérotation.
   const refMap = new Map(
     gaps.filter((g) => g.originalRef).map((g) => [g.originalRef, g.ref]),
@@ -356,6 +425,9 @@ export function sanitizeProposal(raw: unknown, noteCount: number): PrefillPropos
     conclusion: cleanText(input.conclusion, 8000),
     durationMinutes:
       Number.isInteger(duration) && duration > 0 && duration <= 10080 ? duration : null,
+    occupantCount: boundedInt(input.occupantCount, 1, 100000),
+    occupantCountNote: cleanText(input.occupantCountNote, 120),
+    evacuationSeconds: boundedInt(input.evacuationSeconds, 1, 86400),
     participants: list(input.participants, 150)
       .map((p) => ({
         name: cleanText(p.name, 200),
@@ -380,6 +452,7 @@ export function sanitizeProposal(raw: unknown, noteCount: number): PrefillPropos
     positives: list(input.positives, 80)
       .map((p) => ({
         theme: cleanText(p.theme, 120),
+        category: pick(p.category, FINDING_CATEGORY_CODES) as string | null,
         title: cleanText(p.title, 300),
         description: cleanText(p.description, 4000),
         sourceNotes: sources(p.sourceNotes, noteCount),

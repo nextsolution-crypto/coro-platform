@@ -97,7 +97,7 @@ test("la destination active pilote sa visibilité sans déplacer le contenu prin
   assert.doesNotMatch(layout, /scrollIntoView\(/);
 });
 
-test("les 111 pages applicatives réelles ont au plus une destination active", () => {
+test("les 113 pages applicatives réelles ont au plus une destination active", () => {
   const appRoot = path.resolve(__dirname, "../../app");
   const pages = [];
   const visit = (directory) => {
@@ -108,7 +108,7 @@ test("les 111 pages applicatives réelles ont au plus une destination active", (
     }
   };
   visit(appRoot);
-  assert.equal(pages.length, 111);
+  assert.equal(pages.length, 113);
 
   for (const page of pages) {
     const relative = path.relative(appRoot, path.dirname(page)).replaceAll("\\", "/");

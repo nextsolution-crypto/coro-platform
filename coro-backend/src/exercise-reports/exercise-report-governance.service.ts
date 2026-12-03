@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -25,6 +26,11 @@ import {
 import { ExerciseReportBranding, logoDataUri } from './exercise-report.html';
 import { ArchiveEntry, createTarGz } from './exercise-report-archive';
 import { ExerciseReportAccessService } from './exercise-report-access.service';
+import { missingForSubmission } from './exercise-report-readiness';
+import {
+  ExerciseFindingClassificationDto,
+  ExerciseReportIndicatorsDto,
+} from './dto/update-exercise-report.dto';
 
 const aggregateInclude = {
   participants: { orderBy: { order: 'asc' as const } },
@@ -139,6 +145,7 @@ export class ExerciseReportGovernanceService {
     permission: PlatformPermission,
     operation: string,
     data: Record<string, unknown>,
+    guard?: (report: any) => void,
   ) {
     const scope = await this.access.governedReport(id, actor, permission);
     return this.prisma.$transaction(
@@ -161,6 +168,7 @@ export class ExerciseReportGovernanceService {
           throw new ConflictException(
             'Etat ou lockVersion du rapport exercice obsolete',
           );
+        guard?.(report);
         const before = this.state(report);
         const after = {
           status: next,
@@ -207,6 +215,13 @@ export class ExerciseReportGovernanceService {
         reviewSubmittedById: actor.userId,
         reviewSubmittedAt: new Date(),
         rejectionReason: null,
+      },
+      (report) => {
+        const missing = missingForSubmission(report);
+        if (missing.length)
+          throw new BadRequestException(
+            `Avant de soumettre le rapport, complétez : ${missing.join(', ')}.`,
+          );
       },
     );
   }
@@ -544,6 +559,116 @@ export class ExerciseReportGovernanceService {
   }
 
   /** Aperçu PDF d'un rapport, quel que soit son statut ; jamais conservé ni publié. */
+  /**
+   * Classe un constat (catégorie, urgence, à faire vérifier par). Permis à tout
+   * statut : c'est une métadonnée des bilans, pas le contenu du rapport ; chaque
+   * changement est inscrit au journal du rapport.
+   */
+  async classifyFinding(
+    id: string,
+    findingId: string,
+    dto: ExerciseFindingClassificationDto,
+    actor: AdviserActor,
+  ) {
+    const scope = await this.access.readReport(
+      id,
+      actor,
+      PlatformPermission.EXERCISE_REPORT_REVIEW,
+    );
+    return this.prisma.$transaction(async (tx) => {
+      const report = await tx.exerciseReport.findFirst({
+        where: { id, organizationId: scope.organizationId },
+        select: { id: true, organizationId: true, buildingId: true },
+      });
+      const finding = await tx.exerciseFinding.findFirst({
+        where: { id: findingId, reportId: id },
+      });
+      if (!report || !finding)
+        throw new NotFoundException('Constat introuvable');
+      const data: Prisma.ExerciseFindingUpdateInput = {};
+      if (dto.category !== undefined) data.category = dto.category;
+      if (dto.urgent !== undefined) data.urgent = dto.urgent;
+      if (dto.verifyBy !== undefined)
+        data.verifyBy = dto.verifyBy?.trim() || null;
+      const updated = await tx.exerciseFinding.update({
+        where: { id: findingId },
+        data,
+      });
+      await this.appendAudit(
+        tx,
+        report,
+        actor,
+        { lockVersion: 0, requestId: randomUUID(), reason: 'Classement d’un constat' },
+        'FINDING_CLASSIFIED',
+        { key: finding.key, category: finding.category, urgent: finding.urgent, verifyBy: finding.verifyBy },
+        { key: updated.key, category: updated.category, urgent: updated.urgent, verifyBy: updated.verifyBy },
+        `${PlatformPermission.EXERCISE_REPORT_REVIEW}:${scope.authorization}`,
+      );
+      return updated;
+    });
+  }
+
+  /**
+   * Complète les indicateurs d'un rapport (occupants, temps d'évacuation).
+   * Après la soumission, on ne peut que remplir un indicateur vide : une valeur
+   * déjà inscrite au rapport révisé ne se réécrit pas.
+   */
+  async completeIndicators(
+    id: string,
+    dto: ExerciseReportIndicatorsDto,
+    actor: AdviserActor,
+  ) {
+    const scope = await this.access.readReport(
+      id,
+      actor,
+      PlatformPermission.EXERCISE_REPORT_REVIEW,
+    );
+    return this.prisma.$transaction(async (tx) => {
+      const report = await tx.exerciseReport.findFirst({
+        where: { id, organizationId: scope.organizationId },
+        select: {
+          id: true,
+          organizationId: true,
+          buildingId: true,
+          status: true,
+          occupantCount: true,
+          occupantCountNote: true,
+          evacuationSeconds: true,
+        },
+      });
+      if (!report) throw new NotFoundException('Rapport exercice introuvable');
+      const draft = report.status === ExerciseReportStatus.DRAFT;
+      const data: Prisma.ExerciseReportUpdateInput = {};
+      for (const field of ['occupantCount', 'occupantCountNote', 'evacuationSeconds'] as const) {
+        const value = dto[field];
+        if (value === undefined) continue;
+        const current = report[field];
+        if (!draft && current !== null && current !== '' && current !== value)
+          throw new ConflictException(
+            'Cet indicateur est déjà inscrit au rapport révisé : ouvrez une nouvelle révision pour le changer.',
+          );
+        (data as Record<string, unknown>)[field] =
+          typeof value === 'string' ? value.trim() || null : value;
+      }
+      const updated = await tx.exerciseReport.update({
+        where: { id },
+        data,
+        select: { occupantCount: true, occupantCountNote: true, evacuationSeconds: true },
+      });
+      await this.appendAudit(
+        tx,
+        report,
+        actor,
+        { lockVersion: 0, requestId: randomUUID(), reason: 'Indicateurs du rapport complétés' },
+        'INDICATORS_COMPLETED',
+        { occupantCount: report.occupantCount, occupantCountNote: report.occupantCountNote, evacuationSeconds: report.evacuationSeconds },
+        updated,
+        `${PlatformPermission.EXERCISE_REPORT_REVIEW}:${scope.authorization}`,
+      );
+      return updated;
+    });
+  }
+
   async preview(id: string, actor: AdviserActor) {
     // Même accès que la lecture du brouillon (projet), sans rien créer ni conserver.
     const scope = await this.access.readReport(

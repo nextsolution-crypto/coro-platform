@@ -57,6 +57,23 @@ export function frTime(value: unknown): string {
   return `${get('hour')} h ${get('minute')}`;
 }
 
+/** « 8 min 36 s », « 33 min », « 45 s ». */
+export function evacuationTime(seconds: unknown): string {
+  const total = Number(seconds);
+  if (seconds === null || seconds === undefined || !Number.isFinite(total) || total < 0) return '';
+  const m = Math.floor(total / 60);
+  const s = Math.round(total % 60);
+  if (!m) return `${s} s`;
+  return s ? `${m} min ${String(s).padStart(2, '0')} s` : `${m} min`;
+}
+
+export function occupants(count: unknown, note: unknown): string {
+  const n = Number(count);
+  if (count !== null && count !== undefined && Number.isFinite(n))
+    return n.toLocaleString('fr-CA');
+  return typeof note === 'string' ? note : '';
+}
+
 function duration(minutes: unknown): string {
   const m = Number(minutes);
   if (!Number.isFinite(m) || m <= 0) return '';
@@ -123,6 +140,14 @@ export function buildExerciseReportDocument(
     ['Durée totale', duration(report.durationMinutes), 'Prestataire', report.providerName || org],
     ['Conseiller', report.adviserName ?? '', 'Participants', participants.length ? String(participants.length) : ''],
     ['Niveau', report.level ?? '', 'Difficulté', report.difficulty ?? ''],
+    ...(report.type === 'EVACUATION'
+      ? ([[
+          "Temps d'évacuation",
+          evacuationTime(report.evacuationSeconds),
+          'Occupants évacués',
+          occupants(report.occupantCount, report.occupantCountNote),
+        ]] as Array<[string, string, string, string]>)
+      : []),
   ];
 
   const note =

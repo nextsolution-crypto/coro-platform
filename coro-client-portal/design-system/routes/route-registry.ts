@@ -48,6 +48,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   },
   { pattern: "/buildings/[id]", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["css-module"], sensitivity: ["documents"], validation: ["test:skin", "test:offline-documents"] },
   { pattern: "/manual", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex", "css-module"] },
+  { pattern: "/bilan", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex", "css-module"], sensitivity: ["documents"], validation: ["test:skin"] },
   { pattern: "/incidents", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },
   { pattern: "/support", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },
   { pattern: "/nouveautes", family: "portal", shell: "none", status: "beta", render: "skin", styling: ["inline-hex"] },

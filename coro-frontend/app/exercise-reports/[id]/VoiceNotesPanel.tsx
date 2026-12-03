@@ -1,4 +1,5 @@
 'use client';
+import { findingCategoryLabel } from '@/lib/finding-categories';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, FileUp, Mic, Play, RotateCcw, Sparkles, Square, Trash2, Type } from 'lucide-react';
@@ -19,7 +20,10 @@ const SCALARS: Array<[string, string]> = [
   ['summaryTitle', 'Titre du sommaire'], ['scenario', 'Contexte, scénario et objectif'],
   ['positiveIntro', 'Introduction des points positifs'], ['globalRating', 'Appréciation globale'],
   ['conclusion', 'Conclusion'], ['durationMinutes', 'Durée (minutes)'],
+  ['occupantCount', 'Occupants évacués'], ['occupantCountNote', 'Occupants (estimation)'],
+  ['evacuationSeconds', 'Temps d’évacuation (secondes)'],
 ];
+const NUMERIC = new Set(['durationMinutes', 'occupantCount', 'evacuationSeconds']);
 
 type Note = {
   id: string; kind: 'AUDIO' | 'PDF' | 'TEXT'; status: string; tag: string; fileName?: string | null;
@@ -29,6 +33,7 @@ type Note = {
 type Proposal = {
   summaryTitle: string | null; scenario: string | null; positiveIntro: string | null; globalRating: string | null;
   conclusion: string | null; durationMinutes: number | null;
+  occupantCount?: number | null; occupantCountNote?: string | null; evacuationSeconds?: number | null;
   participants: any[]; timeline: any[]; positives: any[]; gaps: any[]; actions: any[]; missingInformation: string[];
 };
 type Run = { id: string; status: string; error?: string | null; proposal?: Proposal | null; createdAt: string };
@@ -303,10 +308,10 @@ export default function VoiceNotesPanel({ reportId, report, onReportChange }: { 
           <strong>À compléter (absent des notes) :</strong><ul style={{ margin: '4px 0 0 18px', padding: 0 }}>{draft.missingInformation.map((m, i) => <li key={i}>{m}</li>)}</ul>
         </div>}
 
-        {SCALARS.filter(([k]) => (draft as any)[k] !== null).map(([k, label]) => <Row key={k} checked={!!fields[k]} onToggle={() => setFields(f => ({ ...f, [k]: !f[k] }))} title={label}
+        {SCALARS.filter(([k]) => (draft as any)[k] !== null && (draft as any)[k] !== undefined).map(([k, label]) => <Row key={k} checked={!!fields[k]} onToggle={() => setFields(f => ({ ...f, [k]: !f[k] }))} title={label}
           note={report[k] ? 'Remplacera la valeur actuelle du rapport' : undefined}>
-          {k === 'durationMinutes' || k === 'globalRating' || k === 'summaryTitle'
-            ? <input aria-label={label} style={input} value={(draft as any)[k] ?? ''} onChange={e => setDraft(d => d ? { ...d, [k]: k === 'durationMinutes' ? Number(e.target.value) || null : e.target.value } : d)}/>
+          {NUMERIC.has(k) || k === 'globalRating' || k === 'summaryTitle' || k === 'occupantCountNote'
+            ? <input aria-label={label} style={input} value={(draft as any)[k] ?? ''} onChange={e => setDraft(d => d ? { ...d, [k]: NUMERIC.has(k) ? Number(e.target.value) || null : e.target.value } : d)}/>
             : <textarea aria-label={label} style={{ ...input, minHeight: 80 }} value={(draft as any)[k] ?? ''} onChange={e => setDraft(d => d ? { ...d, [k]: e.target.value } : d)}/>}
         </Row>)}
 
@@ -321,13 +326,13 @@ export default function VoiceNotesPanel({ reportId, report, onReportChange }: { 
           {t.description !== null && <textarea aria-label="Description" style={{ ...input, marginTop: 4, minHeight: 50 }} value={t.description ?? ''} onChange={e => setItem('timeline', i, 'description', e.target.value)}/>}
         </Row>)}</Group>
 
-        <Group title="Points positifs" count={draft.positives.length}>{draft.positives.map((p, i) => <Row key={i} checked={picked.positives[i]} onToggle={() => toggle('positives', i)} sources={p.sourceNotes} title={p.theme ?? undefined}>
+        <Group title="Points positifs" count={draft.positives.length}>{draft.positives.map((p, i) => <Row key={i} checked={picked.positives[i]} onToggle={() => toggle('positives', i)} sources={p.sourceNotes} title={[p.theme, p.category ? findingCategoryLabel(p.category) : null].filter(Boolean).join(' · ') || undefined}>
           <input aria-label="Titre" style={input} value={p.title} onChange={e => setItem('positives', i, 'title', e.target.value)}/>
           <textarea aria-label="Description" style={{ ...input, marginTop: 4, minHeight: 50 }} value={p.description} onChange={e => setItem('positives', i, 'description', e.target.value)}/>
         </Row>)}</Group>
 
         <Group title="Lacunes et recommandations" count={draft.gaps.length}>{draft.gaps.map((g, i) => <Row key={i} checked={picked.gaps[i]} onToggle={() => toggle('gaps', i)} sources={g.sourceNotes}
-          title={`${g.ref}${g.theme ? ` · ${g.theme}` : ''} · priorité ${g.priority ?? 'à définir'}`}>
+          title={`${g.ref}${g.theme ? ` · ${g.theme}` : ''} · ${g.category ? findingCategoryLabel(g.category) : 'catégorie à choisir'}${g.urgent ? ' · correctif urgent' : ''} · priorité ${g.priority ?? 'à définir'}`}>
           <input aria-label="Titre" style={input} value={g.title} onChange={e => setItem('gaps', i, 'title', e.target.value)}/>
           <textarea aria-label="Description" style={{ ...input, marginTop: 4, minHeight: 50 }} value={g.description} onChange={e => setItem('gaps', i, 'description', e.target.value)}/>
           <textarea aria-label="Impact" placeholder="Impact" style={{ ...input, marginTop: 4, minHeight: 40 }} value={g.impact ?? ''} onChange={e => setItem('gaps', i, 'impact', e.target.value)}/>

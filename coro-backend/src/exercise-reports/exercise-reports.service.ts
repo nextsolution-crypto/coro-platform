@@ -716,6 +716,9 @@ export class ExerciseReportsService {
         priority: item.priority,
         impact: item.impact,
         order: item.order,
+        ...(item.category !== undefined ? { category: item.category } : {}),
+        ...(item.urgent !== undefined ? { urgent: item.urgent } : {}),
+        ...(item.verifyBy !== undefined ? { verifyBy: item.verifyBy } : {}),
       };
       const changed = previous
         ? this.changed(previous, values, [
@@ -928,6 +931,9 @@ export class ExerciseReportsService {
       'scenario',
       'positiveIntro',
       'globalRating',
+      'occupantCount',
+      'occupantCountNote',
+      'evacuationSeconds',
       'summaryTitle',
       'conclusion',
       'preparedBy',

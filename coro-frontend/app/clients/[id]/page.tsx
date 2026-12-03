@@ -183,6 +183,16 @@ export default function ClientDetailPage() {
             📅 Portefeuille
           </button>
 
+          <button
+            onClick={() => router.push(`/clients/${clientId}/avancement`)}
+            className="w-full sm:w-auto justify-center text-sm font-medium px-4 py-2.5 rounded transition-colors flex items-center gap-2"
+            style={{ border: '1px solid #DEE2E6', color: '#6C757D' }}
+            onMouseEnter={e => e.currentTarget.style.backgroundColor = '#F8F9FA'}
+            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            📈 Avancement et bilans
+          </button>
+
           {canManage && <button
             onClick={handleSave}
             disabled={saving}

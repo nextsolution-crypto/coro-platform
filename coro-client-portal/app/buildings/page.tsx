@@ -1,193 +1,222 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Building2, FileText, MapPin, Siren } from 'lucide-react';
 import { apiGet, getUser, type ClientUser } from '../store/auth';
 import PortalLayout from '../components/PortalLayout';
-import { Building2, FileText, MapPin, Users } from 'lucide-react';
-import styles from './buildings.module.css';
+import pageStyles from './buildings.module.css';
+import styles from '../components/preparedness/preparedness.module.css';
 import { saveEmergencyCard } from '../offline/emergency-card';
+import YearTimeline, { Legend } from '../components/preparedness/YearTimeline';
+import {
+  BuildingRow,
+  GROUPS,
+  Overview,
+  STATE_LABEL,
+  STATUS_FILTERS,
+  StatusFilter,
+  evacuationTime,
+  exerciseTypeLabel,
+  filterBuildings,
+  groupBuildings,
+  readParams,
+  shortDate,
+  writeParams,
+} from '../components/preparedness/preparedness';
+
+const PAGE = 25;
 
 export default function BuildingsPage() {
+  return <Suspense fallback={<PortalLayout><p role="status" style={{ padding: 40, textAlign: 'center', color: '#ADB5BD' }}>Chargement…</p></PortalLayout>}><Buildings /></Suspense>;
+}
+
+function Buildings() {
   const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const params = useMemo(() => readParams(new URLSearchParams(search.toString())), [search]);
   const [user] = useState<ClientUser | null>(() => getUser());
-  const [buildings, setBuildings] = useState<BuildingSummary[]>([]);
+  const [photos, setPhotos] = useState<Map<string, BuildingSummary>>(new Map());
+  const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const [q, setQ] = useState(params.q);
 
-  const fetchBuildings = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const set = useCallback((patch: Partial<typeof params>) => {
+    setLimit(PAGE);
+    router.replace(`${pathname}${writeParams({ ...params, ...patch })}`, { scroll: false });
+  }, [params, pathname, router]);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
     try {
-      const res = await apiGet('/client-portal/buildings') as BuildingSummary[];
-      setBuildings(Array.isArray(res) ? res : []);
-      saveEmergencyCard(res);
+      const [buildings, overview] = await Promise.all([
+        apiGet('/client-portal/buildings') as Promise<BuildingSummary[]>,
+        apiGet(`/client-portal/preparedness${params.year ? `?year=${params.year}` : ''}`) as Promise<Overview>,
+      ]);
+      const list = Array.isArray(buildings) ? buildings : [];
+      saveEmergencyCard(list);
+      setPhotos(new Map(list.map((b) => [b.id, b])));
+      setData(overview);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de charger les bâtiments.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    } finally { setLoading(false); }
+  }, [params.year]);
 
   useEffect(() => {
-    if (!user) {
-      router.replace('/login');
-      return;
-    }
-    // The initial authenticated load is intentionally driven by this effect.
+    if (!user) { router.replace('/login'); return; }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void fetchBuildings();
-  }, [fetchBuildings, router, user]);
+    void load();
+  }, [load, router, user]);
 
-  if (loading || !user) {
-    return (
-      <PortalLayout>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <p className="animate-pulse" style={{ margin: 0, color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
-        </div>
-      </PortalLayout>
-    );
-  }
+  // La recherche s'applique en tapant ; l'adresse suit après une courte pause.
+  useEffect(() => {
+    if (q === params.q) return;
+    const t = window.setTimeout(() => set({ q }), 350);
+    return () => window.clearTimeout(t);
+  }, [q, params.q, set]);
 
-  return (
-    <PortalLayout>
-      <main className={styles.page}>
-      {/* En-tête */}
-      <header className={styles.header} style={{ marginBottom: 28 }}>
-        <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          Mes bâtiments
-        </p>
-        <h1 className="coro-title" style={{ margin: 0, fontSize: 'clamp(24px, 5vw, 28px)', lineHeight: 1.2, fontWeight: 800, color: '#2C3E50' }}>
-          {buildings.length} bâtiment{buildings.length !== 1 ? 's' : ''}
+  const rows = useMemo(() => data ? filterBuildings(data.buildings, q, params.status, params.type) : [], [data, q, params.status, params.type]);
+  const groups = useMemo(() => groupBuildings(rows.slice(0, limit), params.group), [rows, limit, params.group]);
+
+  if (!user) return null;
+  return <PortalLayout><main className={pageStyles.page}>
+    <header className={pageStyles.header} style={{ marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+      <div>
+        <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: 'var(--p-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Mes bâtiments</p>
+        <h1 className="coro-title" style={{ margin: 0, fontSize: 'clamp(24px, 5vw, 28px)', lineHeight: 1.2, fontWeight: 800 }}>
+          {data ? `${data.buildings.length} bâtiment${data.buildings.length !== 1 ? 's' : ''}` : 'Bâtiments'}
         </h1>
-      </header>
+      </div>
+      {data && data.years.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>Année
+        <select value={data.year} onChange={(e) => set({ year: Number(e.target.value) })} style={{ minHeight: 40, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--p-border-strong)', background: 'var(--p-surface)', color: 'var(--p-text)', font: 'inherit' }}>
+          {data.years.map((y) => <option key={y} value={y}>{y}</option>)}
+        </select>
+      </label>}
+    </header>
 
-      {/* Liste */}
-      {error ? (
-        <div role="alert" style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #F1948A', padding: 32, textAlign: 'center' }}>
-          <p style={{ color: '#C0392B', margin: '0 0 16px' }}>{error}</p>
-          <button type="button" onClick={fetchBuildings}>Réessayer</button>
+    {loading && !data ? <p role="status" style={{ textAlign: 'center', color: 'var(--p-muted)', padding: 40 }}>Chargement…</p>
+      : error ? <div role="alert" className={styles.empty}><p style={{ color: 'var(--p-red-text)' }}>{error}</p><button type="button" className={styles.more} onClick={() => void load()}>Réessayer</button></div>
+      : data && data.buildings.length === 0 ? <div className={styles.empty}><Building2 size={36} /><p>Aucun bâtiment associé à votre compte.</p></div>
+      : data && <>
+        {data.summary && <Summary data={data} status={params.status} onStatus={(s) => set({ status: params.status === s ? '' : s })} />}
+
+        <div className={styles.toolbar} role="search">
+          <input className={styles.search} type="search" placeholder="Rechercher un bâtiment ou une adresse" aria-label="Rechercher un bâtiment" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select aria-label="Filtrer par état" value={params.status} onChange={(e) => set({ status: e.target.value as StatusFilter })}>
+            {STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          {data.columns.length > 0 && <select aria-label="Activité non réalisée" value={params.type} onChange={(e) => set({ type: e.target.value })}>
+            <option value="">Toutes les activités</option>
+            {data.columns.map((c) => <option key={c.key} value={c.key}>Non réalisée : {c.label}</option>)}
+          </select>}
+          <select aria-label="Regrouper" value={params.group} onChange={(e) => set({ group: e.target.value as typeof params.group })}>
+            {GROUPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <div className={styles.segmented} role="group" aria-label="Affichage">
+            {([['lignes', 'Lignes'], ['compact', 'Compact'], ['grille', 'Grille']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={params.view === k} onClick={() => set({ view: k })}>{l}</button>)}
+          </div>
         </div>
-      ) : buildings.length === 0 ? (
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF', padding: 48, textAlign: 'center' }}>
-          <Building2 size={40} color="#DEE2E6" style={{ margin: '0 auto 16px' }} />
-          <p style={{ margin: 0, color: '#ADB5BD', fontSize: 15 }}>Aucun bâtiment associé à votre compte.</p>
+
+        {params.view !== 'grille' && <Legend />}
+        {rows.length === 0 ? <div className={styles.empty}>Aucun bâtiment ne correspond à ces filtres.</div>
+          : params.view === 'grille' ? <Grid rows={rows.slice(0, limit)} columns={data.columns} />
+          : groups.map((g) => <section key={g.key || 'all'} aria-label={g.key || 'Bâtiments'}>
+              {g.key && <h2 className={styles.groupHead}><span>{g.key} · {g.rows.length} bâtiment{g.rows.length > 1 ? 's' : ''}</span><span>{g.progress.percent !== null ? `${g.progress.percent} % réalisé` : ''}</span></h2>}
+              {params.view === 'compact'
+                ? <div className={styles.compactList}>{g.rows.map((b) => <CompactRow key={b.id} b={b} year={data.year} />)}</div>
+                : g.rows.map((b) => <Row key={b.id} b={b} year={data.year} photo={photos.get(b.id)} />)}
+            </section>)}
+        {rows.length > limit && <button type="button" className={styles.more} onClick={() => setLimit((l) => l + PAGE)}>Afficher {Math.min(PAGE, rows.length - limit)} bâtiments de plus ({rows.length - limit} restants)</button>}
+      </>}
+  </main></PortalLayout>;
+}
+
+function Summary({ data, status, onStatus }: { data: Overview; status: StatusFilter; onStatus: (s: StatusFilter) => void }) {
+  const s = data.summary!;
+  const review = data.annualReview;
+  return <div className={styles.summary} aria-label={`Vue d’ensemble ${data.year}`}>
+    <div className={`${styles.metric} ${styles.metricStatic}`}><small>Avancement du parc</small><strong>{s.progress.percent !== null ? `${s.progress.percent} %` : '—'}</strong><span>{s.progress.done} activités réalisées sur {s.progress.total}</span></div>
+    <button type="button" className={styles.metric} aria-pressed={status === 'late'} onClick={() => onStatus('late')}><small>Bâtiments en retard</small><strong>{s.buildingsLate}</strong><span>{s.progress.late} activité{s.progress.late > 1 ? 's' : ''} en retard</span></button>
+    <button type="button" className={styles.metric} aria-pressed={status === 'urgent'} onClick={() => onStatus('urgent')}><small>Correctifs urgents</small><strong style={{ color: s.urgentFixes ? 'var(--p-red-text)' : undefined }}>{s.urgentFixes}</strong><span>dans {s.buildingsWithUrgentFixes} bâtiment{s.buildingsWithUrgentFixes > 1 ? 's' : ''}</span></button>
+    <button type="button" className={styles.metric} aria-pressed={status === 'noexercise'} onClick={() => onStatus('noexercise')}><small>Sans exercice en {data.year}</small><strong>{s.buildingsWithoutExercise}</strong><span>{s.exercises} exercice{s.exercises > 1 ? 's' : ''} réalisé{s.exercises > 1 ? 's' : ''}</span></button>
+    {review && review.version
+      ? <Link href={`/bilan?annee=${data.year}`} className={styles.metric} style={{ textDecoration: 'none' }}><small>Bilan annuel {data.year}</small><strong style={{ fontSize: 17 }}>Ouvrir le bilan</strong><span>Version {review.version}</span></Link>
+      : <div className={`${styles.metric} ${styles.metricStatic}`}><small>Bilan annuel {data.year}</small><strong style={{ fontSize: 17 }}>En préparation</strong><span>Publié par votre conseiller en fin d’année</span></div>}
+  </div>;
+}
+
+function Facts({ b }: { b: BuildingRow }) {
+  const p = b.progress;
+  const last = b.lastExercise;
+  return <div className={styles.facts}>
+    <span><span className={styles.bar} aria-hidden="true"><i style={{ width: `${p.percent ?? 0}%` }} /></span><strong>{p.done} sur {p.total}</strong> réalisée{p.done > 1 ? 's' : ''}</span>
+    {last ? <span>Dernier exercice : <strong>{shortDate(last.date)}</strong> · {exerciseTypeLabel(last.type)}{last.rating ? ` · ${last.rating}` : ''}{last.evacuationSeconds !== null ? ` · ${evacuationTime(last.evacuationSeconds)}` : ''}</span> : <span>Aucun exercice cette année</span>}
+    {p.late > 0 && <span className={styles.urgent}>{p.late} en retard</span>}
+    {b.urgentFixes > 0 && <span className={styles.urgent}>{b.urgentFixes} correctif{b.urgentFixes > 1 ? 's' : ''} urgent{b.urgentFixes > 1 ? 's' : ''}</span>}
+  </div>;
+}
+
+function Row({ b, year, photo }: { b: BuildingRow; year: number; photo?: BuildingSummary }) {
+  const chips = [...b.activities].sort((x, y) => order(x.state) - order(y.state));
+  const shown = chips.slice(0, 6);
+  return <article className={styles.row}>
+    <div className={styles.identity}>
+      {photo?.photoBase64 ? <img className={styles.thumb} src={photo.photoBase64} alt="" /> : <div className={styles.thumb}><Building2 size={26} /></div>}
+      <h2 className={styles.name}><Link href={`/buildings/${b.id}`}>{b.name}</Link></h2>
+      {(b.address || b.city) && <p className={styles.address}><MapPin size={11} style={{ verticalAlign: -1 }} /> {[b.address, b.city].filter(Boolean).join(', ')}</p>}
+      <div className={styles.buttons}>
+        <Link href={`/buildings/${b.id}`}><FileText size={13} /> Ouvrir</Link>
+        <Link href={`/sentinelle/${b.id}`} className={styles.danger}><Siren size={13} /> Sentinelle</Link>
+      </div>
+    </div>
+    <div className={styles.year}>
+      <Facts b={b} />
+      {b.progress.total > 0 ? <>
+        <YearTimeline activities={b.activities} year={year} />
+        <div className={styles.chips}>
+          {shown.map((a) => <span key={a.id} className={`${styles.chip} ${styles[a.state]}`} title={STATE_LABEL[a.state]}>{a.label}{a.state === 'LATE' ? ' · en retard' : a.state === 'PLANNED' && a.date ? ` · ${shortDate(a.date)}` : a.state === 'UNSCHEDULED' ? ' · à planifier' : ''}</span>)}
+          {chips.length > shown.length && <span className={`${styles.chip} ${styles.UNSCHEDULED}`}>+{chips.length - shown.length} autres</span>}
         </div>
-      ) : (
-        <div className={styles.grid} style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-          {buildings.map((b) => (
-            <article className={styles.card} key={b.id} style={{
-              backgroundColor: '#FFFFFF', borderRadius: 12,
-              border: '1px solid #E9ECEF', overflow: 'hidden',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-              flex: '1 1 340px', minWidth: 0, maxWidth: 445,
-              width: '100%', boxSizing: 'border-box',
-              display: 'flex', flexDirection: 'column',
-            }}>
-              {/* Photo ou placeholder */}
-              {b.photoBase64 ? (
-                <img src={b.photoBase64} alt={b.name} style={{ width: '100%', height: 160, objectFit: 'cover', display: 'block' }} />
-              ) : (
-                <div style={{ width: '100%', height: 160, backgroundColor: '#EBF5FB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Building2 size={40} color="#AED6F1" />
-                </div>
-              )}
+      </> : <p className={styles.address}>Aucune activité prévue pour {year}.</p>}
+    </div>
+  </article>;
+}
 
-              {/* Contenu */}
-              <div style={{ padding: '20px 20px 16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#2C3E50' }}>
-                  {b.name}
-                </h2>
-                {b.address && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginBottom: 16 }}>
-                    <MapPin size={13} color="#ADB5BD" style={{ marginTop: 2, flexShrink: 0 }} />
-                    <p style={{ margin: 0, fontSize: 13, color: '#6C757D', lineHeight: 1.4 }}>
-                      {b.address}{b.city ? `, ${b.city}` : ''}{b.province ? `, ${b.province}` : ''}
-                    </p>
-                  </div>
-                )}
+function CompactRow({ b, year }: { b: BuildingRow; year: number }) {
+  const p = b.progress;
+  return <div className={styles.compact}>
+    <span className={styles.compactName}><Link href={`/buildings/${b.id}`}>{b.name}</Link></span>
+    <span><span className={styles.bar} aria-hidden="true" style={{ width: 60 }}><i style={{ width: `${p.percent ?? 0}%` }} /></span>{p.done}/{p.total}</span>
+    <YearTimeline activities={b.activities} year={year} showMonths={false} />
+    <span className={styles.compactAside} style={{ textAlign: 'right' }}>
+      {b.urgentFixes > 0 ? <span className={styles.urgent}>{b.urgentFixes} urgent{b.urgentFixes > 1 ? 's' : ''}</span> : p.late > 0 ? <span className={styles.urgent}>{p.late} en retard</span> : <span style={{ color: 'var(--p-text-2)' }}>{p.total ? 'À jour' : '—'}</span>}
+    </span>
+  </div>;
+}
 
-                {/* Métriques */}
-                <div style={{ display: 'flex', gap: 12, marginBottom: 16, padding: '12px 0', borderTop: '1px solid #F1F3F5', borderBottom: '1px solid #F1F3F5' }}>
-                  <div style={{ flex: 1, textAlign: 'center' }}>
-                    <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: '#2C3E50', lineHeight: 1 }}>{b.projectCount || 0}</p>
-                    <p style={{ margin: '4px 0 0', fontSize: 11, color: '#ADB5BD' }}>dossier{(b.projectCount || 0) !== 1 ? 's' : ''} de conformité</p>
-                  </div>
-                  <div style={{ width: 1, backgroundColor: '#F1F3F5' }} />
-                  <div style={{ flex: 1, textAlign: 'center' }}>
-                    <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: '#27AE60', lineHeight: 1 }}>{b.validatedCount || 0}</p>
-                    <p style={{ margin: '4px 0 0', fontSize: 11, color: '#ADB5BD' }}>validé{(b.validatedCount || 0) !== 1 ? 's' : ''}</p>
-                  </div>
-                  <div style={{ width: 1, backgroundColor: '#F1F3F5' }} />
-                  <div style={{ flex: 1, textAlign: 'center' }}>
-                    <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: '#2980B9', lineHeight: 1 }}>{b.activeCount || 0}</p>
-                    <p style={{ margin: '4px 0 0', fontSize: 11, color: '#ADB5BD' }}>en cours</p>
-                  </div>
-                </div>
+function Grid({ rows, columns }: { rows: BuildingRow[]; columns: Overview['columns'] }) {
+  return <div className={styles.gridWrap}><table className={styles.grid}>
+    <thead><tr><th scope="col">Bâtiment</th>{columns.map((c) => <th key={c.key} scope="col">{c.label}</th>)}<th scope="col">Avancement</th></tr></thead>
+    <tbody>{rows.map((b) => <tr key={b.id}>
+      <td><Link href={`/buildings/${b.id}`}>{b.name}</Link></td>
+      {columns.map((c) => {
+        const acts = b.activities.filter((a) => a.typeKey === c.key);
+        return <td key={c.key}>{acts.length ? acts.map((a) => <div key={a.id} title={a.label}><i className={`${styles.dot} ${styles[a.state]}`} />{a.state === 'DONE' ? shortDate(a.date) || 'Fait' : a.state === 'UNSCHEDULED' ? 'À planifier' : `${STATE_LABEL[a.state]}${a.date ? ` · ${shortDate(a.date)}` : ''}`}</div>) : <span style={{ color: 'var(--p-muted)' }}>—</span>}</td>;
+      })}
+      <td>{b.progress.percent !== null ? `${b.progress.percent} %` : '—'}</td>
+    </tr>)}</tbody>
+  </table></div>;
+}
 
-                {/* Responsable */}
-                {(b.responsableFirstName || b.responsableLastName) && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                    <Users size={13} color="#ADB5BD" style={{ flexShrink: 0 }} />
-                    <p style={{ margin: 0, fontSize: 13, color: '#6C757D' }}>
-                      {b.responsableFirstName} {b.responsableLastName}
-                      {b.responsableTitre && <span style={{ color: '#ADB5BD' }}> — {b.responsableTitre}</span>}
-                    </p>
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className={styles.actions} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 'auto' }}>
-                  <button
-                    type="button"
-                    onClick={() => router.push(`/buildings/${b.id}`)}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                      padding: '10px 12px', borderRadius: 7, fontSize: 13, fontWeight: 600,
-                      backgroundColor: '#EBF5FB', color: '#2980B9',
-                      border: '1px solid #AED6F1', cursor: 'pointer',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.backgroundColor = '#D6EAF8'}
-                    onMouseLeave={e => e.currentTarget.style.backgroundColor = '#EBF5FB'}
-                  >
-                    <FileText size={14} />
-                    Ouvrir le bâtiment
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push(`/sentinelle/${b.id}`)}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                      padding: '10px 12px', borderRadius: 7, fontSize: 13, fontWeight: 600,
-                      backgroundColor: '#FDEDEC', color: '#C0392B',
-                      border: '1px solid #F1948A', cursor: 'pointer',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.backgroundColor = '#FADBD8'}
-                    onMouseLeave={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}
-                  >
-                    🚨 Sentinelle
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-      </main>
-    </PortalLayout>
-  );
+function order(state: string) {
+  return state === 'LATE' ? 0 : state === 'PLANNED' ? 1 : state === 'UNSCHEDULED' ? 2 : 3;
 }
 
 interface BuildingSummary {
   id: string;
   name: string;
-  address?: string | null;
-  city?: string | null;
-  province?: string | null;
   photoBase64?: string | null;
-  projectCount?: number;
-  validatedCount?: number;
-  activeCount?: number;
-  responsableFirstName?: string | null;
-  responsableLastName?: string | null;
-  responsableTitre?: string | null;
 }

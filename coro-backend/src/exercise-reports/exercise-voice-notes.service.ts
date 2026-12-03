@@ -60,6 +60,9 @@ const SCALAR_FIELDS = [
   'globalRating',
   'conclusion',
   'durationMinutes',
+  'occupantCount',
+  'occupantCountNote',
+  'evacuationSeconds',
 ] as const;
 type ScalarField = (typeof SCALAR_FIELDS)[number];
 
@@ -628,7 +631,7 @@ export class ExerciseVoiceNotesService {
         (p, i): ExerciseFindingDto => ({
           key: `ai-${tag}-F${i + 1}`, order: start + i, type: 'POSITIVE' as ExerciseFindingDto['type'],
           title: (p.theme ? `${p.theme} : ${p.title}` : p.title).slice(0, 500),
-          description: p.description, sourceRef,
+          description: p.description, category: p.category, sourceRef,
         }),
       );
       const gaps = proposal.gaps.map((g, i): ExerciseFindingDto => {
@@ -637,7 +640,8 @@ export class ExerciseVoiceNotesService {
         return {
           key, order: start + positives.length + i, type: 'GAP' as ExerciseFindingDto['type'],
           title: `L${existingGaps + i + 1} · ${g.theme ? `${g.theme} : ` : ''}${g.title}`.slice(0, 500),
-          description: g.description, priority: g.priority, impact: g.impact, sourceRef,
+          description: g.description, priority: g.priority, impact: g.impact,
+          category: g.category, urgent: g.urgent, verifyBy: g.verifyBy, sourceRef,
         };
       });
       dto.findings = [

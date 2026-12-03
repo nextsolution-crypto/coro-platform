@@ -7,6 +7,8 @@ import AppLayout from '@/components/layout/AppLayout';
 import api from '@/lib/api';
 import styles from './report.module.css';
 import VoiceNotesPanel from './VoiceNotesPanel';
+import BilanIndicatorsPanel from './BilanIndicatorsPanel';
+import { findingCategoryLabel } from '@/lib/finding-categories';
 
 const ai = (item: any) => item?.source === 'AI_INFERRED' ? <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: '#3F51B5', background: '#EEF2FF', borderRadius: 4, padding: '1px 6px' }} title="Proposé par CORO AI à partir des notes, validé par le conseiller">IA</span> : null;
 const labels: Record<string, string> = { DRAFT: 'Brouillon', IN_REVIEW: 'En revue', APPROVED: 'Approuvé', PUBLISHED: 'Publié' };
@@ -33,6 +35,7 @@ export default function ExerciseReportPage() {
     {error && <p className={styles.error} role="alert">{error}</p>}
     <section className={styles.card}><h2>Circuit d’approbation</h2>{stepHelp && <p className={styles.empty}>{stepHelp}</p>}{report.status === 'DRAFT' && report.rejectionReason && <p className={styles.error}>Renvoyé en correction : {report.rejectionReason}</p>}<label htmlFor="reason">Commentaire (obligatoire)</label><textarea id="reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={1000}/><div className={styles.actions}>{actions.map(([action,label]) => <button key={action} disabled={busy || reason.trim().length < 3} onClick={() => void transition(action)}>{label}</button>)}</div></section>
     <VoiceNotesPanel reportId={id} report={report} onReportChange={setReport}/>
+    <BilanIndicatorsPanel report={report} onReportChange={setReport}/>
     {(report.summaryTitle || report.scenario || report.positiveIntro || report.globalRating || report.conclusion) && <section className={styles.card}><h2>Synthèse</h2>
       {report.summaryTitle && <p><strong>{report.summaryTitle}</strong></p>}
       {report.globalRating && <p><strong>Appréciation globale :</strong> {report.globalRating}</p>}
@@ -43,7 +46,7 @@ export default function ExerciseReportPage() {
     <div className={styles.grid}>
       <section className={styles.card}><h2>Chronologie</h2>{report.timelineEntries?.length ? <ol>{report.timelineEntries.map((item:any)=><li key={item.id}><strong>{item.event}</strong>{ai(item)}<p>{item.description || 'Sans précision'}</p><small>{item.source} · {item.occurredAt ? new Date(item.occurredAt).toLocaleString('fr-CA') : 'heure non enregistrée'}</small></li>)}</ol> : <p className={styles.empty}>Aucun événement.</p>}</section>
       <section className={styles.card}><h2>Participants</h2>{report.participants?.length ? report.participants.map((item:any)=><article key={item.id} className={styles.item}><strong>{item.name}{ai(item)}</strong><span>{item.teamFunction || item.simulatedRole || 'Rôle non précisé'}</span></article>) : <p className={styles.empty}>Aucun participant.</p>}</section>
-      <section className={styles.card}><h2>Constats</h2>{report.findings?.length ? report.findings.map((item:any)=><article key={item.id} className={styles.item}><strong>{item.type === 'GAP' ? 'Lacune' : item.type === 'POSITIVE' ? 'Point positif' : item.type} · {item.title}{ai(item)}</strong><p>{item.description}</p></article>) : <p className={styles.empty}>Aucun constat.</p>}</section>
+      <section className={styles.card}><h2>Constats</h2>{report.findings?.length ? report.findings.map((item:any)=><article key={item.id} className={styles.item}><strong>{item.type === 'GAP' ? 'Lacune' : item.type === 'POSITIVE' ? 'Point positif' : item.type} · {item.title}{ai(item)}</strong><p>{item.description}</p><span>{findingCategoryLabel(item.category)}{item.urgent ? ' · correctif urgent' : ''}{item.verifyBy ? ` · à faire vérifier par : ${item.verifyBy}` : ''}</span></article>) : <p className={styles.empty}>Aucun constat.</p>}</section>
       <section className={styles.card}><h2>Recommandations et actions</h2>{report.recommendations?.map((item:any)=><article key={item.id} className={styles.item}><strong>{item.priority || 'Priorité non définie'}{ai(item)}</strong><p>{item.text}</p></article>)}{report.actionItems?.map((item:any)=><article key={item.id} className={styles.item}><strong>{item.title}{ai(item)}</strong><p>{item.assignedTo || 'Non attribuée'} · {item.dueDate ? new Date(item.dueDate).toLocaleDateString('fr-CA') : 'Sans échéance'}</p></article>)}</section>
     </div>
     {approval && <section className={styles.card}><div className={styles.cardHead}><h2>Approbation du client</h2>{approval.published && <button className={styles.secondary} onClick={() => void signedPdf()}><Download size={16}/>{approval.status === 'SIGNED' ? 'PDF signé' : 'PDF officiel'}</button>}</div>

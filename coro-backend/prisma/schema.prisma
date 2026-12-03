@@ -9574,6 +9574,11 @@ model ExerciseReport {
   scenario            String?
   positiveIntro       String?
   globalRating        String?
+  /// Indicateurs du bilan annuel : occupants évacués (nombre ou mention « ~1 500 »)
+  /// et temps d'évacuation en secondes. Obligatoires pour soumettre une évacuation.
+  occupantCount       Int?
+  occupantCountNote   String?
+  evacuationSeconds   Int?
   summaryTitle        String?
   conclusion          String?
   preparedBy          String?
@@ -9681,6 +9686,13 @@ model ExerciseFinding {
   description     String
   priority        String?
   impact          String?
+  /// Catégorie commune (src/preparedness/finding-categories.ts) : comptes du parc,
+  /// suivi d'une année à l'autre, correctifs techniques.
+  category        String?
+  /// Correctif technique à régler sans délai.
+  urgent          Boolean             @default(false)
+  /// À faire vérifier par (fournisseur d'alarme, d'ascenseur, gestionnaire…).
+  verifyBy        String?
   order           Int                 @default(0)
   source          ExerciseDataSource  @default(MANUAL)
   confidence      Float?
@@ -11713,4 +11725,98 @@ model ExerciseReportClientDecision {
   @@unique([versionId, clientUserId])
   @@index([reportId, decidedAt])
   @@index([organizationId])
+}
+
+// ─── Avancement et bilans annuels (un client, une année) ──────────────────
+
+/// Appréciation du conseiller sur un bâtiment pour une année (classeur de conformité).
+model BuildingYearAssessment {
+  id             String   @id @default(uuid())
+  organizationId String
+  clientId       String
+  buildingId     String
+  year           Int
+  rating         Int?
+  comment        String?
+  updatedById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([buildingId, year])
+  @@index([organizationId, clientId, year])
+}
+
+enum AnnualReviewStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+}
+
+/// Bilan annuel d'un client : un bilan global et une fiche par bâtiment, dans un
+/// même document révisé par un collègue puis approuvé par le client.
+model AnnualReview {
+  id                  String             @id @default(uuid())
+  organizationId      String
+  clientId            String
+  year                Int
+  status              AnnualReviewStatus @default(DRAFT)
+  lockVersion         Int                @default(0)
+  /// Données calculées au moment de la préparation (comptes, tableaux, évolution).
+  computed            Json
+  /// Textes rédigés (CORO AI puis conseiller) : global et par bâtiment.
+  content             Json
+  aiModel             String?
+  generatedAt         DateTime           @default(now())
+  createdById         String
+  reviewSubmittedById String?
+  reviewSubmittedAt   DateTime?
+  approvedById        String?
+  approvedAt          DateTime?
+  publishedAt         DateTime?
+  rejectionReason     String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  versions AnnualReviewVersion[]
+
+  @@unique([clientId, year])
+  @@index([organizationId, year])
+}
+
+model AnnualReviewVersion {
+  id                   String       @id @default(uuid())
+  reviewId             String
+  review               AnnualReview @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  versionNumber        Int
+  snapshot             Json
+  pdfStorageKey        String?
+  pdfSize              Int?
+  documentSha256       String?
+  publishedById        String
+  createdAt            DateTime     @default(now())
+  clientNotifiedAt     DateTime?
+  clientReminderCount  Int          @default(0)
+  clientLastReminderAt DateTime?
+
+  decisions AnnualReviewClientDecision[]
+
+  @@unique([reviewId, versionNumber])
+  @@index([reviewId])
+}
+
+model AnnualReviewClientDecision {
+  id             String              @id @default(uuid())
+  versionId      String
+  version        AnnualReviewVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  clientUserId   String
+  decision       String // SIGNED | CHANGES_REQUESTED
+  fullName       String
+  email          String
+  comment        String?
+  ipAddress      String?
+  documentSha256 String?
+  createdAt      DateTime            @default(now())
+
+  @@unique([versionId, clientUserId])
+  @@index([versionId])
 }
