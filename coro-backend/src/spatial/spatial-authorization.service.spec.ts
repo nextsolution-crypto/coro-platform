@@ -4,7 +4,10 @@ import { DisplayPermission } from '@prisma/client';
 import { SpatialAuthorizationService } from './spatial-authorization.service';
 
 describe('SpatialAuthorizationService', () => {
-  const prisma = { user: { findFirst: jest.fn() } } as any;
+  const prisma = {
+    user: { findFirst: jest.fn() },
+    building: { findFirst: jest.fn() },
+  } as any;
   const service = new SpatialAuthorizationService(prisma);
   const actor = { userId: 'user-a', organizationId: 'org-a', role: 'ADMIN' };
 
@@ -42,7 +45,7 @@ describe('SpatialAuthorizationService', () => {
     );
   });
 
-  it('does not grant Display rights implicitly to a super administrator', async () => {
+  it('falls back to explicit rights when the super administrator role is not confirmed in database', async () => {
     prisma.user.findFirst.mockResolvedValue(null);
     await expect(
       service.require(

@@ -8,6 +8,16 @@ export type SpatialActor = {
   role: string;
 };
 
+const TECHNICIAN_EXCLUDED_PERMISSIONS: string[] = [
+  'DISPLAY_EMERGENCY_ACTIVATE',
+  'DISPLAY_EMERGENCY_RESET',
+  'DISPLAY_COMMAND',
+];
+
+/** Le technicien CORO (super administrateur) approuve lui-même ses plans Display. */
+export const isCoroTechnician = (actor: { role?: string } | undefined) =>
+  actor?.role === 'SUPER_ADMIN';
+
 @Injectable()
 export class SpatialAuthorizationService {
   constructor(private readonly prisma: PrismaService) {}
@@ -18,6 +28,26 @@ export class SpatialAuthorizationService {
     buildingId: string,
     permission: DisplayPermission,
   ): Promise<void> {
+    // Technicien CORO : les modules optionnels (dont Display) sont mis en place par CORO.
+    // Le super administrateur actif a tous les droits Display chez tous les clients,
+    // sauf les commandes d'urgence, qui restent aux personnes du bâtiment.
+    if (
+      actor?.userId &&
+      actor.role === 'SUPER_ADMIN' &&
+      !TECHNICIAN_EXCLUDED_PERMISSIONS.includes(permission as string)
+    ) {
+      const [technician, building] = await Promise.all([
+        this.prisma.user.findFirst({
+          where: { id: actor.userId, role: 'SUPER_ADMIN', isActive: true },
+          select: { id: true },
+        }),
+        this.prisma.building.findFirst({
+          where: { id: buildingId, organizationId },
+          select: { id: true },
+        }),
+      ]);
+      if (technician && building) return;
+    }
     if (!actor?.userId || actor.organizationId !== organizationId) {
       throw new ForbiddenException('Accès spatial interdit.');
     }

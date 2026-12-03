@@ -15,6 +15,7 @@ import { AdminAuditService } from '../admin-audit/admin-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   SpatialAuthorizationService,
+  isCoroTechnician,
   SpatialActor,
 } from '../spatial/spatial-authorization.service';
 import { StorageService } from '../storage/storage.service';
@@ -255,7 +256,7 @@ export class DisplayPlanPublicationService {
       'REVIEW',
       'REVIEWED',
       (row) => {
-        if (row.createdById === actor.userId)
+        if (row.createdById === actor.userId && !isCoroTechnician(actor))
           throw new ForbiddenException(
             "L'auteur ne peut pas réviser seul sa variante.",
           );
@@ -308,7 +309,7 @@ export class DisplayPlanPublicationService {
       'APPROVED',
       'APPROVED',
       async (row) => {
-        if (row.createdById === actor.userId)
+        if (row.createdById === actor.userId && !isCoroTechnician(actor))
           throw new ForbiddenException(
             "L'auteur ne peut pas approuver sa publication.",
           );
@@ -359,7 +360,7 @@ export class DisplayPlanPublicationService {
     }
 
     let current = await this.load(id, organizationId, buildingId);
-    if (current.createdById === actor.userId)
+    if (current.createdById === actor.userId && !isCoroTechnician(actor))
       throw new ForbiddenException(
         'Le soumissionnaire ne peut pas approuver sa propre publication.',
       );

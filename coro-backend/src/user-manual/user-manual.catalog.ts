@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-02.5';
+export const MANUAL_VERSION = '2026-12-02.6';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1648,6 +1648,35 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
   ),
   article(
+    'display-technicien',
+    'Technicien CORO : mettre un plan à l’écran en trois étapes',
+    'CORO Display',
+    internal,
+    '/admin/display',
+    ['display', 'technicien', 'mettre un plan', 'écran', 'ecran', 'installer', 'publier', 'vous êtes ici', 'repère', 'activation', 'mise en service', 'remplacer'],
+    'Pour le technicien CORO : installer ou mettre à jour le plan d’un écran chez n’importe quel client, approuver et publier soi-même.',
+    [
+      'Ouvrez Plateforme, Technicien Display, onglet Mettre un plan à l’écran.',
+      'Étape 1 — Où se trouve l’écran ? Choisissez le client, le bâtiment et l’étage (ou nommez un nouvel étage), puis l’écran : un écran existant pour remplacer son plan, ou un nouvel écran dont vous nommez l’emplacement (par exemple « Hall, près des ascenseurs »).',
+      'Étape 2 — Quel plan ? Choisissez un PDF déjà présent dans CORO pour ce bâtiment, ou téléversez le PDF du plan (25 Mo au maximum). Indiquez la page du PDF, l’orientation de l’écran (paysage ou portrait) et la langue, puis Continuer. La page est convertie en quelques secondes.',
+      'Étape 3 — Où est « Vous êtes ici » ? Cliquez sur le plan à l’endroit exact de l’écran. Réglez la flèche avec les boutons ↑ → ↓ ← ou le curseur, dans la direction où regarde la personne devant l’écran, puis Publier sur l’écran.',
+      'Le plan est en ligne : les écrans déjà activés à cet emplacement l’affichent dans les 30 secondes et l’ancienne version est remplacée automatiquement.',
+      'Pour un nouvel écran, cliquez Générer le code d’activation, ouvrez l’adresse affichée sur l’écran, saisissez le code (valide 15 minutes) et passez le navigateur en plein écran.',
+      'Onglet Écrans : tous les écrans de tous les clients, avec le plan en ligne et l’état de connexion (En ligne, Hors ligne depuis…, Jamais connecté). Remplacer le plan ouvre l’assistant déjà rempli ; Code d’activation en génère un nouveau.',
+    ],
+    'Le plan approuvé est affiché sur l’écran de l’emplacement, avec le repère « Vous êtes ici » au bon endroit et dans la bonne direction.',
+    [
+      'coro-frontend/app/admin/display/page.tsx',
+      'coro-backend/src/display-technician/display-technician.service.ts',
+    ],
+    ['Rôle super administrateur (technicien CORO). Les modules optionnels, dont CORO Display, sont mis en place par CORO.'],
+    [
+      'Le technicien approuve et publie lui-même ; le PDF téléversé est approuvé à son nom. Chaque étape est inscrite au journal d’audit.',
+      'Le technicien n’a pas les commandes d’urgence des écrans (déclenchement et levée) : elles restent aux personnes autorisées du bâtiment.',
+      'Vérifiez le PDF avant de le publier : c’est la version affichée aux occupants.',
+    ],
+  ),
+  article(
     'display-ecran-installation',
     'Installer, activer et dépanner un écran CORO Display',
     'CORO Display',
@@ -1657,7 +1686,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Mettre un écran en service à son emplacement, savoir lire ce qu’il affiche et réagir s’il ne se met plus à jour.',
     [
       'Matériel : un écran ou une tablette avec un navigateur récent et une connexion Internet stable. Format conseillé : paysage 16:9. Installez-le à l’emplacement déclaré dans CORO Display, au même endroit que le repère « Vous êtes ici ».',
-      'Dans l’application, menu CORO Display, section Activer un écran : choisissez l’emplacement et la validité du code (5 à 15 minutes), puis Activer un écran. Le code à 6 chiffres et l’adresse permanente de l’écran (display.getcoro.io/d/…) s’affichent une seule fois.',
+      'Générez le code d’activation : Plateforme, Technicien Display, onglet Écrans, bouton Code d’activation de l’écran (ou à la fin de l’assistant). Le code à 6 chiffres, valide 15 minutes, et l’adresse permanente de l’écran (display.getcoro.io/d/…) s’affichent.',
       'Sur l’écran, ouvrez l’adresse permanente, saisissez le code puis Activer l’appareil. Passez ensuite le navigateur en plein écran (mode kiosque si l’appareil le permet) et désactivez la mise en veille.',
       'Le bandeau du haut indique l’état : « Synchronisé » (plan à jour), « Communication » ou « Sensibilisation » (message en cours), « Plan seul — situation d’urgence en cours », ou « Hors ligne — dernière version conservée ».',
       'L’écran se synchronise toutes les 30 secondes : un plan republié, un message approuvé ou retiré apparaît ou disparaît sans intervention sur place.',
@@ -1670,7 +1699,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-frontend/app/display/page.tsx',
       'coro-backend/src/display-web/display-web.service.ts',
     ],
-    ['Droit Display « gestion des appareils » sur le bâtiment, attribué par l’administrateur de votre organisation (Paramètres, Utilisateurs, Configurer Display).'],
+    ['Technicien CORO (super administrateur). CORO met en place les écrans chez ses clients.'],
     [
       'Le code est à usage unique et expire : ne le partagez pas et ne le notez pas sur l’écran.',
       'Un écran activé est en lecture seule : il ne peut ni déclencher ni lever une urgence.',
@@ -2467,6 +2496,7 @@ export const MANUAL_NAVIGATION_COVERAGE: Readonly<
     '/admin/commercial/sms-billing': 'outils-plateforme',
     '/admin/privacy-incidents': 'outils-plateforme',
     '/admin/display-content': 'display-approbation-coro',
+    '/admin/display': 'display-technicien',
     '/admin/commercial/content': 'outils-plateforme',
     '/admin/commercial/legal-issuer': 'outils-plateforme',
     '/admin/commercial/simulator': 'outils-plateforme',
