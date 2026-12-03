@@ -7,11 +7,12 @@ import { StorageModule } from '../storage/storage.module';
 import { ExerciseReportAccessService } from './exercise-report-access.service';
 import { ExerciseVoiceNotesService } from './exercise-voice-notes.service';
 import { DemoEnvironmentModule } from '../demo-environment/demo-environment.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { KnowledgeConfig } from '../knowledge/knowledge.config';
 import { KnowledgeExtractorService } from '../knowledge/knowledge-extractor.service';
 
 @Module({
-  imports: [PrismaModule, StorageModule, DemoEnvironmentModule],
+  imports: [PrismaModule, StorageModule, DemoEnvironmentModule, NotificationsModule],
   controllers: [ExerciseReportsController],
   providers: [
     ExerciseReportsService,

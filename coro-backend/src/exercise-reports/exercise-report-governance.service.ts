@@ -1,4 +1,5 @@
 import {
+  Optional,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -27,6 +28,8 @@ import { ExerciseReportBranding, logoDataUri } from './exercise-report.html';
 import { ArchiveEntry, createTarGz } from './exercise-report-archive';
 import { ExerciseReportAccessService } from './exercise-report-access.service';
 import { missingForSubmission } from './exercise-report-readiness';
+import { NotificationsService } from '../notifications/notifications.service';
+import { notifyReviewers } from '../notifications/review-request';
 import {
   ExerciseFindingClassificationDto,
   ExerciseReportIndicatorsDto,
@@ -52,6 +55,7 @@ export class ExerciseReportGovernanceService {
     private storage: StorageService,
     private authority: PlatformAuthorityService,
     private access: ExerciseReportAccessService,
+    @Optional() private notifications?: NotificationsService,
   ) {}
 
   private async accessible(
@@ -198,7 +202,26 @@ export class ExerciseReportGovernanceService {
     );
   }
 
-  submitReview(
+  async submitReview(
+    id: string,
+    dto: ExerciseReportTransitionDto,
+    actor: AdviserActor,
+  ) {
+    const result = await this.submitTransition(id, dto, actor);
+    if (this.notifications)
+      await notifyReviewers(this.prisma, this.notifications, {
+        organizationId: result.organizationId,
+        producerId: actor.userId,
+        type: 'EXERCISE_REPORT_REVIEW_REQUESTED',
+        title: 'Rapport d’exercice à réviser',
+        message: `« ${result.activityLabel} » (${result.buildingName}) attend la révision d’un collègue : approuvez-le pour l’envoyer au client, ou renvoyez-le en correction.`,
+        link: `/exercise-reports/${id}`,
+        projectId: result.projectId,
+      }).catch(() => undefined);
+    return result;
+  }
+
+  private submitTransition(
     id: string,
     dto: ExerciseReportTransitionDto,
     actor: AdviserActor,

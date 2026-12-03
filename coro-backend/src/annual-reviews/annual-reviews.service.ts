@@ -14,6 +14,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { notifyReviewers } from '../notifications/review-request';
 import { EmailService } from '../client-portal/email.service';
 import { ClientPortalService } from '../client-portal/client-portal.service';
 import { DemoCommunicationPolicyService } from '../demo-environment/demo-communication-policy.service';
@@ -297,12 +298,22 @@ export class AnnualReviewsService {
     if (content.meta?.aiStatus === 'PROCESSING') throw new ConflictException('CORO AI rédige encore ce bilan.');
     if ((content.global?.summary ?? '').trim().length < 20)
       throw new BadRequestException('Rédigez le sommaire avant de soumettre le bilan.');
-    return this.transition(id, input, 'DRAFT', {
+    const result = await this.transition(id, input, 'DRAFT', {
       status: 'IN_REVIEW',
       reviewSubmittedById: actor.userId,
       reviewSubmittedAt: new Date(),
       rejectionReason: null,
     });
+    const computed = review.computed as unknown as ReviewComputed;
+    await notifyReviewers(this.prisma, this.notifications, {
+      organizationId: review.organizationId,
+      producerId: actor.userId,
+      type: 'ANNUAL_REVIEW_REVIEW_REQUESTED',
+      title: `Bilan ${review.year} à réviser`,
+      message: `Le bilan ${review.year} de ${computed.clientName} attend la révision d’un collègue : approuvez-le pour l’envoyer au client, ou renvoyez-le en correction.`,
+      link: `/clients/${review.clientId}/bilan?annee=${review.year}`,
+    }).catch((e) => this.logger.warn(`Avis de révision non envoyé : ${String(e?.message ?? e).slice(0, 160)}`));
+    return result;
   }
 
   async reject(actor: AdviserActor, id: string, input: TransitionInput) {
@@ -311,7 +322,18 @@ export class AnnualReviewsService {
       throw new ForbiddenException('Le producteur du bilan ne peut pas le renvoyer lui-même : un collègue doit le réviser.');
     const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 2000) : '';
     if (reason.length < 3) throw new BadRequestException('Indiquez ce qu’il faut corriger.');
-    return this.transition(id, input, 'IN_REVIEW', { status: 'DRAFT', rejectionReason: reason });
+    const result = await this.transition(id, input, 'IN_REVIEW', { status: 'DRAFT', rejectionReason: reason });
+    await this.notifications
+      .create({
+        userId: review.reviewSubmittedById ?? review.createdById,
+        organizationId: review.organizationId,
+        type: 'ANNUAL_REVIEW_RETURNED',
+        title: `Bilan ${review.year} renvoyé en correction`,
+        message: reason.slice(0, 300),
+        link: `/clients/${review.clientId}/bilan?annee=${review.year}`,
+      })
+      .catch(() => undefined);
+    return result;
   }
 
   async reopen(actor: AdviserActor, id: string, input: TransitionInput) {
