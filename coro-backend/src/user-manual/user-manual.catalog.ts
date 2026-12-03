@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-03.1';
+export const MANUAL_VERSION = '2026-12-03.2';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1012,6 +1012,34 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['coro-frontend/app/exercise-reports/page.tsx'],
     undefined,
     ['Aucune portée n’est accordée implicitement : les rapports suivent vos affectations CORO Network.', 'Une version publiée de modèle ne se modifie plus; publiez-en une nouvelle.'],
+  ),
+  article(
+    'rapport-exercice-notes-vocales',
+    'Remplir un rapport d’exercice avec vos notes vocales et CORO AI',
+    'Apprentissage',
+    internal,
+    '/exercise-reports',
+    ['note vocale', 'dictée', 'transcription', 'wave', 'pdf', 'pré-remplir', 'coro ai', 'exercice', 'évacuation', 'table', 'rapport'],
+    'Dicter vos observations pendant l’exercice (ou importer une transcription PDF) et laisser CORO AI proposer le contenu du rapport, que vous validez.',
+    [
+      'Dans le projet, ouvrez Activités, puis le rapport de l’exercice de table ou d’évacuation (bouton du rapport sur l’activité). Le rapport doit être en brouillon.',
+      'Dans Notes de terrain et CORO AI, choisissez l’étiquette de la prochaine note : Note, Intrant, Réaction, Point positif ou Lacune. L’étiquette aide CORO AI à classer l’observation au bon endroit.',
+      'Touchez Enregistrer une note, parlez, puis Arrêter. Préférez plusieurs notes courtes (une par observation) : chacune garde son heure, ce qui construit la chronologie. Arrêt automatique après 15 minutes.',
+      'Vous utilisez une autre application de dictée (par exemple Wave) ? Touchez Importer un PDF de transcription. Vous pouvez aussi coller du texte avec Saisir du texte.',
+      'Chaque note affiche sa transcription. Corrigez le texte au besoin (noms, termes techniques), réécoutez l’enregistrement, ou retirez une note hors sujet.',
+      'Touchez Pré-remplir le rapport avec CORO AI. Après environ une minute, une proposition apparaît, section par section : synthèse, participants, chronologie, points positifs, lacunes numérotées L1, L2… avec priorité, impact et recommandation, puis plan d’action.',
+      'Relisez la proposition : décochez ce qui ne convient pas, corrigez le texte, et lisez l’encadré À compléter, qui liste ce qui manquait dans vos notes. Les numéros [N] renvoient aux notes sources.',
+      'Touchez Ajouter les éléments retenus au rapport. Les éléments ajoutés portent la mention IA dans le rapport. Vous pouvez ajouter d’autres notes et relancer : seuls les nouveaux éléments retenus s’ajoutent.',
+    ],
+    'Le brouillon du rapport contient les éléments que vous avez validés, avec leur origine.',
+    ['coro-frontend/app/exercise-reports/[id]/VoiceNotesPanel.tsx'],
+    undefined,
+    [
+      'Rien n’est ajouté au rapport sans votre validation. CORO AI ne s’appuie que sur vos notes : vérifiez toujours les noms, heures et constats.',
+      'Les enregistrements et les PDF restent conservés comme preuve, même si vous retirez la note du rapport.',
+      'La première utilisation du micro demande une autorisation du navigateur. Sur iPad, utilisez Safari ou Chrome à jour.',
+      'Évitez de dicter des renseignements personnels inutiles (santé, coordonnées personnelles).',
+    ],
   ),
   article(
     'rex-client',

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -21,6 +22,14 @@ import { CompatibleExerciseSourcesDto } from './dto/compatible-exercise-sources.
 import { OrganizationStatusGuard } from '../auth/organization-status.guard';
 import { EvidenceReadAccess } from '../auth/organization-access.decorator';
 import { ExerciseReportGovernanceService } from './exercise-report-governance.service';
+import { ExerciseVoiceNotesService } from './exercise-voice-notes.service';
+import type {
+  PrefillApplyInput,
+  VoiceNoteAudioInput,
+  VoiceNotePdfInput,
+  VoiceNoteTextInput,
+  VoiceNoteUpdateInput,
+} from './exercise-voice-notes.service';
 import {
   ExerciseReportPortfolioQueryDto,
   ExerciseReportTransitionDto,
@@ -37,7 +46,110 @@ export class ExerciseReportsController {
   constructor(
     private readonly service: ExerciseReportsService,
     private readonly governance: ExerciseReportGovernanceService,
+    private readonly voiceNotes: ExerciseVoiceNotesService,
   ) {}
+
+  // ── Notes vocales, transcriptions importées et pré-remplissage CORO AI ──
+  @Get('exercise-reports/:id/voice-notes')
+  @EvidenceReadAccess()
+  listVoiceNotes(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.voiceNotes.list(id, req.user);
+  }
+
+  @Post('exercise-reports/:id/voice-notes/audio')
+  addAudioNote(
+    @Param('id') id: string,
+    @Body() body: VoiceNoteAudioInput,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.addAudio(id, body, req.user);
+  }
+
+  @Post('exercise-reports/:id/voice-notes/pdf')
+  addPdfNote(
+    @Param('id') id: string,
+    @Body() body: VoiceNotePdfInput,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.addPdf(id, body, req.user);
+  }
+
+  @Post('exercise-reports/:id/voice-notes/text')
+  addTextNote(
+    @Param('id') id: string,
+    @Body() body: VoiceNoteTextInput,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.addText(id, body, req.user);
+  }
+
+  @Put('exercise-reports/:id/voice-notes/:noteId')
+  updateVoiceNote(
+    @Param('id') id: string,
+    @Param('noteId') noteId: string,
+    @Body() body: VoiceNoteUpdateInput,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.update(id, noteId, body, req.user);
+  }
+
+  @Post('exercise-reports/:id/voice-notes/:noteId/retry')
+  retryVoiceNote(
+    @Param('id') id: string,
+    @Param('noteId') noteId: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.retry(id, noteId, req.user);
+  }
+
+  @Delete('exercise-reports/:id/voice-notes/:noteId')
+  discardVoiceNote(
+    @Param('id') id: string,
+    @Param('noteId') noteId: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.discard(id, noteId, req.user);
+  }
+
+  @Get('exercise-reports/:id/voice-notes/:noteId/file')
+  @EvidenceReadAccess()
+  async voiceNoteFile(
+    @Param('id') id: string,
+    @Param('noteId') noteId: string,
+    @Request() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ) {
+    const file = await this.voiceNotes.file(id, noteId, req.user);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(file.bytes);
+  }
+
+  @Post('exercise-reports/:id/ai-prefill')
+  startPrefill(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.voiceNotes.startPrefill(id, req.user);
+  }
+
+  @Get('exercise-reports/:id/ai-prefill/:runId')
+  @EvidenceReadAccess()
+  prefillRun(
+    @Param('id') id: string,
+    @Param('runId') runId: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.run(id, runId, req.user);
+  }
+
+  @Post('exercise-reports/:id/ai-prefill/:runId/apply')
+  applyPrefill(
+    @Param('id') id: string,
+    @Param('runId') runId: string,
+    @Body() body: PrefillApplyInput,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.voiceNotes.applyPrefill(id, runId, body, req.user);
+  }
 
   @Get('exercise-reports/portfolio')
   portfolio(
