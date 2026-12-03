@@ -275,7 +275,7 @@ export class FieldVisitService {
       const code = error instanceof Error ? error.message : 'AI_ERROR';
       const message =
         code === 'EXTERNAL_AI_DISABLED_FOR_DEMO'
-          ? 'Analyse IA désactivée pour l’environnement de démonstration : classez la photo vous-même.'
+          ? 'Analyse IA bloquée pour cet environnement de démonstration : classez la photo vous-même.'
           : code === 'AI_NOT_CONFIGURED'
             ? 'Analyse IA non configurée : classez la photo vous-même.'
             : 'Analyse IA indisponible pour le moment : réessayez ou classez la photo vous-même.';

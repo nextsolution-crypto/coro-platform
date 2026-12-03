@@ -624,7 +624,9 @@ export default function DisplayTechnicianPage() {
                     onClick={() => void requestAction(() => api.post(`/admin/v1/display-technician/requests/${r.id}/billing`, { amountCents: Math.round(Number((amounts[r.id] ?? '').replace(',', '.')) * 100) }))}>
                     Enregistrer
                   </button>
-                  <button type="button" style={primary} disabled={busy || r.billingAmountCents == null}
+                  <button type="button" style={{ ...primary, opacity: busy || r.billingAmountCents == null ? 0.45 : 1, cursor: r.billingAmountCents == null ? 'not-allowed' : 'pointer' }}
+                    title={r.billingAmountCents == null ? 'Enregistrez d’abord le montant' : undefined}
+                    disabled={busy || r.billingAmountCents == null}
                     onClick={() => void requestAction(() => api.post(`/admin/v1/display-technician/requests/${r.id}/billing`, { billed: true }))}>
                     Marquer facturée
                   </button>

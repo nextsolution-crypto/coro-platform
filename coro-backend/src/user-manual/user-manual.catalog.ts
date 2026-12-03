@@ -1642,7 +1642,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'CORO AI propose, le conseiller décide : rien n’est classé ni placé dans le plan sans validation.',
       'Une alerte s’affiche si une personne est reconnaissable ou si un document confidentiel semble lisible : vérifiez avant d’utiliser la photo.',
-      'Dans les environnements de démonstration, l’analyse IA est désactivée : le classement se fait à la main.',
+      'Dans les environnements de démonstration, l’analyse IA des photos de visite reste active (exception autorisée) ; si une démonstration est en mode bloqué, le classement se fait à la main.',
       'L’IA ne se prononce pas sur la conformité ; son titre décrit seulement ce qui est visible.',
     ],
   ),

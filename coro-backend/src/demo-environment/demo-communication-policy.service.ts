@@ -99,6 +99,18 @@ export function normalizeDemoSmsRecipient(value: string | undefined): string | n
   return null;
 }
 
+/**
+ * Exception validée par le fondateur (3 déc. 2026) : dans une démo active en mode SIMULATE,
+ * l'analyse des photos de la visite terrain passe réellement par le fournisseur d'IA,
+ * pour montrer le classement automatique. Aucune autre opération IA n'est concernée.
+ */
+export function isFieldVisitAiDemoCandidate(request: { channel: unknown; operation: string }) {
+  return (
+    (request.channel as string) === 'AI_PROVIDER' &&
+    request.operation === 'FIELD_VISIT_PHOTO_ANALYSIS'
+  );
+}
+
 export function isSentinelleDemoSmsCandidate(
   request: Pick<DemoCommunicationRequest, 'organizationId' | 'channel' | 'recipient' | 'operation'>,
   env: Record<string, string | undefined> = process.env,
@@ -188,6 +200,10 @@ export class DemoCommunicationPolicyService {
       !foundationBlocked &&
       environment.communicationMode === DemoCommunicationMode.SIMULATE &&
       isSentinelleDemoSmsCandidate(request);
+    const fieldVisitAiException =
+      !foundationBlocked &&
+      (environment.communicationMode as string) === 'SIMULATE' &&
+      isFieldVisitAiDemoCandidate(request);
     // Keep real-demo evidence separate from a previous simulated attempt.
     const auditKey = sentinelleDemoEmailException
       ? `SENTINELLE_DEMO_REAL_EMAIL_V1:${request.idempotencyKey}`
@@ -226,7 +242,8 @@ export class DemoCommunicationPolicyService {
           !authenticationLiveException &&
           !controlledPopulationLiveException &&
           !sentinelleDemoEmailException &&
-          !sentinelleDemoSmsException,
+          !sentinelleDemoSmsException &&
+          !fieldVisitAiException,
         blocked,
       },
       update: {},
@@ -237,7 +254,8 @@ export class DemoCommunicationPolicyService {
       authenticationLiveException ||
       controlledPopulationLiveException ||
       sentinelleDemoEmailException ||
-      sentinelleDemoSmsException
+      sentinelleDemoSmsException ||
+      fieldVisitAiException
     )
       return { disposition: 'LIVE' };
     return { disposition: 'SIMULATED', eventId: event.id };
