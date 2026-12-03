@@ -90,6 +90,8 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/clients', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
   { pattern: '/clients/[id]', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/clients/[id]/portfolio', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'] },
+  { pattern: '/clients/[id]/avancement', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
+  { pattern: '/clients/[id]/bilan', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/display', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'css-module'], sensitivity: ['documents', 'emergency-content'], validation: ['test:display-manager', 'test:skin', 'test:design-system'] },
   { pattern: '/partner-mandates', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/network-setup', family: 'portfolio', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },

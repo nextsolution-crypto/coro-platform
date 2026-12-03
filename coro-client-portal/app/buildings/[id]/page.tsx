@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Building2, FileCheck2, FolderOpen, Shield, ArrowRight, MonitorUp, ChevronRight, FileText } from "lucide-react";
 import { apiGet, getUser } from "../../store/auth";
@@ -8,12 +8,22 @@ import PortalLayout from "../../components/PortalLayout";
 import BuildingDocuments from "../../components/building-documents/BuildingDocuments";
 import { belongsToBuilding } from "../building-projects";
 import styles from "./building-workspace.module.css";
+import tabsStyles from "../../components/preparedness/preparedness.module.css";
+import { Activities, BuildingDetail, Evolution, Overview } from "../../components/preparedness/BuildingPreparedness";
+import AnnualReviewsList from "../../components/preparedness/AnnualReviewsList";
+
+const TABS = [["apercu", "Aperçu"], ["activites", "Activités et exercices"], ["evolution", "Évolution"], ["bilans", "Bilans"], ["documents", "Documents"]] as const;
+type Tab = (typeof TABS)[number][0];
 
 type Building = { id: string; name: string; address?: string; city?: string };
 type Project = { id: string; name: string; documentType: string; status: string; buildingId?: string; building?: { id: string } };
 const statuses: Record<string, string> = { DRAFT: "Brouillon", IN_PROGRESS: "En cours", REVIEW: "En révision", VALIDATED: "Validé", EXPORTED: "Exporté", ARCHIVED: "Archivé" };
 const statusTone: Record<string, string> = { DRAFT: "pillNeutral", IN_PROGRESS: "pillBlue", REVIEW: "pillAmber", VALIDATED: "pillGreen", EXPORTED: "pillGreen", ARCHIVED: "pillNeutral" };
 export default function BuildingWorkspacePage() {
+  return <Suspense fallback={<PortalLayout><p role="status" style={{ padding: 40, textAlign: "center" }}>Chargement…</p></PortalLayout>}><BuildingWorkspace /></Suspense>;
+}
+
+function BuildingWorkspace() {
   const params = useParams();
   const buildingId = String(params.id);
   const canReadDisplay = getUser()?.displayPermissions?.includes("DISPLAY_CLIENT_PLAN_READ") === true;
@@ -23,6 +33,20 @@ export default function BuildingWorkspacePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const search = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = (TABS.some(([k]) => k === search.get("onglet")) ? search.get("onglet") : "apercu") as Tab;
+  const setTab = (t: Tab) => router.replace(`${pathname}${t === "apercu" ? "" : `?onglet=${t}`}`, { scroll: false });
+  const [detail, setDetail] = useState<BuildingDetail | null>(null);
+  const [detailError, setDetailError] = useState("");
+  useEffect(() => {
+    let active = true;
+    apiGet(`/client-portal/preparedness/buildings/${buildingId}`)
+      .then((d) => { if (active) setDetail(d as BuildingDetail); })
+      .catch(() => { if (active) setDetailError("L’avancement du bâtiment n’a pas pu être chargé."); });
+    return () => { active = false; };
+  }, [buildingId, attempt]);
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
@@ -56,6 +80,13 @@ export default function BuildingWorkspacePage() {
           <Link href={`/sentinelle/${buildingId}`} className={styles.primary}>Sentinelle <ArrowRight size={16} /></Link>
         </div>
       </header>
+      <div className={tabsStyles.segmented} role="tablist" aria-label="Sections du bâtiment" style={{ flexWrap: "wrap" }}>
+        {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+      {tab !== "documents" && tab !== "bilans" && (detailError ? <p role="alert" className={styles.state}>{detailError}</p> : !detail ? <p role="status" className={styles.state}>Chargement de l’avancement…</p>
+        : tab === "apercu" ? <Overview detail={detail} /> : tab === "activites" ? <Activities detail={detail} /> : <Evolution detail={detail} />)}
+      {tab === "bilans" && <AnnualReviewsList buildingId={buildingId} />}
+      {tab === "documents" && <>
       <nav className={styles.sections} aria-label="Espaces documentaires du bâtiment">
         <button type="button" className={styles.sectionCard} aria-pressed={section === "conformity"} aria-controls="building-conformity" onClick={() => setSection("conformity")}>
           <span className={`${styles.iconTile} ${styles.iconRed}`}><FileCheck2 size={21} /></span>
@@ -89,6 +120,7 @@ export default function BuildingWorkspacePage() {
         ))}</div> : <div className={styles.empty}><FileCheck2 size={32} />Aucun dossier de conformité pour ce bâtiment. Les plans et fichiers de référence se trouvent dans « Documentation du bâtiment ».</div>}
       </section>
       <div id="building-documentation" hidden={section !== "documentation"}><BuildingDocuments key={buildingId} buildingId={buildingId} /></div>
+      </>}
     </>}
   </div></PortalLayout>;
 }
