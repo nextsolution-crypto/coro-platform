@@ -352,9 +352,19 @@ export class DisplayWebService {
         updatedAt: true,
       },
     });
+    // Un écran allumé et connecté reste actif : sa session est prolongée de 30 jours
+    // dès qu'il lui reste moins de 15 jours. Un écran éteint expire normalement.
+    const now = Date.now();
+    const renew =
+      session.expiresAt.getTime() - now < (SESSION_DAYS / 2) * 86_400_000;
     await this.prisma.displayWebSession.update({
       where: { id: session.id },
-      data: { lastSeenAt: new Date() },
+      data: {
+        lastSeenAt: new Date(now),
+        ...(renew
+          ? { expiresAt: new Date(now + SESSION_DAYS * 86_400_000) }
+          : {}),
+      },
     });
     // Rotation (communication/publicité, sensibilisation) : seulement si un plan est publié,
     // jamais pendant une urgence ou un exercice dans le bâtiment.
