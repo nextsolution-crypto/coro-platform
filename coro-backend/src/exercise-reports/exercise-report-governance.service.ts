@@ -512,16 +512,21 @@ export class ExerciseReportGovernanceService {
 
   /** Aperçu PDF d'un rapport, quel que soit son statut ; jamais conservé ni publié. */
   async preview(id: string, actor: AdviserActor) {
-    const report = await this.accessible(
+    // Même accès que la lecture du brouillon (projet), sans rien créer ni conserver.
+    const scope = await this.access.report(
       id,
       actor,
       PlatformPermission.EXERCISE_REPORT_REVIEW,
     );
-    const template = await this.template(actor, report.organizationId);
+    const report = await this.prisma.exerciseReport.findFirst({
+      where: { id, organizationId: scope.organizationId, projectId: scope.projectId },
+      include: aggregateInclude,
+    });
+    if (!report) throw new NotFoundException('Rapport exercice introuvable');
     const { pdf } = await this.renderer.renderOfficial(
       report,
       (report.versions[0]?.versionNumber ?? 0) + 1,
-      template,
+      { code: 'APERCU', version: 0 },
       await this.branding(report),
       { preview: true },
     );
