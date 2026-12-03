@@ -19,10 +19,17 @@ export class ExerciseReportAccessService {
     private readonly authority: PlatformAuthorityService,
   ) {}
 
+  /** Lecture (consultation, aperçu, suivi) : comme les plans, tout collègue de l'organisation
+   * qui voit le projet peut lire le rapport — nécessaire pour le réviser. */
+  readReport(id: string, actor: AdviserActor, permission: PlatformPermission) {
+    return this.report(id, actor, permission, 'read');
+  }
+
   async report(
     id: string,
     actor: AdviserActor,
     permission: PlatformPermission,
+    mode: 'read' | 'write' = 'write',
   ): Promise<ExerciseReportResourceScope> {
     const canonical = await this.prisma.exerciseReport.findUnique({
       where: { id },
@@ -49,7 +56,7 @@ export class ExerciseReportAccessService {
     }
     if (actor.organizationId === canonical.organizationId) {
       const accessible = await this.prisma.exerciseReport.count({
-        where: { id, project: { is: projectAccessWhere(actor) } },
+        where: { id, project: { is: mode === 'read' ? projectReadWhere(actor) : projectAccessWhere(actor) } },
       });
       if (accessible !== 1) throw this.notFound();
       return { ...this.scope(canonical), authorization: 'CUSTOMER_PROJECT_SCOPE' };
