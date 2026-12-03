@@ -20,5 +20,6 @@ import { DisplayWebService } from './display-web.service';
   ],
   controllers: [DisplayWebPublicController, DisplayWebAdministrationController],
   providers: [DisplayWebService],
+  exports: [DisplayWebService],
 })
 export class DisplayWebModule {}

@@ -33,6 +33,7 @@ import { DeviceAdministrationService } from '../display-device/device-administra
     DisplayPdfRenderJobService,
     DisplayPdfMaintenanceService,
     DisplayPlanProfileService,
+    DisplayPlanRendererService,
   ],
 })
 export class DisplayPlansModule {}

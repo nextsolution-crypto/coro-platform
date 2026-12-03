@@ -154,6 +154,7 @@ const SUPER_ADMIN_OTHER_GROUP = {
     },
     { label: 'Rapports REX', path: '/admin/rex-reports', icon: '📄' },
     { label: 'Incidents de confidentialité', path: '/admin/privacy-incidents', icon: '🔏' },
+    { label: 'Technicien Display', path: '/admin/display', icon: '🛠️' },
     { label: 'Contenus Display', path: '/admin/display-content', icon: '🖥️' },
     { label: 'Recommandations', path: '/admin/referrals',     icon: '🎁' },
     { label: 'Carte globale',    path: '/admin/map',           icon: '🌍' },
