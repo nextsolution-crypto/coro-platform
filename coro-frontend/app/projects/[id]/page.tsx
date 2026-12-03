@@ -836,6 +836,16 @@ export default function ProjectDetailPage() {
             </button>
 
             <button
+              onClick={() => router.push(`/projects/${projectId}/visite`)}
+              className="text-sm font-medium px-4 py-2 rounded transition-colors flex items-center gap-2"
+              style={{ border: '1px solid #F5B7B1', color: '#C0392B' }}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+            >
+              📷 Visite terrain
+            </button>
+
+            <button
               onClick={() => router.push(`/projects/${projectId}/procedures`)}
               className="text-sm font-medium px-4 py-2 rounded transition-colors flex items-center gap-2"
               style={{ border: '1px solid #D2B4DE', color: '#8E44AD' }}

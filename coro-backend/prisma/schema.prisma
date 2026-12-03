@@ -11593,3 +11593,49 @@ model DisplayServiceRequestMessage {
 
   @@index([requestId, createdAt])
 }
+
+// ── Visite terrain : photos prises en rafale, classées avec l'aide de l'IA, validées par le conseiller ──
+enum FieldVisitPhotoStatus {
+  PENDING
+  ANALYZED
+  VALIDATED
+  DISCARDED
+}
+
+model FieldVisitPhoto {
+  id                 String                @id @default(uuid())
+  organizationId     String
+  projectId          String
+  storageKey         String                @unique
+  sha256             String                @db.Char(64)
+  mimeType           String
+  sizeBytes          Int
+  width              Int?
+  height             Int?
+  fileName           String?
+  capturedAt         DateTime?
+  uploadedById       String
+  status             FieldVisitPhotoStatus @default(PENDING)
+  aiTitle            String?
+  aiCategory         String?
+  aiSlotKey          String?
+  aiConfidence       Float?
+  aiContainsPeople   Boolean               @default(false)
+  aiContainsDocument Boolean               @default(false)
+  aiNote             String?
+  aiModel            String?
+  aiAnalyzedAt       DateTime?
+  aiError            String?
+  title              String?
+  category           String?
+  slotKey            String?
+  note               String?
+  validatedById      String?
+  validatedAt        DateTime?
+  sentToPmuAt        DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([projectId, createdAt])
+  @@index([organizationId, status])
+}

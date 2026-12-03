@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-02.7';
+export const MANUAL_VERSION = '2026-12-03.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1615,6 +1615,35 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Une demande de modification ne change pas le plan affiché : CORO corrige le plan, le publie, puis la demande passe à Terminée.',
       'Pour une erreur dangereuse sur un plan affiché, prévenez aussi directement le responsable du bâtiment.',
+    ],
+  ),
+  article(
+    'visite-terrain',
+    'Visite terrain : photos en rafale classées avec CORO AI',
+    'Projets',
+    internal,
+    '/projects',
+    ['visite', 'terrain', 'relevé', 'releve', 'photo', 'photos', 'tablette', 'ipad', 'classer', 'catégorie', 'ia', 'pmu', 'emplacement'],
+    'Prendre les photos d’un relevé technique sur tablette ou téléphone, laisser CORO AI proposer titre, catégorie et emplacement du PMU, puis valider d’un geste.',
+    [
+      'Ouvrez le projet, puis Visite terrain. La page est faite pour la tablette et le téléphone.',
+      'Touchez Prendre des photos : l’appareil photo s’ouvre ; prenez autant de photos que nécessaire. Importer de la photothèque sert pour des photos déjà prises. Les photos sont réduites automatiquement avant l’envoi.',
+      'Pour chaque photo, CORO AI propose en quelques secondes un titre, une catégorie (équipements de protection incendie, issues et circulation, emplacements stratégiques, mécanique du bâtiment, électricité, matières dangereuses, sûreté et contrôle d’accès, affichage, autre) et, pour un PMU, l’emplacement photo correspondant, avec son degré de certitude.',
+      'Corrigez au besoin le titre, la catégorie ou l’emplacement, puis Valider. Une photo envoyée dans le PMU apparaît dans la section 7 de l’éditeur, dans l’emplacement choisi ou dans un nouvel emplacement portant son titre.',
+      'Si l’emplacement a déjà une photo, cochez Remplacer la photo déjà dans cet emplacement pour confirmer. Écarter retire une photo inutile de la visite.',
+      'Les onglets À classer, Classées et par catégorie retrouvent les photos ; touchez une photo pour l’agrandir.',
+    ],
+    'Les photos du relevé sont titrées, classées et, pour un PMU, déjà placées dans le plan.',
+    [
+      'coro-frontend/app/projects/[id]/visite/page.tsx',
+      'coro-backend/src/field-visit/field-visit.service.ts',
+    ],
+    ['Droit d’écriture sur le projet ; envoi dans le PMU seulement si le projet est un PMU en brouillon ou en cours.'],
+    [
+      'CORO AI propose, le conseiller décide : rien n’est classé ni placé dans le plan sans validation.',
+      'Une alerte s’affiche si une personne est reconnaissable ou si un document confidentiel semble lisible : vérifiez avant d’utiliser la photo.',
+      'Dans les environnements de démonstration, l’analyse IA est désactivée : le classement se fait à la main.',
+      'L’IA ne se prononce pas sur la conformité ; son titre décrit seulement ce qui est visible.',
     ],
   ),
   article(
