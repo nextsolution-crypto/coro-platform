@@ -39,8 +39,9 @@ function AnnualReview() {
 
   const load = useCallback(async () => {
     try {
-      const r = (await api.get(`/annual-reviews/clients/${clientId}/${year}`)).data;
-      setReview(r ?? null); setContent(r?.content ?? null); setDirty(false); setError('');
+      const raw = (await api.get(`/annual-reviews/clients/${clientId}/${year}`)).data;
+      const r = raw && typeof raw === 'object' && raw.id ? raw : null;
+      setReview(r); setContent(r?.content ?? null); setDirty(false); setError('');
     } catch (e: any) { setError(e?.response?.data?.message ?? 'Le bilan n’a pas pu être chargé.'); setReview(null); }
   }, [clientId, year]);
   useEffect(() => { void load(); api.get('/users/me').then((r) => setMe(r.data?.id ?? r.data?.userId ?? '')).catch(() => {}); }, [load]);
@@ -146,7 +147,7 @@ function AnnualReview() {
       {draft && dirty && <div style={{ position: 'sticky', bottom: 12, textAlign: 'right' }}><button style={btn(true)} disabled={!!busy} onClick={() => void save()}>{busy === 'save' ? 'Enregistrement…' : 'Enregistrer les modifications'}</button></div>}
 
       <section style={card}><h2 style={{ marginTop: 0, fontSize: 18 }}>Versions publiées</h2>
-        {review.versions.length ? review.versions.map((v: any) => <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', borderTop: `1px solid ${C.border}`, padding: '10px 0', flexWrap: 'wrap' }}>
+        {review.versions?.length ? review.versions.map((v: any) => <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', borderTop: `1px solid ${C.border}`, padding: '10px 0', flexWrap: 'wrap' }}>
           <div><strong>Version {v.versionNumber}</strong> · {new Date(v.createdAt).toLocaleDateString('fr-CA')} · <span style={{ color: v.clientStatus === 'SIGNED' ? C.green : v.clientStatus === 'CHANGES_REQUESTED' ? C.red : C.amber, fontWeight: 700 }}>{CLIENT[v.clientStatus]}</span>
             {v.decisions.map((d: any, i: number) => <div key={i} style={{ fontSize: 13, color: C.muted }}>{d.decision === 'SIGNED' ? 'Signé' : 'Correction demandée'} — {d.fullName} ({d.email}), {new Date(d.decidedAt).toLocaleString('fr-CA')}{d.comment ? ` : « ${d.comment} »` : ''}</div>)}</div>
           <button style={btn()} onClick={() => void pdf(`/annual-reviews/${review.id}/versions/${v.versionNumber}/pdf`, `bilan-${year}-v${v.versionNumber}.pdf`)}><Download size={16} />{v.clientStatus === 'SIGNED' ? 'PDF signé' : 'PDF officiel'}</button>

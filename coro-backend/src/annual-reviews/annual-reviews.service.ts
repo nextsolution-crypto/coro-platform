@@ -234,7 +234,7 @@ export class AnnualReviewsService {
       });
       const block = response.content.find((b: { type: string }) => b.type === 'tool_use') as { input?: unknown } | undefined;
       if (!block) throw new Error('NO_TOOL_OUTPUT');
-      content = sanitizeAnnualContent(block.input, current, computed.buildings.map((b) => b.id));
+      content = sanitizeAnnualContent(block.input, current, computed.buildings.map((b) => b.id), Object.fromEntries(computed.buildings.map((b) => [b.id, b.name])));
     } catch (error) {
       const code = error instanceof Error ? error.message : 'AI_ERROR';
       if (code !== 'EXTERNAL_AI_DISABLED_FOR_DEMO') this.logger.warn(`Bilan ${reviewId} : rédaction IA en échec : ${code.slice(0, 200)}`);

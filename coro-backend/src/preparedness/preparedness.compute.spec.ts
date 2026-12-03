@@ -74,6 +74,19 @@ describe('Avancement du portefeuille', () => {
     expect(y.summary.buildingsLate).toBe(1);
   });
 
+  it('compte comme réalisé un exercice dont le rapport est publié', () => {
+    const y = buildYear({
+      year: 2026, today, buildings: [{ id: 'b1', name: 'Tour A', address: null, city: null }],
+      projects: [{ id: 'p1', buildingId: 'b1', year: 2026, documentType: 'PMU' }],
+      activities: [act('ex', 'p1', { scheduledDate: d('2026-05-01') })],
+      reports: [report({ id: 'r', activityId: 'ex', occurredAt: d('2026-05-20') })],
+      openActionsByBuilding: new Map(), assessments: new Map(),
+    });
+    expect(y.buildings[0].activities[0]).toMatchObject({ state: 'DONE' });
+    expect(y.buildings[0].activities[0].date?.slice(0, 10)).toBe('2026-05-20');
+    expect(y.buildings[0].progress.late).toBe(0);
+  });
+
   it('suit les lacunes d’une année à l’autre : récurrente, réglée, nouvelle', () => {
     const gap = (id: string, category: string) => ({ id, type: 'GAP', title: id, description: id, category, urgent: false, verifyBy: null });
     const e = buildEvolution({
