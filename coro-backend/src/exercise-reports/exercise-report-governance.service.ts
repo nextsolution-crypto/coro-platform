@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import {
   ExerciseReportStatus,
   PlatformPermission,
@@ -226,7 +226,13 @@ export class ExerciseReportGovernanceService {
       { reviewedById: actor.userId, reviewedAt: new Date() },
     );
   }
-  reject(id: string, dto: ExerciseReportTransitionDto, actor: AdviserActor) {
+  async reject(id: string, dto: ExerciseReportTransitionDto, actor: AdviserActor) {
+    const report = await this.accessible(
+      id,
+      actor,
+      PlatformPermission.EXERCISE_REPORT_REVIEW,
+    );
+    this.assertNotProducer(report, actor);
     return this.transition(
       id,
       dto,
@@ -242,6 +248,11 @@ export class ExerciseReportGovernanceService {
       },
     );
   }
+  /**
+   * Révision par un collègue (même principe que les plans) : le producteur du rapport
+   * ne l'approuve jamais. L'approbation publie la version officielle, qui part
+   * aussitôt au portail du client pour approbation et signature.
+   */
   async approve(
     id: string,
     dto: ExerciseReportTransitionDto,
@@ -252,11 +263,8 @@ export class ExerciseReportGovernanceService {
       actor,
       PlatformPermission.EXERCISE_REPORT_APPROVE,
     );
-    if (!report.reviewedAt)
-      throw new ConflictException('Revue explicite requise avant approbation');
-    if (report.reviewedById === actor.userId)
-      throw new ForbiddenException('Separation revue-approbation requise');
-    return this.transition(
+    this.assertNotProducer(report, actor);
+    const approved = await this.transition(
       id,
       dto,
       actor,
@@ -264,8 +272,33 @@ export class ExerciseReportGovernanceService {
       ExerciseReportStatus.APPROVED,
       PlatformPermission.EXERCISE_REPORT_APPROVE,
       'APPROVED',
-      { approvedById: actor.userId, approvedAt: new Date() },
+      {
+        approvedById: actor.userId,
+        approvedAt: new Date(),
+        reviewedById: actor.userId,
+        reviewedAt: new Date(),
+      },
     );
+    return this.publish(
+      id,
+      { ...dto, lockVersion: approved.lockVersion, requestId: randomUUID() },
+      actor,
+      { afterApproval: true },
+    );
+  }
+
+  /** Le producteur (auteur du rapport ou de la soumission) ne se révise pas lui-même. */
+  private assertNotProducer(
+    report: { createdById?: string | null; reviewSubmittedById?: string | null },
+    actor: AdviserActor,
+  ) {
+    if (
+      report.createdById === actor.userId ||
+      report.reviewSubmittedById === actor.userId
+    )
+      throw new ForbiddenException(
+        'Un collègue doit réviser ce rapport : son producteur ne peut pas l’approuver ni le renvoyer.',
+      );
   }
 
   private async template(actor: AdviserActor, organizationId: string) {
@@ -537,6 +570,7 @@ export class ExerciseReportGovernanceService {
     id: string,
     dto: ExerciseReportTransitionDto,
     actor: AdviserActor,
+    options: { afterApproval?: boolean } = {},
   ) {
     const report = await this.accessible(
       id,
@@ -550,7 +584,7 @@ export class ExerciseReportGovernanceService {
       throw new ConflictException(
         'Rapport non approuve ou lockVersion obsolete',
       );
-    if (report.approvedById === actor.userId)
+    if (!options.afterApproval && report.approvedById === actor.userId)
       throw new ForbiddenException(
         'Separation approbation-publication requise',
       );
