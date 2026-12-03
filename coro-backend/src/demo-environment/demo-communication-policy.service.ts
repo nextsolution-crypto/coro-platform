@@ -100,14 +100,22 @@ export function normalizeDemoSmsRecipient(value: string | undefined): string | n
 }
 
 /**
- * Exception validée par le fondateur (3 déc. 2026) : dans une démo active en mode SIMULATE,
- * l'analyse des photos de la visite terrain passe réellement par le fournisseur d'IA,
- * pour montrer le classement automatique. Aucune autre opération IA n'est concernée.
+ * Exceptions validées par le fondateur (3 déc. 2026) : dans une démo active en mode SIMULATE,
+ * ces opérations passent réellement par le fournisseur d'IA pour pouvoir être montrées :
+ * - l'analyse des photos de la visite terrain ;
+ * - la transcription des notes vocales et le pré-remplissage des rapports d'exercice.
+ * Aucune autre opération IA n'est concernée.
  */
+export const DEMO_LIVE_AI_OPERATIONS = [
+  'FIELD_VISIT_PHOTO_ANALYSIS',
+  'EXERCISE_VOICE_TRANSCRIPTION',
+  'EXERCISE_REPORT_PREFILL',
+] as const;
+
 export function isFieldVisitAiDemoCandidate(request: { channel: unknown; operation: string }) {
   return (
     (request.channel as string) === 'AI_PROVIDER' &&
-    request.operation === 'FIELD_VISIT_PHOTO_ANALYSIS'
+    (DEMO_LIVE_AI_OPERATIONS as readonly string[]).includes(request.operation)
   );
 }
 
