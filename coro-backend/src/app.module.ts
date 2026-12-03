@@ -27,6 +27,7 @@ import { DisplayContentModule } from './display-content/display-content.module';
 import { DisplayTechnicianModule } from './display-technician/display-technician.module';
 import { FieldVisitModule } from './field-visit/field-visit.module';
 import { ExerciseReportClientModule } from './exercise-report-client/exercise-report-client.module';
+import { PreparednessModule } from './preparedness/preparedness.module';
 import { ProceduresModule } from './procedures/procedures.module';
 import { SupportModule } from './support/support.module';
 import { VersionsModule } from './versions/versions.module';
@@ -160,6 +161,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     DisplayTechnicianModule,
     FieldVisitModule,
     ExerciseReportClientModule,
+    PreparednessModule,
     ProceduresModule,
     SupportModule,
     VersionsModule,

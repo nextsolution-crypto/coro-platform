@@ -2,6 +2,8 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
+  IsIn,
   IsDateString,
   IsEnum,
   IsInt,
@@ -16,6 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ExerciseFindingType, ExerciseTimelineEntryType } from '@prisma/client';
+import { FINDING_CATEGORY_CODES } from '../../preparedness/finding-categories';
 
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
 
@@ -64,6 +67,9 @@ export class ExerciseFindingDto extends KeyedDto {
   @IsString() @MaxLength(10000) description!: string;
   @IsOptional() @IsString() @MaxLength(50) priority?: string | null;
   @IsOptional() @IsString() @MaxLength(5000) impact?: string | null;
+  @IsOptional() @IsIn([...FINDING_CATEGORY_CODES]) category?: string | null;
+  @IsOptional() @IsBoolean() urgent?: boolean;
+  @IsOptional() @IsString() @MaxLength(200) verifyBy?: string | null;
 }
 
 export class ExerciseRecommendationDto extends KeyedDto {
@@ -99,6 +105,9 @@ export class UpdateExerciseReportDto {
   @IsOptional() @IsString() @MaxLength(20000) scenario?: string | null;
   @IsOptional() @IsString() @MaxLength(10000) positiveIntro?: string | null;
   @IsOptional() @IsString() @MaxLength(100) globalRating?: string | null;
+  @IsOptional() @IsInt() @Min(0) @Max(100000) occupantCount?: number | null;
+  @IsOptional() @IsString() @MaxLength(120) occupantCountNote?: string | null;
+  @IsOptional() @IsInt() @Min(0) @Max(86400) evacuationSeconds?: number | null;
   @IsOptional() @IsString() @MaxLength(500) summaryTitle?: string | null;
   @IsOptional() @IsString() @MaxLength(20000) conclusion?: string | null;
   @IsOptional() @IsString() @MaxLength(300) preparedBy?: string | null;
@@ -139,4 +148,18 @@ export class UpdateExerciseReportDto {
   @ValidateNested({ each: true })
   @Type(() => ExerciseActionItemDto)
   actionItems?: ExerciseActionItemDto[];
+}
+
+/** Classement d'un constat, modifiable à tout moment (métadonnée du bilan, journalisée). */
+export class ExerciseFindingClassificationDto {
+  @IsOptional() @IsIn([...FINDING_CATEGORY_CODES]) category?: string | null;
+  @IsOptional() @IsBoolean() urgent?: boolean;
+  @IsOptional() @IsString() @MaxLength(200) verifyBy?: string | null;
+}
+
+/** Indicateurs manquants d'un rapport déjà publié (on complète, on ne réécrit pas). */
+export class ExerciseReportIndicatorsDto {
+  @IsOptional() @IsInt() @Min(0) @Max(100000) occupantCount?: number | null;
+  @IsOptional() @IsString() @MaxLength(120) occupantCountNote?: string | null;
+  @IsOptional() @IsInt() @Min(0) @Max(86400) evacuationSeconds?: number | null;
 }

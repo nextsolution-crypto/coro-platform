@@ -15,7 +15,11 @@ import {
 import type { Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateExerciseReportDto } from './dto/create-exercise-report.dto';
-import { UpdateExerciseReportDto } from './dto/update-exercise-report.dto';
+import {
+  ExerciseFindingClassificationDto,
+  ExerciseReportIndicatorsDto,
+  UpdateExerciseReportDto,
+} from './dto/update-exercise-report.dto';
 import { ExerciseReportsService } from './exercise-reports.service';
 import { AdviserActor } from '../auth/project-access';
 import { CompatibleExerciseSourcesDto } from './dto/compatible-exercise-sources.dto';
@@ -256,6 +260,25 @@ export class ExerciseReportsController {
     @Request() req: AuthenticatedRequest,
   ) {
     return this.governance.newRevision(id, dto, req.user);
+  }
+
+  @Put('exercise-reports/:id/findings/:findingId/classification')
+  classifyFinding(
+    @Param('id') id: string,
+    @Param('findingId') findingId: string,
+    @Body() dto: ExerciseFindingClassificationDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.governance.classifyFinding(id, findingId, dto, req.user);
+  }
+
+  @Put('exercise-reports/:id/indicators')
+  completeIndicators(
+    @Param('id') id: string,
+    @Body() dto: ExerciseReportIndicatorsDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.governance.completeIndicators(id, dto, req.user);
   }
 
   @Get('exercise-reports/:id/preview')
