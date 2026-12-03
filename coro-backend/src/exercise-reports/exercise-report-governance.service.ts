@@ -21,8 +21,8 @@ import {
 } from './dto/exercise-report-transition.dto';
 import {
   ExerciseReportRenderer,
-  EXERCISE_REPORT_GENERATOR_VERSION,
 } from './exercise-report.renderer';
+import { ExerciseReportBranding, logoDataUri } from './exercise-report.html';
 import { ArchiveEntry, createTarGz } from './exercise-report-archive';
 import { ExerciseReportAccessService } from './exercise-report-access.service';
 
@@ -468,6 +468,66 @@ export class ExerciseReportGovernanceService {
     }
   }
 
+  /** Identité visuelle de l'organisation qui produit le rapport (logo, nom) et client mandant. */
+  private async branding(report: {
+    organizationId: string;
+    clientId?: string | null;
+  }): Promise<ExerciseReportBranding> {
+    try {
+      return await this.loadBranding(report);
+    } catch {
+      return { organizationName: 'CORO', logoDataUri: null, clientName: null };
+    }
+  }
+
+  private async loadBranding(report: {
+    organizationId: string;
+    clientId?: string | null;
+  }): Promise<ExerciseReportBranding> {
+    const [organization, client] = await Promise.all([
+      this.prisma.organization.findUnique({
+        where: { id: report.organizationId },
+        select: {
+          name: true,
+          companyName: true,
+          companyLogoFullB64: true,
+          companyLogoB64: true,
+        },
+      }),
+      report.clientId
+        ? this.prisma.client.findFirst({
+            where: { id: report.clientId, organizationId: report.organizationId },
+            select: { name: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    return {
+      organizationName: organization?.companyName || organization?.name || 'CORO',
+      logoDataUri: logoDataUri(
+        organization?.companyLogoFullB64 || organization?.companyLogoB64,
+      ),
+      clientName: client?.name ?? null,
+    };
+  }
+
+  /** Aperçu PDF d'un rapport, quel que soit son statut ; jamais conservé ni publié. */
+  async preview(id: string, actor: AdviserActor) {
+    const report = await this.accessible(
+      id,
+      actor,
+      PlatformPermission.EXERCISE_REPORT_REVIEW,
+    );
+    const template = await this.template(actor, report.organizationId);
+    const { pdf } = await this.renderer.renderOfficial(
+      report,
+      (report.versions[0]?.versionNumber ?? 0) + 1,
+      template,
+      await this.branding(report),
+      { preview: true },
+    );
+    return pdf;
+  }
+
   async publish(
     id: string,
     dto: ExerciseReportTransitionDto,
@@ -491,7 +551,13 @@ export class ExerciseReportGovernanceService {
       );
     const template = await this.template(actor, report.organizationId);
     const versionNumber = (report.versions[0]?.versionNumber ?? 0) + 1;
-    const pdf = await this.renderer.render(report, versionNumber, template);
+    const rendered = await this.renderer.renderOfficial(
+      report,
+      versionNumber,
+      template,
+      await this.branding(report),
+    );
+    const pdf = rendered.pdf;
     const documentSha256 = createHash('sha256').update(pdf).digest('hex');
     const key = `exercise-reports/${report.organizationId}/${report.id}/v${versionNumber}/${documentSha256}.pdf`;
     await this.ensureImmutablePdf(pdf, key, documentSha256);
@@ -512,7 +578,7 @@ export class ExerciseReportGovernanceService {
           ...current,
           versions: undefined,
           auditEvents: undefined,
-          pdf: { documentSha256, generator: EXERCISE_REPORT_GENERATOR_VERSION },
+          pdf: { documentSha256, generator: rendered.generator },
           template: {
             code: template.code,
             version: template.version,

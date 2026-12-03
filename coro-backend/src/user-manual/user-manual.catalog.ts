@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-03.2';
+export const MANUAL_VERSION = '2026-12-03.3';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1030,6 +1030,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Touchez Pré-remplir le rapport avec CORO AI. Après environ une minute, une proposition apparaît, section par section : synthèse, participants, chronologie, points positifs, lacunes numérotées L1, L2… avec priorité, impact et recommandation, puis plan d’action.',
       'Relisez la proposition : décochez ce qui ne convient pas, corrigez le texte, et lisez l’encadré À compléter, qui liste ce qui manquait dans vos notes. Les numéros [N] renvoient aux notes sources.',
       'Touchez Ajouter les éléments retenus au rapport. Les éléments ajoutés portent la mention IA dans le rapport. Vous pouvez ajouter d’autres notes et relancer : seuls les nouveaux éléments retenus s’ajoutent.',
+      'Touchez Aperçu PDF, en haut du rapport, pour voir le document final mis en page (logo et nom de votre organisation, sections 1 à 7, lacunes, plan d’action, cote globale). L’aperçu porte la mention « Aperçu — non officiel » ; la version officielle est produite à la publication.',
     ],
     'Le brouillon du rapport contient les éléments que vous avez validés, avec leur origine.',
     ['coro-frontend/app/exercise-reports/[id]/VoiceNotesPanel.tsx'],
