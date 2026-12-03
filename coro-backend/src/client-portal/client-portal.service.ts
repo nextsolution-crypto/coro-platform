@@ -2645,6 +2645,40 @@ export class ClientPortalService {
       });
     }
 
+    // CORO Display : suivi des demandes de mise en service du client (14 jours).
+    const displayRequests = await this.prisma.displayServiceRequest.findMany({
+      where: {
+        clientId,
+        organizationId,
+        status: { in: ['PLANNED', 'IN_PROGRESS', 'DONE', 'REFUSED'] },
+        updatedAt: { gte: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000) },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 10,
+      select: { id: true, reference: true, status: true, plannedFor: true, refusalReason: true, updatedAt: true },
+    });
+    for (const r of displayRequests) {
+      const label =
+        r.status === 'PLANNED'
+          ? `planifiée${r.plannedFor ? ` le ${r.plannedFor.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' })}` : ''}`
+          : r.status === 'IN_PROGRESS'
+            ? 'en cours'
+            : r.status === 'DONE'
+              ? 'terminée'
+              : `refusée${r.refusalReason ? ` — ${r.refusalReason}` : ''}`;
+      notifications.push({
+        id: `display-request-${r.id}-${r.status}`,
+        type: r.status === 'REFUSED' ? 'DISPLAY_REQUEST_REFUSED' : r.status === 'DONE' ? 'DISPLAY_REQUEST_DONE' : 'DISPLAY_REQUEST_UPDATED',
+        priority: r.status === 'REFUSED' ? 'MEDIUM' : 'LOW',
+        title: 'Demande CORO Display',
+        message: `${r.reference} ${label}`,
+        building: '',
+        projectId: null,
+        href: '/display',
+        createdAt: r.updatedAt,
+      });
+    }
+
     // CORO Display : décisions de CORO sur les contenus d'affichage du client (14 jours).
     const displayDecisions = await this.prisma.displayContent.findMany({
       where: {

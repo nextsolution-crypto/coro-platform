@@ -6,6 +6,7 @@ import { apiDownload, apiGet, apiPost, getUser } from "../store/auth";
 import PortalLayout from "../components/PortalLayout";
 import styles from "./display.module.css";
 import ContentLibrary from "./ContentLibrary";
+import DisplayRequests from "./DisplayRequests";
 
 type Plan = {
   id: string;
@@ -79,6 +80,12 @@ const categoryLabels: Record<string, string> = {
   DOCUMENT_INFORMATION_INCORRECT: "Information documentaire erronée",
   OTHER: "Autre",
 };
+const priorityLabels: Record<string, string> = {
+  INFORMATION: "Information",
+  MINOR: "Mineure",
+  MAJOR: "Majeure",
+  CRITICAL: "Critique",
+};
 const statusLabels: Record<string, string> = {
   SUBMITTED: "Soumise",
   UNDER_REVIEW: "En analyse",
@@ -112,6 +119,7 @@ export default function DisplayPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [requestsRefresh, setRequestsRefresh] = useState(0);
   const load = async () => {
     setLoading(true);
     setError("");
@@ -170,19 +178,19 @@ export default function DisplayPage() {
     setMessage("");
     setError("");
     try {
-      const result = await apiPost("/client-portal/display/observations", {
-        requestId: crypto.randomUUID(),
+      // La correction devient une demande « Modification du plan », traitée par CORO.
+      const result = await apiPost("/client-portal/display/requests", {
+        type: "PLAN_CHANGE",
         buildingId: selected.buildingId,
         publicationId: selected.id,
         locationId: selected.locationId,
-        category,
-        suggestedPriority: priority,
-        description,
-        ...(point ? { normalizedX: point.x, normalizedY: point.y } : {}),
+        description: `${categoryLabels[category] ?? category} — priorité suggérée : ${priorityLabels[priority] ?? priority}\n${description}`,
+        ...(point ? { pointX: point.x, pointY: point.y } : {}),
       });
-      setMessage(`Observation ${result.reference} enregistrée.`);
+      setMessage(`Demande ${result.reference} envoyée à CORO (modification du plan).`);
       setDescription("");
       setPoint(null);
+      setRequestsRefresh((n) => n + 1);
       await load();
     } catch (cause) {
       setError(
@@ -469,7 +477,7 @@ export default function DisplayPage() {
                   Les pièces jointes sont désactivées dans cette version
                   sécurisée.
                 </p>
-                <button type="submit">Soumettre l’observation</button>
+                <button type="submit">Envoyer la demande de modification</button>
                 {message && (
                   <p role="status" className={styles.success}>
                     {message}
@@ -478,6 +486,25 @@ export default function DisplayPage() {
               </form>
             )}
           </section>
+        )}
+        {permissions.has("DISPLAY_CLIENT_PLAN_READ") && (
+          <DisplayRequests
+            buildings={workspace?.buildings ?? []}
+            screens={[
+              ...new Map(
+                plans.map((p) => [
+                  p.locationId,
+                  {
+                    id: p.locationId,
+                    label: p.location.label,
+                    buildingId: p.buildingId,
+                    floor: p.floor.name,
+                  },
+                ]),
+              ).values(),
+            ]}
+            refreshKey={requestsRefresh}
+          />
         )}
         {permissions.has("DISPLAY_CLIENT_CONTENT_SUBMIT") && (
           <ContentLibrary buildings={workspace?.buildings ?? []} />
