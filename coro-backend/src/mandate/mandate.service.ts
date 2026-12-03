@@ -9,6 +9,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  isTrainingActivity,
+  isTrainingDeliveryTask,
+  trainingActivityStatusAfterTask,
+} from './training-delivery';
 import { PrismaService } from '../prisma/prisma.service';
 import type { WorkManagementActor } from '../auth/work-management-access';
 import { lockMutableProject, lockProjectForTaskWork, projectAccessWhere } from '../auth/project-access';
@@ -753,6 +758,20 @@ export class MandateService {
               dto.assigneeId !== undefined ? dto.assigneeId || null : undefined,
       },
     });
+
+    // Formation : la tâche « Formation client » faite marque l'activité réalisée
+    // (avancement, portail client, bilans) ; décochée, l'activité redevient à faire.
+        if (dto.status !== undefined && dto.status !== task.status && task.activityId && isTrainingDeliveryTask(task)) {
+          const activity = await tx.projectActivity.findFirst({
+            where: { id: task.activityId, projectId, organizationId },
+            select: { id: true, type: true, status: true, activityType: { select: { code: true } } },
+          });
+          const next = activity && isTrainingActivity(activity)
+            ? trainingActivityStatusAfterTask(activity.status, task.status, dto.status)
+            : null;
+          if (activity && next)
+            await tx.projectActivity.update({ where: { id: activity.id }, data: { status: next } });
+        }
 
     // Déclencher le délai si tâche relevé technique = fait
         if (dto.status === 'fait')
