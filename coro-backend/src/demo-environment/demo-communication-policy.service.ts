@@ -110,6 +110,7 @@ export const DEMO_LIVE_AI_OPERATIONS = [
   'FIELD_VISIT_PHOTO_ANALYSIS',
   'EXERCISE_VOICE_TRANSCRIPTION',
   'EXERCISE_REPORT_PREFILL',
+  'ANNUAL_REVIEW_DRAFT',
 ] as const;
 
 export function isFieldVisitAiDemoCandidate(request: { channel: unknown; operation: string }) {

@@ -14,6 +14,7 @@ import {
   RawProject,
   RawReport,
 } from './preparedness.compute';
+import { findingCategoryLabel, isFindingCategory, isTechnicalCategory } from './finding-categories';
 
 /** Utilisateur du portail client, tel que fourni par ClientJwtGuard. */
 export interface PortalActor {
@@ -359,6 +360,116 @@ export class PreparednessService {
       years: yearDetails,
       evolution,
       assessments: assessments.map((a) => ({ ...a, updatedAt: a.updatedAt.toISOString() })),
+    };
+  }
+
+  /**
+   * Données figées d'un bilan annuel : ce que voit le client dans son portail
+   * (activités visibles, rapports publiés), pour tout le parc du client.
+   */
+  async computeForReview(organizationId: string, clientId: string, year: number) {
+    const scope: Scope = { organizationId, clientId, buildingIds: null, projectWhere: {}, portal: true };
+    const client = await this.prisma.client.findFirst({ where: { id: clientId, organizationId }, select: { name: true } });
+    if (!client) throw new NotFoundException('Client introuvable');
+    const buildings = await this.buildings(scope);
+    const ids = buildings.map((b) => b.id);
+    const years = await this.yearsOf(scope, ids);
+    const data = await this.load(scope, ids, null);
+    const assessments = await this.prisma.buildingYearAssessment.findMany({
+      where: { organizationId, clientId, year, buildingId: { in: ids } },
+      select: { buildingId: true, rating: true, comment: true },
+    });
+    const y = buildYear({
+      year,
+      today: new Date(),
+      buildings,
+      ...data,
+      openActionsByBuilding: new Map(),
+      assessments: new Map(assessments.map((a) => [a.buildingId, { rating: a.rating, comment: a.comment }])),
+    });
+    const nameOf = new Map(buildings.map((b) => [b.id, b.name]));
+    const yearReports = data.reports
+      .filter((r) => r.projectYear === year)
+      .sort((a, b) => ((a.occurredAt ?? a.scheduledAt)?.getTime() ?? 0) - ((b.occurredAt ?? b.scheduledAt)?.getTime() ?? 0));
+    const reports = yearReports.map((r) => ({
+      id: r.id,
+      buildingId: r.buildingId,
+      type: r.type,
+      date: (r.occurredAt ?? r.scheduledAt)?.toISOString() ?? null,
+      rating: r.globalRating,
+      evacuationSeconds: r.evacuationSeconds,
+      occupants: r.occupantCount !== null ? r.occupantCount.toLocaleString('fr-CA') : r.occupantCountNote?.trim() || null,
+      positives: r.findings.filter((f) => f.type === 'POSITIVE').map((f) => ({ title: f.title, description: f.description, category: f.category })),
+      gaps: r.findings.filter((f) => f.type === 'GAP').map((f) => ({
+        title: f.title,
+        description: f.description,
+        category: f.category,
+        urgent: f.urgent,
+        verifyBy: f.verifyBy,
+        recommendations: (r.recommendations ?? []).filter((rec) => rec.findingId === f.id).map((rec) => rec.text),
+      })),
+    }));
+    const recurring = new Map<string, Set<string>>();
+    for (const r of reports)
+      for (const g of r.gaps)
+        if (isFindingCategory(g.category))
+          recurring.set(g.category, (recurring.get(g.category) ?? new Set()).add(nameOf.get(r.buildingId) ?? ''));
+    const technicalFixes = reports.flatMap((r) =>
+      r.gaps
+        .filter((g) => isTechnicalCategory(g.category))
+        .map((g) => ({
+          buildingId: r.buildingId,
+          buildingName: nameOf.get(r.buildingId) ?? '',
+          category: g.category as string,
+          label: findingCategoryLabel(g.category),
+          description: g.description,
+          urgent: g.urgent,
+          verifyBy: g.verifyBy,
+        })),
+    ).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.buildingName.localeCompare(b.buildingName, 'fr'));
+    const evolution: Record<string, any> = {};
+    for (const b of buildings) {
+      const projects = data.projects.filter((p) => p.buildingId === b.id && p.year <= year);
+      const e = buildEvolution({
+        years: years.filter((yy) => yy <= year && projects.some((p) => p.year === yy)),
+        today: new Date(),
+        building: b,
+        projects,
+        activities: data.activities,
+        reports: data.reports.filter((r) => r.buildingId === b.id && r.projectYear <= year),
+      });
+      evolution[b.id] = {
+        years: e.years.map((yy) => ({
+          year: yy.year,
+          percent: yy.progress.percent,
+          exercises: yy.exercises.map((x) => ({ type: x.type, date: x.date, rating: x.rating, evacuationSeconds: x.evacuationSeconds })),
+        })),
+        gapTrends: e.gapTrends.map((t) => ({ category: t.category, label: t.label, trend: t.trend, years: t.years })),
+      };
+    }
+    return {
+      year,
+      clientName: client.name,
+      generatedAt: new Date().toISOString(),
+      summary: {
+        buildings: y.summary.buildings,
+        progress: { done: y.summary.progress.done, total: y.summary.progress.total, late: y.summary.progress.late, percent: y.summary.progress.percent },
+        exercises: reports.length,
+        evacuations: reports.filter((r) => r.type === 'EVACUATION').length,
+        tabletops: reports.filter((r) => r.type === 'TABLETOP').length,
+        evacuationsUnder10Min: y.summary.evacuationsUnder10Min,
+        buildingsLate: y.summary.buildingsLate,
+        buildingsWithoutExercise: y.summary.buildingsWithoutExercise,
+        urgentFixes: y.summary.urgentFixes,
+        unclassifiedGaps: y.summary.unclassifiedGaps,
+      },
+      buildings: y.buildings.map((b) => ({ id: b.id, name: b.name, address: b.address, city: b.city, progress: b.progress, activities: b.activities, assessment: b.assessment })),
+      reports,
+      recurringGaps: [...recurring.entries()]
+        .map(([category, names]) => ({ category, label: findingCategoryLabel(category), technical: isTechnicalCategory(category), buildings: [...names].sort((a, b) => a.localeCompare(b, 'fr')) }))
+        .sort((a, b) => b.buildings.length - a.buildings.length || a.label.localeCompare(b.label, 'fr')),
+      technicalFixes,
+      evolution,
     };
   }
 
