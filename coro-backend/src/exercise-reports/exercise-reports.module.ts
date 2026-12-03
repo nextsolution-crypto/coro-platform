@@ -21,6 +21,6 @@ import { KnowledgeExtractorService } from '../knowledge/knowledge-extractor.serv
     KnowledgeConfig,
     KnowledgeExtractorService,
   ],
-  exports: [ExerciseReportsService],
+  exports: [ExerciseReportsService, ExerciseReportAccessService],
 })
 export class ExerciseReportsModule {}

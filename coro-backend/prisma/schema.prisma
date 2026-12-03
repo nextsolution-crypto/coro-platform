@@ -9776,6 +9776,10 @@ model ExerciseReportVersion {
   templateCode    String?
   templateVersion Int?
   createdAt       DateTime       @default(now())
+  /// Circuit d'approbation client (comme les plans) : avis d'envoi et relances.
+  clientNotifiedAt     DateTime?
+  clientReminderCount  Int       @default(0)
+  clientLastReminderAt DateTime?
 
   @@unique([reportId, versionNumber])
   @@index([reportId])
@@ -11686,4 +11690,27 @@ model ExercisePrefillRun {
   updatedAt      DateTime  @updatedAt
 
   @@index([reportId, createdAt])
+}
+
+
+/// Décision du client sur une version publiée d'un rapport d'exercice (signature ou demande de correction).
+/// decision : SIGNED | CHANGES_REQUESTED
+model ExerciseReportClientDecision {
+  id             String   @id @default(uuid())
+  organizationId String
+  reportId       String
+  versionId      String
+  versionNumber  Int
+  clientUserId   String
+  decision       String
+  fullName       String
+  email          String
+  comment        String?
+  ipAddress      String?
+  documentSha256 String?  @db.Char(64)
+  decidedAt      DateTime @default(now())
+
+  @@unique([versionId, clientUserId])
+  @@index([reportId, decidedAt])
+  @@index([organizationId])
 }

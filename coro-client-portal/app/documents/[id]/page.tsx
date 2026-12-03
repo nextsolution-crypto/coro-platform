@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { apiDownload, apiGet, apiPost, getUser } from '../../store/auth';
+import ExerciseReportsSection from './ExerciseReportsSection';
 import { toast } from '../../store/toast';
 import PortalLayout from '../../components/PortalLayout';
 import styles from './document-detail.module.css';
@@ -1289,6 +1290,8 @@ const mySignature =
           </div>
         )}
       </section>
+
+      <ExerciseReportsSection projectId={projectId} />
 
       {/* Deux colonnes */}
       <div
