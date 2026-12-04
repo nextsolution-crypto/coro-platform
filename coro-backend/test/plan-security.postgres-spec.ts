@@ -281,7 +281,7 @@ describe('Plan security PostgreSQL authorization', () => {
     // Déverrouiller un document approuvé reste réservé au propriétaire ou à un administrateur.
     await expect(
       approval.requestRevision(ids.projectA, operatorC, 'Unlock'),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toBeInstanceOf(ForbiddenException);
     void adminA;
     for (let attempt = 0; attempt < 20; attempt += 1) {
       const pending = await prisma.documentReviewNotificationEvent.count({
