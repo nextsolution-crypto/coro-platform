@@ -25,7 +25,7 @@ describe('CommercialConfiguration contracts', () => {
   it('locks one immutable Professional definition', () => {
     expect(COMMERCIAL_CONFIGURATION_DEFINITIONS).toHaveLength(1);
     const d = COMMERCIAL_CONFIGURATION_DEFINITIONS[0];
-    expect(`${d.code}/${d.version}`).toBe('professional-direct/v4');
+    expect(`${d.code}/${d.version}`).toBe('professional-direct/v5');
     expect(d.components.map((c) => c.code)).toEqual([
       'CORO_PROFESSIONAL_ANNUAL',
       'CORO_PROFESSIONAL_ADDITIONAL_SITE',
@@ -38,6 +38,8 @@ describe('CommercialConfiguration contracts', () => {
       'CORO_EXCLUSIVITY_ANNUAL',
       'CORO_SENTINELLE_SITE_ANNUAL',
       'CORO_SENTINELLE_ACTIVATION',
+      'CORO_SENTINELLE_ADDITIONAL_KIOSK',
+      'CORO_TRAVEL_KM',
     ]);
     expect(d.components[0]).toMatchObject({
       pricingModel: 'CAPACITY_BAND',

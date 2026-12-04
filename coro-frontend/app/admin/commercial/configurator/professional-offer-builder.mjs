@@ -8,6 +8,8 @@ export const PROFESSIONAL_COMPONENTS = Object.freeze({
   exclusivity: "CORO_EXCLUSIVITY_ANNUAL",
   sentinelle: "CORO_SENTINELLE_SITE_ANNUAL",
   sentinelleActivation: "CORO_SENTINELLE_ACTIVATION",
+  sentinelleExtraKiosk: "CORO_SENTINELLE_ADDITIONAL_KIOSK",
+  travelKm: "CORO_TRAVEL_KM",
   firmAnnual: "CORO_FIRM_ANNUAL",
   additionalMandate: "CORO_FIRM_ADDITIONAL_MANDATE",
 });
@@ -115,6 +117,15 @@ export function professionalDraftFromScenario(scenario, catalog) {
     sentinelleActivation: lineByComponent(PROFESSIONAL_COMPONENTS.sentinelle)
       ? Boolean(lineByComponent(PROFESSIONAL_COMPONENTS.sentinelleActivation))
       : true,
+    sentinelleExtraKiosks: String(
+      Number(
+        lineByComponent(PROFESSIONAL_COMPONENTS.sentinelleExtraKiosk)
+          ?.quantity ?? 0,
+      ),
+    ),
+    travelKm: String(
+      Number(lineByComponent(PROFESSIONAL_COMPONENTS.travelKm)?.quantity ?? 0),
+    ),
   };
 }
 
@@ -194,6 +205,31 @@ export function buildProfessionalDraftRequest({
                     PROFESSIONAL_COMPONENTS.sentinelleActivation,
                     String(sentinelleSites),
                   ),
+                  // Bornes au-delà de la première de chaque site et
+                  // déplacement, seulement si le catalogue les vend.
+                  ...(Number(state.sentinelleExtraKiosks ?? 0) > 0 &&
+                  catalog.some(
+                    (item) =>
+                      item.code === PROFESSIONAL_COMPONENTS.sentinelleExtraKiosk,
+                  )
+                    ? [
+                        line(
+                          PROFESSIONAL_COMPONENTS.sentinelleExtraKiosk,
+                          String(Number(state.sentinelleExtraKiosks)),
+                        ),
+                      ]
+                    : []),
+                  ...(Number(state.travelKm ?? 0) > 0 &&
+                  catalog.some(
+                    (item) => item.code === PROFESSIONAL_COMPONENTS.travelKm,
+                  )
+                    ? [
+                        line(
+                          PROFESSIONAL_COMPONENTS.travelKm,
+                          String(Number(state.travelKm)),
+                        ),
+                      ]
+                    : []),
                 ]
               : []),
           ]

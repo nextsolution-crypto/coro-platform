@@ -109,6 +109,8 @@ const path = require("node:path");
       exclusivity: false,
       sentinelleSites: "0",
       sentinelleActivation: true,
+      sentinelleExtraKiosks: "0",
+      travelKm: "0",
       exclusivityDomains: ["SEC_COM"],
       exclusivityTerritory: "QC",
       exclusivityTermYears: "3",
@@ -162,6 +164,33 @@ const path = require("node:path");
       [PROFESSIONAL_COMPONENTS.exclusivity, "1"],
       [PROFESSIONAL_COMPONENTS.sentinelle, "30"],
       [PROFESSIONAL_COMPONENTS.sentinelleActivation, "30"],
+    ],
+  );
+  // Grille v5 : bornes additionnelles et déplacement avec la mise en service.
+  const kioskRequest = buildProfessionalDraftRequest({
+    scenario: professionalScenario,
+    catalog: v2Catalog,
+    state: {
+      capacity: "250",
+      implementation: "STANDARD",
+      deliveryHours: "0",
+      seniorHours: "0",
+      exclusivity: false,
+      sentinelleSites: "30",
+      sentinelleActivation: true,
+      sentinelleExtraKiosks: "12",
+      travelKm: "180",
+    },
+  });
+  assert.deepEqual(
+    kioskRequest.catalogLines
+      .map((line) => [line.priceComponentId.replace("id-", ""), line.quantity])
+      .slice(-4),
+    [
+      [PROFESSIONAL_COMPONENTS.sentinelle, "30"],
+      [PROFESSIONAL_COMPONENTS.sentinelleActivation, "30"],
+      [PROFESSIONAL_COMPONENTS.sentinelleExtraKiosk, "12"],
+      [PROFESSIONAL_COMPONENTS.travelKm, "180"],
     ],
   );
   const professionalRequest = buildProfessionalDraftRequest({

@@ -102,6 +102,16 @@ export const FIRST_WAVE_COMPONENTS = Object.freeze({
     professionalServiceRole: null,
     expectedRevenueCategory: CommercialRevenueCategory.IMPLEMENTATION,
   }),
+  CORO_SENTINELLE_ADDITIONAL_KIOSK: Object.freeze({
+    capabilityCode: 'SENTINELLE',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.IMPLEMENTATION,
+  }),
+  CORO_TRAVEL_KM: Object.freeze({
+    capabilityCode: 'SENTINELLE',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.OTHER_ONE_TIME,
+  }),
 } as const satisfies Record<
   string,
   {

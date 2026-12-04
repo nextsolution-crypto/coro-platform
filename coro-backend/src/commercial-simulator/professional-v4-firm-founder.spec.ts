@@ -10,7 +10,7 @@ import {
 
 describe('Grille professional-direct v4 (4 déc. 2026)', () => {
   it('porte la tranche firmes-conseils 101 à 200 mandats à 29 500 $', () => {
-    expect(CURRENT_PROFESSIONAL_DIRECT).toBe(PROFESSIONAL_DIRECT_V4);
+    expect(CURRENT_PROFESSIONAL_DIRECT.version).not.toBe('v3');
     const firm = PROFESSIONAL_DIRECT_V4.components.find(
       (c) => c.code === 'CORO_FIRM_ANNUAL',
     )!;

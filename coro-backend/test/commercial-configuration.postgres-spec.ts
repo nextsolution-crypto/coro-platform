@@ -95,7 +95,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       await prisma.priceComponent.count({
         where: { priceBookVersionId: versionId },
       }),
-    ).toBe(11);
+    ).toBe(13);
     expect(
       await prisma.priceTier.count({
         where: { priceComponent: { priceBookVersionId: versionId } },
@@ -169,6 +169,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       'CORO_FIRM_ADDITIONAL_MANDATE',
       'CORO_EXCLUSIVITY_ANNUAL',
       'CORO_SENTINELLE_SITE_ANNUAL',
+      'CORO_TRAVEL_KM',
     ]);
     expect(review.subscription[8]).toEqual({
       from: '101',
@@ -211,7 +212,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         chargeType: standard.chargeType,
         revenueCategory: standard.revenueCategory!,
         metric: standard.metric!,
-        amountMinor: '250001',
+        amountMinor: '300001',
         displayOrder: standard.displayOrder,
       },
       actor,
@@ -240,7 +241,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         chargeType: standard.chargeType,
         revenueCategory: standard.revenueCategory!,
         metric: standard.metric!,
-        amountMinor: '250000',
+        amountMinor: '300000',
         displayOrder: standard.displayOrder,
       },
       actor,
@@ -277,7 +278,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         where: {
           definitionCode_definitionVersion_priceBookVersionId: {
             definitionCode: 'professional-direct',
-            definitionVersion: 'v4',
+            definitionVersion: 'v5',
             priceBookVersionId: versionId,
           },
         },
@@ -664,7 +665,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       where: {
         definitionCode_definitionVersion_priceBookVersionId: {
           definitionCode: 'professional-direct',
-          definitionVersion: 'v4',
+          definitionVersion: 'v5',
           priceBookVersionId: versionId,
         },
       },
@@ -776,7 +777,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     expect(transient).toMatchObject({
       totals: {
         oneTimeTotalMinor: '1700000',
-        firstYearCommitmentMinor: '13594000',
+        firstYearCommitmentMinor: '14170000',
       },
     });
     await simulator.configureGuidedScenario(
@@ -793,8 +794,8 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     );
     expect(run.priceResult).toMatchObject({
       oneTimeTotalMinor: '1700000',
-      recurringAnnualCadenceMinor: '11894000',
-      firstYearCommitmentMinor: '13594000',
+      recurringAnnualCadenceMinor: '12470000',
+      firstYearCommitmentMinor: '14170000',
     });
 
     // Exclusivité selon la grille : sécurité + résidentiel, Québec, 1 an
@@ -815,7 +816,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     await expect(
       simulator.evaluateGuidedDraft(workspace.id, wider),
     ).resolves.toMatchObject({
-      totals: { firstYearCommitmentMinor: String(13594000 + 4000000) },
+      totals: { firstYearCommitmentMinor: String(14170000 + 4000000) },
     });
     // Sans portée, l'exclusivité est refusée.
     const missing = draft(lines);
@@ -896,14 +897,14 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       ],
     });
     // Sans remise : 29 500 + 30 × 125 + 50 000 = 83 250 $ par an ;
-    // implantation standard 2 500 $.
+    // implantation standard 3 000 $.
     await expect(
       simulator.evaluateGuidedDraft(workspace.id, draft()),
     ).resolves.toMatchObject({
       totals: {
         recurringAnnualCadenceMinor: '8325000',
-        oneTimeTotalMinor: '250000',
-        firstYearCommitmentMinor: '8575000',
+        oneTimeTotalMinor: '300000',
+        firstYearCommitmentMinor: '8625000',
       },
     });
     // La firme ne peut pas déclarer de sites ni omettre ses mandats.
@@ -942,9 +943,9 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       actor,
     );
     expect(run.priceResult).toMatchObject({
-      oneTimeTotalMinor: '250000',
+      oneTimeTotalMinor: '300000',
       recurringAnnualCadenceMinor: '7660000',
-      firstYearCommitmentMinor: '7910000',
+      firstYearCommitmentMinor: '7960000',
     });
     const preview = await simulator.customerPreview(workspace.id, scenario.id);
     expect(preview.inputs).toEqual(
@@ -979,7 +980,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     );
     expect(conversion.proposalRevision).toMatchObject({
       recurringAnnualCadenceMinor: '7660000',
-      firstYearCommitmentMinor: '7910000',
+      firstYearCommitmentMinor: '7960000',
     });
     const revisionId = conversion.proposalRevision.id;
     const proposalLines = await prisma.proposalLine.findMany({
@@ -996,7 +997,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     ).toEqual([
       ['CORO_FIRM_ANNUAL', 'MANDATE', '2950000', '2360000'],
       ['CORO_FIRM_ADDITIONAL_MANDATE', 'MANDATE', '375000', '300000'],
-      ['CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD', 'FIXED', '250000', '250000'],
+      ['CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD', 'FIXED', '300000', '300000'],
       ['CORO_EXCLUSIVITY_ANNUAL', 'FIXED', '5000000', '5000000'],
     ]);
     const adjustments = await prisma.proposalAdjustment.findMany({

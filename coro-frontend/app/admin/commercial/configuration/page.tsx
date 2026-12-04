@@ -89,6 +89,8 @@ const itemLabels: Record<string, string> = {
   CORO_EXCLUSIVITY_ANNUAL: "Exclusivité sectorielle et territoriale",
   CORO_SENTINELLE_SITE_ANNUAL: "CORO Sentinelle — par site",
   CORO_SENTINELLE_ACTIVATION: "Mise en service Sentinelle — par site",
+  CORO_SENTINELLE_ADDITIONAL_KIOSK: "Borne Sentinelle additionnelle",
+  CORO_TRAVEL_KM: "Frais de déplacement — par km",
   CORO_PROFESSIONAL_ANNUAL: "Abonnement CORO Professional",
   CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD: "Implantation Standard",
   CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED: "Implantation avancée",

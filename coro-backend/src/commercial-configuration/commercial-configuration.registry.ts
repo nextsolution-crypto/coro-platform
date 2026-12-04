@@ -341,10 +341,60 @@ export const PROFESSIONAL_DIRECT_V4 = Object.freeze({
   ),
 });
 
+// v5 (décembre 2026) : Sentinelle au prix public (99 / 79 / 59 $ par site et
+// par mois + 20 %, arrondis : 119 / 95 / 71 $ ; les 99 / 79 / 59 $ deviennent
+// le prix partenaire revendeur), implantation standard à 3 000 $ (16 h),
+// borne Sentinelle additionnelle à 250 $ et déplacement à 0,73 $/km
+// (barème ARC 2026). Tous les autres composants sont repris de la v4.
+const V5_SENTINELLE_TIERS = Object.freeze([
+  [1, 11, 142800],
+  [11, 51, 114000],
+  [51, null, 85200],
+] as const);
+export const PROFESSIONAL_DIRECT_V5 = Object.freeze({
+  ...PROFESSIONAL_DIRECT_V4,
+  version: 'v5',
+  components: Object.freeze([
+    ...PROFESSIONAL_DIRECT_V4.components.map((component) =>
+      component.code === 'CORO_SENTINELLE_SITE_ANNUAL'
+        ? Object.freeze({ ...component, tiers: V5_SENTINELLE_TIERS })
+        : component.code === 'CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD'
+          ? Object.freeze({ ...component, amountMinor: '300000' })
+          : component,
+    ),
+    Object.freeze({
+      code: 'CORO_SENTINELLE_ADDITIONAL_KIOSK',
+      capabilityCode: 'SENTINELLE' as const,
+      nameFr: 'Borne Sentinelle additionnelle — installation',
+      nameEn: 'Additional Sentinelle kiosk — installation',
+      // Quantité estimée à l'offre, facturée selon le réel.
+      pricingModel: 'USAGE' as const,
+      chargeType: 'ONE_TIME' as const,
+      revenueCategory: 'IMPLEMENTATION' as const,
+      metric: 'USAGE_UNIT' as const,
+      amountMinor: '25000',
+      displayOrder: 85,
+    }),
+    Object.freeze({
+      code: 'CORO_TRAVEL_KM',
+      capabilityCode: 'SENTINELLE' as const,
+      nameFr: 'Frais de déplacement — par kilomètre',
+      nameEn: 'Travel expenses — per kilometre',
+      // Quantité estimée à l'offre, facturée selon le réel.
+      pricingModel: 'USAGE' as const,
+      chargeType: 'ONE_TIME' as const,
+      revenueCategory: 'OTHER_ONE_TIME' as const,
+      metric: 'USAGE_UNIT' as const,
+      amountMinor: '73',
+      displayOrder: 90,
+    }),
+  ]),
+});
+
 export const COMMERCIAL_CONFIGURATION_DEFINITIONS = Object.freeze([
-  PROFESSIONAL_DIRECT_V4,
+  PROFESSIONAL_DIRECT_V5,
 ]);
-export const CURRENT_PROFESSIONAL_DIRECT = PROFESSIONAL_DIRECT_V4;
+export const CURRENT_PROFESSIONAL_DIRECT = PROFESSIONAL_DIRECT_V5;
 export type CommercialConfigurationDefinition =
   (typeof COMMERCIAL_CONFIGURATION_DEFINITIONS)[number];
 export type CommercialConfigurationComponent =
