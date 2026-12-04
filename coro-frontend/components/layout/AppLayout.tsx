@@ -278,7 +278,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const [notifUnreadCount, setNotifUnreadCount] = useState(0);
   const [recentNotifs, setRecentNotifs] = useState<AdvisorNotification[]>([]);
-  const canReviewApprovals = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  // Tout conseiller peut approuver le document d’un collègue (jamais le sien).
+  const canReviewApprovals = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'OPERATOR';
 
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -544,6 +545,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       >
         {glass ? <GlassNavIcon path={item.path} /> : <span style={{ fontSize: '14px', flexShrink: 0 }}>{item.icon}</span>}
         <span style={{ whiteSpace: 'nowrap' }}>{item.label}</span>
+        {item.path === '/projects' && pendingApprovals.length > 0 && (
+          <span
+            className="ml-auto text-[11px] font-bold rounded-full px-2 py-0.5"
+            style={{ backgroundColor: '#C0392B', color: '#FFFFFF', minWidth: 20, textAlign: 'center' }}
+            title={`${pendingApprovals.length} document(s) à approuver`}
+            aria-label={`${pendingApprovals.length} document${pendingApprovals.length > 1 ? 's' : ''} à approuver`}
+          >
+            {pendingApprovals.length}
+          </span>
+        )}
       </button>
     );
   };
