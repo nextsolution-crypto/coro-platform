@@ -10,6 +10,6 @@ import { ProjectOwnershipService } from './project-ownership.service';
   imports: [ClientPortalModule, ApprovalModule, NotificationsModule],
   controllers: [ProjectsController],
   providers: [ProjectsService, ProjectOwnershipService],
-  exports: [ProjectsService],
+  exports: [ProjectsService, ProjectOwnershipService],
 })
 export class ProjectsModule {}

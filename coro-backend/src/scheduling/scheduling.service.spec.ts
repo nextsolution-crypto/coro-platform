@@ -179,6 +179,23 @@ describe('SchedulingService', () => {
     });
   });
 
+  it('blocks an adviser after the last day of a planned departure', async () => {
+    prisma.advisorDeparture = {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 'dep', userId: 'user-a', lastDay: new Date('2026-09-30T00:00:00.000Z') },
+      ]),
+    };
+    const result = await service.analyzeUser(target);
+    expect(result.status).toBe('BLOCKED');
+    expect(result.conflicts).toEqual([
+      expect.objectContaining({ severity: 'BLOCKED', label: 'Départ prévu', sourceId: 'dep' }),
+    ]);
+    prisma.advisorDeparture.findMany.mockResolvedValue([
+      { id: 'dep', userId: 'user-a', lastDay: new Date('2026-10-01T00:00:00.000Z') },
+    ]);
+    expect((await service.analyzeUser(target)).status).toBe('AVAILABLE');
+  });
+
   describe('verified work schedule regression', () => {
     const slot = {
       organizationId: 'org-a',

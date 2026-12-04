@@ -49,6 +49,7 @@ import { ClientPortalModule } from './client-portal/client-portal.module';
 import { ChatModule } from './chat/chat.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RemindersModule } from './reminders/reminders.module';
+import { AdvisorDeparturesModule } from './advisor-departures/advisor-departures.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { ProjectFilesModule } from './project-files/project-files.module';
 import { PcaConfiguratorModule } from './pca/pca-configurator/pca-configurator.module';
@@ -202,6 +203,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     ChatModule,
     ScheduleModule.forRoot(),
     RemindersModule,
+    AdvisorDeparturesModule,
     BookingsModule,
     WorkSchedulesModule,
     PlanningModule,

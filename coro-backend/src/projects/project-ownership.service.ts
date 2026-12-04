@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import type { AdviserActor } from '../auth/project-access';
@@ -11,6 +12,49 @@ import type { AdviserActor } from '../auth/project-access';
 /** Tâches encore ouvertes : elles suivent le projet chez le nouveau propriétaire. */
 export const CLOSED_TASK_STATUSES = ['fait', 'termine', 'annule'];
 export const MAX_TRANSFERS = 200;
+
+/**
+ * Fait passer les tâches non terminées d'un conseiller à un autre (responsable direct
+ * et tâches à plusieurs responsables). `scope` limite à un projet ou à des tâches précises.
+ * Retourne le nombre de tâches touchées.
+ */
+export async function moveOpenTasks(
+  tx: Prisma.TransactionClient,
+  scope: Prisma.ProjectTaskWhereInput,
+  fromUserId: string,
+  toUserId: string,
+): Promise<number> {
+  const openWhere: Prisma.ProjectTaskWhereInput = { ...scope, status: { notIn: CLOSED_TASK_STATUSES } };
+  const touched = await tx.projectTask.findMany({
+    where: { ...openWhere, OR: [{ assigneeId: fromUserId }, { assignees: { some: { userId: fromUserId } } }] },
+    select: { id: true },
+  });
+  if (!touched.length) return 0;
+  const ids = touched.map((t) => t.id);
+  await tx.projectTask.updateMany({
+    where: { id: { in: ids }, assigneeId: fromUserId },
+    data: { assigneeId: toUserId },
+  });
+  const shared = await tx.projectTaskAssignee.findMany({
+    where: { userId: fromUserId, taskId: { in: ids } },
+    select: { id: true, taskId: true },
+  });
+  if (shared.length) {
+    const already = await tx.projectTaskAssignee.findMany({
+      where: { userId: toUserId, taskId: { in: shared.map((s) => s.taskId) } },
+      select: { taskId: true },
+    });
+    const has = new Set(already.map((a) => a.taskId));
+    await tx.projectTaskAssignee.deleteMany({ where: { id: { in: shared.map((s) => s.id) } } });
+    const toCreate = shared.filter((s) => !has.has(s.taskId));
+    if (toCreate.length) {
+      await tx.projectTaskAssignee.createMany({
+        data: toCreate.map((s) => ({ taskId: s.taskId, userId: toUserId })),
+      });
+    }
+  }
+  return touched.length;
+}
 
 const ADVISER_ROLES = ['ADMIN', 'SUPER_ADMIN', 'OPERATOR'] as const;
 
@@ -179,34 +223,7 @@ export class ProjectOwnershipService {
         }
         let tasksMoved = 0;
         if (includeTasks) {
-          const openWhere = { projectId, status: { notIn: CLOSED_TASK_STATUSES } };
-          const touched = await tx.projectTask.findMany({
-            where: { ...openWhere, OR: [{ assigneeId: fromUserId }, { assignees: { some: { userId: fromUserId } } }] },
-            select: { id: true },
-          });
-          tasksMoved = touched.length;
-          await await tx.projectTask.updateMany({
-            where: { ...openWhere, assigneeId: fromUserId },
-            data: { assigneeId: toUserId },
-          });
-          const shared = await tx.projectTaskAssignee.findMany({
-            where: { userId: fromUserId, task: openWhere },
-            select: { id: true, taskId: true },
-          });
-          if (shared.length) {
-            const already = await tx.projectTaskAssignee.findMany({
-              where: { userId: toUserId, taskId: { in: shared.map((s) => s.taskId) } },
-              select: { taskId: true },
-            });
-            const has = new Set(already.map((a) => a.taskId));
-            await tx.projectTaskAssignee.deleteMany({ where: { id: { in: shared.map((s) => s.id) } } });
-            const toCreate = shared.filter((s) => !has.has(s.taskId));
-            if (toCreate.length) {
-              await tx.projectTaskAssignee.createMany({
-                data: toCreate.map((s) => ({ taskId: s.taskId, userId: toUserId })),
-              });
-            }
-          }
+          tasksMoved = await moveOpenTasks(tx, { projectId }, fromUserId, toUserId);
         }
         done.push({
           projectId,

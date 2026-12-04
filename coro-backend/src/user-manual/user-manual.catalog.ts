@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.1';
+export const MANUAL_VERSION = '2026-12-04.2';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2482,12 +2482,14 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Administration',
     internal,
     '/settings/users',
-    ['équipe', 'membre', 'utilisateur', 'invitation', 'inviter', 'rôle', 'administrateur', 'opérateur', 'désactiver', 'licence', 'display', 'horaire', 'transférer', 'répartir', 'propriétaire', 'départ'],
+    ['équipe', 'membre', 'utilisateur', 'invitation', 'inviter', 'rôle', 'administrateur', 'opérateur', 'désactiver', 'licence', 'display', 'horaire', 'transférer', 'répartir', 'propriétaire', 'départ', 'plan de départ', 'remplaçant', 'réattribuer'],
     'Inviter un conseiller, choisir son rôle, renvoyer une invitation ou désactiver un compte.',
     [
       'Ouvrez Administration puis Équipe, et utilisez + Ajouter un membre : prénom, nom, courriel et rôle (Conseiller ou Administrateur).',
       'Une invitation sécurisée est envoyée. Le membre choisit lui-même son mot de passe depuis un lien temporaire. Utilisez Renvoyer si le lien a expiré.',
-      'Pour retirer un accès, désactivez le membre : un motif est obligatoire. S’il est encore propriétaire de projets, CORO propose de les répartir aussitôt.',
+      'Dès que vous connaissez la date de départ d’un conseiller, utilisez Départ… sur sa ligne : dernier jour de travail, remplaçant par défaut (facultatif) et motif. Un bandeau Départs planifiés indique alors ce qui reste à réattribuer.',
+      'Le Plan de départ liste tout ce qui lui est rattaché, par section : habilitations de projet, projets dont il est propriétaire, équipes clients, rendez-vous planifiés, activités, tâches ouvertes et actions correctives. Utilisez Tout attribuer à… pour remplir chaque ligne avec le remplaçant, ajustez les exceptions ligne par ligne ou par sélection, puis Réattribuer (par section) ou Tout réattribuer.',
+      'Pour retirer un accès, désactivez le membre : un motif est obligatoire. S’il a encore des éléments à son nom, CORO propose d’abord d’ouvrir son plan de départ. La désactivation reste toujours faite à la main par un administrateur.',
       'Utilisez Répartir les projets pour transférer les projets d’un conseiller (départ, réorganisation) : choisissez le conseiller actuel, puis le nouveau propriétaire de chaque projet. Cochez plusieurs projets et utilisez Appliquer à la sélection pour les attribuer d’un coup. Le bouton Transférer fait tout en une seule fois.',
       'Pour CORO Display, utilisez Configurer Display : choisissez le profil (créateur et mise à jour, ou réviseur et approbateur), les bâtiments autorisés et une justification d’au moins 10 caractères.',
       'Cochez Coordination planification pour un membre qui planifie et affecte les activités de toute l’équipe sans être administrateur : il voit et gère toute la planification, l’équipe des clients et tous les projets, même en visibilité Restreinte.',
@@ -2501,6 +2503,10 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Les droits d’urgence ne se délèguent pas depuis cette page.',
       'Lors d’un transfert, les tâches non terminées du conseiller et son rôle de responsable du mandat suivent le projet (case cochée par défaut). Les tâches terminées et les heures saisies restent à son nom. Chaque nouveau propriétaire reçoit une notification et chaque changement est noté au journal d’audit.',
       'Si un projet a changé de propriétaire entre-temps, le transfert est refusé en entier : rechargez la liste et recommencez.',
+      'Rendez-vous : la réattribution suit la règle du Planner. Si le remplaçant n’est pas disponible (conflit d’horaire) ou pas habilité sur le projet, la ligne est signalée et les autres passent. Transférez les habilitations en premier. Le nouveau responsable doit accepter, et le client voit « Changement de conseiller » dans ses notifications du portail.',
+      'Après son dernier jour, le conseiller ne peut plus être affecté à une activité. Dans le Planner, un rendez-vous dont le responsable est désactivé ou parti ressort dans les actions requises.',
+      'Les administrateurs reçoivent un rappel 14, 7 et 1 jour avant le départ, puis le jour même, tant qu’il reste des éléments à réattribuer.',
+      'Les quarts et suivis du Poste de sécurité se règlent dans le Poste de sécurité; le plan de départ les signale.',
       'Modifier vos propres droits ferme votre session : reconnectez-vous pour les charger.',
     ],
   ),

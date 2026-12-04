@@ -11,6 +11,7 @@ datasource db {
 }
 
 model Organization {
+  advisorDepartures      AdvisorDeparture[]
   rendementObjectives    RendementObjective[]
   trainingQuestionnaires TrainingQuestionnaire[]
   id                     String                  @id @default(uuid())
@@ -506,6 +507,9 @@ model User {
   role                                         UserRole                                 @default(OPERATOR)
   /// Droit délégué par un administrateur : planifier et affecter les activités de tous les projets de l'organisation.
   planningCoordinator                          Boolean                                  @default(false)
+  advisorDepartures                            AdvisorDeparture[]                       @relation("AdvisorDepartureSubject")
+  advisorDepartureReplacements                 AdvisorDeparture[]                       @relation("AdvisorDepartureReplacement")
+  advisorDeparturesCreated                     AdvisorDeparture[]                       @relation("AdvisorDepartureCreator")
   organizationId                               String
   organization                                 Organization                             @relation(fields: [organizationId], references: [id])
   companyName                                  String?
@@ -11819,4 +11823,36 @@ model AnnualReviewClientDecision {
 
   @@unique([versionId, clientUserId])
   @@index([versionId])
+}
+
+enum AdvisorDepartureStatus {
+  PLANNED
+  COMPLETED
+  CANCELLED
+}
+
+/// Départ planifié d'un conseiller : date, remplaçant par défaut et suivi des rappels.
+model AdvisorDeparture {
+  id                       String                 @id @default(uuid())
+  organizationId           String
+  organization             Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  userId                   String
+  user                     User                   @relation("AdvisorDepartureSubject", fields: [userId], references: [id], onDelete: Restrict)
+  /// Dernier jour de travail.
+  lastDay                  DateTime               @db.Date
+  defaultReplacementUserId String?
+  defaultReplacement       User?                  @relation("AdvisorDepartureReplacement", fields: [defaultReplacementUserId], references: [id], onDelete: SetNull)
+  reason                   String
+  status                   AdvisorDepartureStatus @default(PLANNED)
+  createdByUserId          String
+  createdBy                User                   @relation("AdvisorDepartureCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  /// Dernier rappel envoyé (14, 7, 1 ou 0 jour avant le départ).
+  lastReminderStage        Int?
+  completedAt              DateTime?
+  cancelledAt              DateTime?
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+
+  @@index([organizationId, status, lastDay])
+  @@index([userId, status])
 }

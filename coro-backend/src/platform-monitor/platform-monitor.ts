@@ -117,6 +117,11 @@ export const PLATFORM_JOBS: PlatformJobDefinition[] = [
     expectedEveryMinutes: 26 * 60,
   },
   {
+    key: 'advisor-departures.reminders',
+    label: 'Rappels de départ des conseillers',
+    expectedEveryMinutes: 26 * 60,
+  },
+  {
     key: 'reminders.signatures',
     label: 'Rappels de signature',
     expectedEveryMinutes: 26 * 60,

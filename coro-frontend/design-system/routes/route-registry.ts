@@ -147,6 +147,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/settings/task-templates', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
   { pattern: '/settings/timelog-categories', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive'] },
   { pattern: '/settings/users', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'permissions'], validation: ['test:skin', 'test:design-system'] },
+  { pattern: '/settings/users/[id]/departure', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   // ── super-admin (25) ──
   { pattern: '/admin/commercial', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:commercial-contracts', 'test:skin', 'test:design-system'] },
   { pattern: '/admin/commercial/assumptions/cost', family: 'super-admin', shell: 'app', status: 'beta', render: 'skin', styling: ['tailwind'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:commercial-contracts', 'test:commercial-assumptions', 'test:skin', 'test:design-system'] },
