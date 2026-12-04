@@ -33,79 +33,71 @@ export function renderModule3(
     `;
   };
 
-  // ── 3.1 — Organigramme (reproduit la structure top/full/left/right) ──
+  // ── 3.1 — Organigramme : modèle des PMU Word ──
+  // Le coordonnateur d'urgence en haut ; une ligne centrale descend et chaque rôle
+  // y est relié : équipe interne du bâtiment à gauche, locataires à droite. L'agent
+  // de liaison (et tout rôle « pleine largeur ») se place sous le coordonnateur,
+  // au-dessus des colonnes, sans être relié à la ligne.
   const allRoles = (s31?.orgRoles || []).filter((r: any) => r.isActive);
-
   const sortByOrder = (a: any, b: any) => (a.order ?? 0) - (b.order ?? 0);
+  const group = (r: any) =>
+    r.column === 'top' ? 'top' : r.column === 'full' || r.id === 'sys_agent_liaison' ? 'band' : r.column === 'right' ? 'right' : 'left';
+  const topRoles = allRoles.filter((r: any) => group(r) === 'top').sort(sortByOrder);
+  const bandRoles = allRoles.filter((r: any) => group(r) === 'band').sort(sortByOrder);
+  const leftRoles = allRoles.filter((r: any) => group(r) === 'left').sort(sortByOrder);
+  const rightRoles = allRoles.filter((r: any) => group(r) === 'right').sort(sortByOrder);
 
-  const topRoles   = allRoles.filter((r: any) => r.column === 'top').sort(sortByOrder);
-  const fullRoles  = allRoles.filter((r: any) => r.column === 'full').sort(sortByOrder);
-  const leftRoles  = allRoles.filter((r: any) => r.column === 'left').sort(sortByOrder);
-  const rightRoles = allRoles.filter((r: any) => r.column === 'right').sort(sortByOrder);
-
+  const LINE = '#404040';
   const renderBox = (role: any) => {
     const label = isFr ? role.label : role.label_en;
     const note = isFr ? role.note : role.note_en;
     const borderColor = role.borderColor ? safeColor(role.borderColor, '') : '';
-    const border = borderColor ? `border:2px solid ${borderColor};` : '';
-
-    return `
-      <div style="
-        background-color:${safeColor(role.color, '#2C3E50')};
-        color:${safeColor(role.textColor, '#FFFFFF')};
-        ${border}
-        padding:8px 14px;
-        border-radius:4px;
-        font-size:10pt;
-        font-weight:700;
-        text-transform:uppercase;
-        text-align:center;
-        margin-bottom:6px;
-      ">
-        ${escapeHtml(label)}
-        ${note ? `<div style="font-size:8pt;font-weight:400;text-transform:none;margin-top:2px;">${escapeHtml(note)}</div>` : ''}
-      </div>
-    `;
+    const bg = safeColor(role.color, '#2C3E50');
+    const border = borderColor
+      ? `1.5px solid ${borderColor}`
+      : bg.toUpperCase() === '#FFFFFF' ? '1px solid #8497B0' : `1px solid ${bg}`;
+    return `<div style="background-color:${bg};color:${safeColor(role.textColor, '#FFFFFF')};border:${border};min-height:15mm;padding:6px 10px;font-size:9.5pt;font-weight:700;text-transform:uppercase;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;box-sizing:border-box;">${escapeHtml(label)}${note ? `<div style="font-size:8.5pt;font-weight:400;text-transform:none;margin-top:1px;">${escapeHtml(note)}</div>` : ''}</div>`;
   };
-
-  const topHtml = topRoles.map(renderBox).join('');
-  const fullHtml = fullRoles.length > 0
-    ? `<div style="border-top:1px solid #E9ECEF;padding-top:10px;margin-top:6px;">${fullRoles.map(renderBox).join('')}</div>`
-    : '';
-
-  let columnsHtml = '';
-  if (leftRoles.length > 0 || rightRoles.length > 0) {
-    const headerRow = rightRoles.length > 0
-      ? `
-        <div style="display:flex;gap:14px;margin-bottom:8px;">
-          <div style="flex:1;text-align:center;font-size:9pt;font-weight:700;color:#6C757D;background-color:#F8F9FA;border-radius:4px;padding:4px 0;">
-            ${isFr ? 'RESPONSABILITÉ DU GESTIONNAIRE' : 'MANAGEMENT RESPONSIBILITY'}
-          </div>
-          <div style="flex:1;text-align:center;font-size:9pt;font-weight:700;color:#6C757D;background-color:#F8F9FA;border-radius:4px;padding:4px 0;">
-            ${isFr ? 'RESPONSABILITÉ DU LOCATAIRE' : 'TENANT RESPONSIBILITY'}
-          </div>
-        </div>
-      `
-      : '';
-
-    columnsHtml = `
-      <div style="border-top:1px solid #E9ECEF;padding-top:10px;margin-top:6px;">
-        ${headerRow}
-        <div style="display:flex;gap:14px;align-items:flex-start;">
-          <div style="flex:1;">${leftRoles.map(renderBox).join('')}</div>
-          ${rightRoles.length > 0 ? `<div style="flex:1;">${rightRoles.map(renderBox).join('')}</div>` : ''}
-        </div>
+  const header = (text: string) =>
+    `<div style="background-color:${LINE};color:#FFFFFF;font-size:9pt;text-align:center;padding:4px 0;">${text}</div>`;
+  /** Une rangée : case gauche, colonne de la ligne centrale, case droite. */
+  const row = (left: string, right: string, o: { tieLeft?: boolean; tieRight?: boolean; last?: boolean; spine?: boolean }) => `
+    <div style="display:flex;align-items:stretch;break-inside:avoid;page-break-inside:avoid;">
+      <div style="flex:1;padding:5px 0;">${left}</div>
+      <div style="width:12mm;position:relative;flex-shrink:0;">
+        ${o.spine === false ? '' : `<div style="position:absolute;left:50%;margin-left:-1px;top:0;${o.last ? 'height:50%;' : 'bottom:0;'}border-left:2px solid ${LINE};"></div>`}
+        ${o.tieLeft ? `<div style="position:absolute;left:0;width:50%;top:50%;border-top:2px solid ${LINE};"></div>` : ''}
+        ${o.tieRight ? `<div style="position:absolute;left:50%;right:0;top:50%;border-top:2px solid ${LINE};"></div>` : ''}
       </div>
-    `;
+      <div style="flex:1;padding:5px 0;">${right}</div>
+    </div>`;
+
+  const hasTeam = leftRoles.length > 0 || rightRoles.length > 0;
+  const twoColumns = rightRoles.length > 0;
+  const lines: string[] = [];
+  for (const role of bandRoles) lines.push(row(renderBox(role), '', { spine: hasTeam }));
+  if (hasTeam)
+    lines.push(
+      row(
+        header(isFr ? 'Responsabilité du gestionnaire' : 'Management responsibility'),
+        twoColumns ? header(isFr ? 'Responsabilité du locataire' : 'Tenant responsibility') : '',
+        {},
+      ),
+    );
+  const count = Math.max(leftRoles.length, rightRoles.length);
+  for (let i = 0; i < count; i++) {
+    const l = leftRoles[i];
+    const r = rightRoles[i];
+    lines.push(row(l ? renderBox(l) : '', r ? renderBox(r) : '', { tieLeft: !!l, tieRight: !!r, last: i === count - 1 }));
   }
 
+  const topHtml = topRoles.map(renderBox).join('<div style="height:4px"></div>');
   const html31 = `
     <div>
       ${options.showHeader === false ? '' : sectionHeader('3.1', s31?.title || (isFr ? 'ORGANIGRAMME' : 'ORGANIZATIONAL CHART'))}
-      <div style="border:1px solid #E9ECEF;border-radius:8px;padding:14px;">
+      <div style="padding:4px 0;">
         ${topHtml}
-        ${fullHtml}
-        ${columnsHtml}
+        ${lines.join('')}
       </div>
     </div>
   `;
