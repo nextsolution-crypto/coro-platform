@@ -3653,7 +3653,12 @@ export class CommercialSimulatorService {
             metric: line.metric,
             quantity: line.quantity?.toString(),
             quantityUnit: line.quantityUnit,
+            // Avec la remise fondateur, le prix unitaire offert d'une ligne
+            // forfaitaire est déjà remisé : on repart du prix avant remise.
             amountMinor:
+              (founderBasisPoints && line.chargeType === 'RECURRING'
+                ? line.catalogUnitAmountMinor?.toString()
+                : undefined) ??
               line.proposedUnitAmountMinor?.toString() ??
               component?.amountMinor?.toString(),
             tierMode: component?.tierMode,

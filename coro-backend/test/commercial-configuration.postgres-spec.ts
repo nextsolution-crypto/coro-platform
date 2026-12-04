@@ -496,7 +496,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     expect(run.priceResult).toMatchObject({
       oneTimeTotalMinor: '742500',
       recurringAnnualCadenceMinor: '2400000',
-      monthlyRecurringEquivalentMinor: null,
+      monthlyRecurringEquivalentMinor: '200000',
       firstYearCommitmentMinor: '3142500',
     });
     const transientTotals = (
