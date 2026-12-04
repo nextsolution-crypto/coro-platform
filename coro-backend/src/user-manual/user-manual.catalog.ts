@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.3';
+export const MANUAL_VERSION = '2026-12-04.4';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2539,6 +2539,59 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Les quarts et suivis du Poste de sécurité ne se réattribuent pas ici : le plan les signale, réglez-les dans le Poste de sécurité. Ses accès (Poste de sécurité, CORO Display, coordination de la planification) prennent fin à la désactivation.',
       'Ce qui est terminé reste à son nom pour l’historique : tâches faites, heures saisies, rapports signés, journal du projet. Chaque réattribution est notée au journal d’audit et chaque nouveau responsable est avisé.',
       'Départ imprévu ou déjà passé : utilisez Éléments rattachés sur la ligne d’un membre désactivé, ou Désactiver puis Ouvrir le plan de départ. La page fonctionne aussi sans date de départ.',
+    ],
+  ),
+  article(
+    'flipchart-coordonnateur',
+    'Produire le flipchart du coordonnateur (11 × 17)',
+    'Documents et projets',
+    internal,
+    '/projects',
+    ['flipchart', 'chevalet', 'onglets', 'escalier', '11 x 17', 'tabloïd', 'coordonnateur', 'aide-mémoire', 'guide de procédures'],
+    'Tirer d’un PMU ou d’un PSI un guide de procédures d’urgence à onglets en escalier, à imprimer en 11 × 17 et à relier par spirale en haut, pour le poste du coordonnateur.',
+    [
+      'Application : ouvrez le projet (PMU ou PSI) et utilisez Flipchart du coordonnateur, puis choisissez Français ou English. La production prend une vingtaine de secondes.',
+      'Portail client : ouvrez le document approuvé et utilisez Flipchart (FR) ou Flipchart (EN).',
+      'Le flipchart reprend les procédures du rôle Coordonnateur d’urgence, regroupées par onglet : Incendie, Urgence médicale, Alerte à la bombe, Urgence interne, Menace active, Urgence externe, Évacuation, Numéros d’urgence et Checklist d’appel de menace.',
+      'Seuls les onglets qui ont des procédures dans le plan sont imprimés. Chaque page est plus haute que la précédente d’un demi-pouce, pour que tous les onglets restent visibles une fois reliés.',
+      'Impression : 11 × 17 (tabloïd), à 100 % sans ajustement, recto seulement. Coupez chaque page à sa hauteur (elle est déjà au bon format dans le PDF) et reliez par spirale en haut, de la couverture à la dernière page.',
+    ],
+    'Un guide d’urgence à onglets, conforme à la dernière version approuvée du plan, prêt à imprimer et à placer au poste du coordonnateur.',
+    [
+      'coro-backend/src/flipchart/flipchart.render.ts',
+      'coro-backend/src/flipchart/flipchart.tabs.ts',
+      'coro-backend/src/export/export.service.ts',
+    ],
+    ['Application : accès en lecture au projet. Portail : plan approuvé.'],
+    [
+      'Le contenu vient de la dernière version approuvée du plan : adresse, numéros, point de rassemblement, emplacement du DEA et des valves sont ceux du plan. Une correction se fait dans le plan, puis on le fait approuver de nouveau.',
+      'Sans version approuvée, l’application produit un aperçu marqué « APERÇU » sur chaque page. Le portail n’offre le flipchart qu’une fois le plan approuvé.',
+      'Le texte reste lisible à distance : une procédure trop longue se poursuit sur une deuxième page du même onglet (1/2, 2/2) plutôt que d’être rapetissée.',
+      'Chaque production depuis l’application est notée au journal d’audit.',
+    ],
+  ),
+  article(
+    'flipchart-coordonnateur-portail',
+    'Télécharger le flipchart du coordonnateur (11 × 17)',
+    'Documents et projets',
+    client,
+    '/documents',
+    ['flipchart', 'chevalet', 'onglets', 'escalier', '11 x 17', 'tabloïd', 'coordonnateur', 'aide-mémoire', 'guide de procédures'],
+    'Obtenir, pour votre plan des mesures d’urgence approuvé, un guide de procédures à onglets en escalier à placer au poste du coordonnateur d’urgence.',
+    [
+      'Ouvrez Documents, puis le plan approuvé (PMU ou PSI).',
+      'Utilisez Flipchart (FR) ou Flipchart (EN). Le PDF se télécharge après une vingtaine de secondes.',
+      'Imprimez en 11 × 17 (tabloïd), à 100 % sans ajustement, recto seulement. Coupez chaque page à sa hauteur et reliez par spirale en haut, de la couverture à la dernière page : chaque onglet reste visible.',
+    ],
+    'Un guide d’urgence à onglets, conforme à la version approuvée de votre plan.',
+    [
+      'coro-client-portal/app/documents/[id]/page.tsx',
+      'coro-backend/src/flipchart/flipchart.render.ts',
+    ],
+    ['Plan approuvé.'],
+    [
+      'Le flipchart reprend les procédures du coordonnateur d’urgence, les numéros d’urgence, le point de rassemblement et une checklist d’appel de menace.',
+      'Une information à corriger (numéro, emplacement) se corrige dans le plan : écrivez à votre conseiller. Le flipchart suit la nouvelle version une fois approuvée.',
     ],
   ),
   article(

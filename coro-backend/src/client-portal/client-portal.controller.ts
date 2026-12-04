@@ -22,6 +22,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ClientPortalService } from './client-portal.service';
+import { ExportService } from '../export/export.service';
 import { ConfigurePopulationProgramDto } from '../population/dto/population-program.dto';
 import { CreatePopulationAlertDraftDto } from '../population/dto/create-population-alert-draft.dto';
 import { PopulationDirectionalPreviewQueryDto } from '../population/dto/population-directional-targeting.dto';
@@ -101,6 +102,7 @@ export class ClientPortalController {
     private correctiveActionEvidenceService: CorrectiveActionEvidenceService,
     @Optional() private familyEntitlements?: FamilyEntitlementService,
     @Optional() private trainingQuestionnaires?: TrainingQuestionnairesService,
+    @Optional() private exportService?: ExportService,
   ) {}
 
   /** M11-01 — families in the client's contract, so the portal hides the rest. */
@@ -598,6 +600,48 @@ export class ClientPortalController {
   @Get('projects/:id/sign-status')
   async getSignatureStatus(@Param('id') id: string, @Request() req: any) {
     return this.clientPortalService.getSignatureStatus(id, req.clientUser);
+  }
+
+  /** Flipchart du coordonnateur, tiré de la dernière version approuvée du plan. */
+  @Get('projects/:id/flipchart/:lang')
+  async downloadFlipchart(
+    @Param('id') id: string,
+    @Param('lang') lang: string,
+    @Request() req: any,
+    @Res() res: Response,
+  ) {
+    const normalizedLang = lang.toLowerCase();
+    if (normalizedLang !== 'fr' && normalizedLang !== 'en') {
+      return res.status(400).json({ message: 'Langue invalide' });
+    }
+    const project = await this.clientPortalService.getProject(
+      id,
+      req.clientUser.clientId,
+      req.clientUser.organizationId,
+      req.clientUser.role,
+      req.clientUser.buildingIds,
+    );
+    if (!project || !this.exportService) {
+      return res.status(404).json({ message: 'Projet introuvable' });
+    }
+    if (!['VALIDATED', 'EXPORTED'].includes(project.status)) {
+      return res.status(404).json({ message: 'Le flipchart est disponible une fois le plan approuvé.' });
+    }
+    const result = await this.exportService.generateFlipchartPdf(
+      id,
+      req.clientUser.organizationId,
+      normalizedLang,
+      { approvedOnly: true },
+    );
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Length': String(result.pdf.length),
+      'Content-Disposition': this.buildContentDisposition(result.filename),
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Expose-Headers': 'Content-Disposition',
+    });
+    return res.send(result.pdf);
   }
 
   @Get('projects/:id/official/:lang')

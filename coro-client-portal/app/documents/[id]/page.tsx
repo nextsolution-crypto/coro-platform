@@ -346,6 +346,32 @@ const handleRefuse = async () => {
     }
   };
 
+  const [flipchartLoading, setFlipchartLoading] = useState(false);
+  const handleFlipchart = async (lang: 'fr' | 'en') => {
+    setFlipchartLoading(true);
+    try {
+      const token = localStorage.getItem('coro_client_token');
+      const response = await fetch(`${API_URL}/client-portal/projects/${projectId}/flipchart/${lang}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error(`Flipchart indisponible (${response.status})`);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `Flipchart-${lang.toUpperCase()}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      toast('Le flipchart n’a pas pu être produit. Réessayez dans un instant.', 'error');
+    } finally {
+      setFlipchartLoading(false);
+    }
+  };
+
   const handleDownload = async (lang: 'fr' | 'en' = 'fr') => {
     setDownloading(true);
 
@@ -911,6 +937,37 @@ const mySignature =
                       {downloading ? 'Downloading…' : 'Download PDF (EN)'}
                     </button>
                   )}
+
+                  {['PMU', 'PSI'].includes(project?.documentType) && ['VALIDATED', 'EXPORTED'].includes(project?.status) && (['fr', 'en'] as const).map((lang) => (
+                    <button
+                      key={`flip-${lang}`}
+                      type="button"
+                      onClick={() => handleFlipchart(lang)}
+                      disabled={flipchartLoading}
+                      title={lang === 'fr' ? 'Flipchart 11 × 17 du coordonnateur d’urgence' : 'Emergency coordinator 11 × 17 flipchart'}
+                      style={{
+                        minHeight: 46,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 7,
+                        padding: '10px 16px',
+                        borderRadius: 7,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        backgroundColor: '#FFFFFF',
+                        color: '#2C3E50',
+                        border: '1px solid #2C3E50',
+                        cursor: flipchartLoading ? 'not-allowed' : 'pointer',
+                        opacity: flipchartLoading ? 0.7 : 1,
+                        width: '100%',
+                        minWidth: 0,
+                      }}
+                    >
+                      <Download size={16} />
+                      {flipchartLoading ? (lang === 'fr' ? 'Production…' : 'Preparing…') : lang === 'fr' ? 'Flipchart (FR)' : 'Flipchart (EN)'}
+                    </button>
+                  ))}
                 </div>
               )}
 

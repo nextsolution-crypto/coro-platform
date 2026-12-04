@@ -168,6 +168,34 @@ export default function ProjectDetailPage() {
     } catch (err) { console.error(err); }
     finally { setExportingGuide(false); }
   };
+  const [showFlipchartModal, setShowFlipchartModal] = useState(false);
+  const [exportingFlipchart, setExportingFlipchart] = useState(false);
+  const [flipchartError, setFlipchartError] = useState('');
+  const handleExportFlipchart = async (language: 'fr' | 'en') => {
+    setExportingFlipchart(true);
+    setFlipchartError('');
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${projectId}/export/flipchart/${language}`, {
+        headers: { 'Authorization': `Bearer ${sessionMarker()}` },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || 'Le flipchart n’a pas pu être produit.');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(project?.name || 'plan').replace(/[^a-z0-9]/gi, '-')}-Flipchart-${language.toUpperCase()}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setShowFlipchartModal(false);
+    } catch (err: any) {
+      setFlipchartError(err?.message || 'Le flipchart n’a pas pu être produit.');
+    } finally {
+      setExportingFlipchart(false);
+    }
+  };
   const [hasPlans, setHasPlans] = useState(false);
   const [statusChanging, setStatusChanging] = useState(false);
   const [validations, setValidations] = useState<any[]>([]);
@@ -1558,6 +1586,20 @@ export default function ProjectDetailPage() {
         >
           📋 Exporter Guide locataire
         </button>
+
+        {['PMU', 'PSI'].includes(project.documentType) && (
+          <button
+            onClick={() => { setFlipchartError(''); setShowFlipchartModal(true); }}
+            disabled={!hasDocument}
+            title="Flipchart 11 × 17 du coordonnateur, à onglets en escalier"
+            className="ml-3 text-sm font-medium px-4 py-2 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ border: '1px solid #2C3E50', color: '#2C3E50', backgroundColor: 'transparent' }}
+            onMouseEnter={e => { if (hasDocument) e.currentTarget.style.backgroundColor = '#F1F3F5'; }}
+            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            🗂️ Flipchart du coordonnateur
+          </button>
+        )}
         {project.status === 'REVIEW' && (
           <p className="text-xs mt-3" style={{ color: '#F39C12' }}>
             ⏳ Export désactivé — le document est en attente d'approbation par un collègue.
@@ -1963,6 +2005,44 @@ export default function ProjectDetailPage() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+      {showFlipchartModal && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4"
+          style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}>
+          <div className="w-full max-w-sm rounded-md p-6"
+            style={{ backgroundColor: '#FFFFFF', boxShadow: '0 8px 32px rgba(0,0,0,0.15)' }}>
+            <h3 className="font-semibold text-lg mb-2" style={{ color: '#2C3E50' }}>
+              🗂️ Flipchart du coordonnateur
+            </h3>
+            <p className="text-sm mb-4" style={{ color: '#6C757D' }}>
+              Format 11 × 17 à onglets en escalier, tiré de la dernière version approuvée du plan.
+              {!['VALIDATED', 'EXPORTED'].includes(project.status) && ' Le plan n’est pas encore approuvé : le flipchart sera marqué « Aperçu ».'}
+            </p>
+            <div className="flex gap-2 mb-4">
+              {([{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }] as const).map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => !exportingFlipchart && handleExportFlipchart(opt.value)}
+                  disabled={exportingFlipchart}
+                  className="flex-1 py-2.5 rounded text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: '#C0392B', color: '#FFFFFF' }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {exportingFlipchart && <p className="text-xs mb-3" style={{ color: '#6C757D' }}>Production en cours (environ 20 secondes)…</p>}
+            {flipchartError && <p className="text-xs mb-3" style={{ color: '#C0392B' }}>{flipchartError}</p>}
+            <button
+              onClick={() => setShowFlipchartModal(false)}
+              disabled={exportingFlipchart}
+              className="w-full py-2 rounded text-sm disabled:opacity-50"
+              style={{ border: '1px solid #DEE2E6', color: '#6C757D', backgroundColor: 'transparent' }}
+            >
+              Fermer
+            </button>
           </div>
         </div>
       )}

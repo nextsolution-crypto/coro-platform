@@ -62,6 +62,24 @@ export class ExportController {
     return res.send(result.bytes);
   }
 
+  /** Flipchart du coordonnateur (11 × 17) : dernière version approuvée, sinon aperçu. */
+  @Get('flipchart/:lang')
+  async downloadFlipchart(@Param('projectId') projectId: string, @Param('lang') lang: string, @Res() res: Response, @Request() req: any) {
+    const normalizedLang = lang.toLowerCase();
+    if (normalizedLang !== 'fr' && normalizedLang !== 'en') return res.status(400).json({ message: 'Langue invalide' });
+    const project = await this.prisma.project.findFirst({ where: { id: projectId, ...projectReadWhere(req.user) }, select: { id: true } });
+    if (!project) return res.status(404).json({ message: 'Projet introuvable' });
+    const result = await this.exportService.generateFlipchartPdf(projectId, req.user.organizationId, normalizedLang);
+    await this.auditService.log({
+      action: 'EXPORT', entityType: 'DOCUMENT_FLIPCHART', entityId: projectId, projectId,
+      description: `Flipchart du coordonnateur — ${normalizedLang.toUpperCase()}${result.approved ? '' : ' (aperçu)'}`,
+      metadata: { language: normalizedLang, approved: result.approved },
+      userId: req.user.userId, organizationId: req.user.organizationId,
+    });
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(result.pdf.length), 'Content-Disposition': this.buildContentDisposition(result.filename), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Expose-Headers': 'Content-Disposition' });
+    return res.send(result.pdf);
+  }
+
   @Get('official/:lang')
   async downloadOfficialPdf(@Param('projectId') projectId: string, @Param('lang') lang: string, @Res() res: Response, @Request() req: any) {
     const normalizedLang = lang.toLowerCase();
