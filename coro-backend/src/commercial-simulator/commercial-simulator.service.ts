@@ -75,6 +75,7 @@ import {
   capacityPlanForAnnual,
   FOUNDER_DISCOUNT_DRIVER,
   FOUNDER_DISCOUNT_JUSTIFICATION,
+  FOUNDER_DISCOUNT_EXCLUDED_COMPONENTS,
   founderAdjustments,
   founderDiscountBasisPoints,
 } from './professional-capacity';
@@ -3913,8 +3914,13 @@ export class CommercialSimulatorService {
       if (founderBasisPoints) {
         // La remise client fondateur reste visible ligne par ligne dans
         // l'offre, puis dans le contrat.
+        // L'exclusivité n'est jamais remisée (décision du 4 déc. 2026).
         const discountedLines = await tx.proposalLine.findMany({
-          where: { proposalRevisionId: revision.id, chargeType: 'RECURRING' },
+          where: {
+            proposalRevisionId: revision.id,
+            chargeType: 'RECURRING',
+            componentCode: { notIn: [...FOUNDER_DISCOUNT_EXCLUDED_COMPONENTS] },
+          },
           orderBy: { displayOrder: 'asc' },
           select: { id: true },
         });
