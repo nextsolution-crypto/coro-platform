@@ -95,12 +95,12 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       await prisma.priceComponent.count({
         where: { priceBookVersionId: versionId },
       }),
-    ).toBe(9);
+    ).toBe(11);
     expect(
       await prisma.priceTier.count({
         where: { priceComponent: { priceBookVersionId: versionId } },
       }),
-    ).toBe(15);
+    ).toBe(20);
     const counts = [
       await prisma.priceBook.count({
         where: { code: 'CORO_PROFESSIONAL_DIRECT_CAD' },
@@ -152,26 +152,28 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
   });
   it('builds founder review from actual configured authorities', async () => {
     const review = await service.review('professional-direct');
-    expect(review.subscription).toHaveLength(12);
+    expect(review.subscription).toHaveLength(13);
     expect(review.subscription[0]).toEqual({
       from: '1',
       through: '3',
       amountMinor: '240000',
     });
-    expect(review.subscription[11]).toEqual({
+    expect(review.subscription[12]).toEqual({
       from: '201',
       through: null,
-      amountMinor: '2250000',
+      amountMinor: '3300000',
     });
     expect(review.options?.map((option) => option.code)).toEqual([
+      'CORO_FIRM_ANNUAL',
       'CORO_PROFESSIONAL_ADDITIONAL_SITE',
+      'CORO_FIRM_ADDITIONAL_MANDATE',
       'CORO_EXCLUSIVITY_ANNUAL',
       'CORO_SENTINELLE_SITE_ANNUAL',
     ]);
-    expect(review.subscription[7]).toEqual({
+    expect(review.subscription[8]).toEqual({
       from: '101',
       through: '125',
-      amountMinor: '1750000',
+      amountMinor: '2400000',
     });
     expect(review.internal.warning).toContain('NOT CUSTOMER VISIBLE');
     expect(review.policies).toMatchObject({
@@ -275,7 +277,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         where: {
           definitionCode_definitionVersion_priceBookVersionId: {
             definitionCode: 'professional-direct',
-            definitionVersion: 'v2',
+            definitionVersion: 'v3',
             priceBookVersionId: versionId,
           },
         },
@@ -461,7 +463,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       mode: 'TRANSIENT',
       persisted: false,
       fingerprintVersion: 'simulator-input/v4',
-      totals: { firstYearCommitmentMinor: '2492500' },
+      totals: { firstYearCommitmentMinor: '3142500' },
       cost: {
         completeness: 'PARTIAL',
         knownDirectCostMinor: '219000',
@@ -493,9 +495,9 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     });
     expect(run.priceResult).toMatchObject({
       oneTimeTotalMinor: '742500',
-      recurringAnnualCadenceMinor: '1750000',
+      recurringAnnualCadenceMinor: '2400000',
       monthlyRecurringEquivalentMinor: null,
-      firstYearCommitmentMinor: '2492500',
+      firstYearCommitmentMinor: '3142500',
     });
     const transientTotals = (
       transient! as unknown as {
@@ -549,8 +551,8 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     expect(preview.totals).toMatchObject({
       oneTimeMinor: '742500',
       monthlyRecurringMinor: null,
-      annualRecurringEquivalentMinor: '1750000',
-      firstYearMinor: '2492500',
+      annualRecurringEquivalentMinor: '2400000',
+      firstYearMinor: '3142500',
     });
     expect(JSON.stringify(preview)).not.toMatch(
       /219000|direct-cost|COST_PARTIAL_RECURRING_SAAS_NOT_CONFIGURED|estimatedCost|contribution|ACTIVE_SITES|CAPACITY_BAND|DECLARED/i,
@@ -582,9 +584,9 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     expect(conversion.proposal).toMatchObject({ prospectId: prospect.id });
     expect(conversion.proposalRevision).toMatchObject({
       oneTimeTotalMinor: '742500',
-      recurringAnnualCadenceMinor: '1750000',
-      annualRecurringEquivalentMinor: '1750000',
-      firstYearCommitmentMinor: '2492500',
+      recurringAnnualCadenceMinor: '2400000',
+      annualRecurringEquivalentMinor: '2400000',
+      firstYearCommitmentMinor: '3142500',
     });
     const repeated = await simulator.convertGuided(
       workspace.id,
@@ -662,7 +664,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       where: {
         definitionCode_definitionVersion_priceBookVersionId: {
           definitionCode: 'professional-direct',
-          definitionVersion: 'v2',
+          definitionVersion: 'v3',
           priceBookVersionId: versionId,
         },
       },
@@ -765,7 +767,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         draft(lines.filter(([code]) => !code.endsWith('ADDITIONAL_SITE'))),
       ),
     ).rejects.toMatchObject({ response: { message: 'ADDITIONAL_SITES_REQUIRED' } });
-    // 22 500 + 50 × 100 + 50 000 + 30 × 948 = 105 940 $ par an ;
+    // 33 000 + 50 × 150 + 50 000 + 30 × 948 = 118 940 $ par an ;
     // 5 000 + 30 × 400 = 17 000 $ ponctuels.
     const transient = await simulator.evaluateGuidedDraft(
       workspace.id,
@@ -774,7 +776,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     expect(transient).toMatchObject({
       totals: {
         oneTimeTotalMinor: '1700000',
-        firstYearCommitmentMinor: '12294000',
+        firstYearCommitmentMinor: '13594000',
       },
     });
     await simulator.configureGuidedScenario(
@@ -791,8 +793,8 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     );
     expect(run.priceResult).toMatchObject({
       oneTimeTotalMinor: '1700000',
-      recurringAnnualCadenceMinor: '10594000',
-      firstYearCommitmentMinor: '12294000',
+      recurringAnnualCadenceMinor: '11894000',
+      firstYearCommitmentMinor: '13594000',
     });
 
     // Exclusivité selon la grille : sécurité + résidentiel, Québec, 1 an
@@ -813,7 +815,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     await expect(
       simulator.evaluateGuidedDraft(workspace.id, wider),
     ).resolves.toMatchObject({
-      totals: { firstYearCommitmentMinor: String(12294000 + 4000000) },
+      totals: { firstYearCommitmentMinor: String(13594000 + 4000000) },
     });
     // Sans portée, l'exclusivité est refusée.
     const missing = draft(lines);
@@ -826,5 +828,187 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     ).rejects.toMatchObject({
       response: { message: 'EXCLUSIVITY_SCOPE_REQUIRED' },
     });
+  });
+  it('prices a consulting firm by mandates with a founding-customer discount, then converts it', async () => {
+    const active = await prisma.priceBookVersion.findFirstOrThrow({
+      where: {
+        status: 'ACTIVE',
+        priceBook: { code: 'CORO_PROFESSIONAL_DIRECT_CAD' },
+      },
+    });
+    const prospect = await prisma.commercialProspect.create({
+      data: {
+        reference: `FIRM-${suffix}`,
+        legalName: 'Firme Prospect',
+        displayName: 'Firme Prospect',
+        country: 'CA',
+        createdByUserId: actor.userId,
+      },
+    });
+    const workspace = await prisma.commercialSimulationWorkspace.create({
+      data: {
+        reference: `FIRM-WS-${suffix}`,
+        title: 'Firme — 230 mandats',
+        prospectId: prospect.id,
+        priceBookVersionId: active.id,
+        currency: 'CAD',
+        createdByUserId: actor.userId,
+      },
+    });
+    const scenario = await prisma.commercialSimulationScenario.create({
+      data: { workspaceId: workspace.id, name: 'Firme 230 mandats' },
+    });
+    const components = await prisma.priceComponent.findMany({
+      where: { priceBookVersionId: active.id },
+    });
+    const id = (code: string) =>
+      components.find((item) => item.code === code)!.id;
+    const lines: Array<[string, string]> = [
+      ['CORO_FIRM_ANNUAL', '230'],
+      ['CORO_FIRM_ADDITIONAL_MANDATE', '30'],
+      ['CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD', '1'],
+      ['CORO_EXCLUSIVITY_ANNUAL', '1'],
+    ];
+    const draft = (founder?: string) => ({
+      scenarioId: scenario.id,
+      familyCodes: ['PROFESSIONAL_FIRM'],
+      catalogLines: lines.map(([code, quantity], displayOrder) => ({
+        priceComponentId: id(code),
+        quantity,
+        commercialQuantityBasis: 'DECLARED' as const,
+        displayOrder,
+        ...(code === 'CORO_EXCLUSIVITY_ANNUAL'
+          ? {
+              exclusivityScope: {
+                domains: ['SEC_COM'],
+                territory: 'QC',
+                termYears: 3,
+              },
+            }
+          : {}),
+      })),
+      customLines: [],
+      driverValues: [
+        { driverCode: 'ANNUAL_MANDATES', value: '230' },
+        ...(founder
+          ? [{ driverCode: 'FOUNDER_DISCOUNT_PERCENT', value: founder }]
+          : []),
+      ],
+    });
+    // Sans remise : 25 000 + 30 × 125 + 50 000 = 78 750 $ par an ;
+    // implantation standard 2 500 $.
+    await expect(
+      simulator.evaluateGuidedDraft(workspace.id, draft()),
+    ).resolves.toMatchObject({
+      totals: {
+        recurringAnnualCadenceMinor: '7875000',
+        oneTimeTotalMinor: '250000',
+        firstYearCommitmentMinor: '8125000',
+      },
+    });
+    // La firme ne peut pas déclarer de sites ni omettre ses mandats.
+    await expect(
+      simulator.evaluateGuidedDraft(workspace.id, {
+        ...draft(),
+        driverValues: [{ driverCode: 'ACTIVE_SITES', value: '230' }],
+      }),
+    ).rejects.toBeDefined();
+    await expect(
+      simulator.evaluateGuidedDraft(workspace.id, draft('60')),
+    ).rejects.toMatchObject({
+      response: { message: 'FOUNDER_DISCOUNT_OUT_OF_RANGE' },
+    });
+    // Client fondateur à 20 % : 63 000 $ par an, implantation au tarif.
+    await simulator.configureGuidedScenario(
+      workspace.id,
+      scenario.id,
+      { lockVersion: 0, ...draft('20') },
+      actor,
+    );
+    const fresh =
+      await prisma.commercialSimulationWorkspace.findUniqueOrThrow({
+        where: { id: workspace.id },
+      });
+    await simulator.selectScenario(
+      workspace.id,
+      { scenarioId: scenario.id, lockVersion: fresh.lockVersion },
+      actor,
+    );
+    const run = await simulator.calculateGuided(
+      workspace.id,
+      scenario.id,
+      {},
+      actor,
+    );
+    expect(run.priceResult).toMatchObject({
+      oneTimeTotalMinor: '250000',
+      recurringAnnualCadenceMinor: '6300000',
+      firstYearCommitmentMinor: '6550000',
+    });
+    const preview = await simulator.customerPreview(workspace.id, scenario.id);
+    expect(preview.inputs).toEqual(
+      expect.arrayContaining([
+        {
+          labelFr: 'Capacité — jusqu’à',
+          labelEn: 'Capacity — up to',
+          value: '230',
+          unit: 'mandats par année / mandates per year',
+        },
+        {
+          labelFr: 'Tarif client fondateur — remise de',
+          labelEn: 'Founding customer rate — discount of',
+          value: '20',
+          unit: '% sur les abonnements / % on subscriptions',
+        },
+      ]),
+    );
+    const conversion = await simulator.convertGuided(
+      workspace.id,
+      scenario.id,
+      run.id,
+      {
+        title: 'Firme fondatrice',
+        relationship: 'DIRECT',
+        preferredLanguage: 'FR',
+        recipientLegalName: prospect.legalName,
+        recipientDisplayName: prospect.displayName,
+        recipientCountry: 'CA',
+      },
+      actor,
+    );
+    expect(conversion.proposalRevision).toMatchObject({
+      recurringAnnualCadenceMinor: '6300000',
+      firstYearCommitmentMinor: '6550000',
+    });
+    const revisionId = conversion.proposalRevision.id;
+    const proposalLines = await prisma.proposalLine.findMany({
+      where: { proposalRevisionId: revisionId },
+      orderBy: { displayOrder: 'asc' },
+    });
+    expect(
+      proposalLines.map((line) => [
+        line.componentCode,
+        line.metric,
+        line.catalogExtendedAmountMinor?.toString(),
+        line.proposedExtendedAmountMinor?.toString(),
+      ]),
+    ).toEqual([
+      ['CORO_FIRM_ANNUAL', 'MANDATE', '2500000', '2000000'],
+      ['CORO_FIRM_ADDITIONAL_MANDATE', 'MANDATE', '375000', '300000'],
+      ['CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD', 'FIXED', '250000', '250000'],
+      ['CORO_EXCLUSIVITY_ANNUAL', 'FIXED', '5000000', '4000000'],
+    ]);
+    const adjustments = await prisma.proposalAdjustment.findMany({
+      where: { proposalRevisionId: revisionId },
+    });
+    expect(adjustments).toHaveLength(3);
+    expect(
+      adjustments.every(
+        (item) =>
+          item.adjustmentType === 'PERCENT_DISCOUNT' &&
+          item.discountBasisPoints === 2000 &&
+          item.scope === 'COMPONENT',
+      ),
+    ).toBe(true);
   });
 });
