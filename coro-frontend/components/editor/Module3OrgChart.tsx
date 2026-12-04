@@ -30,6 +30,9 @@ interface Module3OrgChartProps {
 }
 
 const COLORS = [
+  { label: 'Gris clair', value: '#E7E6E6', text: '#404040' },
+  { label: 'Vert pâle',  value: '#C5E0B3', text: '#404040' },
+  { label: 'Jaune pâle', value: '#FFF2CC', text: '#404040' },
   { label: 'Rouge',      value: '#C0392B', text: '#FFFFFF' },
   { label: 'Gris',       value: '#BDC3C7', text: '#2C3E50' },
   { label: 'Vert',       value: '#82B366', text: '#FFFFFF' },
@@ -44,6 +47,15 @@ const COLORS = [
 
 function uid() { return Math.random().toString(36).slice(2, 9); }
 
+/** Même règle que le PDF : l'agent de liaison et les rôles « pleine largeur » vont sous le coordonnateur. */
+type Group = 'top' | 'band' | 'left' | 'right';
+function groupOf(r: OrgRole): Group {
+  if (r.column === 'top') return 'top';
+  if (r.column === 'full' || r.id === 'sys_agent_liaison') return 'band';
+  return r.column === 'right' ? 'right' : 'left';
+}
+const LINE = '#404040';
+
 // ============================================================
 // ORGBOX
 // ============================================================
@@ -56,8 +68,9 @@ const actionBtn = (danger = false): React.CSSProperties => ({
 
 function OrgBox({
   role, onToggle, onEdit, onDelete, onMoveUp, onMoveDown,
-  language, isFirst, isLast, readOnly,
+  language, isFirst, isLast, readOnly, actionsSide = 'right',
 }: {
+  actionsSide?: 'left' | 'right';
   role: OrgRole;
   onToggle: (id: string) => void;
   onEdit: (role: OrgRole) => void;
@@ -76,10 +89,10 @@ function OrgBox({
     <div
       style={{
         display: 'flex',
+        flexDirection: actionsSide === 'left' ? 'row-reverse' : 'row',
         alignItems: 'center',
         gap: '6px',
         width: '100%',
-        marginBottom: '6px',
       }}
     >
       {/* Boîte colorée */}
@@ -88,11 +101,11 @@ function OrgBox({
   backgroundColor: role.isActive ? role.color : '#F1F3F5',
   color: role.isActive ? (role.textColor || '#FFFFFF') : '#868E96',
   border: role.borderColor
-    ? `2px solid ${role.borderColor}`
-    : '1px solid rgba(75,85,99,0.3)',
+    ? `1.5px solid ${role.borderColor}`
+    : (role.color || '').toUpperCase() === '#FFFFFF' ? '1px solid #8497B0' : `1px solid ${role.color}`,
   opacity: role.isActive ? 1 : 0.85,
   borderStyle: role.isActive ? 'solid' : 'dashed',
-  borderRadius: '4px',
+  borderRadius: '2px',
   padding: '6px 10px',
   textAlign: 'center',
   fontSize: '11px',
@@ -100,7 +113,7 @@ function OrgBox({
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
   lineHeight: '1.3',
-  minHeight: '44px',
+  minHeight: '56px',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -193,7 +206,7 @@ function EditRoleModal({
               <option value="top">Haut (pleine largeur)</option>
               <option value="left">Colonne gauche — responsabilité du gestionnaire</option>
               <option value="right">Colonne droite — responsabilité du locataire</option>
-              <option value="full">Pleine largeur (intermédiaire)</option>
+              <option value="full">Sous le coordonnateur (hors colonnes, ex. agent de liaison)</option>
             </select></div>
           <div><label style={lbl}>Couleur</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -249,10 +262,11 @@ export default function Module3OrgChart({
   const showInactive = readOnly ? false : showInactiveState;
   const isFr = language === 'fr';
 
-  const topRoles   = roles.filter(r => r.column === 'top' && (showInactive || r.isActive)).sort((a,b) => a.order - b.order);
-  const fullRoles  = roles.filter(r => r.column === 'full').sort((a,b) => a.order - b.order);
-  const leftRoles  = roles.filter(r => r.column === 'left').sort((a,b) => a.order - b.order);
-  const rightRoles = roles.filter(r => r.column === 'right').sort((a,b) => a.order - b.order);
+  const byGroup = (g: Group) => roles.filter(r => groupOf(r) === g).sort((a,b) => a.order - b.order);
+  const topRoles   = byGroup('top').filter(r => showInactive || r.isActive);
+  const fullRoles  = byGroup('band');
+  const leftRoles  = byGroup('left');
+  const rightRoles = byGroup('right');
 
   const displayLeft  = showInactive ? leftRoles  : leftRoles.filter(r => r.isActive);
   const displayRight = showInactive ? rightRoles : rightRoles.filter(r => r.isActive);
@@ -263,8 +277,9 @@ export default function Module3OrgChart({
   }, [roles, onChange]);
 
   const handleMoveUp = useCallback((id: string) => {
-    const col = roles.find(r => r.id === id)?.column;
-    const colRoles = roles.filter(r => r.column === col).sort((a,b) => a.order - b.order);
+    const current = roles.find(r => r.id === id);
+    if (!current) return;
+    const colRoles = roles.filter(r => groupOf(r) === groupOf(current)).sort((a,b) => a.order - b.order);
     const colIdx = colRoles.findIndex(r => r.id === id);
     if (colIdx <= 0) return;
     const prev = colRoles[colIdx - 1];
@@ -277,8 +292,9 @@ export default function Module3OrgChart({
   }, [roles, onChange]);
 
   const handleMoveDown = useCallback((id: string) => {
-    const col = roles.find(r => r.id === id)?.column;
-    const colRoles = roles.filter(r => r.column === col).sort((a,b) => a.order - b.order);
+    const current = roles.find(r => r.id === id);
+    if (!current) return;
+    const colRoles = roles.filter(r => groupOf(r) === groupOf(current)).sort((a,b) => a.order - b.order);
     const colIdx = colRoles.findIndex(r => r.id === id);
     if (colIdx >= colRoles.length - 1) return;
     const next = colRoles[colIdx + 1];
@@ -320,7 +336,7 @@ export default function Module3OrgChart({
     setEditingRole(newRole);
   }, [roles, onChange]);
 
-  const renderRole = (role: OrgRole, colRoles: OrgRole[]) => {
+  const renderRole = (role: OrgRole, colRoles: OrgRole[], actionsSide: 'left' | 'right' = 'right') => {
     const sorted = [...colRoles].sort((a,b) => a.order - b.order);
     const idx = sorted.findIndex(r => r.id === role.id);
     return (
@@ -336,6 +352,7 @@ export default function Module3OrgChart({
         isFirst={idx === 0}
         isLast={idx === sorted.length - 1}
         readOnly={readOnly}
+        actionsSide={actionsSide}
       />
     );
   };
@@ -406,7 +423,7 @@ export default function Module3OrgChart({
         <button onClick={() => handleAddRole('full')}
           className="flex items-center gap-1.5 text-xs px-3 rounded border transition-colors"
           style={{ minHeight: 40, borderColor: '#DEE2E6', color: '#2C3E50', background: '#FFFFFF' }}>
-          <Plus size={12} /> Ajouter pleine largeur
+          <Plus size={12} /> Ajouter sous le coordonnateur
         </button>
       </div>}
 
@@ -420,88 +437,62 @@ export default function Module3OrgChart({
         </span>
       </div>}
 
-      {/* ORGANIGRAMME — CSS inline pur */}
-      <div style={{
-        border: '1px solid #D1D5DB',
-        borderRadius: '8px',
-        padding: '10px',
-        background: '#FFFFFF',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-      }}>
-
-        {/* TOP */}
-        <div style={{ marginBottom: '8px' }}>
-          {topRoles.map(r => renderRole(r, topRoles))}
-        </div>
-
-        {/* FULL */}
-        {displayFull.length > 0 && (
-          <div style={{
-            borderTop: '1px solid #E5E7EB',
-            paddingTop: '8px',
-            marginBottom: '8px',
-          }}>
-            {displayFull.map(r => renderRole(r, fullRoles))}
-          </div>
-        )}
-
-        {/* COLONNES */}
-        {(displayLeft.length > 0 || displayRight.length > 0) && (
-          <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '8px' }}>
-
-            {/* Headers colonnes */}
-            {displayRight.length > 0 && (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px',
-                marginBottom: '8px',
-              }}>
-                <div style={{
-                  textAlign: 'center',
-                  fontSize: '11px',
-                  fontWeight: '600',
-                  color: '#6B7280',
-                  background: '#F3F4F6',
-                  borderRadius: '4px',
-                  padding: '3px 0',
-                }}>
-                  {isFr ? 'Responsabilité du gestionnaire' : 'Management responsibility'}
+      {/* ORGANIGRAMME — modèle des PMU Word (identique au PDF) : le coordonnateur en
+          haut, une ligne centrale, chaque rôle relié ; gestionnaire à gauche, locataires à droite. */}
+      <div style={{ border: '1px solid #DEE2E6', borderRadius: '6px', padding: '14px', background: '#FFFFFF', overflowX: 'auto' }}>
+        <div style={{ minWidth: readOnly ? 0 : 640 }}>
+          {topRoles.map(r => <div key={r.id} style={{ marginBottom: 4 }}>{renderRole(r, topRoles)}</div>)}
+          {(() => {
+            const hasTeam = displayLeft.length > 0 || displayRight.length > 0;
+            const twoColumns = displayRight.length > 0;
+            const header = (text: string) => (
+              <div style={{ background: LINE, color: '#FFFFFF', fontSize: 12, textAlign: 'center', padding: '4px 0' }}>{text}</div>
+            );
+            const Row = ({ left, right, tieLeft, tieRight, last, spine = true }: { left?: React.ReactNode; right?: React.ReactNode; tieLeft?: boolean; tieRight?: boolean; last?: boolean; spine?: boolean }) => (
+              <div style={{ display: 'flex', alignItems: 'stretch' }}>
+                <div style={{ flex: 1, minWidth: 0, padding: '5px 0' }}>{left}</div>
+                <div style={{ width: 40, position: 'relative', flexShrink: 0 }} aria-hidden="true">
+                  {spine && <div style={{ position: 'absolute', left: '50%', marginLeft: -1, top: 0, ...(last ? { height: '50%' } : { bottom: 0 }), borderLeft: `2px solid ${LINE}` }} />}
+                  {tieLeft && <div style={{ position: 'absolute', left: 0, width: '50%', top: '50%', borderTop: `2px solid ${LINE}` }} />}
+                  {tieRight && <div style={{ position: 'absolute', left: '50%', right: 0, top: '50%', borderTop: `2px solid ${LINE}` }} />}
                 </div>
-                <div style={{
-                  textAlign: 'center',
-                  fontSize: '11px',
-                  fontWeight: '600',
-                  color: '#6B7280',
-                  background: '#F3F4F6',
-                  borderRadius: '4px',
-                  padding: '3px 0',
-                }}>
-                  {isFr ? 'Responsabilité du locataire' : 'Tenant responsibility'}
-                </div>
+                <div style={{ flex: 1, minWidth: 0, padding: '5px 0' }}>{right}</div>
               </div>
-            )}
-
-            {/* Deux colonnes indépendantes */}
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-
-              {/* Colonne GAUCHE */}
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0px' }}>
-    {displayLeft.map(r => renderRole(r, leftRoles))}
-    {addBtn('left')}
-  </div>
-  {displayRight.length > 0 && (
-    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0px' }}>
-      {displayRight.map(r => renderRole(r, rightRoles))}
-      {addBtn('right')}
-    </div>
-  )}
-</div>
-
-            </div>
-          </div>
-        )}
+            );
+            const count = Math.max(displayLeft.length, displayRight.length);
+            return (
+              <>
+                {displayFull.map(r => <Row key={r.id} left={renderRole(r, fullRoles, 'left')} spine={hasTeam} />)}
+                {hasTeam && (
+                  <Row
+                    left={header(isFr ? 'Responsabilité du gestionnaire' : 'Management responsibility')}
+                    right={twoColumns ? header(isFr ? 'Responsabilité du locataire' : 'Tenant responsibility') : undefined}
+                  />
+                )}
+                {Array.from({ length: count }).map((_, i) => {
+                  const l = displayLeft[i];
+                  const r = displayRight[i];
+                  return (
+                    <Row
+                      key={`${l?.id ?? ''}-${r?.id ?? ''}-${i}`}
+                      left={l ? renderRole(l, leftRoles, 'left') : undefined}
+                      right={r ? renderRole(r, rightRoles, 'right') : undefined}
+                      tieLeft={!!l}
+                      tieRight={!!r}
+                      last={i === count - 1}
+                    />
+                  );
+                })}
+                {!readOnly && (
+                  <div style={{ display: 'flex', gap: 40, marginTop: 6 }}>
+                    <div style={{ flex: 1 }}>{addBtn('left')}</div>
+                    <div style={{ flex: 1 }}>{addBtn('right')}</div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </div>
       </div>
 
       {/* Modal */}
