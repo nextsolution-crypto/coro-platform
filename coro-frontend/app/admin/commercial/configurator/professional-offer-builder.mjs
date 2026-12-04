@@ -8,20 +8,58 @@ export const PROFESSIONAL_COMPONENTS = Object.freeze({
   exclusivity: "CORO_EXCLUSIVITY_ANNUAL",
   sentinelle: "CORO_SENTINELLE_SITE_ANNUAL",
   sentinelleActivation: "CORO_SENTINELLE_ACTIVATION",
+  firmAnnual: "CORO_FIRM_ANNUAL",
+  additionalMandate: "CORO_FIRM_ADDITIONAL_MANDATE",
 });
 
-/** Sites inclus au forfait : le palier ouvert commence juste après (200). */
-export function includedSiteLimit(catalog) {
-  const annual = catalog.find(
-    (item) => item.code === PROFESSIONAL_COMPONENTS.annual,
+/** Propriétaire : prix selon les sites ; firme-conseil : selon les mandats. */
+export const CUSTOMER_TYPES = Object.freeze({
+  OWNER: {
+    family: "PROFESSIONAL",
+    annual: PROFESSIONAL_COMPONENTS.annual,
+    additional: PROFESSIONAL_COMPONENTS.additionalSite,
+    driver: "ACTIVE_SITES",
+  },
+  FIRM: {
+    family: "PROFESSIONAL_FIRM",
+    annual: PROFESSIONAL_COMPONENTS.firmAnnual,
+    additional: PROFESSIONAL_COMPONENTS.additionalMandate,
+    driver: "ANNUAL_MANDATES",
+  },
+});
+
+export const FOUNDER_DISCOUNT_MAX_PERCENT = 50;
+
+/** Remise valide : entier de 1 à 50 (vide = aucune remise). */
+export function validFounderPercent(value) {
+  if (value === "" || value == null) return true;
+  return (
+    /^\d+$/.test(String(value)) &&
+    Number(value) >= 1 &&
+    Number(value) <= FOUNDER_DISCOUNT_MAX_PERCENT
   );
+}
+
+/**
+ * Unités incluses au forfait : le palier ouvert commence juste après (200).
+ * @param {Array<{code: string, tiers?: Array<{minimumQuantity: string, maximumQuantity?: string | null}>}>} catalog
+ * @param {string} [annualCode]
+ */
+export function includedSiteLimit(catalog, annualCode) {
+  const code = annualCode ?? PROFESSIONAL_COMPONENTS.annual;
+  const annual = catalog.find((item) => item.code === code);
   const open = annual?.tiers?.find((tier) => tier.maximumQuantity == null);
   return open ? Number(open.minimumQuantity) - 1 : null;
 }
 
 /** Sites au-delà du forfait, facturés à l'unité (0 s'il n'y en a pas). */
-export function additionalSites(catalog, capacity) {
-  const limit = includedSiteLimit(catalog);
+/**
+ * @param {Array<{code: string, tiers?: Array<{minimumQuantity: string, maximumQuantity?: string | null}>}>} catalog
+ * @param {string} capacity
+ * @param {string} [annualCode]
+ */
+export function additionalSites(catalog, capacity, annualCode) {
+  const limit = includedSiteLimit(catalog, annualCode);
   const sites = Number(capacity);
   if (limit == null || !Number.isInteger(sites)) return 0;
   return Math.max(0, sites - limit);
@@ -44,12 +82,22 @@ export function professionalDraftFromScenario(scenario, catalog) {
         line.priceComponentId ===
         catalog.find((item) => item.code === code)?.id,
     );
-  const activeSites =
-    scenario.drivers.find((driver) => driver.code === "ACTIVE_SITES")?.value ??
-    lineByComponent(PROFESSIONAL_COMPONENTS.annual)?.quantity ??
+  const customerType = lineByComponent(PROFESSIONAL_COMPONENTS.firmAnnual)
+    ? "FIRM"
+    : "OWNER";
+  const type = CUSTOMER_TYPES[customerType];
+  const capacity =
+    scenario.drivers.find((driver) => driver.code === type.driver)?.value ??
+    lineByComponent(type.annual)?.quantity ??
     "";
+  const founder = scenario.drivers.find(
+    (driver) => driver.code === "FOUNDER_DISCOUNT_PERCENT",
+  )?.value;
   return {
-    capacity: activeSites,
+    customerType,
+    capacity,
+    founder: Boolean(founder),
+    founderPercent: founder ? String(Number(founder)) : "15",
     implementation: lineByComponent(PROFESSIONAL_COMPONENTS.standard)
       ? "STANDARD"
       : "ADVANCED",
@@ -103,19 +151,24 @@ export function buildProfessionalDraftRequest({
     state.implementation === "STANDARD"
       ? PROFESSIONAL_COMPONENTS.standard
       : PROFESSIONAL_COMPONENTS.advanced;
-  const extraSites = additionalSites(catalog, state.capacity);
-  const sentinelleSites = Number(state.sentinelleSites ?? 0);
+  const type = CUSTOMER_TYPES[state.customerType ?? "OWNER"];
+  const extraUnits = additionalSites(catalog, state.capacity, type.annual);
+  // Sentinelle se vend au propriétaire (par site) ; pas dans l'offre firme.
+  const sentinelleSites =
+    state.customerType === "FIRM" ? 0 : Number(state.sentinelleSites ?? 0);
+  const founderPercent =
+    state.founder && validFounderPercent(state.founderPercent)
+      ? Number(state.founderPercent)
+      : 0;
   return {
     scenarioId: scenario.id,
     familyCodes:
-      sentinelleSites > 0 ? ["PROFESSIONAL", "SENTINELLE"] : ["PROFESSIONAL"],
+      sentinelleSites > 0 ? [type.family, "SENTINELLE"] : [type.family],
     catalogLines: [
-      line(PROFESSIONAL_COMPONENTS.annual, state.capacity),
+      line(type.annual, state.capacity),
       // Quantité recalculée par le serveur ; présente seulement au-delà
       // du forfait.
-      ...(extraSites > 0
-        ? [line(PROFESSIONAL_COMPONENTS.additionalSite, String(extraSites))]
-        : []),
+      ...(extraUnits > 0 ? [line(type.additional, String(extraUnits))] : []),
       line(implementationCode, "1"),
       ...(state.exclusivity
         ? [
@@ -169,7 +222,18 @@ export function buildProfessionalDraftRequest({
         justification: item.justification,
         costEfforts: item.costEfforts,
       })),
-    driverValues: [{ driverCode: "ACTIVE_SITES", value: state.capacity }],
+    driverValues: [
+      { driverCode: type.driver, value: state.capacity },
+      ...(founderPercent > 0
+        ? [
+            {
+              driverCode: "FOUNDER_DISCOUNT_PERCENT",
+              value: String(founderPercent),
+              justification: "Tarif client fondateur",
+            },
+          ]
+        : []),
+    ],
     costAssumptionVersionId: costAssumptionVersionId || undefined,
     valuationAssumptionVersionIds: valuationAssumptionVersionIds?.length
       ? valuationAssumptionVersionIds

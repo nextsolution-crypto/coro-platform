@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.4';
+export const MANUAL_VERSION = '2026-12-04.5';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2826,6 +2826,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Ouvrez Commercial puis Préparer une offre.',
       'Client : identifiez le prospect ou l’organisation et consultez son historique.',
       'Solution : choisissez les familles commerciales et le packaging applicable.',
+      'Type de client : Propriétaire ou gestionnaire (prix selon le nombre de bâtiments) ou Firme-conseil (prix selon le nombre de mandats créés dans l’année). Saisissez la capacité correspondante ; au-delà de 200, les unités additionnelles sont calculées automatiquement.',
+      'Client fondateur : cochez la case et saisissez la remise (1 à 50 %). Elle s’applique aux abonnements récurrents ; l’implantation et les heures de service restent au tarif. L’économie annuelle du client s’affiche, et la remise est reprise ligne par ligne dans la proposition puis dans le contrat.',
       'Configuration et prix : configurez, comparez, puis calculez officiellement l’offre.',
       'Document commercial : préparez la proposition, sa composition et son document.',
       'Vérification et finalisation : faites la revue interne, puis émettez la proposition selon son cycle de vie. Suivez-la ensuite dans Propositions, puis dans Contrats.',
@@ -2836,6 +2838,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Un brouillon n’est pas une offre émise.',
       'Les prix proviennent du catalogue et de la configuration tarifaire; le manuel n’en fixe aucun.',
+      'Sentinelle se vend au propriétaire (par site) : elle n’apparaît pas dans une offre de firme-conseil.',
+      'Un bâtiment est couvert soit par la firme, soit par l’abonnement direct du propriétaire, jamais par les deux.',
     ],
   ),
   article(

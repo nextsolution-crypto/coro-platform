@@ -70,6 +70,13 @@ import {
   assertAdditionalSites,
   PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
   PROFESSIONAL_ANNUAL_COMPONENT,
+  CAPACITY_PLANS,
+  capacityPlanForAdditional,
+  capacityPlanForAnnual,
+  FOUNDER_DISCOUNT_DRIVER,
+  FOUNDER_DISCOUNT_JUSTIFICATION,
+  founderAdjustments,
+  founderDiscountBasisPoints,
 } from './professional-capacity';
 import {
   COMMERCIAL_PACKAGING_POLICY,
@@ -1591,31 +1598,47 @@ export class CommercialSimulatorService {
         };
       return { ...base, textValue: input.value };
     });
-    const activeSites = dto.driverValues.find(
-      (driver) => driver.driverCode === 'ACTIVE_SITES',
-    )?.value;
-    if (
-      familyCodes.includes('PROFESSIONAL') &&
-      (!activeSites || !/^\d+$/.test(activeSites) || BigInt(activeSites) <= 0n)
-    )
-      throw new BadRequestException('ACTIVE_SITES_REQUIRED');
-
-    const annualComponent = components.find(
-      (item) => item.code === PROFESSIONAL_ANNUAL_COMPONENT,
-    );
-    const annualTiers = annualComponent?.tiers ?? null;
-    assertAdditionalSites({
-      annualSelected: Boolean(annualComponent),
-      activeSites,
-      annualTiers,
-      additionalQuantity: additionalSiteQuantity(
-        activeSites,
-        annualTiers,
-      ).toString(),
-      additionalSelected: components.some(
-        (item) => item.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
-      ),
-    });
+    const declaredCapacity = (driverCode: string) =>
+      dto.driverValues.find((driver) => driver.driverCode === driverCode)
+        ?.value;
+    founderDiscountBasisPoints(declaredCapacity(FOUNDER_DISCOUNT_DRIVER));
+    for (const plan of CAPACITY_PLANS) {
+      const capacity = declaredCapacity(plan.driverCode);
+      if (
+        familyCodes.includes(plan.familyCode) &&
+        (!capacity || !/^\d+$/.test(capacity) || BigInt(capacity) <= 0n)
+      )
+        throw new BadRequestException(plan.requiredError);
+      const planAnnual = components.find(
+        (item) => item.code === plan.annualCode,
+      );
+      assertAdditionalSites({
+        annualSelected: Boolean(planAnnual),
+        activeSites: capacity,
+        annualTiers: planAnnual?.tiers ?? null,
+        additionalQuantity: additionalSiteQuantity(
+          capacity,
+          planAnnual?.tiers ?? null,
+        ).toString(),
+        additionalSelected: components.some(
+          (item) => item.code === plan.additionalCode,
+        ),
+      });
+    }
+    const capacityFor = (code: string) => {
+      const plan =
+        capacityPlanForAnnual(code) ?? capacityPlanForAdditional(code);
+      if (!plan) return undefined;
+      const capacity = declaredCapacity(plan.driverCode);
+      if (plan.annualCode === code) return capacity;
+      const planAnnual = components.find(
+        (item) => item.code === plan.annualCode,
+      );
+      return additionalSiteQuantity(
+        capacity,
+        planAnnual?.tiers ?? null,
+      ).toString();
+    };
     const existingCodeByLineId = new Map(
       workspace.scenarios[0].lines.map((line) => [line.id, line.componentCode]),
     );
@@ -1642,12 +1665,7 @@ export class CommercialSimulatorService {
         billingPeriod: component.billingPeriod ?? undefined,
         metric: component.metric ?? undefined,
         tierMode: component.tierMode ?? undefined,
-        quantity:
-          component.pricingModel === 'CAPACITY_BAND'
-            ? activeSites
-            : component.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT
-              ? additionalSiteQuantity(activeSites, annualTiers).toString()
-              : input.quantity,
+        quantity: capacityFor(component.code) ?? input.quantity,
         quantityUnit: component.metric ?? undefined,
         commercialQuantityBasis:
           component.pricingModel === 'CAPACITY_BAND'
@@ -2545,28 +2563,44 @@ export class CommercialSimulatorService {
         };
       return { ...shared, textValue: input.value };
     });
-    const activeSites = driverValues.find(
-      (driver) => driver.driverCode === 'ACTIVE_SITES',
-    )?.integerValue;
-    if (familyCodes.includes('PROFESSIONAL') && !activeSites)
-      throw new BadRequestException('ACTIVE_SITES_REQUIRED');
-
-    const transientAnnual = selectedComponents.find(
-      (item) => item!.code === PROFESSIONAL_ANNUAL_COMPONENT,
-    );
-    const transientAnnualTiers = transientAnnual?.tiers ?? null;
-    assertAdditionalSites({
-      annualSelected: Boolean(transientAnnual),
-      activeSites,
-      annualTiers: transientAnnualTiers,
-      additionalQuantity: additionalSiteQuantity(
-        activeSites,
-        transientAnnualTiers,
-      ).toString(),
-      additionalSelected: selectedComponents.some(
-        (item) => item!.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
-      ),
-    });
+    const transientCapacity = (driverCode: string) =>
+      driverValues.find((driver) => driver.driverCode === driverCode)
+        ?.integerValue;
+    founderDiscountBasisPoints(transientCapacity(FOUNDER_DISCOUNT_DRIVER));
+    for (const plan of CAPACITY_PLANS) {
+      const capacity = transientCapacity(plan.driverCode);
+      if (familyCodes.includes(plan.familyCode) && !capacity)
+        throw new BadRequestException(plan.requiredError);
+      const planAnnual = selectedComponents.find(
+        (item) => item!.code === plan.annualCode,
+      );
+      assertAdditionalSites({
+        annualSelected: Boolean(planAnnual),
+        activeSites: capacity,
+        annualTiers: planAnnual?.tiers ?? null,
+        additionalQuantity: additionalSiteQuantity(
+          capacity,
+          planAnnual?.tiers ?? null,
+        ).toString(),
+        additionalSelected: selectedComponents.some(
+          (item) => item!.code === plan.additionalCode,
+        ),
+      });
+    }
+    const transientQuantityFor = (code: string) => {
+      const plan =
+        capacityPlanForAnnual(code) ?? capacityPlanForAdditional(code);
+      if (!plan) return undefined;
+      const capacity = transientCapacity(plan.driverCode);
+      if (plan.annualCode === code)
+        return capacity == null ? null : new Prisma.Decimal(capacity.toString());
+      const planAnnual = selectedComponents.find(
+        (item) => item!.code === plan.annualCode,
+      );
+      return new Prisma.Decimal(
+        additionalSiteQuantity(capacity, planAnnual?.tiers ?? null).toString(),
+      );
+    };
     const capabilityById = new Map(
       capabilities.map((capability) => [capability.id, capability]),
     );
@@ -2600,18 +2634,8 @@ export class CommercialSimulatorService {
         metric: component.metric,
         tierMode: component.tierMode,
         quantity:
-          component.pricingModel === 'CAPACITY_BAND'
-            ? new Prisma.Decimal(activeSites!.toString())
-            : component.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT
-              ? new Prisma.Decimal(
-                  additionalSiteQuantity(
-                    activeSites,
-                    transientAnnualTiers,
-                  ).toString(),
-                )
-              : input.quantity
-                ? new Prisma.Decimal(input.quantity)
-                : null,
+          transientQuantityFor(component.code) ??
+          (input.quantity ? new Prisma.Decimal(input.quantity) : null),
         quantityUnit: component.metric,
         proposedUnitAmountMinor: transientExclusivity
           ? transientExclusivity.proposedUnitAmountMinor
@@ -2843,37 +2867,50 @@ export class CommercialSimulatorService {
         justification: line.justification,
       };
     });
-    const capacityLines = requestLines.filter(
-      (line) => line.pricingModel === 'CAPACITY_BAND',
-    );
-    if (capacityLines.length) {
-      const activeSites = scenario.driverValues.find(
-        (driver) => driver.driverCode === 'ACTIVE_SITES',
-      )?.integerValue;
-      if (!activeSites || activeSites <= 0n)
-        throw new BadRequestException('ACTIVE_SITES_REQUIRED');
-      if (
-        capacityLines.some((line) => line.quantity !== activeSites.toString())
-      )
-        throw new BadRequestException('ACTIVE_SITES_QUANTITY_MISMATCH');
+    const scenarioCapacity = (driverCode: string) =>
+      scenario.driverValues.find((driver) => driver.driverCode === driverCode)
+        ?.integerValue;
+    for (const line of requestLines.filter(
+      (item) => item.pricingModel === 'CAPACITY_BAND',
+    )) {
+      const plan = capacityPlanForAnnual(line.code);
+      const capacity = scenarioCapacity(plan?.driverCode ?? 'ACTIVE_SITES');
+      if (!capacity || capacity <= 0n)
+        throw new BadRequestException(
+          plan?.requiredError ?? 'ACTIVE_SITES_REQUIRED',
+        );
+      if (line.quantity !== capacity.toString())
+        throw new BadRequestException(
+          plan?.driverCode === 'ANNUAL_MANDATES'
+            ? 'ANNUAL_MANDATES_QUANTITY_MISMATCH'
+            : 'ACTIVE_SITES_QUANTITY_MISMATCH',
+        );
     }
-    {
+    for (const plan of CAPACITY_PLANS) {
       const annualLine = requestLines.find(
-        (line) => line.code === PROFESSIONAL_ANNUAL_COMPONENT,
+        (line) => line.code === plan.annualCode,
       );
       const additionalLine = requestLines.find(
-        (line) => line.code === PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
+        (line) => line.code === plan.additionalCode,
       );
       assertAdditionalSites({
         annualSelected: Boolean(annualLine),
-        activeSites: scenario.driverValues.find(
-          (driver) => driver.driverCode === 'ACTIVE_SITES',
-        )?.integerValue,
+        activeSites: scenarioCapacity(plan.driverCode),
         annualTiers: annualLine?.tiers ?? null,
         additionalQuantity: additionalLine?.quantity,
         additionalSelected: Boolean(additionalLine),
       });
     }
+    // Remise client fondateur : appliquée aux lignes récurrentes, tracée
+    // dans l'empreinte (driver) et reprise dans l'offre.
+    const founderBasisPoints = founderDiscountBasisPoints(
+      scenarioCapacity(FOUNDER_DISCOUNT_DRIVER),
+    );
+    for (const line of requestLines)
+      (line as { adjustments?: unknown }).adjustments = founderAdjustments(
+        line,
+        founderBasisPoints,
+      );
     const pricingMethodologyVersion = requestLines.some(
       (line) => line.pricingModel === 'CAPACITY_BAND',
     )
@@ -3243,6 +3280,7 @@ export class CommercialSimulatorService {
           quantity: line.quantity ?? null,
           quantityUnit: line.quantityUnit ?? null,
           catalogUnitAmountMinor: line.catalogUnitAmountMinor,
+          catalogExtendedAmountMinor: line.catalogExtendedAmountMinor,
           offeredUnitAmountMinor: line.proposedUnitAmountMinor,
           offeredExtendedAmountMinor: line.proposedExtendedAmountMinor,
           override: line.requestedStatus === 'MANUAL',
@@ -3595,6 +3633,10 @@ export class CommercialSimulatorService {
           component,
         ]),
       );
+      const founderBasisPoints = founderDiscountBasisPoints(
+        run.inputs.find((input) => input.driverCode === FOUNDER_DISCOUNT_DRIVER)
+          ?.integerValue,
+      );
       const recomputed = this.pricing.calculate({
         currency: 'CAD',
         calculationVersion:
@@ -3611,7 +3653,12 @@ export class CommercialSimulatorService {
             metric: line.metric,
             quantity: line.quantity?.toString(),
             quantityUnit: line.quantityUnit,
+            // Avec la remise fondateur, le prix unitaire offert d'une ligne
+            // forfaitaire est déjà remisé : on repart du prix avant remise.
             amountMinor:
+              (founderBasisPoints && line.chargeType === 'RECURRING'
+                ? line.catalogUnitAmountMinor?.toString()
+                : undefined) ??
               line.proposedUnitAmountMinor?.toString() ??
               component?.amountMinor?.toString(),
             tierMode: component?.tierMode,
@@ -3621,6 +3668,7 @@ export class CommercialSimulatorService {
               amountMinor: tier.amountMinor.toString(),
             })),
             requestedStatus: line.calculationStatus,
+            adjustments: founderAdjustments(line, founderBasisPoints),
           };
         }),
       });
@@ -3826,8 +3874,16 @@ export class CommercialSimulatorService {
               distributionLimit: line.distributionLimit,
               distributionMetric: line.distributionMetric,
               commercialQuantityBasis: line.commercialQuantityBasis,
-              commercialRuleCode: line.commercialRuleCode,
-              commercialRuleVersion: line.commercialRuleVersion,
+              // La règle de grille d'exclusivité fixe le prix, pas une quantité
+              // mesurée : la proposition n'en garde que la portée (conditions).
+              commercialRuleCode:
+                line.componentCode === EXCLUSIVITY_COMPONENT
+                  ? null
+                  : line.commercialRuleCode,
+              commercialRuleVersion:
+                line.componentCode === EXCLUSIVITY_COMPONENT
+                  ? null
+                  : line.commercialRuleVersion,
               justification: scenarioJustification.get(line.componentCode),
               displayOrder: line.displayOrder,
             })),
@@ -3854,6 +3910,29 @@ export class CommercialSimulatorService {
             : undefined,
         },
       });
+      if (founderBasisPoints) {
+        // La remise client fondateur reste visible ligne par ligne dans
+        // l'offre, puis dans le contrat.
+        const discountedLines = await tx.proposalLine.findMany({
+          where: { proposalRevisionId: revision.id, chargeType: 'RECURRING' },
+          orderBy: { displayOrder: 'asc' },
+          select: { id: true },
+        });
+        for (const [index, line] of discountedLines.entries())
+          await tx.proposalAdjustment.create({
+            data: {
+              proposalRevisionId: revision.id,
+              proposalLineId: line.id,
+              scope: 'COMPONENT',
+              adjustmentType: 'PERCENT_DISCOUNT',
+              discountBasisPoints: founderBasisPoints,
+              labelFR: `${FOUNDER_DISCOUNT_JUSTIFICATION} (−${founderBasisPoints / 100} %)`,
+              labelEN: `Founding customer rate (−${founderBasisPoints / 100}%)`,
+              justification: `${FOUNDER_DISCOUNT_JUSTIFICATION} (${founderBasisPoints / 100} %)`,
+              displayOrder: index + 1,
+            },
+          });
+      }
       const conversion = await tx.commercialSimulationProposalConversion.create(
         {
           data: {

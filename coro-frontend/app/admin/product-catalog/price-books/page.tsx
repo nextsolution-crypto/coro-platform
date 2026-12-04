@@ -57,6 +57,7 @@ const PRICING_MODEL_LABELS: Record<string, string> = {
   FLAT: "Forfait",
   PER_SEAT: "Par utilisateur",
   PER_SITE: "Par bâtiment",
+  PER_MANDATE: "Par mandat",
   PER_UNIT: "Par unité (heure)",
   TIERED: "Par paliers",
   CAPACITY_BAND: "Bande de capacité (prix total de la bande)",
@@ -631,6 +632,7 @@ function ComponentDialog({
             "PER_UNIT",
             "PER_SEAT",
             "PER_SITE",
+            "PER_MANDATE",
             "CAPACITY_BAND",
             "TIERED",
             "USAGE",
@@ -641,7 +643,12 @@ function ComponentDialog({
             setF({
               ...f,
               pricingModel: v,
-              metric: v === "CAPACITY_BAND" ? "SITE" : f.metric,
+              metric:
+                v === "CAPACITY_BAND"
+                  ? "SITE"
+                  : v === "PER_MANDATE"
+                    ? "MANDATE"
+                    : f.metric,
             })
           }
         />
@@ -674,6 +681,7 @@ function ComponentDialog({
             "CLIENT",
             "USAGE_UNIT",
             "COMPLEXITY",
+            "MANDATE",
           ].map((x) => [x, x])}
           onChange={(v) => setF({ ...f, metric: v })}
         />

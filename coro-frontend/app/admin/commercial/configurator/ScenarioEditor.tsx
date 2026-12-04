@@ -116,7 +116,9 @@ export function ScenarioEditor({
         metric: component.metric,
         quantity:
           component.pricingModel === "CAPACITY_BAND"
-            ? (driverValues.ACTIVE_SITES ?? null)
+            ? ((component.metric === "MANDATE"
+                ? driverValues.ANNUAL_MANDATES
+                : driverValues.ACTIVE_SITES) ?? null)
             : null,
         commercialQuantityBasis:
           component.pricingModel === "CAPACITY_BAND" ? "DECLARED" : null,

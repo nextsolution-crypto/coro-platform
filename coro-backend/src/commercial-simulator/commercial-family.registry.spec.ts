@@ -4,12 +4,12 @@ import { COMMERCIAL_FAMILY_REGISTRY } from './commercial-family.registry';
 
 describe('commercial family registry', () => {
   it('defines the localized families once and in deterministic order', () => {
-    expect(COMMERCIAL_FAMILY_REGISTRY).toHaveLength(9);
+    expect(COMMERCIAL_FAMILY_REGISTRY).toHaveLength(10);
     expect(
       new Set(COMMERCIAL_FAMILY_REGISTRY.map((item) => item.code)).size,
-    ).toBe(9);
+    ).toBe(10);
     expect(COMMERCIAL_FAMILY_REGISTRY.map((item) => item.displayOrder)).toEqual(
-      [5, 10, 20, 30, 40, 50, 60, 70, 80],
+      [5, 6, 10, 20, 30, 40, 50, 60, 70, 80],
     );
     expect(
       COMMERCIAL_FAMILY_REGISTRY.every((item) => item.labelFr && item.labelEn),

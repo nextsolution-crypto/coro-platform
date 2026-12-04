@@ -467,6 +467,7 @@ function FounderReview({
                     <strong>
                       {cad(option.amountMinor)}
                       {option.metric === "SITE" ? " / site" : ""}
+                      {option.metric === "MANDATE" ? " / mandat" : ""}
                       {option.billingPeriod === "YEAR" ? " / an" : ""}
                     </strong>
                   )}
@@ -478,10 +479,14 @@ function FounderReview({
                   >
                     <span>
                       {tier.through === null
-                        ? `${tier.from} sites et plus`
-                        : `${tier.from}–${tier.through} sites`}
+                        ? `${tier.from} ${option.metric === "MANDATE" ? "mandats" : "sites"} et plus`
+                        : `${tier.from}–${tier.through} ${option.metric === "MANDATE" ? "mandats" : "sites"}`}
                     </span>
-                    <span>{cad(tier.amountMinor)} / site / an</span>
+                    <span>
+                      {option.metric === "MANDATE"
+                        ? `${cad(tier.amountMinor)} / an${tier.through === null ? " + mandats additionnels" : ""}`
+                        : `${cad(tier.amountMinor)} / site / an`}
+                    </span>
                   </p>
                 ))}
               </div>

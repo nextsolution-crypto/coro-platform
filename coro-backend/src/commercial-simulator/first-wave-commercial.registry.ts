@@ -77,6 +77,16 @@ export const FIRST_WAVE_COMPONENTS = Object.freeze({
     professionalServiceRole: null,
     expectedRevenueCategory: CommercialRevenueCategory.SAAS,
   }),
+  CORO_FIRM_ANNUAL: Object.freeze({
+    capabilityCode: 'COMPLIANCE_OPERATIONS',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.SAAS,
+  }),
+  CORO_FIRM_ADDITIONAL_MANDATE: Object.freeze({
+    capabilityCode: 'COMPLIANCE_OPERATIONS',
+    professionalServiceRole: null,
+    expectedRevenueCategory: CommercialRevenueCategory.SAAS,
+  }),
   CORO_EXCLUSIVITY_ANNUAL: Object.freeze({
     capabilityCode: 'COMPLIANCE_OPERATIONS',
     professionalServiceRole: null,

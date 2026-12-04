@@ -418,9 +418,9 @@ export class CommercialCatalogService {
         throw new BadRequestException(
           `Le composant ${component.code} CAPACITY_BAND doit commencer à 1.`,
         );
-      if (component.metric !== 'SITE')
+      if (component.metric !== 'SITE' && component.metric !== 'MANDATE')
         throw new BadRequestException(
-          `Le composant ${component.code} CAPACITY_BAND exige la metric SITE.`,
+          `Le composant ${component.code} CAPACITY_BAND exige la metric SITE ou MANDATE.`,
         );
     }
     if (
@@ -437,6 +437,7 @@ export class CommercialCatalogService {
       PER_UNIT: 'HOUR',
       PER_SEAT: 'SEAT',
       PER_SITE: 'SITE',
+      PER_MANDATE: 'MANDATE',
       USAGE: 'USAGE_UNIT',
       COMPLEXITY: 'COMPLEXITY',
     };
@@ -447,7 +448,9 @@ export class CommercialCatalogService {
       );
     if (
       component.pricingModel === 'TIERED' &&
-      !['SEAT', 'SITE', 'CLIENT', 'USAGE_UNIT'].includes(component.metric ?? '')
+      !['SEAT', 'SITE', 'CLIENT', 'USAGE_UNIT', 'MANDATE'].includes(
+        component.metric ?? '',
+      )
     )
       throw new BadRequestException(
         `Le composant ${component.code} TIERED exige une metric quantitative.`,

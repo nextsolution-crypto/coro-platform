@@ -1,7 +1,7 @@
 import { COMMERCIAL_FAMILY_REGISTRY } from './commercial-family.registry';
 import { FIRST_WAVE_COMPONENTS } from './first-wave-commercial.registry';
 
-export const COMMERCIAL_PACKAGING_POLICY_VERSION = 'commercial-packaging/v3';
+export const COMMERCIAL_PACKAGING_POLICY_VERSION = 'commercial-packaging/v4';
 export type PackagingRole = 'REQUIRED' | 'OPTIONAL' | 'DEFAULT_SELECTED';
 export type PackagingPolicyStatus =
   | 'READY'
@@ -56,7 +56,7 @@ const family: FamilyPackagingPolicy[] = COMMERCIAL_FAMILY_REGISTRY.map(
         familyCode: definition.code,
         status: 'READY' as const,
         components: Object.freeze([
-          component('CORO_PROFESSIONAL_ANNUAL', 'REQUIRED'),
+          component('CORO_PROFESSIONAL_ANNUAL', 'REQUIRED', [], ['CORO_FIRM_ANNUAL']),
           // Au-delà de 200 sites seulement ; la quantité est calculée.
           component(
             'CORO_PROFESSIONAL_ADDITIONAL_SITE',
@@ -90,6 +90,59 @@ const family: FamilyPackagingPolicy[] = COMMERCIAL_FAMILY_REGISTRY.map(
           ]),
           component('DOCUMENT_COMPLIANCE_SENIOR_REVIEW_HOUR', 'OPTIONAL', [
             'PROFESSIONAL',
+            'PROFESSIONAL_SERVICES',
+          ]),
+        ]),
+        requiredOneOf: Object.freeze([
+          Object.freeze([
+            'CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD',
+            'CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED',
+          ]),
+        ]),
+        includedFeatures: Object.freeze(includedFeatures),
+        unresolvedDecisions: Object.freeze([
+          'No-implementation exceptions remain a founder-managed custom path.',
+        ]),
+      });
+    if (definition.code === 'PROFESSIONAL_FIRM')
+      return Object.freeze({
+        familyCode: definition.code,
+        status: 'READY' as const,
+        components: Object.freeze([
+          component('CORO_FIRM_ANNUAL', 'REQUIRED', [], ['CORO_PROFESSIONAL_ANNUAL']),
+          // Au-delà de 200 mandats seulement ; la quantité est calculée.
+          component(
+            'CORO_FIRM_ADDITIONAL_MANDATE',
+            'OPTIONAL',
+            [],
+            [],
+            ['CORO_FIRM_ANNUAL'],
+          ),
+          component(
+            'CORO_EXCLUSIVITY_ANNUAL',
+            'OPTIONAL',
+            [],
+            [],
+            ['CORO_FIRM_ANNUAL'],
+          ),
+          component(
+            'CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD',
+            'OPTIONAL',
+            [],
+            ['CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED'],
+          ),
+          component(
+            'CORO_PROFESSIONAL_IMPLEMENTATION_ADVANCED',
+            'OPTIONAL',
+            [],
+            ['CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD'],
+          ),
+          component('DOCUMENT_COMPLIANCE_DELIVERY_HOUR', 'OPTIONAL', [
+            'PROFESSIONAL_FIRM',
+            'PROFESSIONAL_SERVICES',
+          ]),
+          component('DOCUMENT_COMPLIANCE_SENIOR_REVIEW_HOUR', 'OPTIONAL', [
+            'PROFESSIONAL_FIRM',
             'PROFESSIONAL_SERVICES',
           ]),
         ]),

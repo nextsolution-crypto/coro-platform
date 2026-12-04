@@ -190,6 +190,7 @@ export function GuidedWorkspace({
   // constructeur CORO Professional quand le catalogue le permet.
   const professionalScenario =
     scenario?.familyCodes.includes("PROFESSIONAL") ||
+    scenario?.familyCodes.includes("PROFESSIONAL_FIRM") ||
     (!!scenario &&
       scenario.familyCodes.length === 0 &&
       scenario.lines.length === 0 &&

@@ -7,7 +7,8 @@ export type PricingModel =
   | 'TIERED'
   | 'USAGE'
   | 'COMPLEXITY'
-  | 'CUSTOM';
+  | 'CUSTOM'
+  | 'PER_MANDATE';
 export type CalculationStatus = 'CALCULATED' | 'ESTIMATED' | 'MANUAL' | 'TBD';
 export type TierMode = 'VOLUME' | 'GRADUATED';
 
@@ -36,6 +37,7 @@ export interface PricingLineInput {
     | 'CLIENT'
     | 'USAGE_UNIT'
     | 'COMPLEXITY'
+    | 'MANDATE'
     | null;
   quantity?: string | null;
   quantityUnit?: string | null;
@@ -214,8 +216,11 @@ export class ProposalPricingEngine {
       formula = `${line.quantity} × ${unit} per ${line.metric}`;
     } else if (
       line.pricingModel === 'PER_SEAT' ||
-      line.pricingModel === 'PER_SITE'
+      line.pricingModel === 'PER_SITE' ||
+      line.pricingModel === 'PER_MANDATE'
     ) {
+      if (line.pricingModel === 'PER_MANDATE' && line.metric !== 'MANDATE')
+        throw new Error('PER_MANDATE requires the MANDATE metric');
       if (q === null || unit === null)
         throw new Error(
           `${line.pricingModel} requires quantity and unit amount`,
@@ -227,8 +232,8 @@ export class ProposalPricingEngine {
         throw new Error('CAPACITY_BAND requires quantity and tiers');
       if (q <= 0n)
         throw new Error('CAPACITY_BAND quantity must be a positive integer');
-      if (line.metric !== 'SITE')
-        throw new Error('CAPACITY_BAND requires the SITE metric');
+      if (line.metric !== 'SITE' && line.metric !== 'MANDATE')
+        throw new Error('CAPACITY_BAND requires the SITE or MANDATE metric');
       if (line.tierMode != null)
         throw new Error('CAPACITY_BAND does not use a tier mode');
       const tiers = this.validateTierGrid(line.tiers, false);

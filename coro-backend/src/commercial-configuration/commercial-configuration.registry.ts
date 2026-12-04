@@ -238,10 +238,87 @@ export const PROFESSIONAL_DIRECT_V2 = Object.freeze({
   }),
 });
 
+// v3 (décembre 2026) : tranches resserrées (11-20 et 21-30), hausse
+// progressive des grands portefeuilles, site additionnel à 150 $ et grille
+// firmes-conseils selon le nombre de mandats créés dans l'année. Les autres
+// composants (implantation, services, exclusivité, Sentinelle) sont repris
+// tels quels de la v2.
+export const PROFESSIONAL_DIRECT_V3 = Object.freeze({
+  code: 'professional-direct',
+  version: 'v3',
+  labelFr: 'CORO Professional — DIRECT — CAD',
+  labelEn: 'CORO Professional — DIRECT — CAD',
+  priceBook: PROFESSIONAL_DIRECT_V1.priceBook,
+  components: Object.freeze([
+    Object.freeze({
+      ...PROFESSIONAL_DIRECT_V1.components[0],
+      tiers: Object.freeze([
+        [1, 4, 240000],
+        [4, 11, 450000],
+        [11, 21, 650000],
+        [21, 31, 800000],
+        [31, 46, 1100000],
+        [46, 61, 1400000],
+        [61, 76, 1650000],
+        [76, 101, 2050000],
+        [101, 126, 2400000],
+        [126, 151, 2700000],
+        [151, 176, 3000000],
+        [176, 201, 3300000],
+        // Au-delà de 200 sites : le forfait 200 sites, plus chaque site
+        // additionnel (CORO_PROFESSIONAL_ADDITIONAL_SITE).
+        [201, null, 3300000],
+      ] as const),
+    }),
+    Object.freeze({
+      ...PROFESSIONAL_DIRECT_V2.components[1],
+      amountMinor: '15000',
+    }),
+    Object.freeze({
+      code: 'CORO_FIRM_ANNUAL',
+      nameFr: 'CORO Professional — Firme-conseil',
+      nameEn: 'CORO Professional — Consulting firm',
+      pricingModel: 'CAPACITY_BAND' as const,
+      chargeType: 'RECURRING' as const,
+      revenueCategory: 'SAAS' as const,
+      billingPeriod: 'YEAR' as const,
+      metric: 'MANDATE' as const,
+      displayOrder: 12,
+      // Selon le nombre de mandats (projets) créés dans l'année.
+      tiers: Object.freeze([
+        [1, 51, 950000],
+        [51, 101, 1600000],
+        [101, 201, 2500000],
+        // Au-delà de 200 mandats : le forfait 200 mandats, plus chaque
+        // mandat additionnel (CORO_FIRM_ADDITIONAL_MANDATE).
+        [201, null, 2500000],
+      ] as const),
+    }),
+    Object.freeze({
+      code: 'CORO_FIRM_ADDITIONAL_MANDATE',
+      nameFr: 'Mandat additionnel au-delà de 200',
+      nameEn: 'Additional mandate beyond 200',
+      pricingModel: 'PER_MANDATE' as const,
+      chargeType: 'RECURRING' as const,
+      revenueCategory: 'SAAS' as const,
+      billingPeriod: 'YEAR' as const,
+      metric: 'MANDATE' as const,
+      amountMinor: '12500',
+      displayOrder: 16,
+    }),
+    ...PROFESSIONAL_DIRECT_V2.components.slice(2),
+  ]),
+  cost: PROFESSIONAL_DIRECT_V1.cost,
+  policies: Object.freeze({
+    ...PROFESSIONAL_DIRECT_V2.policies,
+    firm: true,
+  }),
+});
+
 export const COMMERCIAL_CONFIGURATION_DEFINITIONS = Object.freeze([
-  PROFESSIONAL_DIRECT_V2,
+  PROFESSIONAL_DIRECT_V3,
 ]);
-export const CURRENT_PROFESSIONAL_DIRECT = PROFESSIONAL_DIRECT_V2;
+export const CURRENT_PROFESSIONAL_DIRECT = PROFESSIONAL_DIRECT_V3;
 export type CommercialConfigurationDefinition =
   (typeof COMMERCIAL_CONFIGURATION_DEFINITIONS)[number];
 export type CommercialConfigurationComponent =

@@ -12,7 +12,11 @@ export type SimulatorDriverDefinition = Readonly<{
   code: string;
   version: 'v1';
   valueType: SimulatorValueType;
-  category: 'QUANTITY' | 'COMPLEXITY' | 'VALUE_ANALYSIS';
+  category:
+    | 'QUANTITY'
+    | 'COMPLEXITY'
+    | 'VALUE_ANALYSIS'
+    | 'COMMERCIAL_ASSUMPTION';
   unit: string | null;
   proposalInputCode: keyof typeof PROPOSAL_INPUT_REGISTRY;
   labelFr: string;
@@ -69,6 +73,26 @@ const presentation: Record<
       'Capacité contractuelle déclarée de sites actifs; aucune donnée de bâtiment n’est comptée automatiquement.',
     helpEn:
       'Declared contractual active-site capacity; no building data is counted automatically.',
+    required: false,
+    visibility: 'CUSTOMER_DEAL_INPUT',
+  },
+  ANNUAL_MANDATES: {
+    labelFr: 'Mandats créés par année',
+    labelEn: 'Mandates created per year',
+    helpFr:
+      'Capacité contractuelle déclarée de mandats (projets) créés dans l’année par la firme-conseil.',
+    helpEn:
+      'Declared contractual capacity of mandates (projects) created in the year by the consulting firm.',
+    required: false,
+    visibility: 'CUSTOMER_DEAL_INPUT',
+  },
+  FOUNDER_DISCOUNT_PERCENT: {
+    labelFr: 'Remise client fondateur',
+    labelEn: 'Founding customer discount',
+    helpFr:
+      'Pourcentage de remise accordé à un client fondateur, appliqué aux abonnements récurrents.',
+    helpEn:
+      'Discount percentage granted to a founding customer, applied to recurring subscriptions.',
     required: false,
     visibility: 'CUSTOMER_DEAL_INPUT',
   },

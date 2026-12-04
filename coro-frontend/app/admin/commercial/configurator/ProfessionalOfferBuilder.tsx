@@ -8,10 +8,13 @@ import {
   buildProfessionalDraftRequest,
   exclusivityEstimateCad,
   capacityBusinessBounds,
+  CUSTOMER_TYPES,
+  FOUNDER_DISCOUNT_MAX_PERCENT,
   hasComponent,
   includedSiteLimit,
   PROFESSIONAL_COMPONENTS,
   professionalDraftFromScenario,
+  validFounderPercent,
 } from "./professional-offer-builder.mjs";
 import type {
   ExclusivityGrid,
@@ -21,6 +24,9 @@ import type {
 } from "./configurator-types";
 
 type DraftState = {
+  customerType: "OWNER" | "FIRM";
+  founder: boolean;
+  founderPercent: string;
   capacity: string;
   implementation: "STANDARD" | "ADVANCED";
   deliveryHours: string;
@@ -136,6 +142,7 @@ export function ProfessionalOfferBuilder({
     validHours(draft.deliveryHours) &&
     validHours(draft.seniorHours) &&
     validSiteCount(draft.sentinelleSites) &&
+    (!draft.founder || validFounderPercent(draft.founderPercent)) &&
     (!draft.exclusivity || draft.exclusivityDomains.length > 0);
 
   useEffect(() => {
@@ -179,13 +186,16 @@ export function ProfessionalOfferBuilder({
   const evaluation = valid ? result : undefined;
   const displayedError = !valid
     ? request
-      ? "Saisissez une capacité entière positive, des heures et un nombre de sites Sentinelle valides."
+      ? `Saisissez une capacité entière positive, des heures et un nombre de sites Sentinelle valides${draft.founder ? `, et une remise client fondateur de 1 à ${FOUNDER_DISCOUNT_MAX_PERCENT} %` : ""}.`
       : "Le catalogue Professional requis est incomplet."
     : error;
 
   const line = (code: string) =>
     evaluation?.lines?.find((item) => item.componentCode === code);
-  const annual = line(PROFESSIONAL_COMPONENTS.annual);
+  const customerType = CUSTOMER_TYPES[draft.customerType];
+  const isFirm = draft.customerType === "FIRM";
+  const unitLabel = isFirm ? "mandats" : "sites";
+  const annual = line(customerType.annual);
   const implementation = line(
     draft.implementation === "STANDARD"
       ? PROFESSIONAL_COMPONENTS.standard
@@ -193,20 +203,34 @@ export function ProfessionalOfferBuilder({
   );
   const delivery = line(PROFESSIONAL_COMPONENTS.delivery);
   const senior = line(PROFESSIONAL_COMPONENTS.senior);
-  const extraSitesLine = line(PROFESSIONAL_COMPONENTS.additionalSite);
+  const extraSitesLine = line(customerType.additional);
   const exclusivityLine = line(PROFESSIONAL_COMPONENTS.exclusivity);
   const sentinelleLine = line(PROFESSIONAL_COMPONENTS.sentinelle);
   const activationLine = line(PROFESSIONAL_COMPONENTS.sentinelleActivation);
-  const siteLimit = includedSiteLimit(catalog);
-  const extraSites = additionalSites(catalog, draft.capacity);
+  const siteLimit = includedSiteLimit(catalog, customerType.annual);
+  const extraSites = additionalSites(
+    catalog,
+    draft.capacity,
+    customerType.annual,
+  );
+  const sellsFirm = hasComponent(catalog, PROFESSIONAL_COMPONENTS.firmAnnual);
+  const founderSavingsMinor = (evaluation?.lines ?? []).reduce(
+    (sum, item) =>
+      item.chargeType === "RECURRING" &&
+      item.catalogExtendedAmountMinor != null &&
+      item.offeredExtendedAmountMinor != null
+        ? sum +
+          Number(item.catalogExtendedAmountMinor) -
+          Number(item.offeredExtendedAmountMinor)
+        : sum,
+    0,
+  );
   const sellsExclusivity = hasComponent(
     catalog,
     PROFESSIONAL_COMPONENTS.exclusivity,
   );
-  const sellsSentinelle = hasComponent(
-    catalog,
-    PROFESSIONAL_COMPONENTS.sentinelle,
-  );
+  const sellsSentinelle =
+    !isFirm && hasComponent(catalog, PROFESSIONAL_COMPONENTS.sentinelle);
   const catalogComponent = (code: string) =>
     catalog.find((item) => item.code === code);
 
@@ -277,6 +301,40 @@ export function ProfessionalOfferBuilder({
           )}
       </section>
 
+      {sellsFirm && (
+        <section className="rounded-xl border bg-white p-5">
+          <fieldset>
+            <legend className="text-sm font-medium">Type de client</legend>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ["OWNER", "Propriétaire ou gestionnaire", "Prix selon le nombre de bâtiments (sites actifs)."],
+                  ["FIRM", "Firme-conseil", "Prix selon le nombre de mandats créés dans l’année; ses clients ont le portail."],
+                ] as const
+              ).map(([value, title, help]) => (
+                <label
+                  key={value}
+                  className={`cursor-pointer rounded-lg border p-4 ${draft.customerType === value ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="customerType"
+                    checked={draft.customerType === value}
+                    onChange={() =>
+                      setDraft({ ...draft, customerType: value })
+                    }
+                  />
+                  <strong className="ml-2">{title}</strong>
+                  <span className="mt-1 block text-sm text-slate-500">
+                    {help}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </section>
+      )}
+
       <section className="grid gap-4 rounded-xl border bg-white p-5 lg:grid-cols-3">
         <label className="text-sm font-medium">
           Capacité contractuelle
@@ -290,17 +348,18 @@ export function ProfessionalOfferBuilder({
               }
               className="w-32 rounded-lg border p-3 text-lg font-semibold"
             />
-            sites actifs
+            {isFirm ? "mandats par année" : "sites actifs"}
           </span>
           {annual?.capacityBand && extraSites === 0 && (
             <span className="mt-2 block text-xs text-slate-500">
               Tranche actuelle : {capacityBusinessBounds(annual.capacityBand)}{" "}
-              sites
+              {unitLabel}
             </span>
           )}
           {extraSites > 0 && siteLimit != null && (
             <span className="mt-2 block text-xs text-slate-600">
-              Forfait {siteLimit} sites + {extraSites} site
+              Forfait {siteLimit} {unitLabel} + {extraSites}{" "}
+              {isFirm ? "mandat" : "site"}
               {extraSites > 1 ? "s" : ""} additionnel
               {extraSites > 1 ? "s" : ""}
               {extraSitesLine
@@ -345,6 +404,51 @@ export function ProfessionalOfferBuilder({
             })}
           </div>
         </fieldset>
+      </section>
+
+      <section className="rounded-xl border bg-white p-5 text-sm">
+        <label className="flex items-center gap-2 font-medium">
+          <input
+            type="checkbox"
+            checked={draft.founder}
+            onChange={(event) =>
+              setDraft({ ...draft, founder: event.target.checked })
+            }
+          />
+          Client fondateur
+        </label>
+        <p className="mt-1 text-slate-500">
+          Remise appliquée aux abonnements récurrents (forfait, unités
+          additionnelles, Sentinelle, exclusivité). L’implantation et les
+          heures de service restent au tarif.
+        </p>
+        {draft.founder && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 font-medium">
+              Remise
+              <input
+                aria-label="Remise client fondateur en pourcentage"
+                inputMode="numeric"
+                value={draft.founderPercent}
+                onChange={(event) =>
+                  setDraft({ ...draft, founderPercent: event.target.value })
+                }
+                className="w-20 rounded border p-2 text-lg font-semibold"
+              />
+              %
+            </label>
+            {!validFounderPercent(draft.founderPercent) ? (
+              <span className="text-red-700">
+                Entier de 1 à {FOUNDER_DISCOUNT_MAX_PERCENT} %.
+              </span>
+            ) : founderSavingsMinor > 0 ? (
+              <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-900">
+                Économie du client :{" "}
+                {moneyMinor(String(founderSavingsMinor))} / an
+              </span>
+            ) : null}
+          </div>
+        )}
       </section>
 
       {(sellsSentinelle || sellsExclusivity) && (
@@ -570,7 +674,7 @@ export function ProfessionalOfferBuilder({
           <>
             <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <Summary
-                label="CORO Professional · annuel"
+                label={`${isFirm ? "CORO Professional — Firme-conseil" : "CORO Professional"} · annuel${draft.founder && founderSavingsMinor > 0 ? ` (fondateur −${draft.founderPercent} %)` : ""}`}
                 value={moneyMinor(annual?.offeredExtendedAmountMinor)}
               />
               <Summary
@@ -594,7 +698,7 @@ export function ProfessionalOfferBuilder({
               <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {extraSitesLine && (
                   <Summary
-                    label={`Sites additionnels (${extraSites}) · annuel`}
+                    label={`${isFirm ? "Mandats" : "Sites"} additionnels (${extraSites}) · annuel`}
                     value={moneyMinor(extraSitesLine.offeredExtendedAmountMinor)}
                   />
                 )}
