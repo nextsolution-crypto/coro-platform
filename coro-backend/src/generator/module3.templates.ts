@@ -4,6 +4,7 @@
 // Source noms : module2.section2_2
 // ============================================================
 
+import { shiftDefs } from './module3-shifts';
 import type { DocumentContext } from './module1/module1.index';
 
 // ============================================================
@@ -38,7 +39,10 @@ export interface MemberEntry {
   roleId: string;
   roleLabel: string;
   roleLabel_en: string;
-  shift: ShiftType;
+  /** Identifiant du quart (configurateur ou jour / soir / nuit). */
+  shift: string;
+  shiftLabel?: string;
+  shiftLabel_en?: string;
   schedule: ScheduleType;
   personneDesignee: string;
   substitut: string;
@@ -309,23 +313,26 @@ export function buildMemberTable(
     r.isActive && r.id !== 'sys_agent_liaison'
   );
 
-  const activeShifts = getActiveShifts(config);
+  // Mêmes quarts que l'éditeur : ceux du configurateur, sinon jour / soir / nuit.
+  const defs = shiftDefs(config?.quartsOccupation, getActiveShifts(config));
   const schedules: ScheduleType[] = ['semaine', 'weekend'];
   const entries: MemberEntry[] = [];
 
   for (const role of activeRoles) {
     for (const schedule of schedules) {
-      for (const shift of activeShifts) {
-        const personneDesignee = (shift === 'jour' && schedule === 'semaine')
+      for (const [index, def] of defs.entries()) {
+        const personneDesignee = (index === 0 && schedule === 'semaine')
           ? extractNameFromSection2_2(role.id, section2_2)
           : '';
 
         entries.push({
-          id: `${role.id}_${schedule}_${shift}`,
+          id: `${role.id}_${schedule}_${def.id}`,
           roleId: role.id,
           roleLabel: role.label,
           roleLabel_en: role.label_en,
-          shift,
+          shift: def.id,
+          shiftLabel: def.label,
+          shiftLabel_en: def.label_en,
           schedule,
           personneDesignee,
           substitut: '',

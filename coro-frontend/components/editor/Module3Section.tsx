@@ -7,6 +7,7 @@ import Module3MemberTable, {
   QuartDef,
 } from "./Module3MemberTable";
 import api from "@/lib/api";
+import { alignMembers, shiftDefs } from "@/lib/module3-shifts";
 
 // ============================================================
 // TYPES
@@ -66,13 +67,6 @@ export default function Module3Section({
   const isFirstLoad = useRef(true);
   const lockVersion = useRef<number | null>(null);
 
-  // Convertit quartsOccupation (configurateur) en QuartDef pour le tableau 3.2
-  const quarts: QuartDef[] = quartsOccupation.map((q: any) => ({
-    id: q.nomQuart.toLowerCase().replace(/\s+/g, "_"),
-    label: q.nomQuart,
-    hasWeekend: !!(q.occupantsSamedi || q.occupantsDimanche),
-  }));
-
   const [orgRoles, setOrgRoles] = useState<OrgRole[]>([]);
   const [members, setMembers] = useState<MemberEntry[]>([]);
   const [activeShifts, setActiveShifts] = useState<string[]>(["jour"]);
@@ -81,6 +75,19 @@ export default function Module3Section({
   const [isDirty, setIsDirty] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState<"3.1" | "3.2">(initialActiveTab);
+  const [saveError, setSaveError] = useState<"" | "conflict" | "failed">("");
+
+  // Quarts de la liste des membres : ceux du configurateur, sinon jour / soir / nuit
+  // (même règle que le générateur et le PDF, lib/module3-shifts.ts).
+  const configured = quartsOccupation.some((q: any) => String(q?.nomQuart ?? "").trim());
+  const defs = shiftDefs(quartsOccupation as any, activeShifts);
+  const quarts: QuartDef[] = defs.map((d) => ({
+    id: d.id,
+    label: isFr ? d.label : d.label_en,
+    hasWeekend: d.hasWeekend,
+  }));
+  const align = (roles: OrgRole[], list: MemberEntry[], shifts: string[]) =>
+    alignMembers(list as any, roles, shiftDefs(quartsOccupation as any, shifts)) as MemberEntry[];
 
   // ============================================================
   // CHARGEMENT — backend d'abord, fallback initialData
@@ -96,19 +103,18 @@ export default function Module3Section({
         if (Number.isInteger(lockVersion.current))
           onLockVersionChange?.(lockVersion.current as number);
 
-        if (saved && saved.orgRoles?.length > 0) {
-          setOrgRoles(ensureIds(saved.orgRoles));
-          setMembers(ensureIds(saved.members || []));
-          setActiveShifts(saved.activeShifts || ["jour"]);
-        } else {
-          setOrgRoles(ensureIds(initialData.orgRoles || []));
-          setMembers(ensureIds(initialData.members || []));
-          setActiveShifts(initialData.activeShifts || ["jour"]);
-        }
+        const source: Module3Data = saved && saved.orgRoles?.length > 0 ? saved : initialData;
+        const roles = ensureIds<OrgRole>(source.orgRoles || []);
+        const shifts = source.activeShifts || ["jour"];
+        setOrgRoles(roles);
+        setMembers(align(roles, ensureIds<MemberEntry>(source.members || []), shifts));
+        setActiveShifts(shifts);
       } catch {
-        setOrgRoles(ensureIds(initialData.orgRoles || []));
-        setMembers(ensureIds(initialData.members || []));
-        setActiveShifts(initialData.activeShifts || ["jour"]);
+        const roles = ensureIds<OrgRole>(initialData.orgRoles || []);
+        const shifts = initialData.activeShifts || ["jour"];
+        setOrgRoles(roles);
+        setMembers(align(roles, ensureIds<MemberEntry>(initialData.members || []), shifts));
+        setActiveShifts(shifts);
       } finally {
         setLoadingData(false);
         isFirstLoad.current = false;
@@ -124,51 +130,13 @@ export default function Module3Section({
   // on met à jour automatiquement le tableau 3.2
   // ============================================================
 
+  // Aucun nom n'est perdu : une ligne d'un ancien quart est reportée sur un quart actuel.
   const syncMembersFromRoles = useCallback(
-    (
-      roles: OrgRole[],
-      currentMembers: MemberEntry[],
-      shifts: string[],
-    ): MemberEntry[] => {
-      const activeRoles = roles.filter(
-        (r) => r.isActive && r.id !== "sys_agent_liaison",
-      );
-      const schedules: Array<"semaine" | "weekend"> = ["semaine", "weekend"];
-      const updatedMembers: MemberEntry[] = [];
-      const shiftsToUse = quarts.length > 0 ? quarts.map((q) => q.id) : shifts;
-
-      for (const role of activeRoles) {
-        for (const schedule of schedules) {
-          for (const shift of shiftsToUse) {
-            const entryId = `${role.id}_${schedule}_${shift}`;
-            // Garde les données existantes si la ligne existe déjà
-            const existing = currentMembers.find(
-              (m) =>
-                m.roleId === role.id &&
-                m.schedule === schedule &&
-                m.shift === shift,
-            );
-            updatedMembers.push(
-              existing || {
-                id: entryId,
-                roleId: role.id,
-                roleLabel: role.label,
-                roleLabel_en: role.label_en,
-                shift,
-                schedule,
-                personneDesignee: "",
-                substitut: "",
-              },
-            );
-          }
-        }
-      }
-
-      return updatedMembers;
-    },
-    [],
+    (roles: OrgRole[], currentMembers: MemberEntry[], shifts: string[]): MemberEntry[] =>
+      align(roles, currentMembers, shifts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [quartsOccupation],
   );
-
   // ============================================================
   // HANDLERS
   // ============================================================
@@ -209,9 +177,11 @@ export default function Module3Section({
         onLockVersionChange?.(response.data.lockVersion);
         setLastSaved(new Date());
         setIsDirty(false);
+        setSaveError("");
         onSave?.(data);
-      } catch (err) {
-        console.error("Autosave Module 3 échoué :", err);
+      } catch (err: any) {
+        // Un échec ne doit jamais passer inaperçu : les modifications ne sont pas enregistrées.
+        setSaveError(err?.response?.status === 409 ? "conflict" : "failed");
       } finally {
         setSaving(false);
       }
@@ -230,7 +200,15 @@ export default function Module3Section({
       });
     }, 2000);
     return () => clearTimeout(timer);
-  }, [orgRoles, members, isDirty]);
+  }, [orgRoles, members, activeShifts, isDirty]);
+
+  const retrySave = () =>
+    saveData({
+      orgRoles,
+      members,
+      activeShifts,
+      customRoles: orgRoles.filter((r) => r.source === "custom"),
+    });
 
   // ============================================================
   // LABELS
@@ -313,6 +291,33 @@ export default function Module3Section({
         </div>
       </div>
 
+      {saveError && (
+        <div
+          role="alert"
+          className="mb-4 rounded px-4 py-3 text-sm flex flex-wrap items-center gap-3"
+          style={{ backgroundColor: "#FDEDEC", border: "1px solid #F5B7B1", color: "#922B21" }}
+        >
+          <span style={{ flex: "1 1 300px" }}>
+            {saveError === "conflict"
+              ? isFr
+                ? "Ce document a été modifié ailleurs (autre onglet ou collègue). Vos dernières modifications de l’organigramme ne sont pas enregistrées : rechargez la page pour repartir de la version à jour."
+                : "This document was changed elsewhere. Your latest org chart changes are not saved: reload the page to continue from the current version."
+              : isFr
+                ? "La sauvegarde a échoué : vos dernières modifications de l’organigramme ne sont pas enregistrées."
+                : "Saving failed: your latest org chart changes are not saved."}
+          </span>
+          {saveError === "conflict" ? (
+            <button type="button" onClick={() => window.location.reload()} className="rounded px-3 py-2 font-semibold text-white" style={{ backgroundColor: "#C0392B", minHeight: 40 }}>
+              {isFr ? "Recharger la page" : "Reload page"}
+            </button>
+          ) : (
+            <button type="button" onClick={() => void retrySave()} disabled={saving} className="rounded px-3 py-2 font-semibold text-white" style={{ backgroundColor: "#C0392B", minHeight: 40 }}>
+              {isFr ? "Réessayer" : "Retry"}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Info sync */}
       <div
         className="bg-blue-500/10 border border-blue-500/20 rounded px-4 py-2
@@ -363,6 +368,7 @@ export default function Module3Section({
         <Module3MemberTable
           members={members}
           quarts={quarts}
+          configured={configured}
           onChange={handleMembersChange}
           language={language}
         />

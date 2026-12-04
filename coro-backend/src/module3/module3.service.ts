@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AdviserActor, projectAccessWhere } from '../auth/project-access';
+import { AdviserActor, projectReadWhere } from '../auth/project-access';
+import { safeColor } from '../export/templates/modules/module3.template';
 import { DocumentEditorIntegrityService } from '../generator/document-editor-integrity.service';
 
 @Injectable()
@@ -10,9 +11,10 @@ export class Module3Service {
     private readonly integrity: DocumentEditorIntegrityService,
   ) {}
 
+  /** Lecture : tout conseiller qui voit le projet (un collègue qui révise, la lecture seule). */
   private async assertProjectAccess(projectId: string, actor: AdviserActor) {
     const project = await this.prisma.project.findFirst({
-      where: { id: projectId, ...projectAccessWhere(actor), isActive: true },
+      where: { id: projectId, ...projectReadWhere(actor), isActive: true },
     });
     if (!project) throw new NotFoundException('Projet introuvable');
   }
@@ -45,7 +47,14 @@ export class Module3Service {
         content: {
           ...existing,
           module3: {
-            orgRoles: dto.orgRoles || [],
+            orgRoles: (Array.isArray(dto.orgRoles) ? dto.orgRoles : []).map(
+              (role: any) => ({
+                ...role,
+                color: safeColor(role?.color, '#C0392B'),
+                textColor: safeColor(role?.textColor, '#FFFFFF'),
+                borderColor: role?.borderColor ? safeColor(role.borderColor, '') || undefined : undefined,
+              }),
+            ),
             members: dto.members || [],
             activeShifts: dto.activeShifts || ['jour'],
             customRoles: dto.customRoles || [],
