@@ -125,12 +125,21 @@ export function founderDiscountBasisPoints(
   return percent * 100;
 }
 
-/** Ajustement de la remise fondateur pour une ligne (récurrentes seulement). */
+/** Composants jamais remisés par la remise fondateur. */
+export const FOUNDER_DISCOUNT_EXCLUDED_COMPONENTS: readonly string[] =
+  Object.freeze(['CORO_EXCLUSIVITY_ANNUAL']);
+
+/**
+ * Ajustement de la remise fondateur pour une ligne : abonnements récurrents
+ * seulement ; l'exclusivité n'est jamais remisée (décision du 4 déc. 2026).
+ */
 export function founderAdjustments(
-  line: { chargeType: string },
+  line: { chargeType: string; code?: string | null; componentCode?: string | null },
   basisPoints: number | null,
 ) {
   if (!basisPoints || line.chargeType !== 'RECURRING') return [];
+  const code = line.componentCode ?? line.code ?? null;
+  if (code && FOUNDER_DISCOUNT_EXCLUDED_COMPONENTS.includes(code)) return [];
   return [
     {
       scope: 'COMPONENT' as const,

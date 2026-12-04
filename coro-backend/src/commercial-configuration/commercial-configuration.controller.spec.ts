@@ -25,7 +25,7 @@ describe('CommercialConfiguration contracts', () => {
   it('locks one immutable Professional definition', () => {
     expect(COMMERCIAL_CONFIGURATION_DEFINITIONS).toHaveLength(1);
     const d = COMMERCIAL_CONFIGURATION_DEFINITIONS[0];
-    expect(`${d.code}/${d.version}`).toBe('professional-direct/v3');
+    expect(`${d.code}/${d.version}`).toBe('professional-direct/v4');
     expect(d.components.map((c) => c.code)).toEqual([
       'CORO_PROFESSIONAL_ANNUAL',
       'CORO_PROFESSIONAL_ADDITIONAL_SITE',
@@ -58,8 +58,8 @@ describe('CommercialConfiguration contracts', () => {
     expect('tiers' in firm ? firm.tiers : []).toEqual([
       [1, 51, 950000],
       [51, 101, 1600000],
-      [101, 201, 2500000],
-      [201, null, 2500000],
+      [101, 201, 2950000],
+      [201, null, 2950000],
     ]);
     expect(
       d.components.find((c) => c.code === 'CORO_FIRM_ADDITIONAL_MANDATE'),

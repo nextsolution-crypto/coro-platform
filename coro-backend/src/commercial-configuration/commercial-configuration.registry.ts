@@ -315,10 +315,36 @@ export const PROFESSIONAL_DIRECT_V3 = Object.freeze({
   }),
 });
 
+// v4 (décembre 2026) : tranche firmes-conseils 101 à 200 mandats portée à
+// 29 500 $ (prix de base pour toutes les firmes ; la remise « client
+// fondateur » s'applique ensuite). Tous les autres composants sont repris
+// tels quels de la v3.
+export const PROFESSIONAL_DIRECT_V4 = Object.freeze({
+  ...PROFESSIONAL_DIRECT_V3,
+  version: 'v4',
+  components: Object.freeze(
+    PROFESSIONAL_DIRECT_V3.components.map((component) =>
+      component.code === 'CORO_FIRM_ANNUAL'
+        ? Object.freeze({
+            ...component,
+            tiers: Object.freeze([
+              [1, 51, 950000],
+              [51, 101, 1600000],
+              [101, 201, 2950000],
+              // Au-delà de 200 mandats : le forfait 200 mandats, plus chaque
+              // mandat additionnel (CORO_FIRM_ADDITIONAL_MANDATE).
+              [201, null, 2950000],
+            ] as const),
+          })
+        : component,
+    ),
+  ),
+});
+
 export const COMMERCIAL_CONFIGURATION_DEFINITIONS = Object.freeze([
-  PROFESSIONAL_DIRECT_V3,
+  PROFESSIONAL_DIRECT_V4,
 ]);
-export const CURRENT_PROFESSIONAL_DIRECT = PROFESSIONAL_DIRECT_V3;
+export const CURRENT_PROFESSIONAL_DIRECT = PROFESSIONAL_DIRECT_V4;
 export type CommercialConfigurationDefinition =
   (typeof COMMERCIAL_CONFIGURATION_DEFINITIONS)[number];
 export type CommercialConfigurationComponent =

@@ -277,7 +277,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         where: {
           definitionCode_definitionVersion_priceBookVersionId: {
             definitionCode: 'professional-direct',
-            definitionVersion: 'v3',
+            definitionVersion: 'v4',
             priceBookVersionId: versionId,
           },
         },
@@ -664,7 +664,7 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       where: {
         definitionCode_definitionVersion_priceBookVersionId: {
           definitionCode: 'professional-direct',
-          definitionVersion: 'v3',
+          definitionVersion: 'v4',
           priceBookVersionId: versionId,
         },
       },
@@ -895,15 +895,15 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
           : []),
       ],
     });
-    // Sans remise : 25 000 + 30 × 125 + 50 000 = 78 750 $ par an ;
+    // Sans remise : 29 500 + 30 × 125 + 50 000 = 83 250 $ par an ;
     // implantation standard 2 500 $.
     await expect(
       simulator.evaluateGuidedDraft(workspace.id, draft()),
     ).resolves.toMatchObject({
       totals: {
-        recurringAnnualCadenceMinor: '7875000',
+        recurringAnnualCadenceMinor: '8325000',
         oneTimeTotalMinor: '250000',
-        firstYearCommitmentMinor: '8125000',
+        firstYearCommitmentMinor: '8575000',
       },
     });
     // La firme ne peut pas déclarer de sites ni omettre ses mandats.
@@ -918,7 +918,8 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     ).rejects.toMatchObject({
       response: { message: 'FOUNDER_DISCOUNT_OUT_OF_RANGE' },
     });
-    // Client fondateur à 20 % : 63 000 $ par an, implantation au tarif.
+    // Client fondateur à 20 % : 23 600 + 3 000 + 50 000 (exclusivité jamais
+    // remisée) = 76 600 $ par an, implantation au tarif.
     await simulator.configureGuidedScenario(
       workspace.id,
       scenario.id,
@@ -942,8 +943,8 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
     );
     expect(run.priceResult).toMatchObject({
       oneTimeTotalMinor: '250000',
-      recurringAnnualCadenceMinor: '6300000',
-      firstYearCommitmentMinor: '6550000',
+      recurringAnnualCadenceMinor: '7660000',
+      firstYearCommitmentMinor: '7910000',
     });
     const preview = await simulator.customerPreview(workspace.id, scenario.id);
     expect(preview.inputs).toEqual(
@@ -977,8 +978,8 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
       actor,
     );
     expect(conversion.proposalRevision).toMatchObject({
-      recurringAnnualCadenceMinor: '6300000',
-      firstYearCommitmentMinor: '6550000',
+      recurringAnnualCadenceMinor: '7660000',
+      firstYearCommitmentMinor: '7910000',
     });
     const revisionId = conversion.proposalRevision.id;
     const proposalLines = await prisma.proposalLine.findMany({
@@ -993,15 +994,15 @@ describe('Governed commercial configuration PostgreSQL acceptance', () => {
         line.proposedExtendedAmountMinor?.toString(),
       ]),
     ).toEqual([
-      ['CORO_FIRM_ANNUAL', 'MANDATE', '2500000', '2000000'],
+      ['CORO_FIRM_ANNUAL', 'MANDATE', '2950000', '2360000'],
       ['CORO_FIRM_ADDITIONAL_MANDATE', 'MANDATE', '375000', '300000'],
       ['CORO_PROFESSIONAL_IMPLEMENTATION_STANDARD', 'FIXED', '250000', '250000'],
-      ['CORO_EXCLUSIVITY_ANNUAL', 'FIXED', '5000000', '4000000'],
+      ['CORO_EXCLUSIVITY_ANNUAL', 'FIXED', '5000000', '5000000'],
     ]);
     const adjustments = await prisma.proposalAdjustment.findMany({
       where: { proposalRevisionId: revisionId },
     });
-    expect(adjustments).toHaveLength(3);
+    expect(adjustments).toHaveLength(2);
     expect(
       adjustments.every(
         (item) =>
