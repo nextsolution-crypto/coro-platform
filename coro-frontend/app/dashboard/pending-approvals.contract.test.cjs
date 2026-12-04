@@ -63,13 +63,15 @@ test('Dashboard keeps the approval API, data and project navigation contract', (
   assert.doesNotMatch(dashboard, /pendingApprovals\.map\(p =>/);
 });
 
-test('Dashboard does not expose approval data to non-admin roles', () => {
-  assert.match(dashboard, /const admin = user\?\.role === 'ADMIN' \|\| user\?\.role === 'SUPER_ADMIN'/);
-  assert.match(dashboard, /admin \? api\.get\('\/projects\/pending-approval'\) : Promise\.resolve\(\{ data: \[\] \}\)/);
+test('Dashboard shows approvals to every advisor (any colleague approves, never the producer)', () => {
+  assert.match(dashboard, /const reviewer = admin \|\| user\?\.role === 'OPERATOR'/);
+  assert.match(dashboard, /reviewer \? api\.get\('\/projects\/pending-approval'\) : Promise\.resolve\(\{ data: \[\] \}\)/);
+  assert.match(dashboard, /documents attendent votre approbation/);
 });
 
 test('AppLayout keeps the same notification action and submitter projection', () => {
-  assert.match(appLayout, /const canReviewApprovals = user\?\.role === 'ADMIN' \|\| user\?\.role === 'SUPER_ADMIN'/);
+  assert.match(appLayout, /const canReviewApprovals = user\?\.role === 'ADMIN' \|\| user\?\.role === 'SUPER_ADMIN' \|\| user\?\.role === 'OPERATOR'/);
+  assert.match(appLayout, /item\.path === '\/projects' && pendingApprovals\.length > 0/);
   assert.match(appLayout, /canReviewApprovals\s*\? api\.get\('\/projects\/pending-approval'\)\s*:\s*Promise\.resolve\(\{ data: \[\] \}\)/);
   assert.match(appLayout, /pendingApprovals\.map\(approval =>/);
   assert.match(appLayout, /router\.push\(`\/projects\/\$\{approval\.id\}`\); setShowNotif\(false\)/);
