@@ -66,7 +66,6 @@ test('Dashboard keeps the approval API, data and project navigation contract', (
 test('Dashboard shows approvals to every advisor (any colleague approves, never the producer)', () => {
   assert.match(dashboard, /const reviewer = admin \|\| user\?\.role === 'OPERATOR'/);
   assert.match(dashboard, /reviewer \? api\.get\('\/projects\/pending-approval'\) : Promise\.resolve\(\{ data: \[\] \}\)/);
-  assert.match(dashboard, /documents attendent votre approbation/);
 });
 
 test('AppLayout keeps the same notification action and submitter projection', () => {

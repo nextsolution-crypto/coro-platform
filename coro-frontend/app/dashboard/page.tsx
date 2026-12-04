@@ -283,31 +283,6 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── Documents à approuver : bien en vue, en plus de la cloche ── */}
-      {pendingApprovals.length > 0 && (
-        <div role="status" className="rounded-md p-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3"
-          style={{ backgroundColor: p.bg('#C0392B'), border: `1px solid ${p.line('#A93226')}` }}>
-          <span aria-hidden="true" className="flex items-center justify-center rounded-full flex-shrink-0"
-            style={{ width: 40, height: 40, backgroundColor: 'rgba(255,255,255,0.18)', color: '#FFFFFF', fontSize: 20 }}>✓</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-base font-bold" style={{ color: '#FFFFFF' }}>
-              {pendingApprovals.length === 1
-                ? 'Un document attend votre approbation'
-                : `${pendingApprovals.length} documents attendent votre approbation`}
-            </p>
-            <p className="text-sm mt-0.5 break-words" style={{ color: 'rgba(255,255,255,0.88)' }}>
-              {pendingApprovals.slice(0, 3).map(a => `${a.documentType} — ${a.client?.name ?? a.name}`).join(' · ')}
-              {pendingApprovals.length > 3 ? ` · et ${pendingApprovals.length - 3} autre(s)` : ''}
-            </p>
-          </div>
-          <Link href={`/projects/${pendingApprovals[0].id}`}
-            className="text-sm font-bold px-4 rounded flex items-center justify-center flex-shrink-0"
-            style={{ minHeight: 42, backgroundColor: '#FFFFFF', color: '#C0392B' }}>
-            {pendingApprovals.length === 1 ? 'Réviser le document →' : 'Réviser le premier →'}
-          </Link>
-        </div>
-      )}
-
       {/* ── KPIs ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
         {kpis.map(kpi => (
