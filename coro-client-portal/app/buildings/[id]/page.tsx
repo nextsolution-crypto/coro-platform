@@ -76,8 +76,8 @@ function BuildingWorkspace() {
         </div>
         <div className={styles.operations}>
           {canReadDisplay && <Link href={`/display?buildingId=${encodeURIComponent(buildingId)}`}><MonitorUp size={16} /> CORO Display</Link>}
-          <Link href={`/sentinelle/${buildingId}/resilience`}><Shield size={16} /> Résilience</Link>
-          <Link href={`/sentinelle/${buildingId}`} className={styles.primary}>Sentinelle <ArrowRight size={16} /></Link>
+          <Link href={`/sentinelle/${buildingId}/resilience?from=building`}><Shield size={16} /> Résilience</Link>
+          <Link href={`/sentinelle/${buildingId}?from=building`} className={styles.primary}>Registre d’occupation <ArrowRight size={16} /></Link>
         </div>
       </header>
       <div className={tabsStyles.segmented} role="tablist" aria-label="Sections du bâtiment" style={{ flexWrap: "wrap" }}>

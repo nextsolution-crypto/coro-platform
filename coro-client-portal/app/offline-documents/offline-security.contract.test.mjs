@@ -58,7 +58,10 @@ assert.ok(worker.includes('url.pathname !== "/offline"'));
 assert.ok(auth.includes("coro_client_trusted_"));
 assert.ok(auth.includes("purgeOfflineData"));
 assert.ok(layout.includes('pathname === "/offline-documents" && cachedUser'));
-assert.ok(layout.includes('item.path === "/offline-documents"'));
+assert.ok(
+  readFileSync(new URL("../components/portal-navigation.ts", import.meta.url), "utf8")
+    .includes('item.path === "/offline-documents"'),
+);
 assert.ok(!layout.includes('pathname.startsWith("/offline") && cachedUser'));
 assert.match(
   layout,

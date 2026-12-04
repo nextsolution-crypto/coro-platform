@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
+import BackLink from '../../../components/BackLink';
 import { toast } from '../../../store/toast';
 import { AlertTriangle, FileText, RefreshCw, Shield, CheckSquare, Square, Plus, QrCode, Copy, Mail, Check } from 'lucide-react';
 
@@ -395,10 +396,7 @@ export default function IncidentPage() {
       )}
       {/* ── En-tête ── */}
       <header style={{ marginBottom: 24 }}>
-        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: '10px 0', minHeight: 44, marginBottom: 8 }}>
-          ← Retour au registre
-        </button>
+        <BackLink buildingId={buildingId} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>CORO Sentinelle</p>

@@ -425,6 +425,8 @@ describe('Client password reset', () => {
         firstName: true,
         lastName: true,
         role: true,
+        securityRole: true,
+        jobTitle: true,
         clientId: true,
         organizationId: true,
         buildingIds: true,

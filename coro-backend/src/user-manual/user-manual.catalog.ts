@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.5';
+export const MANUAL_VERSION = '2026-12-04.6';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -104,6 +104,46 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Une organisation ne peut pas accepter un mandat qu’elle a elle-même créé.',
       'Pour un même type de plan dans un bâtiment, le plan approuvé le plus récent fait foi, qu’il vienne du partenaire ou de votre organisation : l’autre est remplacé et ne sert plus à CORO AI.',
     ],
+  ),
+  article(
+    'equipe-securite-client',
+    'Créer les comptes de votre équipe de sécurité',
+    'Accès et préférences',
+    client,
+    '/equipe',
+    ['équipe', 'sécurité', 'agent', 'sergent', 'lieutenant', 'superviseur', 'responsable', 'compte', 'invitation', 'désactiver'],
+    'Un compte par personne pour vos agents, superviseurs et responsables de la sécurité, limité aux bâtiments que vous choisissez.',
+    [
+      'Ouvrez le menu ☰, section Gestion, puis Équipe de sécurité.',
+      'Cliquez sur Ajouter un compte. Vous pouvez partir d’une personne déjà inscrite au registre d’occupation : son nom, son courriel et son poste sont repris.',
+      'Indiquez le titre affiché (ex. Sergent, Lieutenant, Agent de console), choisissez le profil (agent, superviseur ou responsable) et cochez les bâtiments.',
+      'Cliquez sur Créer et inviter : la personne reçoit un courriel avec son accès au portail.',
+      'Pour retirer un accès, utilisez Désactiver : ses sessions ouvertes sont fermées immédiatement.',
+    ],
+    'La personne se connecte et arrive sur la console du poste de son bâtiment, sans voir les fonctions de gestion.',
+    ['coro-client-portal/app/equipe/page.tsx', 'coro-backend/src/client-portal/client-team.service.ts'],
+    ['Compte de gestion (gestionnaire ou responsable corporatif). Un gestionnaire n’attribue que ses propres bâtiments.'],
+    [
+      'Un compte sécurité n’a accès qu’aux opérations : console, registre d’occupation, évacuation, incidents, poste de sécurité, plans en lecture et CORO AI. La signature, les approbations, Intelligence, Display et Network restent réservés à la gestion.',
+      'Les autorisations CORO Incident (consulter, participer, commander) sont accordées par votre conseiller CORO.',
+    ],
+  ),
+  article(
+    'console-poste-client',
+    'Utiliser la console du poste de sécurité',
+    'Opérations',
+    client,
+    '/console',
+    ['console', 'poste', 'agent', 'sécurité', 'présents', 'registre', 'évacuation', 'urgence', 'incident', 'quart'],
+    'La page d’accueil de l’équipe de sécurité : présences, évacuation, incidents en cours et accès directs pour votre bâtiment.',
+    [
+      'Ouvrez Console du poste (section Opérations du menu). Si vous couvrez plusieurs bâtiments, choisissez le bâtiment en haut à droite : il est retenu pour vos prochaines visites.',
+      'Les trois tuiles montrent le nombre de personnes présentes, l’état de l’évacuation et les incidents en cours. Elles se mettent à jour toutes les 30 secondes.',
+      'Cliquez sur une tuile ou un accès direct pour ouvrir le registre, les invitations visiteurs, l’historique, le poste de sécurité ou CORO AI.',
+      'Le lien de retour de chaque page vous ramène à la console.',
+    ],
+    'Vous voyez d’un coup d’œil la situation du bâtiment et ouvrez la bonne fonction en un clic.',
+    ['coro-client-portal/app/console/page.tsx'],
   ),
   article(
     'mandats-partenaires-client',
@@ -3013,5 +3053,6 @@ export const MANUAL_NAVIGATION_COVERAGE: Readonly<
   },
   CLIENT: {
     '/manual': 'demarrer',
+    '/sentinelle': 'registre-presences',
   },
 };

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { portalHomePath } from '../components/portal-navigation';
 import { useRouter } from 'next/navigation';
 import { setAuth } from '../store/auth';
 import Link from 'next/link';
@@ -55,7 +56,7 @@ export default function LoginPage() {
         return;
       }
       setAuth(data.token, data.user);
-      router.replace('/dashboard');
+      router.replace(portalHomePath(data.user));
     } catch {
       setError('Erreur de connexion. Vérifiez votre connexion internet.');
     } finally {
@@ -82,7 +83,7 @@ export default function LoginPage() {
         localStorage.setItem(`coro_client_trusted_${form.email.trim()}`, data.trusted_token);
       }
       setAuth(data.token, data.user);
-      router.replace('/dashboard');
+      router.replace(portalHomePath(data.user));
     } catch {
       setError('Erreur de connexion. Vérifiez votre connexion internet.');
     } finally {

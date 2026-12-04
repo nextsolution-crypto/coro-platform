@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, apiPost, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
+import BackLink from '../../../components/BackLink';
 import { Mail, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: any }> = {
@@ -76,10 +77,7 @@ export default function InvitationsPage() {
   return (
     <PortalLayout>
       <header style={{ marginBottom: 24 }}>
-        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}>
-          ← Retour au registre
-        </button>
+        <BackLink buildingId={buildingId} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>CORO Sentinelle</p>

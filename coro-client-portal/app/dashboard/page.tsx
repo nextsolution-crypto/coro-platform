@@ -285,7 +285,7 @@ export default function DashboardPage() {
                         onMouseLeave={e => e.currentTarget.style.backgroundColor = '#EBF5FB'}>
                         <Building2 size={13} /> Ouvrir le bâtiment
                       </button>
-                      <button type="button" onClick={() => router.push(`/sentinelle/${b.id}/resilience`)}
+                      <button type="button" onClick={() => router.push(`/sentinelle/${b.id}/resilience?from=dashboard`)}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                           padding: '9px 6px', borderRadius: 7, fontSize: 12, fontWeight: 600,
                           backgroundColor: '#FDEDEC', color: '#C0392B', border: '1px solid #F1948A', cursor: 'pointer' }}
@@ -293,7 +293,7 @@ export default function DashboardPage() {
                         onMouseLeave={e => e.currentTarget.style.backgroundColor = '#FDEDEC'}>
                         <Shield size={13} /> Résilience
                       </button>
-                      <button type="button" onClick={() => router.push(`/sentinelle/${b.id}`)}
+                      <button type="button" onClick={() => router.push(`/sentinelle/${b.id}?from=dashboard`)}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                           padding: '9px 6px', borderRadius: 7, fontSize: 12, fontWeight: 600,
                           backgroundColor: '#F8F9FA', color: '#6C757D', border: '1px solid #E9ECEF', cursor: 'pointer' }}

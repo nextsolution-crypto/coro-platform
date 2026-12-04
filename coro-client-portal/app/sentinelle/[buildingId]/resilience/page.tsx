@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
+import BackLink from '../../../components/BackLink';
 import { Shield, AlertTriangle, CheckCircle, XCircle, RefreshCw, Users, FileText, Zap, TrendingUp } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
@@ -178,10 +179,7 @@ export default function ResiliencePage() {
   if (!data || data.totalMembers === 0) return (
     <PortalLayout>
       <header style={{ marginBottom: 24 }}>
-        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0 }}>
-          ← Retour au registre
-        </button>
+        <BackLink buildingId={buildingId} />
         <h1 style={{ margin: '8px 0 0', fontSize: 24, fontWeight: 800, color: '#2C3E50', display: 'flex', alignItems: 'center', gap: 8 }}>
           <Shield size={22} color="#C0392B" /> Résilience opérationnelle
         </h1>
@@ -208,10 +206,7 @@ export default function ResiliencePage() {
     <PortalLayout>
       {/* En-tête */}
       <header style={{ marginBottom: 20 }}>
-        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}>
-          ← Retour au registre
-        </button>
+        <BackLink buildingId={buildingId} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>CORO Sentinelle</p>

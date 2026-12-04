@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
+import BackLink from '../../../components/BackLink';
 import { FileText, CheckCircle, AlertTriangle } from 'lucide-react';
 
 // États de dénombrement (audit M5-04).
@@ -179,10 +180,7 @@ export default function RapportsPage() {
   return (
     <PortalLayout>
       <header style={{ marginBottom: 24 }}>
-        <button type="button" onClick={() => router.push(`/sentinelle/${buildingId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}>
-          ← Retour au registre
-        </button>
+        <BackLink buildingId={buildingId} />
         <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>CORO Sentinelle</p>
         <h1 style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', fontWeight: 800, color: '#2C3E50' }}>Rapports d&apos;évacuation</h1>
       </header>

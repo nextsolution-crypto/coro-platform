@@ -122,6 +122,8 @@ export class ClientAuthService {
       correctiveActionPermissions: clientUser.correctiveActionPermissions,
       displayPermissions: clientUser.displayPermissions,
       displayBuildingIds: clientUser.displayBuildingIds,
+      securityRole: clientUser.securityRole ?? null,
+      jobTitle: clientUser.jobTitle ?? null,
     };
   }
 
@@ -167,6 +169,8 @@ export class ClientAuthService {
             correctiveActionPermissions: clientUser.correctiveActionPermissions,
             displayPermissions: clientUser.displayPermissions,
             displayBuildingIds: clientUser.displayBuildingIds,
+            securityRole: clientUser.securityRole ?? null,
+            jobTitle: clientUser.jobTitle ?? null,
           },
         };
       }
@@ -258,6 +262,8 @@ export class ClientAuthService {
         correctiveActionPermissions: clientUser.correctiveActionPermissions,
         displayPermissions: clientUser.displayPermissions,
         displayBuildingIds: clientUser.displayBuildingIds,
+        securityRole: clientUser.securityRole ?? null,
+        jobTitle: clientUser.jobTitle ?? null,
       },
     };
   }

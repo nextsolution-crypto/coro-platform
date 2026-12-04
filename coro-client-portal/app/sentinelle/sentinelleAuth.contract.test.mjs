@@ -54,7 +54,7 @@ test("occupancy, history and readiness are read through authenticated facades on
 test("dashboard and direct Sentinelle entry remain authenticated Client Portal surfaces", () => {
   const dashboard = readFileSync(join(root, "..", "dashboard", "page.tsx"), "utf8");
   const landing = sources.find(({ path }) => path.split("\\").join("/").endsWith("[buildingId]/page.tsx"))?.source ?? "";
-  assert.match(dashboard, /router\.push\(`\/sentinelle\/\$\{b\.id\}`\)/);
+  assert.match(dashboard, /router\.push\(`\/sentinelle\/\$\{b\.id\}\?from=dashboard`\)/);
   assert.match(landing, /<PortalLayout>/);
   assert.match(landing, /\/client-portal\/buildings\/\$\{buildingId\}\/sentinelle\/kiosk-token/);
 });

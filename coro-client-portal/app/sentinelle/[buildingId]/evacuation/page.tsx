@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, apiPost, apiPut, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
+import BackLink from '../../../components/BackLink';
 import { AlertTriangle, Users, Flame, Info } from 'lucide-react';
 
 // Dénombrement détaillé (audit M5-04, décision du 21 nov. 2026).
@@ -205,13 +206,7 @@ export default function EvacuationPage() {
     <PortalLayout>
       {/* ── En-tête ── */}
       <header style={{ marginBottom: 16 }}>
-        <button
-          type="button"
-          onClick={() => router.push(`/sentinelle/${buildingId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}
-        >
-          ← Retour au registre
-        </button>
+        <BackLink buildingId={buildingId} />
         <div style={{ padding: '16px 20px', borderRadius: 6, backgroundColor: '#FDEDEC', border: '2px solid #C0392B', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <AlertTriangle size={22} color="#C0392B" style={{ flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 200 }}>

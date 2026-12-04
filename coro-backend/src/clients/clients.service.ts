@@ -153,6 +153,8 @@ export class ClientsService {
         operationalReviewPermissions: true,
         correctiveActionPermissions: true,
         incidentPermissions: true,
+        securityRole: true,
+        jobTitle: true,
         client: { select: { id: true, name: true } },
       },
     });
@@ -229,6 +231,8 @@ export class ClientsService {
         incidentPermissions: true,
         displayPermissions: true,
         displayBuildingIds: true,
+        securityRole: true,
+        jobTitle: true,
       },
     });
   }
@@ -1358,6 +1362,8 @@ export class ClientsService {
         operationalReviewPermissions: true,
         correctiveActionPermissions: true,
         incidentPermissions: true,
+        securityRole: true,
+        jobTitle: true,
       },
     });
     if (!user) throw new NotFoundException('Utilisateur client introuvable.');
@@ -1376,6 +1382,8 @@ export class ClientsService {
       operationalReviewPermissions: user.operationalReviewPermissions,
       correctiveActionPermissions: user.correctiveActionPermissions,
       incidentPermissions: user.incidentPermissions,
+      securityRole: user.securityRole ?? null,
+      jobTitle: user.jobTitle ?? null,
     };
   }
 }
