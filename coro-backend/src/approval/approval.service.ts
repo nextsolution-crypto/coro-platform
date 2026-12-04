@@ -375,7 +375,10 @@ export class ApprovalService {
           where: { id: projectId, ...projectAccessWhere(actor) },
           select: { id: true },
         });
-        if (!owned) throw new NotFoundException('Projet introuvable');
+        if (!owned)
+          throw new ForbiddenException(
+            'Seuls le conseiller propriétaire du projet et un administrateur peuvent déverrouiller un document approuvé.',
+          );
       }
       const request = await tx.documentReviewRequest.findFirst({
         where: {
