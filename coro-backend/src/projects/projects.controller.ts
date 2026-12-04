@@ -20,6 +20,8 @@ import { AuditService } from '../audit/audit.service';
 import { ClientPortalService } from '../client-portal/client-portal.service';
 import { ApprovalService } from '../approval/approval.service';
 import { UpdateProjectDto } from './dto/update-project.dto';
+import { ProjectOwnershipService } from './project-ownership.service';
+import type { OwnershipTransferInput } from './project-ownership.service';
 
 @Controller('projects')
 @UseGuards(AuthGuard('jwt'), OrganizationStatusGuard)
@@ -29,6 +31,7 @@ export class ProjectsController {
     private auditService: AuditService,
     private clientPortalService: ClientPortalService,
     private approvalService: ApprovalService,
+    private ownershipService: ProjectOwnershipService,
   ) {}
 
   @Get()
@@ -44,6 +47,38 @@ export class ProjectsController {
   @Get('filter-users')
   getFilterUsers(@Request() req: any) {
     return this.projectsService.getFilterUsers(req.user);
+  }
+
+  // Répartir les projets d'un conseiller (départ, réorganisation) — administrateurs seulement.
+  @Get('ownership/:fromUserId')
+  listOwnedProjects(@Param('fromUserId') fromUserId: string, @Request() req: any) {
+    return this.ownershipService.listOwned(fromUserId, req.user);
+  }
+
+  @Post('ownership/transfer')
+  async transferOwnership(@Body() body: OwnershipTransferInput, @Request() req: any) {
+    const result = await this.ownershipService.transfer(body ?? {}, req.user);
+    await Promise.allSettled(
+      result.projects.map((p) =>
+        this.auditService.log({
+          action: 'OWNER_CHANGE',
+          entityType: 'PROJECT',
+          entityId: p.projectId,
+          projectId: p.projectId,
+          description: `Propriétaire changé : ${p.toName} (transfert en lot)`,
+          metadata: {
+            previousUserId: p.fromUserId,
+            newUserId: p.toUserId,
+            batch: true,
+            mandateMoved: p.mandateMoved,
+            tasksMoved: p.tasksMoved,
+          },
+          userId: req.user.userId,
+          organizationId: req.user.organizationId,
+        }),
+      ),
+    );
+    return result;
   }
 
   @Post('bulk-deactivate')
