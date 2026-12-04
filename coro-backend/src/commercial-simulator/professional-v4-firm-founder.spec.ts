@@ -23,7 +23,7 @@ describe('Grille professional-direct v4 (4 déc. 2026)', () => {
   });
 
   it('reprend tous les autres composants de la v3 sans changement', () => {
-    const others = (d: typeof PROFESSIONAL_DIRECT_V3) =>
+    const others = (d: { components: readonly { code: string }[] }) =>
       d.components.filter((c) => c.code !== 'CORO_FIRM_ANNUAL');
     expect(others(PROFESSIONAL_DIRECT_V4)).toEqual(others(PROFESSIONAL_DIRECT_V3));
     expect(PROFESSIONAL_DIRECT_V4.priceBook).toBe(PROFESSIONAL_DIRECT_V3.priceBook);
