@@ -31,15 +31,15 @@ describe('Grille professional-direct v5 (4 déc. 2026)', () => {
     });
   });
 
-  it('vend la borne additionnelle et le déplacement en frais uniques', () => {
+  it('vend la borne additionnelle et le déplacement en frais uniques estimés', () => {
     expect(find('CORO_SENTINELLE_ADDITIONAL_KIOSK')).toMatchObject({
-      pricingModel: 'PER_UNIT',
+      pricingModel: 'USAGE',
       chargeType: 'ONE_TIME',
       metric: 'USAGE_UNIT',
       amountMinor: '25000',
     });
     expect(find('CORO_TRAVEL_KM')).toMatchObject({
-      pricingModel: 'PER_UNIT',
+      pricingModel: 'USAGE',
       chargeType: 'ONE_TIME',
       metric: 'USAGE_UNIT',
       amountMinor: '73',

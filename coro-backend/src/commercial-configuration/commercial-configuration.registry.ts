@@ -367,7 +367,8 @@ export const PROFESSIONAL_DIRECT_V5 = Object.freeze({
       capabilityCode: 'SENTINELLE' as const,
       nameFr: 'Borne Sentinelle additionnelle — installation',
       nameEn: 'Additional Sentinelle kiosk — installation',
-      pricingModel: 'PER_UNIT' as const,
+      // Quantité estimée à l'offre, facturée selon le réel.
+      pricingModel: 'USAGE' as const,
       chargeType: 'ONE_TIME' as const,
       revenueCategory: 'IMPLEMENTATION' as const,
       metric: 'USAGE_UNIT' as const,
@@ -379,7 +380,8 @@ export const PROFESSIONAL_DIRECT_V5 = Object.freeze({
       capabilityCode: 'SENTINELLE' as const,
       nameFr: 'Frais de déplacement — par kilomètre',
       nameEn: 'Travel expenses — per kilometre',
-      pricingModel: 'PER_UNIT' as const,
+      // Quantité estimée à l'offre, facturée selon le réel.
+      pricingModel: 'USAGE' as const,
       chargeType: 'ONE_TIME' as const,
       revenueCategory: 'OTHER_ONE_TIME' as const,
       metric: 'USAGE_UNIT' as const,
