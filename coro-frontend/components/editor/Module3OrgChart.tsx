@@ -23,8 +23,10 @@ export interface OrgRole {
 
 interface Module3OrgChartProps {
   roles: OrgRole[];
-  onChange: (roles: OrgRole[]) => void;
+  onChange?: (roles: OrgRole[]) => void;
   language?: 'fr' | 'en';
+  /** Lecture seule (document approuvé ou en révision) : rôles actifs seulement, sans boutons. */
+  readOnly?: boolean;
 }
 
 const COLORS = [
@@ -46,9 +48,15 @@ function uid() { return Math.random().toString(36).slice(2, 9); }
 // ORGBOX
 // ============================================================
 
+const actionBtn = (danger = false): React.CSSProperties => ({
+  width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+  borderRadius: 4, border: '1px solid #DEE2E6', background: '#FFFFFF',
+  color: danger ? '#C0392B' : '#495057', cursor: 'pointer', padding: 0,
+});
+
 function OrgBox({
   role, onToggle, onEdit, onDelete, onMoveUp, onMoveDown,
-  language, isFirst, isLast,
+  language, isFirst, isLast, readOnly,
 }: {
   role: OrgRole;
   onToggle: (id: string) => void;
@@ -59,32 +67,31 @@ function OrgBox({
   language: 'fr' | 'en';
   isFirst: boolean;
   isLast: boolean;
+  readOnly?: boolean;
 }) {
-  const [hovered, setHovered] = useState(false);
   const label = language === 'fr' ? role.label : role.label_en;
   const note  = language === 'fr' ? role.note  : role.note_en;
 
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '4px',
+        gap: '6px',
         width: '100%',
-        marginBottom: '0px',
+        marginBottom: '6px',
       }}
     >
       {/* Boîte colorée */}
       <div style={{
   flex: 1,
-  backgroundColor: role.isActive ? role.color : '#374151',
-  color: role.isActive ? (role.textColor || '#FFFFFF') : '#6B7280',
+  backgroundColor: role.isActive ? role.color : '#F1F3F5',
+  color: role.isActive ? (role.textColor || '#FFFFFF') : '#868E96',
   border: role.borderColor
     ? `2px solid ${role.borderColor}`
     : '1px solid rgba(75,85,99,0.3)',
-  opacity: role.isActive ? 1 : 0.5,
+  opacity: role.isActive ? 1 : 0.85,
+  borderStyle: role.isActive ? 'solid' : 'dashed',
   borderRadius: '4px',
   padding: '6px 10px',
   textAlign: 'center',
@@ -100,6 +107,7 @@ function OrgBox({
   justifyContent: 'center',
 }}>
         {label}
+        {!role.isActive && <div style={{ fontSize: '10px', fontWeight: 'normal', textTransform: 'none' }}>(inactif — absent du PDF)</div>}
         {note && (
           <div style={{
             fontSize: '10px',
@@ -113,42 +121,32 @@ function OrgBox({
         )}
       </div>
 
-      {/* Boutons d'action */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '2px',
-        opacity: hovered ? 1 : 0,
-        transition: 'opacity 0.15s',
-        flexShrink: 0,
-      }}>
-        <button onClick={() => onToggle(role.id)} title={role.isActive ? 'Désactiver' : 'Activer'}
-          style={{ padding: '3px', borderRadius: '3px', background: '#374151', border: 'none', cursor: 'pointer', color: '#D1D5DB' }}>
-          {role.isActive ? <Eye size={11} /> : <EyeOff size={11} />}
-        </button>
-        <button onClick={() => onEdit(role)} title="Modifier"
-          style={{ padding: '3px', borderRadius: '3px', background: '#374151', border: 'none', cursor: 'pointer', color: '#D1D5DB' }}>
-          <Settings size={11} />
-        </button>
-        {!isFirst && (
-          <button onClick={() => onMoveUp(role.id)} title="Monter"
-            style={{ padding: '3px', borderRadius: '3px', background: '#374151', border: 'none', cursor: 'pointer', color: '#D1D5DB' }}>
-            <ChevronUp size={11} />
+      {/* Boutons d'action : toujours visibles, utilisables au doigt (tablette) */}
+      {!readOnly && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 32px)', gap: '4px', flexShrink: 0 }}>
+          <button type="button" onClick={() => onToggle(role.id)} title={role.isActive ? 'Désactiver' : 'Activer'}
+            aria-label={`${role.isActive ? 'Désactiver' : 'Activer'} ${label}`} style={actionBtn()}>
+            {role.isActive ? <Eye size={16} /> : <EyeOff size={16} />}
           </button>
-        )}
-        {!isLast && (
-          <button onClick={() => onMoveDown(role.id)} title="Descendre"
-            style={{ padding: '3px', borderRadius: '3px', background: '#374151', border: 'none', cursor: 'pointer', color: '#D1D5DB' }}>
-            <ChevronDown size={11} />
+          <button type="button" onClick={() => onEdit(role)} title="Modifier" aria-label={`Modifier ${label}`} style={actionBtn()}>
+            <Settings size={16} />
           </button>
-        )}
-        {!role.isSystem && (
-          <button onClick={() => onDelete(role.id)} title="Supprimer"
-            style={{ padding: '3px', borderRadius: '3px', background: '#374151', border: 'none', cursor: 'pointer', color: '#EF4444' }}>
-            <Trash2 size={11} />
+          <button type="button" onClick={() => onMoveUp(role.id)} disabled={isFirst} title="Monter" aria-label={`Monter ${label}`}
+            style={{ ...actionBtn(), opacity: isFirst ? 0.35 : 1, cursor: isFirst ? 'default' : 'pointer' }}>
+            <ChevronUp size={16} />
           </button>
-        )}
-      </div>
+          <button type="button" onClick={() => onMoveDown(role.id)} disabled={isLast} title="Descendre" aria-label={`Descendre ${label}`}
+            style={{ ...actionBtn(), opacity: isLast ? 0.35 : 1, cursor: isLast ? 'default' : 'pointer' }}>
+            <ChevronDown size={16} />
+          </button>
+          {!role.isSystem && (
+            <button type="button" onClick={() => { if (window.confirm(`Supprimer le rôle « ${label} » ?`)) onDelete(role.id); }}
+              title="Supprimer" aria-label={`Supprimer ${label}`} style={{ ...actionBtn(true), gridColumn: 'span 2', width: '100%' }}>
+              <Trash2 size={16} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -158,7 +156,7 @@ function OrgBox({
 // ============================================================
 
 function EditRoleModal({
-  role, onSave, onClose, language,
+  role, onSave, onClose,
 }: {
   role: OrgRole;
   onSave: (updated: OrgRole) => void;
@@ -168,119 +166,68 @@ function EditRoleModal({
   const [form, setForm] = useState({ ...role });
   const update = (field: string, value: any) =>
     setForm(f => ({ ...f, [field]: value }));
+  const input: React.CSSProperties = { width: '100%', minHeight: 40, border: '1px solid #CED4DA', borderRadius: 4, padding: '8px 10px', fontSize: 14, color: '#2C3E50', background: '#FFFFFF' };
+  const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: '#6C757D', marginBottom: 4 };
+  const swatch = (selected: boolean): React.CSSProperties => ({ width: 36, height: 36, borderRadius: 4, cursor: 'pointer', border: selected ? '3px solid #2C3E50' : '1px solid #CED4DA' });
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-900 border border-gray-700 rounded-md w-full max-w-lg
-        shadow-2xl overflow-y-auto max-h-[90vh]">
-        <div className="p-5 border-b border-gray-800">
-          <h3 className="text-white font-bold">
+    <div role="dialog" aria-modal="true" aria-label={role.isSystem ? 'Modifier le rôle' : 'Rôle personnalisé'}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(44,62,80,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}>
+      <div style={{ background: '#FFFFFF', border: '1px solid #E9ECEF', borderRadius: 6, width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 12px 32px rgba(0,0,0,0.18)' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #E9ECEF' }}>
+          <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#2C3E50' }}>
             {role.isSystem ? 'Modifier le rôle' : 'Rôle personnalisé'}
           </h3>
         </div>
-        <div className="p-5 space-y-4">
-          <div>
-            <label className="text-gray-400 text-xs mb-1 block">Nom FR *</label>
-            <input type="text" value={form.label}
-              onChange={e => update('label', e.target.value.toUpperCase())}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2
-                text-white text-sm focus:outline-none focus:border-orange-500" />
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-1 block">Nom EN *</label>
-            <input type="text" value={form.label_en}
-              onChange={e => update('label_en', e.target.value.toUpperCase())}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2
-                text-white text-sm focus:outline-none focus:border-orange-500" />
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-1 block">Note FR (optionnel)</label>
-            <input type="text" value={form.note || ''}
-              onChange={e => update('note', e.target.value)}
-              placeholder="(sous-titre sous le nom)"
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2
-                text-white text-sm focus:outline-none focus:border-orange-500" />
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-1 block">Note EN (optionnel)</label>
-            <input type="text" value={form.note_en || ''}
-              onChange={e => update('note_en', e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2
-                text-white text-sm focus:outline-none focus:border-orange-500" />
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-1 block">Position</label>
-            <select value={form.column} onChange={e => update('column', e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2
-                text-white text-sm focus:outline-none focus:border-orange-500">
+        <div style={{ padding: 20, display: 'grid', gap: 14 }}>
+          <div><label style={lbl}>Nom FR *</label>
+            <input type="text" value={form.label} style={input} onChange={e => update('label', e.target.value.toUpperCase())} /></div>
+          <div><label style={lbl}>Nom EN *</label>
+            <input type="text" value={form.label_en} style={input} onChange={e => update('label_en', e.target.value.toUpperCase())} /></div>
+          <div><label style={lbl}>Note FR (optionnel)</label>
+            <input type="text" value={form.note || ''} placeholder="Sous-titre sous le nom" style={input} onChange={e => update('note', e.target.value)} /></div>
+          <div><label style={lbl}>Note EN (optionnel)</label>
+            <input type="text" value={form.note_en || ''} style={input} onChange={e => update('note_en', e.target.value)} /></div>
+          <div><label style={lbl}>Position</label>
+            <select value={form.column} style={input} onChange={e => update('column', e.target.value)}>
               <option value="top">Haut (pleine largeur)</option>
-              <option value="left">Colonne gauche</option>
-              <option value="right">Colonne droite</option>
+              <option value="left">Colonne gauche — responsabilité du gestionnaire</option>
+              <option value="right">Colonne droite — responsabilité du locataire</option>
               <option value="full">Pleine largeur (intermédiaire)</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-2 block">Couleur</label>
-            <div className="flex flex-wrap gap-2">
+            </select></div>
+          <div><label style={lbl}>Couleur</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {COLORS.map(c => (
-                <button key={c.value}
+                <button key={c.value} type="button" aria-label={c.label} title={c.label}
                   onClick={() => { update('color', c.value); update('textColor', c.text); }}
-                  className={`w-8 h-8 rounded border-2 transition-transform hover:scale-110
-                    ${form.color === c.value ? 'border-orange-500 scale-110' : 'border-gray-600'}`}
-                  style={{ backgroundColor: c.value }} title={c.label} />
+                  style={{ ...swatch(form.color === c.value), backgroundColor: c.value }} />
               ))}
-            </div>
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-1 block">
-              Couleur de bordure (optionnel)
-            </label>
-            <div className="flex gap-2">
-              <button onClick={() => update('borderColor', undefined)}
-                className={`px-3 py-1 rounded text-xs border
-                  ${!form.borderColor ? 'border-orange-500 text-orange-400' : 'border-gray-600 text-gray-400'}`}>
+            </div></div>
+          <div><label style={lbl}>Couleur de bordure (optionnel)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <button type="button" onClick={() => update('borderColor', undefined)}
+                style={{ minHeight: 36, padding: '0 12px', borderRadius: 4, fontSize: 13, cursor: 'pointer', background: '#FFFFFF', color: '#2C3E50', border: !form.borderColor ? '3px solid #2C3E50' : '1px solid #CED4DA' }}>
                 Aucune
               </button>
               {['#C0392B', '#2C3E50', '#2980B9', '#1E8449'].map(c => (
-                <button key={c} onClick={() => update('borderColor', c)}
-                  className={`w-8 h-8 rounded border-2 transition-transform hover:scale-110
-                    ${form.borderColor === c ? 'border-orange-500' : 'border-gray-600'}`}
-                  style={{ backgroundColor: c }} />
+                <button key={c} type="button" aria-label={`Bordure ${c}`} onClick={() => update('borderColor', c)}
+                  style={{ ...swatch(form.borderColor === c), backgroundColor: c }} />
               ))}
-            </div>
-          </div>
-          <div>
-            <label className="text-gray-400 text-xs mb-2 block">Aperçu</label>
-            <div style={{
-              backgroundColor: form.color,
-              color: form.textColor || '#FFFFFF',
-              border: form.borderColor ? `2px solid ${form.borderColor}` : 'none',
-              borderRadius: '4px',
-              padding: '8px',
-              textAlign: 'center',
-              fontSize: '11px',
-              fontWeight: 'bold',
-              textTransform: 'uppercase',
-            }}>
+            </div></div>
+          <div><label style={lbl}>Aperçu</label>
+            <div style={{ backgroundColor: form.color, color: form.textColor || '#FFFFFF', border: form.borderColor ? `2px solid ${form.borderColor}` : '1px solid #DEE2E6', borderRadius: 4, padding: 8, textAlign: 'center', fontSize: 11, fontWeight: 'bold', textTransform: 'uppercase' }}>
               {form.label || 'NOM DU RÔLE'}
-              {form.note && (
-                <div style={{ fontWeight: 'normal', textTransform: 'none', fontSize: '10px', opacity: 0.8 }}>
-                  {form.note}
-                </div>
-              )}
-            </div>
-          </div>
+              {form.note && <div style={{ fontWeight: 'normal', textTransform: 'none', fontSize: 10, opacity: 0.85 }}>{form.note}</div>}
+            </div></div>
         </div>
-        <div className="p-5 border-t border-gray-800 flex gap-3 justify-end">
-          <button onClick={onClose}
-            className="px-4 py-2 rounded bg-gray-800 text-gray-300 text-sm hover:bg-gray-700">
+        <div style={{ padding: '14px 20px', borderTop: '1px solid #E9ECEF', display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button type="button" onClick={onClose}
+            style={{ minHeight: 40, padding: '0 16px', borderRadius: 4, border: '1px solid #DEE2E6', background: '#FFFFFF', color: '#6C757D', fontWeight: 600, cursor: 'pointer' }}>
             Annuler
           </button>
-          <button onClick={() => onSave(form)}
-            disabled={!form.label || !form.label_en}
-            className="px-4 py-2 rounded bg-orange-500 text-white text-sm font-medium
-              hover:bg-orange-600 disabled:opacity-50">
-            Sauvegarder
+          <button type="button" onClick={() => onSave(form)} disabled={!form.label || !form.label_en}
+            style={{ minHeight: 40, padding: '0 16px', borderRadius: 4, border: 0, background: '#C0392B', color: '#FFFFFF', fontWeight: 600, cursor: 'pointer', opacity: !form.label || !form.label_en ? 0.5 : 1 }}>
+            Enregistrer
           </button>
         </div>
       </div>
@@ -293,14 +240,16 @@ function EditRoleModal({
 // ============================================================
 
 export default function Module3OrgChart({
-  roles, onChange, language = 'fr',
+  roles, onChange: onChangeProp, language = 'fr', readOnly = false,
 }: Module3OrgChartProps) {
+  const onChange = useCallback((next: OrgRole[]) => onChangeProp?.(next), [onChangeProp]);
 
   const [editingRole, setEditingRole] = useState<OrgRole | null>(null);
-  const [showInactive, setShowInactive] = useState(true);
+  const [showInactiveState, setShowInactive] = useState(true);
+  const showInactive = readOnly ? false : showInactiveState;
   const isFr = language === 'fr';
 
-  const topRoles   = roles.filter(r => r.column === 'top').sort((a,b) => a.order - b.order);
+  const topRoles   = roles.filter(r => r.column === 'top' && (showInactive || r.isActive)).sort((a,b) => a.order - b.order);
   const fullRoles  = roles.filter(r => r.column === 'full').sort((a,b) => a.order - b.order);
   const leftRoles  = roles.filter(r => r.column === 'left').sort((a,b) => a.order - b.order);
   const rightRoles = roles.filter(r => r.column === 'right').sort((a,b) => a.order - b.order);
@@ -386,17 +335,18 @@ export default function Module3OrgChart({
         language={language}
         isFirst={idx === 0}
         isLast={idx === sorted.length - 1}
+        readOnly={readOnly}
       />
     );
   };
 
-  const addBtn = (col: 'left' | 'right' | 'full') => (
+  const addBtn = (col: 'left' | 'right' | 'full') => readOnly ? null : (
     <button
       onClick={() => handleAddRole(col)}
       style={{
         width: '100%',
-        padding: '4px 0',
-        fontSize: '11px',
+        minHeight: '36px',
+        fontSize: '12px',
         borderRadius: '4px',
         border: '1px dashed #9CA3AF',
         background: 'transparent',
@@ -435,42 +385,40 @@ export default function Module3OrgChart({
       </div>
 
       {/* Contrôles */}
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
+      {!readOnly && <div className="flex items-center gap-3 mb-4 flex-wrap">
         <button onClick={() => setShowInactive(!showInactive)}
-          className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border
-            transition-colors ${showInactive
-              ? 'border-orange-500 text-orange-400 bg-orange-500/10'
-              : 'border-gray-600 text-gray-400 hover:border-gray-500'}`}>
+          className="flex items-center gap-1.5 text-xs px-3 rounded border transition-colors"
+          style={{ minHeight: 40, borderColor: '#DEE2E6', color: '#2C3E50', background: showInactive ? '#F8F9FA' : '#FFFFFF' }}>
           {showInactive ? <Eye size={12} /> : <EyeOff size={12} />}
           {showInactive ? 'Masquer rôles inactifs' : 'Afficher rôles inactifs'}
         </button>
         <span className="text-gray-600 text-xs">|</span>
         <button onClick={() => handleAddRole('left')}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border
-            border-blue-500 text-blue-400 hover:bg-blue-500/10 transition-colors">
+          className="flex items-center gap-1.5 text-xs px-3 rounded border transition-colors"
+          style={{ minHeight: 40, borderColor: '#DEE2E6', color: '#2C3E50', background: '#FFFFFF' }}>
           <Plus size={12} /> Ajouter colonne gauche
         </button>
         <button onClick={() => handleAddRole('right')}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border
-            border-blue-500 text-blue-400 hover:bg-blue-500/10 transition-colors">
+          className="flex items-center gap-1.5 text-xs px-3 rounded border transition-colors"
+          style={{ minHeight: 40, borderColor: '#DEE2E6', color: '#2C3E50', background: '#FFFFFF' }}>
           <Plus size={12} /> Ajouter colonne droite
         </button>
         <button onClick={() => handleAddRole('full')}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border
-            border-gray-500 text-gray-400 hover:bg-gray-500/10 transition-colors">
+          className="flex items-center gap-1.5 text-xs px-3 rounded border transition-colors"
+          style={{ minHeight: 40, borderColor: '#DEE2E6', color: '#2C3E50', background: '#FFFFFF' }}>
           <Plus size={12} /> Ajouter pleine largeur
         </button>
-      </div>
+      </div>}
 
       {/* Légende */}
-      <div className="flex gap-4 mb-4 text-xs text-gray-500">
+      {!readOnly && <div className="flex gap-4 mb-4 text-xs text-gray-500 flex-wrap">
         <span className="flex items-center gap-1"><Eye size={11} /> Actif</span>
         <span className="flex items-center gap-1"><EyeOff size={11} /> Inactif</span>
         <span className="flex items-center gap-1"><Settings size={11} /> Modifier</span>
         <span className="flex items-center gap-1 text-red-400">
           <Trash2 size={11} /> Supprimer (personnalisés seulement)
         </span>
-      </div>
+      </div>}
 
       {/* ORGANIGRAMME — CSS inline pur */}
       <div style={{

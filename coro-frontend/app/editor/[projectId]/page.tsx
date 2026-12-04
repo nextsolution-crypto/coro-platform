@@ -9,6 +9,7 @@ import api from "@/lib/api";
 // ── Composants éditeur ──────────────────────────────────────
 import Module2Section from "@/components/editor/Module2Section";
 import Module3Section from "@/components/editor/Module3Section";
+import Module3ReadOnly from "@/components/editor/Module3ReadOnly";
 import Module4RoleCoverage from "@/components/editor/Module4RoleCoverage";
 import Module4Section from "@/components/editor/Module4Section";
 import Module4PcaSection from "@/components/editor/Module4PcaSection";
@@ -694,7 +695,15 @@ export default function EditorPage() {
               </ul>
             </section>
           )}
-          {(currentModule.sections || []).map((section: any) => (
+          {n === 3 && (
+            <Module3ReadOnly
+              projectId={projectId}
+              language={language}
+              fallbackRoles={currentModule.sections?.find((x: any) => x.id === "3.1")?.orgRoles || []}
+              fallbackMembers={currentModule.sections?.find((x: any) => x.id === "3.2")?.members || []}
+            />
+          )}
+          {n !== 3 && (currentModule.sections || []).map((section: any) => (
             <section
               key={section.id}
               className="rounded-md p-5"

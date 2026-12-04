@@ -4,6 +4,12 @@
 // ============================================================
 
 import { escapeHtml } from '../cover.template';
+import { shiftLabel } from '../../../generator/module3-shifts';
+
+/** Couleur d'une case : code hexadécimal seulement (aucun CSS arbitraire dans le PDF). */
+export function safeColor(value: unknown, fallback: string): string {
+  return typeof value === 'string' && /^#[0-9A-Fa-f]{3,8}$/.test(value.trim()) ? value.trim() : fallback;
+}
 
 export function renderModule3(
   sections: any[],
@@ -40,12 +46,13 @@ export function renderModule3(
   const renderBox = (role: any) => {
     const label = isFr ? role.label : role.label_en;
     const note = isFr ? role.note : role.note_en;
-    const border = role.borderColor ? `border:2px solid ${role.borderColor};` : '';
+    const borderColor = role.borderColor ? safeColor(role.borderColor, '') : '';
+    const border = borderColor ? `border:2px solid ${borderColor};` : '';
 
     return `
       <div style="
-        background-color:${role.color || '#2C3E50'};
-        color:${role.textColor || '#FFFFFF'};
+        background-color:${safeColor(role.color, '#2C3E50')};
+        color:${safeColor(role.textColor, '#FFFFFF')};
         ${border}
         padding:8px 14px;
         border-radius:4px;
@@ -114,9 +121,6 @@ export function renderModule3(
     ? members
     : members.filter((m: any) => m.schedule !== 'weekend');
 
-  const shiftLabel: Record<string, string> = isFr
-    ? { jour: 'Jour', soir: 'Soir', nuit: 'Nuit' }
-    : { jour: 'Day', soir: 'Evening', nuit: 'Night' };
 
   const scheduleLabel: Record<string, string> = isFr
     ? { semaine: 'Semaine', weekend: 'Fin de semaine' }
@@ -126,7 +130,7 @@ export function renderModule3(
     <tr>
       <td style="font-weight:600;">${escapeHtml(isFr ? m.roleLabel : m.roleLabel_en)}</td>
       <td>${scheduleLabel[m.schedule] || m.schedule}</td>
-      <td>${shiftLabel[m.shift] || m.shift}</td>
+      <td>${escapeHtml(shiftLabel(m, lang))}</td>
       <td>${escapeHtml(m.personneDesignee || '—')}</td>
       <td>${escapeHtml(m.substitut || '—')}</td>
     </tr>

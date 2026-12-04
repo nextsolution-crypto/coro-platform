@@ -21,6 +21,8 @@ export interface MemberEntry {
   roleLabel: string;
   roleLabel_en: string;
   shift: string;       // référence l'id du QuartDef
+  shiftLabel?: string;
+  shiftLabel_en?: string;
   schedule: ScheduleType;
   personneDesignee: string;
   substitut: string;
@@ -28,7 +30,9 @@ export interface MemberEntry {
 
 interface Module3MemberTableProps {
   members: MemberEntry[];
-  quarts: QuartDef[];   // quarts dynamiques venant du configurateur
+  quarts: QuartDef[];   // quarts du configurateur, sinon jour / soir / nuit (lib/module3-shifts.ts)
+  /** Des quarts sont saisis au configurateur (sinon on affiche l'avis). */
+  configured?: boolean;
   onChange: (members: MemberEntry[]) => void;
   language?: 'fr' | 'en';
 }
@@ -58,6 +62,7 @@ function getUniqueRoles(members: MemberEntry[], lang: 'fr' | 'en') {
 export default function Module3MemberTable({
   members,
   quarts,
+  configured,
   onChange,
   language = 'fr',
 }: Module3MemberTableProps) {
@@ -109,6 +114,7 @@ export default function Module3MemberTable({
           roleLabel: newLabel,
           roleLabel_en: newLabel_en,
           shift: quart.id,
+          shiftLabel: quart.label,
           schedule,
           personneDesignee: '',
           substitut: '',
@@ -182,7 +188,7 @@ export default function Module3MemberTable({
         <div className="h-0.5 bg-red-600 mt-1 mb-4" />
       </div>
 
-      {quarts.length === 0 && (
+      {!(configured ?? quarts.length > 0) && (
         <div className="mb-4 px-4 py-3 rounded border border-amber-300 bg-amber-50 text-xs text-amber-700">
           {labels.noQuarts}
         </div>
