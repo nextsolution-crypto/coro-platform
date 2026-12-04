@@ -938,7 +938,16 @@ const mySignature =
                     </button>
                   )}
 
-                  {['PMU', 'PSI'].includes(project?.documentType) && ['VALIDATED', 'EXPORTED'].includes(project?.status) && (['fr', 'en'] as const).map((lang) => (
+                </div>
+              )}
+
+              {['PMU', 'PSI'].includes(project?.documentType) && ['VALIDATED', 'EXPORTED'].includes(project?.status) && pilotPolicy?.officialPdf !== false && (
+                <div style={{ width: '100%', marginTop: 16 }}>
+                  <p style={{ margin: '0 0 8px', fontSize: 13, color: '#6C757D' }}>
+                    Flipchart du coordonnateur d’urgence (11 × 17, onglets en escalier) — à imprimer autant de fois que nécessaire.
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 10 }}>
+                  {(['fr', 'en'] as const).map((lang) => (
                     <button
                       key={`flip-${lang}`}
                       type="button"
@@ -968,6 +977,7 @@ const mySignature =
                       {flipchartLoading ? (lang === 'fr' ? 'Production…' : 'Preparing…') : lang === 'fr' ? 'Flipchart (FR)' : 'Flipchart (EN)'}
                     </button>
                   ))}
+                  </div>
                 </div>
               )}
 
