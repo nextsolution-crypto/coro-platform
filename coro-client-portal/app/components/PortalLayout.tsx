@@ -22,9 +22,42 @@ import {
   BookOpenCheck,
   Sparkles,
   MonitorUp,
-  ClipboardCheck, LifeBuoy, Handshake, Siren } from "lucide-react";
+  ClipboardCheck, LifeBuoy, Handshake, Siren, ScreenShare, Users, ClipboardList, Megaphone } from "lucide-react";
 import workspace from "./PortalWorkspace.module.css";
 import { resolveActivePortalNavigationPath } from "./active-navigation";
+import {
+  buildPortalNavigation,
+  isManagementOnlyPath,
+  isSecurityAccount,
+  portalHomePath,
+  PORTAL_NAVIGATION_GROUP_LABELS,
+  type PortalNavigationIcon,
+} from "./portal-navigation";
+
+const NAVIGATION_ICONS: Record<PortalNavigationIcon, typeof LayoutDashboard> = {
+  console: ScreenShare,
+  registry: ClipboardList,
+  incidents: Siren,
+  workstation: ClipboardCheck,
+  ai: Sparkles,
+  dashboard: LayoutDashboard,
+  buildings: Building2,
+  compliance: FileText,
+  activities: Calendar,
+  intelligence: Shield,
+  map: Map,
+  network: Network,
+  display: MonitorUp,
+  team: Users,
+  notifications: Bell,
+  offline: HardDriveDownload,
+  partners: Handshake,
+  manual: BookOpenCheck,
+  support: LifeBuoy,
+  news: Megaphone,
+  profile: User,
+};
+
 
 export default function PortalLayout({
   children,
@@ -166,6 +199,11 @@ export default function PortalLayout({
     setMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!isSecurityAccount(user)) return;
+    if (isManagementOnlyPath(pathname)) router.replace("/console");
+  }, [pathname, router, user]);
+
   const handleLogout = async () => {
     const { revokeOfflineDeviceAndPurge } =
       await import("../offline-documents/offline-vault");
@@ -177,46 +215,21 @@ export default function PortalLayout({
     }
   };
 
-  const onlineNavItems = [
-    { label: "Tableau de bord", path: "/dashboard", icon: LayoutDashboard },
-    ...(user?.displayPermissions?.includes("DISPLAY_CLIENT_PLAN_READ") && !displayHidden
-      ? [{ label: "CORO Display", path: "/display", icon: MonitorUp }]
-      : []),
-    { label: "Bâtiments", path: "/buildings", icon: Building2 },
-    { label: "Incidents", path: "/incidents", icon: Siren },
-    ...(operationsEnabled
-      ? [{ label: "Poste de sécurité", path: "/security-workstation", icon: ClipboardCheck }]
-      : []),
-    { label: "Conformité", path: "/documents", icon: FileText },
-    { label: "CORO AI", path: "/knowledge", icon: Sparkles },
-    { label: "Mandats partenaires", path: "/partner-mandates", icon: Handshake, secondary: true },
-    { label: "Manuel d’utilisation", path: "/manual", icon: BookOpenCheck, secondary: true },
-    { label: "Aide et support", path: "/support", icon: LifeBuoy, secondary: true },
-    { label: "Nouveautés", path: "/nouveautes", icon: Sparkles, secondary: true },
-    { label: "Carte", path: "/map", icon: Map },
-    { label: "Activités", path: "/activities", icon: Calendar },
-    ...(sentinelleHidden
-      ? []
-      : [{ label: "Intelligence", path: "/intelligence", icon: Shield }]),
-    ...(networkEnabled
-      ? [{ label: "CORO Network", path: "/network", icon: Network }]
-      : []),
-    {
-      label: "Hors ligne",
-      path: "/offline-documents",
-      icon: HardDriveDownload,
-    },
-    { label: "Notifications", path: "/notifications", icon: Bell, badge: 0 },
-    { label: "Mon profil", path: "/profile", icon: User, secondary: true },
-  ];
-  const navItems = offlineVaultMode
-    ? onlineNavItems.filter((item) => item.path === "/offline-documents")
-    : onlineNavItems;
+  const navItems = buildPortalNavigation({
+    securityRole: user?.securityRole ?? null,
+    sentinelleHidden,
+    displayAvailable:
+      user?.displayPermissions?.includes("DISPLAY_CLIENT_PLAN_READ") && !displayHidden,
+    operationsEnabled,
+    networkEnabled,
+    offlineVaultMode,
+  }).map((item) => ({ ...item, icon: NAVIGATION_ICONS[item.icon] }));
 
   // On injecte le vrai compte de notifs
   const navItemsWithBadge = navItems.map((item) =>
     item.path === "/notifications" ? { ...item, badge: notifCount } : item,
   );
+  const homePath = portalHomePath(user);
 
   const activeNavigationPath = resolveActivePortalNavigationPath(
     pathname,
@@ -310,8 +323,8 @@ export default function PortalLayout({
           {/* Logo */}
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
-            aria-label="Retour au tableau de bord"
+            onClick={() => router.push(homePath)}
+            aria-label="Retour à l’accueil"
             style={{
               display: "flex",
               alignItems: "center",
@@ -366,12 +379,19 @@ export default function PortalLayout({
           >
             {/* Les pages secondaires (aide, manuel, nouveautés, profil…) restent dans le menu ☰ :
                 la barre ne déborde plus. */}
-            {navItemsWithBadge.filter((item) => !(item as { secondary?: boolean }).secondary).map((item) => {
+            {navItemsWithBadge.filter((item) => !item.secondary).map((item, index, visible) => {
               const Icon = item.icon;
               const active = isActive(item.path);
+              const startsGroup = index > 0 && visible[index - 1].group !== item.group;
               return (
+                <span key={item.path} style={{ display: "contents" }}>
+                {startsGroup && (
+                  <span
+                    aria-hidden="true"
+                    style={{ width: 1, height: 24, backgroundColor: "#E9ECEF", margin: "0 6px", flexShrink: 0 }}
+                  />
+                )}
                 <button
-                  key={item.path}
                   type="button"
                   aria-current={active ? "page" : undefined}
                   onClick={() => router.push(item.path)}
@@ -431,6 +451,7 @@ export default function PortalLayout({
                     </span>
                   )}
                 </button>
+                </span>
               );
             })}
           </nav>
@@ -474,7 +495,7 @@ export default function PortalLayout({
                   maxWidth: 180,
                 }}
               >
-                {user.clientName}
+                {user.jobTitle ? `${user.jobTitle} · ` : ""}{user.clientName}
               </p>
             </div>
 
@@ -589,17 +610,33 @@ export default function PortalLayout({
                 {user.firstName} {user.lastName}
               </p>
               <p style={{ margin: "3px 0 0", fontSize: 12, color: "#ADB5BD" }}>
-                {user.clientName}
+                {user.jobTitle ? `${user.jobTitle} · ` : ""}{user.clientName}
               </p>
             </div>
 
             {/* Items */}
-            {navItemsWithBadge.map((item) => {
+            {navItemsWithBadge.map((item, index) => {
               const Icon = item.icon;
               const active = isActive(item.path);
+              const startsGroup = index === 0 || navItemsWithBadge[index - 1].group !== item.group;
               return (
+                <span key={item.path} style={{ display: "contents" }}>
+                {startsGroup && (
+                  <p
+                    style={{
+                      margin: index === 0 ? "4px 0 0" : "10px 0 0",
+                      padding: "8px 20px 4px",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: "#ADB5BD",
+                    }}
+                  >
+                    {PORTAL_NAVIGATION_GROUP_LABELS[item.group]}
+                  </p>
+                )}
                 <button
-                  key={item.path}
                   type="button"
                   aria-current={active ? "page" : undefined}
                   onClick={() => {
@@ -641,6 +678,7 @@ export default function PortalLayout({
                     </span>
                   )}
                 </button>
+                </span>
               );
             })}
 

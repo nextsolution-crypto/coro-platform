@@ -2,14 +2,15 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { isAuthenticated } from './store/auth';
+import { getUser, isAuthenticated } from './store/auth';
+import { portalHomePath } from './components/portal-navigation';
 
 export default function HomePage() {
   const router = useRouter();
 
   useEffect(() => {
     if (isAuthenticated()) {
-      router.replace('/dashboard');
+      router.replace(portalHomePath(getUser()));
     } else {
       router.replace('/login');
     }

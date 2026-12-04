@@ -5,13 +5,37 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { resolveActivePortalNavigationPath } = require("./active-navigation.ts");
 
+const { buildPortalNavigation, isManagementOnlyPath } = require("./portal-navigation.ts");
 const layout = fs.readFileSync(
   path.join(__dirname, "PortalLayout.tsx"),
   "utf8",
 );
-const destinations = [...layout.matchAll(/path:\s*['"]([^'"]+)['"]/g)].map(
-  ([, destination]) => ({ path: destination }),
-);
+const destinations = buildPortalNavigation({
+  operationsEnabled: true,
+  networkEnabled: true,
+  displayAvailable: true,
+}).map(({ path: destination }) => ({ path: destination }));
+
+test("un compte sécurité ne voit que les opérations et l’aide", () => {
+  const items = buildPortalNavigation({ securityRole: "SECURITY_AGENT", operationsEnabled: true });
+  assert.ok(items.every((item) => item.group !== "management"));
+  assert.ok(items.some((item) => item.path === "/console"));
+  assert.ok(items.some((item) => item.path === "/sentinelle"));
+  assert.ok(!items.some((item) => item.path === "/partner-mandates"));
+});
+
+test("un compte sécurité est ramené à la console hors des pages de gestion", () => {
+  assert.equal(isManagementOnlyPath("/dashboard"), true);
+  assert.equal(isManagementOnlyPath("/buildings/b1?x=1"), true);
+  assert.equal(isManagementOnlyPath("/sentinelle/b1"), false);
+  assert.equal(isManagementOnlyPath("/console"), false);
+  assert.equal(isManagementOnlyPath("/documentsX"), false);
+});
+
+test("le registre d’occupation a sa propre entrée de menu", () => {
+  const items = buildPortalNavigation({});
+  assert.ok(items.some((item) => item.path === "/sentinelle" && item.group === "operations"));
+});
 
 test("le registre du portail ne contient aucune destination dupliquée", () => {
   assert.equal(
@@ -28,7 +52,9 @@ for (const [pathname, expected] of [
   ["/buildings/building-1", "/buildings"],
   ["/activities/activity-1", "/activities"],
   ["/profile/", "/profile"],
-  ["/sentinelle/building-1", null],
+  ["/sentinelle/building-1", "/sentinelle"],
+  ["/sentinelle/building-1/resilience", "/sentinelle"],
+  ["/console", "/console"],
   ["/unknown", null],
 ]) {
   test(`une seule destination Portail active pour ${pathname}`, () => {

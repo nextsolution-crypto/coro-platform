@@ -883,6 +883,12 @@ enum PlatformPermissionGrantStatus {
 
 /// Explicit CORO Report and operational authorities available to a portal
 /// identity. These permissions never imply an internal PlatformPermission.
+enum ClientSecurityRole {
+  SECURITY_AGENT
+  SECURITY_SUPERVISOR
+  SECURITY_MANAGER
+}
+
 enum ClientOperationalPermission {
   INCIDENT_REPORT_READ
   INCIDENT_REPORT_CREATE
@@ -4990,6 +4996,11 @@ model ClientUser {
   firstName                     String
   lastName                      String
   role                          ClientUserRole                        @default(CLIENT_MANAGER)
+  /// Profil sécurité (agent, superviseur, responsable) : compte limité aux
+  /// fonctions opérationnelles des bâtiments autorisés, géré par le client.
+  securityRole                  ClientSecurityRole?
+  /// Titre affiché (ex. Sergent, Lieutenant, Agent de console).
+  jobTitle                      String?
   populationPermissions         PopulationPermission[]                @default([])
   operationalReviewPermissions  OperationalReviewPermission[]         @default([])
   correctiveActionPermissions   CorrectiveActionPermission[]          @default([])

@@ -165,7 +165,7 @@ describe('Versioned product manual', () => {
   });
   it.each([
     ['INTERNAL', 'coro-frontend/components/layout/AppLayout.tsx'],
-    ['CLIENT', 'coro-client-portal/app/components/PortalLayout.tsx'],
+    ['CLIENT', 'coro-client-portal/app/components/portal-navigation.ts'],
   ] as [ManualAudience, string][])(
     'documents every %s navigation destination',
     (audience, layout) => {

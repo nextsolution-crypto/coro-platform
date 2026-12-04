@@ -33,7 +33,14 @@ interface ClientUserPermissions {
   operationalReviewPermissions: ReviewPermission[];
   correctiveActionPermissions: CorrectiveActionPermission[];
   incidentPermissions: IncidentPermission[];
+  securityRole?: string | null;
+  jobTitle?: string | null;
 }
+const SECURITY_ROLE_LABELS: Record<string, string> = {
+  SECURITY_AGENT: 'Agent de sécurité',
+  SECURITY_SUPERVISOR: 'Superviseur sécurité',
+  SECURITY_MANAGER: 'Responsable de la sécurité',
+};
 interface IncidentAssignment {
   id: string;
   buildingId: string;
@@ -370,6 +377,7 @@ export default function OperationalPermissionsPanel({
               {users.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.firstName} {item.lastName} · {item.email}
+                  {item.securityRole ? ` · ${SECURITY_ROLE_LABELS[item.securityRole] ?? 'Compte sécurité'}${item.jobTitle ? ` (${item.jobTitle})` : ''}` : ''}
                   {!item.isActive ? " · Inactif" : ""}
                 </option>
               ))}

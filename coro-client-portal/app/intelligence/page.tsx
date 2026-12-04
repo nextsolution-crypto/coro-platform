@@ -219,7 +219,7 @@ export default function IntelligencePage() {
           const critCount = (b.recommendations || []).filter((r: any) => r.type === 'CRITICAL').length;
           return (
             <div key={b.buildingId} style={{ backgroundColor: '#FFFFFF', borderRadius: 10, border: `1px solid ${scfg.color}40`, padding: '14px 16px', cursor: 'pointer' }}
-              onClick={() => router.push(`/sentinelle/${b.buildingId}/resilience`)}>
+              onClick={() => router.push(`/sentinelle/${b.buildingId}/resilience?from=intelligence`)}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#2C3E50', lineHeight: 1.3, flex: 1 }}>{b.buildingName}</p>
                 <span style={{ fontSize: 16, flexShrink: 0, marginLeft: 6 }}>{scfg.icon}</span>
@@ -320,7 +320,7 @@ export default function IntelligencePage() {
                     <p style={{ margin: 0, fontSize: 12, color: '#6C757D' }}>{rec.action}</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => router.push(`/sentinelle/${rec.buildingId}/resilience`)}
+                <button type="button" onClick={() => router.push(`/sentinelle/${rec.buildingId}/resilience?from=intelligence`)}
                   style={{ flexShrink: 0, padding: '6px 10px', borderRadius: 6, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 11, fontWeight: 600, color: '#2C3E50', whiteSpace: 'nowrap' as const }}>
                   Voir →
                 </button>

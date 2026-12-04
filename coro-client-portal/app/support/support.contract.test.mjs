@@ -7,11 +7,11 @@ const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
 const list = read("./page.tsx");
 const thread = read("./[id]/page.tsx");
 const shared = read("./support-shared.ts");
-const layout = read("../components/PortalLayout.tsx");
+const navigation = read("../components/portal-navigation.ts");
 
 test("le portail propose « Aide et support » dans le menu", () => {
   // Accessible dans le menu ☰ (page secondaire, hors de la barre principale).
-  assert.match(layout, /\{ label: "Aide et support", path: "\/support", icon: LifeBuoy(, secondary: true)? \}/);
+  assert.match(navigation, /\{ label: "Aide et support", path: "\/support", icon: "support", group: "more", secondary: true \}/);
 });
 
 test("le client choisit un type, la question va à sa firme-conseil", () => {

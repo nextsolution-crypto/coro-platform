@@ -27,6 +27,8 @@ import {
 } from './client-display.controller';
 import { ClientDisplayService } from './client-display.service';
 import { ClientJwtGuard } from './client-jwt.guard';
+import { ClientTeamController } from './client-team.controller';
+import { ClientTeamService } from './client-team.service';
 import {
   ClientIncidentReportsController,
   ClientOperationalDirectivesController,
@@ -76,6 +78,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
     ClientOperationalShiftsController,
     ClientOperationalDirectivesController,
     ClientOperationalCapabilitiesController,
+    ClientTeamController,
   ],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: CapabilityEnforcementInterceptor },
@@ -87,6 +90,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
     CorrectiveActionEvidenceService,
     ClientDisplayService,
     ClientJwtGuard,
+    ClientTeamService,
   ],
   exports: [ClientPortalService, EmailService, ClientPilotPolicyService],
 })

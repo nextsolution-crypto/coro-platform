@@ -5,6 +5,8 @@ import { apiGet, apiPost, getUser, getToken } from '../../store/auth';
 import { requestPanic, panicFailureCode, type PanicOutcome } from './panicOutcome';
 import { PanicChooser, PanicResponses, type PanicScope, type PanicType } from './PanicPanels';
 import PortalLayout from '../../components/PortalLayout';
+import BackLink from '../../components/BackLink';
+import { writeActiveBuilding } from '../../components/active-building';
 import {
   Users, UserCheck, UserX, Clock, AlertTriangle,
   RefreshCw, QrCode, Shield, ChevronRight, Copy, Radio,
@@ -25,6 +27,9 @@ export default function SentinelleDashboard() {
   const router = useRouter();
   const params = useParams();
   const buildingId = params.buildingId as string;
+  useEffect(() => {
+    if (buildingId) writeActiveBuilding(buildingId);
+  }, [buildingId]);
 
   const [user, setUser] = useState<any>(null);
   const [occupancy, setOccupancy] = useState<any>(null);
@@ -202,13 +207,7 @@ export default function SentinelleDashboard() {
     <PortalLayout>
       {/* ── En-tête ── */}
       <header style={{ marginBottom: 24 }}>
-        <button
-          type="button"
-          onClick={() => router.push('/dashboard')}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#ADB5BD', padding: 0, marginBottom: 8 }}
-        >
-          ← Retour au tableau de bord
-        </button>
+<BackLink buildingId={buildingId} href="/sentinelle" label="Tous les registres d’occupation" />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div>
             <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>

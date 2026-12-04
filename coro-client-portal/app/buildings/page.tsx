@@ -169,7 +169,7 @@ function Row({ b, year, photo }: { b: BuildingRow; year: number; photo?: Buildin
       {(b.address || b.city) && <p className={styles.address}>{[b.address, b.city].filter(Boolean).join(', ')}</p>}
       <div className={styles.buttons}>
         <Link href={`/buildings/${b.id}`}><FileText size={13} /> Ouvrir</Link>
-        <Link href={`/sentinelle/${b.id}`} className={styles.danger}><Siren size={13} /> Sentinelle</Link>
+        <Link href={`/sentinelle/${b.id}`} className={styles.danger}><Siren size={13} /> Registre d’occupation</Link>
       </div>
     </div>
     <div className={styles.year}>

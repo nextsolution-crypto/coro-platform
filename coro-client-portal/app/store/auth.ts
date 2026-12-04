@@ -45,6 +45,10 @@ export interface ClientUser {
     | "DISPLAY_CLIENT_CONTENT_SUBMIT"
   >;
   displayBuildingIds: string[];
+  /** Profil sécurité : compte limité aux opérations de ses bâtiments. */
+  securityRole?: "SECURITY_AGENT" | "SECURITY_SUPERVISOR" | "SECURITY_MANAGER" | null;
+  jobTitle?: string | null;
+  buildingIds?: string[];
 }
 
 /**

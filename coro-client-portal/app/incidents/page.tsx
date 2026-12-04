@@ -63,10 +63,10 @@ export default function IncidentsPage() {
               <div style={{ fontSize: 16, fontWeight: 700, color: C.text }}>{b.name}</div>
               {(b.address || b.city) && <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{[b.address, b.city].filter(Boolean).join(', ')}</div>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-                <Link href={`/sentinelle/${encodeURIComponent(b.id)}/incident`} style={{ padding: '9px 14px', borderRadius: 4, background: C.red, color: '#FFF', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>
+                <Link href={`/sentinelle/${encodeURIComponent(b.id)}/incident?from=incidents`} style={{ padding: '9px 14px', borderRadius: 4, background: C.red, color: '#FFF', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>
                   Incident en cours / déclencher
                 </Link>
-                <Link href={`/sentinelle/${encodeURIComponent(b.id)}/incidents`} style={{ padding: '9px 14px', borderRadius: 4, border: `1px solid ${C.border}`, color: C.text, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
+                <Link href={`/sentinelle/${encodeURIComponent(b.id)}/incidents?from=incidents`} style={{ padding: '9px 14px', borderRadius: 4, border: `1px solid ${C.border}`, color: C.text, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
                   Historique
                 </Link>
               </div>

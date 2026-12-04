@@ -10,6 +10,10 @@ import { CanActivate, ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { clientAuthorityFromCanonicalIdentity } from '../auth/coro-authority';
+import {
+  isSecurityRouteAllowed,
+  normalizedRequestPath,
+} from './client-security-access';
 
 @Injectable()
 export class ClientJwtGuard implements CanActivate {
@@ -34,6 +38,7 @@ export class ClientJwtGuard implements CanActivate {
       throw new ForbiddenException('Requête refusée (protection CSRF).');
     }
 
+    let securityRole: string | null = null;
     try {
       const payload = this.jwt.verify(token);
       if (
@@ -57,6 +62,8 @@ export class ClientJwtGuard implements CanActivate {
           firstName: true,
           lastName: true,
           role: true,
+          securityRole: true,
+          jobTitle: true,
           clientId: true,
           organizationId: true,
           buildingIds: true,
@@ -88,6 +95,8 @@ export class ClientJwtGuard implements CanActivate {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        securityRole: user.securityRole,
+        jobTitle: user.jobTitle,
         clientId: user.clientId,
         organizationId: user.organizationId,
         buildingIds: user.buildingIds,
@@ -99,9 +108,23 @@ export class ClientJwtGuard implements CanActivate {
         operationalPermissions: user.operationalPermissions,
       };
       request.coroAuthority = clientAuthorityFromCanonicalIdentity(user);
-      return true;
+      securityRole = user.securityRole ?? null;
     } catch {
       throw new UnauthorizedException('Token client invalide ou expiré.');
     }
+    // Compte sécurité : refus par défaut hors des fonctions opérationnelles.
+    if (
+      securityRole &&
+      !isSecurityRouteAllowed(
+        securityRole as any,
+        request.method,
+        normalizedRequestPath(request),
+      )
+    ) {
+      throw new ForbiddenException(
+        'Cette fonction est réservée aux comptes de gestion.',
+      );
+    }
+    return true;
   }
 }

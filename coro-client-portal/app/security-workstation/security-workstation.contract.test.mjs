@@ -23,7 +23,10 @@ const auth = fs.readFileSync(
   "utf8",
 );
 
-assert.match(layout, /Poste de sécurité/);
+assert.match(
+  fs.readFileSync(new URL("../components/portal-navigation.ts", import.meta.url), "utf8"),
+  /Poste de sécurité/,
+);
 assert.match(page, /operational-capabilities\?buildingId=/);
 assert.match(
   page,
