@@ -3874,8 +3874,16 @@ export class CommercialSimulatorService {
               distributionLimit: line.distributionLimit,
               distributionMetric: line.distributionMetric,
               commercialQuantityBasis: line.commercialQuantityBasis,
-              commercialRuleCode: line.commercialRuleCode,
-              commercialRuleVersion: line.commercialRuleVersion,
+              // La règle de grille d'exclusivité fixe le prix, pas une quantité
+              // mesurée : la proposition n'en garde que la portée (conditions).
+              commercialRuleCode:
+                line.componentCode === EXCLUSIVITY_COMPONENT
+                  ? null
+                  : line.commercialRuleCode,
+              commercialRuleVersion:
+                line.componentCode === EXCLUSIVITY_COMPONENT
+                  ? null
+                  : line.commercialRuleVersion,
               justification: scenarioJustification.get(line.componentCode),
               displayOrder: line.displayOrder,
             })),
