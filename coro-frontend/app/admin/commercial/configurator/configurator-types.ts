@@ -267,6 +267,7 @@ export type TransientEvaluation = {
     quantity: string | null;
     quantityUnit: string | null;
     catalogUnitAmountMinor: string | null;
+    catalogExtendedAmountMinor?: string | null;
     offeredUnitAmountMinor: string | null;
     offeredExtendedAmountMinor: string | null;
     override: boolean;

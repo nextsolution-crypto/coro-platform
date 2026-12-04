@@ -11,6 +11,8 @@ describe('customer-safe commercial projection', () => {
       'CLIENTS',
       'SITES',
       'ACTIVE_SITES',
+      'ANNUAL_MANDATES',
+      'FOUNDER_DISCOUNT_PERCENT',
       'POPULATION_INSTALLATIONS',
     ]);
     expect(

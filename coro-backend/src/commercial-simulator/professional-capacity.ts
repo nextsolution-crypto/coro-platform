@@ -66,3 +66,77 @@ export function assertAdditionalSites(input: {
   if (!/^\d+(?:\.0+)?$/.test(actual) || BigInt(actual.split('.')[0]) !== expected)
     throw new BadRequestException('ADDITIONAL_SITES_QUANTITY_MISMATCH');
 }
+
+/**
+ * Forfaits annuels à capacité déclarée : le propriétaire paie selon ses
+ * sites, la firme-conseil selon les mandats créés dans l'année. Chaque
+ * forfait a son driver de capacité et son composant d'unités additionnelles.
+ */
+export const FIRM_ANNUAL_COMPONENT = 'CORO_FIRM_ANNUAL';
+export const FIRM_ADDITIONAL_MANDATE_COMPONENT = 'CORO_FIRM_ADDITIONAL_MANDATE';
+
+export type CapacityPlan = Readonly<{
+  annualCode: string;
+  additionalCode: string;
+  driverCode: 'ACTIVE_SITES' | 'ANNUAL_MANDATES';
+  familyCode: 'PROFESSIONAL' | 'PROFESSIONAL_FIRM';
+  requiredError: string;
+}>;
+
+export const CAPACITY_PLANS: readonly CapacityPlan[] = Object.freeze([
+  Object.freeze({
+    annualCode: PROFESSIONAL_ANNUAL_COMPONENT,
+    additionalCode: PROFESSIONAL_ADDITIONAL_SITE_COMPONENT,
+    driverCode: 'ACTIVE_SITES' as const,
+    familyCode: 'PROFESSIONAL' as const,
+    requiredError: 'ACTIVE_SITES_REQUIRED',
+  }),
+  Object.freeze({
+    annualCode: FIRM_ANNUAL_COMPONENT,
+    additionalCode: FIRM_ADDITIONAL_MANDATE_COMPONENT,
+    driverCode: 'ANNUAL_MANDATES' as const,
+    familyCode: 'PROFESSIONAL_FIRM' as const,
+    requiredError: 'ANNUAL_MANDATES_REQUIRED',
+  }),
+]);
+
+export const capacityPlanForAnnual = (code: string) =>
+  CAPACITY_PLANS.find((plan) => plan.annualCode === code);
+export const capacityPlanForAdditional = (code: string) =>
+  CAPACITY_PLANS.find((plan) => plan.additionalCode === code);
+export const isAdditionalCapacityComponent = (code: string) =>
+  Boolean(capacityPlanForAdditional(code));
+
+/** Remise client fondateur : de 1 à 50 %, appliquée aux lignes récurrentes. */
+export const FOUNDER_DISCOUNT_DRIVER = 'FOUNDER_DISCOUNT_PERCENT';
+export const FOUNDER_DISCOUNT_MAX_PERCENT = 50;
+export const FOUNDER_DISCOUNT_JUSTIFICATION = 'Tarif client fondateur';
+
+export function founderDiscountBasisPoints(
+  value: Quantity | bigint | null | undefined,
+): number | null {
+  if (value == null) return null;
+  const raw = value.toString();
+  if (!/^\d+$/.test(raw)) throw new BadRequestException('FOUNDER_DISCOUNT_INVALID');
+  const percent = Number(raw);
+  if (percent === 0) return null;
+  if (percent < 1 || percent > FOUNDER_DISCOUNT_MAX_PERCENT)
+    throw new BadRequestException('FOUNDER_DISCOUNT_OUT_OF_RANGE');
+  return percent * 100;
+}
+
+/** Ajustement de la remise fondateur pour une ligne (récurrentes seulement). */
+export function founderAdjustments(
+  line: { chargeType: string },
+  basisPoints: number | null,
+) {
+  if (!basisPoints || line.chargeType !== 'RECURRING') return [];
+  return [
+    {
+      scope: 'COMPONENT' as const,
+      type: 'PERCENT_DISCOUNT' as const,
+      basisPoints,
+      justification: `${FOUNDER_DISCOUNT_JUSTIFICATION} (${basisPoints / 100} %)`,
+    },
+  ];
+}

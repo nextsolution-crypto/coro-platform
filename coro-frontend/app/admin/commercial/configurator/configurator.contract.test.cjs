@@ -9,6 +9,7 @@ const path = require("node:path");
     await import("./scenario-family-selection.mjs");
   const {
     PROFESSIONAL_COMPONENTS,
+    validFounderPercent,
     buildProfessionalDraftRequest,
     capacityBusinessBounds,
     professionalDraftFromScenario,
@@ -98,6 +99,9 @@ const path = require("node:path");
   assert.deepEqual(
     professionalDraftFromScenario(professionalScenario, professionalCatalog),
     {
+      customerType: "OWNER",
+      founder: false,
+      founderPercent: "15",
       capacity: "125",
       implementation: "ADVANCED",
       deliveryHours: "10",
@@ -171,6 +175,58 @@ const path = require("node:path");
     },
   });
   assert.deepEqual(professionalRequest.familyCodes, ["PROFESSIONAL"]);
+  // Firme-conseil : forfait selon les mandats, sans Sentinelle, remise
+  // client fondateur transmise comme driver.
+  const firmCatalog = [
+    ...professionalCatalog.filter(
+      (item) => item.code !== PROFESSIONAL_COMPONENTS.firmAnnual,
+    ),
+    {
+      id: `id-${PROFESSIONAL_COMPONENTS.firmAnnual}`,
+      code: PROFESSIONAL_COMPONENTS.firmAnnual,
+      tiers: [
+        { minimumQuantity: "101", maximumQuantity: "201" },
+        { minimumQuantity: "201", maximumQuantity: null },
+      ],
+    },
+  ];
+  const firmRequest = buildProfessionalDraftRequest({
+    scenario: professionalScenario,
+    catalog: firmCatalog,
+    state: {
+      customerType: "FIRM",
+      founder: true,
+      founderPercent: "20",
+      capacity: "230",
+      implementation: "STANDARD",
+      deliveryHours: "0",
+      seniorHours: "0",
+      sentinelleSites: "12",
+      exclusivity: false,
+    },
+  });
+  assert.deepEqual(firmRequest.familyCodes, ["PROFESSIONAL_FIRM"]);
+  assert.deepEqual(
+    firmRequest.catalogLines.map((line) => [
+      line.priceComponentId.replace("id-", ""),
+      line.quantity,
+    ]),
+    [
+      [PROFESSIONAL_COMPONENTS.firmAnnual, "230"],
+      [PROFESSIONAL_COMPONENTS.additionalMandate, "30"],
+      [PROFESSIONAL_COMPONENTS.standard, "1"],
+    ],
+  );
+  assert.deepEqual(firmRequest.driverValues, [
+    { driverCode: "ANNUAL_MANDATES", value: "230" },
+    {
+      driverCode: "FOUNDER_DISCOUNT_PERCENT",
+      value: "20",
+      justification: "Tarif client fondateur",
+    },
+  ]);
+  assert.equal(validFounderPercent("51"), false);
+  assert.equal(validFounderPercent("15"), true);
   assert.deepEqual(professionalRequest.driverValues, [
     { driverCode: "ACTIVE_SITES", value: "150" },
   ]);

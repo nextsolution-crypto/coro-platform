@@ -1202,6 +1202,8 @@ enum PricingModel {
   USAGE
   COMPLEXITY
   CUSTOM
+  /// Firmes-conseils : prix unitaire par mandat (ex. mandats au-delà du forfait).
+  PER_MANDATE
 }
 
 enum PriceChargeType {
@@ -1222,6 +1224,8 @@ enum PriceMetric {
   CLIENT
   USAGE_UNIT
   COMPLEXITY
+  /// Mandat (projet) créé dans l'année : unité des grilles firmes-conseils.
+  MANDATE
 }
 
 enum TierCalculationMode {

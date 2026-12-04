@@ -3,8 +3,31 @@ export const CUSTOMER_SAFE_INPUT_CODES = Object.freeze([
   'CLIENTS',
   'SITES',
   'ACTIVE_SITES',
+  'ANNUAL_MANDATES',
+  'FOUNDER_DISCOUNT_PERCENT',
   'POPULATION_INSTALLATIONS',
 ] as const);
+
+const CUSTOMER_INPUT_PRESENTATION: Record<
+  string,
+  { labelFr: string; labelEn: string; unit: string }
+> = {
+  ACTIVE_SITES: {
+    labelFr: 'Capacité — jusqu’à',
+    labelEn: 'Capacity — up to',
+    unit: 'sites actifs / active sites',
+  },
+  ANNUAL_MANDATES: {
+    labelFr: 'Capacité — jusqu’à',
+    labelEn: 'Capacity — up to',
+    unit: 'mandats par année / mandates per year',
+  },
+  FOUNDER_DISCOUNT_PERCENT: {
+    labelFr: 'Tarif client fondateur — remise de',
+    labelEn: 'Founding customer rate — discount of',
+    unit: '% sur les abonnements / % on subscriptions',
+  },
+};
 
 const customerInputCodes = new Set<string>(CUSTOMER_SAFE_INPUT_CODES);
 
@@ -105,6 +128,7 @@ export const customerQuantityLabel = (unit?: string | null) => {
   const labels: Record<string, { fr: string; en: string }> = {
     SEAT: { fr: 'professionnels', en: 'professionals' },
     SITE: { fr: 'sites', en: 'sites' },
+    MANDATE: { fr: 'mandats', en: 'mandates' },
     HOUR: { fr: 'heures', en: 'hours' },
     FIXED: { fr: 'forfait', en: 'fixed' },
   };
@@ -133,13 +157,15 @@ export const customerSafeInputs = <
     .filter((input) => customerInputCodes.has(input.code))
     .map((input) => ({
       labelFr:
-        input.code === 'ACTIVE_SITES'
-          ? 'Capacité — jusqu’à'
-          : (input.labelFR ?? input.labelFr ?? ''),
+        CUSTOMER_INPUT_PRESENTATION[input.code]?.labelFr ??
+        input.labelFR ??
+        input.labelFr ??
+        '',
       labelEn:
-        input.code === 'ACTIVE_SITES'
-          ? 'Capacity — up to'
-          : (input.labelEN ?? input.labelEn ?? null),
+        CUSTOMER_INPUT_PRESENTATION[input.code]?.labelEn ??
+        input.labelEN ??
+        input.labelEn ??
+        null,
       value: String(
         input.decimalValue ??
           input.integerValue ??
@@ -149,10 +175,7 @@ export const customerSafeInputs = <
           input.textValue ??
           '',
       ),
-      unit:
-        input.code === 'ACTIVE_SITES'
-          ? 'sites actifs / active sites'
-          : (input.unit ?? null),
+      unit: CUSTOMER_INPUT_PRESENTATION[input.code]?.unit ?? input.unit ?? null,
     }));
 
 export function assertCustomerSafeProjection(

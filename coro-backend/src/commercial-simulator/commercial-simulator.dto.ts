@@ -226,6 +226,7 @@ export class ScenarioLineDto {
     'USAGE',
     'COMPLEXITY',
     'CUSTOM',
+    'PER_MANDATE',
   ])
   pricingModel!:
     | 'FLAT'
@@ -236,14 +237,24 @@ export class ScenarioLineDto {
     | 'TIERED'
     | 'USAGE'
     | 'COMPLEXITY'
-    | 'CUSTOM';
+    | 'CUSTOM'
+    | 'PER_MANDATE';
   @IsIn(['RECURRING', 'ONE_TIME']) chargeType!: 'RECURRING' | 'ONE_TIME';
   @IsOptional()
   @IsIn(Object.values(CommercialRevenueCategory))
   revenueCategory?: CommercialRevenueCategory;
   @IsOptional() @IsIn(['MONTH', 'YEAR']) billingPeriod?: 'MONTH' | 'YEAR';
   @IsOptional()
-  @IsIn(['FIXED', 'HOUR', 'SEAT', 'SITE', 'CLIENT', 'USAGE_UNIT', 'COMPLEXITY'])
+  @IsIn([
+    'FIXED',
+    'HOUR',
+    'SEAT',
+    'SITE',
+    'CLIENT',
+    'USAGE_UNIT',
+    'COMPLEXITY',
+    'MANDATE',
+  ])
   metric?:
     | 'FIXED'
     | 'HOUR'
@@ -251,7 +262,8 @@ export class ScenarioLineDto {
     | 'SITE'
     | 'CLIENT'
     | 'USAGE_UNIT'
-    | 'COMPLEXITY';
+    | 'COMPLEXITY'
+    | 'MANDATE';
   @IsOptional()
   @IsIn(['VOLUME', 'GRADUATED'])
   tierMode?: 'VOLUME' | 'GRADUATED';
