@@ -8,7 +8,8 @@ import {
 } from './approval-stamp';
 import { resolveActiveRoleCodes } from '../generator/regeneration.helpers';
 import { sanitizeAssignments } from '../generator/role-coverage';
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { buildFlipchartPages } from '../flipchart/flipchart.render';
 import { StorageService } from '../storage/storage.service';
 import { resolveApprovedPlans } from './approved-plan-blobs';
 import {
@@ -172,6 +173,15 @@ export class ExportService {
     // le PDF officiel ne lit plus rien en direct. Schéma v2 (approbations
     // antérieures) : seules ces données restent lues en direct, dans la
     // portée de l'organisation et du projet approuvés.
+    const { doc, data } = await this.approvedSnapshotSource(snapshot, scope);
+    return this.generateFromDocument(doc, options, certification, data);
+  }
+
+  /** Document et données figés d'une version approuvée (PDF officiel, flipchart). */
+  private async approvedSnapshotSource(
+    snapshot: any,
+    scope: { projectId: string; organizationId: string },
+  ): Promise<{ doc: any; data: ExportDataSource }> {
     let data: ExportDataSource;
     if (snapshot.schemaVersion === 3) {
       data = frozenExportDataSource(snapshot.exportData);
@@ -206,7 +216,121 @@ export class ExportService {
         projectId: scope.projectId,
       }),
     };
-    return this.generateFromDocument(doc, options, certification, data);
+    return { doc, data };
+  }
+
+  // ============================================================
+  // FLIPCHART DU COORDONNATEUR (11 × 17, onglets en escalier)
+  // ============================================================
+
+  /**
+   * Flipchart généré depuis la dernière version approuvée du PMU (données figées).
+   * Sans version approuvée : rendu du document en cours, marqué « Aperçu ».
+   */
+  async generateFlipchartPdf(
+    projectId: string,
+    organizationId: string,
+    lang: 'fr' | 'en',
+    options: { approvedOnly?: boolean } = {},
+  ): Promise<{ pdf: Buffer; approved: boolean; filename: string }> {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, organizationId, isActive: true },
+      select: { id: true, name: true, documentType: true },
+    });
+    if (!project) throw new NotFoundException('Projet introuvable');
+    if (!['PMU', 'PSI'].includes(project.documentType)) {
+      throw new BadRequestException('Le flipchart est offert pour les PMU et les PSI');
+    }
+    const version = await this.prisma.projectVersion.findFirst({
+      where: { projectId, project: { organizationId }, snapshot: { path: ['type'], equals: 'APPROVAL' } },
+      orderBy: { versionNumber: 'desc' },
+      select: { versionNumber: true, snapshot: true },
+    });
+    const approval = version ? approvalStampFromVersion(version) : undefined;
+    const submitted = (version?.snapshot as any)?.submittedSnapshot;
+    let doc: any;
+    let data: ExportDataSource;
+    let approved = false;
+    if (approval && [2, 3].includes(submitted?.schemaVersion)) {
+      ({ doc, data } = await this.approvedSnapshotSource(submitted, { projectId, organizationId }));
+      approved = true;
+    } else {
+      if (options.approvedOnly) throw new NotFoundException('Aucune version approuvée de ce plan');
+      doc = await this.prisma.document.findFirst({
+        where: { projectId, project: { organizationId } },
+        include: { project: { include: { client: true, building: true, user: true } } },
+      });
+      if (!doc) throw new NotFoundException('Document introuvable');
+      data = liveExportDataSource(this.prisma, projectId, organizationId);
+    }
+
+    let content = withCurrentReferences(sanitizeDocumentContent(doc.content as any));
+    if (lang === 'en') content = await this.englishContent(content, doc.project);
+    const allModules = [1, 2, 3, 4, 5, 6, 7, 8];
+    const builder: any = createDocumentBuilder(
+      doc.project.documentType,
+      this.prisma,
+      doc,
+      content,
+      lang,
+      { selectedModules: allModules, moduleOrder: allModules },
+      data,
+    );
+    const procedures = await builder.getModule4Procedures();
+    const modules = lang === 'fr' ? content.modules_fr : content.modules_en;
+    const module2 = (modules || []).find((m: any) => m.moduleNumber === 2);
+    const phoneSections = builder.mergeModule2SavedData(module2?.sections || [], content.module2);
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true, companyLogoFullB64: true, companyLogoB64: true },
+    });
+    const building = doc.project.building || {};
+    const isFr = lang === 'fr';
+    const day = (iso: string | null | undefined) =>
+      iso ? new Date(iso).toLocaleDateString(isFr ? 'fr-CA' : 'en-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const docType = doc.project.documentType;
+    const versionLabel = approved && approval
+      ? isFr
+        ? `${docType} — version approuvée v${approval.versionNumber}${approval.approvedAt ? ` du ${day(approval.approvedAt)}` : ''}`
+        : `${docType === 'PMU' ? 'ERP' : 'FSP'} — approved version v${approval.versionNumber}${approval.approvedAt ? `, ${day(approval.approvedAt)}` : ''}`
+      : isFr
+        ? `Aperçu — ${docType} en cours, non approuvé`
+        : 'Preview — plan in progress, not approved';
+
+    const input = {
+      lang,
+      buildingName: building.name || doc.project.name,
+      buildingAddress: [building.address, building.city, building.province].filter(Boolean).join(', '),
+      clientName: doc.project.client?.name || '',
+      clientLogo: doc.project.client?.logoBase64 || null,
+      orgName: organization?.name || null,
+      orgLogo: organization?.companyLogoFullB64 || organization?.companyLogoB64 || null,
+      procedures,
+      phoneSections,
+      config: content.config || {},
+      versionLabel,
+      approved,
+    };
+
+    const pdf = await withHardenedPdfBrowser(async (browser) => {
+      const page = await browser.newPage();
+      const render = async (html: string) => {
+        await page.setContent(html, { waitUntil: 'load' });
+        return Buffer.from(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+      };
+      const pages = await buildFlipchartPages(input, async (html) => (await PDFDocument.load(await render(html))).getPageCount());
+      const out = await PDFDocument.create();
+      out.setTitle(isFr ? `Flipchart du coordonnateur — ${input.buildingName}` : `Coordinator flipchart — ${input.buildingName}`);
+      out.setProducer('CORO');
+      for (const p of pages) {
+        const src = await PDFDocument.load(await render(p.html));
+        const [copied] = await out.copyPages(src, [0]);
+        out.addPage(copied);
+      }
+      return Buffer.from(await out.save());
+    });
+    const safe = (project.name || 'plan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return { pdf, approved, filename: `${safe}-Flipchart-${lang.toUpperCase()}.pdf` };
   }
 
   /**
