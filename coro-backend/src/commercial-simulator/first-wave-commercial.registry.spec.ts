@@ -29,6 +29,8 @@ describe('first-wave commercial structure registry', () => {
       'CORO_EXCLUSIVITY_ANNUAL',
       'CORO_SENTINELLE_SITE_ANNUAL',
       'CORO_SENTINELLE_ACTIVATION',
+      'CORO_SENTINELLE_ADDITIONAL_KIOSK',
+      'CORO_TRAVEL_KM',
     ]);
     expect(JSON.stringify(FIRST_WAVE_COST_ASSUMPTIONS)).not.toMatch(
       /amount|price|rate|productivity/i,
@@ -70,6 +72,8 @@ describe('first-wave commercial structure registry', () => {
       CORO_EXCLUSIVITY_ANNUAL: 'OTHER_RECURRING',
       CORO_SENTINELLE_SITE_ANNUAL: 'SAAS',
       CORO_SENTINELLE_ACTIVATION: 'IMPLEMENTATION',
+      CORO_SENTINELLE_ADDITIONAL_KIOSK: 'IMPLEMENTATION',
+      CORO_TRAVEL_KM: 'OTHER_ONE_TIME',
       DOCUMENT_COMPLIANCE_SENIOR_REVIEW_HOUR: 'PROFESSIONAL_SERVICE',
     });
     expect(() =>
