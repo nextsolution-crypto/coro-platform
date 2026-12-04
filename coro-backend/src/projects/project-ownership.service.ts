@@ -10,7 +10,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import type { AdviserActor } from '../auth/project-access';
 
 /** Tâches encore ouvertes : elles suivent le projet chez le nouveau propriétaire. */
-export const CLOSED_TASK_STATUSES = ['fait', 'termine', 'annule'];
+export const CLOSED_TASK_STATUSES = ['fait', 'termine', 'terminee', 'annule', 'annulee'];
 export const MAX_TRANSFERS = 200;
 
 /**

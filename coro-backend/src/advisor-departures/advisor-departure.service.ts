@@ -40,7 +40,7 @@ export const REASSIGNABLE_SECTIONS = [
 export type DepartureSection = (typeof REASSIGNABLE_SECTIONS)[number];
 
 const ADVISER_ROLES = ['ADMIN', 'SUPER_ADMIN', 'OPERATOR'] as const;
-const CLOSED_ACTIVITY_STATUSES = ['fait', 'annule', 'termine'];
+const CLOSED_ACTIVITY_STATUSES = ['fait', 'termine', 'terminee', 'annule', 'annulee'];
 const OPEN_CORRECTIVE_STATUSES = ['PLANNED', 'IN_PROGRESS'];
 const MAX_ITEMS = 300;
 
