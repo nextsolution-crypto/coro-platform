@@ -314,6 +314,27 @@ export class ExportService {
 
     const pdf = await withHardenedPdfBrowser(async (browser) => {
       const page = await browser.newPage();
+      // Logo réduit une fois : sinon l'image d'origine est intégrée à chaque page (PDF de 30 Mo).
+      const shrinkLogo = async (src: string | null): Promise<string | null> => {
+        if (!src || !src.startsWith('data:image/')) return src;
+        try {
+          await page.setViewport({ width: 900, height: 400, deviceScaleFactor: 1 });
+          await page.setContent(
+            `<html><body style="margin:0;background:transparent"><img id="l" src="${src.replace(/"/g, '&quot;')}" style="display:block;max-width:720px;max-height:300px"/></body></html>`,
+            { waitUntil: 'load' },
+          );
+          const img = await page.$('#l');
+          const box = img ? await img.boundingBox() : null;
+          if (!img || !box || box.width < 2 || box.height < 2) return src;
+          const png = await img.screenshot({ type: 'png', omitBackground: true });
+          const small = `data:image/png;base64,${Buffer.from(png).toString('base64')}`;
+          return small.length < src.length ? small : src;
+        } catch {
+          return src;
+        }
+      };
+      input.clientLogo = await shrinkLogo(input.clientLogo);
+      input.orgLogo = await shrinkLogo(input.orgLogo);
       const render = async (html: string) => {
         await page.setContent(html, { waitUntil: 'load' });
         return Buffer.from(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
