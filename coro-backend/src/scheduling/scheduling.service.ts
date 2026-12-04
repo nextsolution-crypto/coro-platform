@@ -11,6 +11,7 @@ import {
   scheduleRanges,
   uncovered,
 } from '../work-schedules/work-schedule-time';
+import { unavailableFrom } from '../advisor-departures/advisor-departure.dates';
 
 export type AvailabilityStatus =
   | 'AVAILABLE'
@@ -479,6 +480,28 @@ export class SchedulingService {
         timeZone: absence.timeZone,
         label: 'Indisponible',
         reason: 'Indisponible',
+      });
+    }
+    // Départ planifié : plus disponible après son dernier jour.
+    const departures =
+      (await db.advisorDeparture?.findMany({
+        where: { organizationId: input.organizationId, userId: { in: input.userIds }, status: 'PLANNED' },
+        select: { id: true, userId: true, lastDay: true },
+      })) ?? [];
+    for (const departure of departures) {
+      const result = results.get(departure.userId);
+      const from = unavailableFrom(departure.lastDay);
+      if (!result || input.endUtc <= from) continue;
+      const day = departure.lastDay.toISOString().slice(0, 10);
+      result.conflicts.push({
+        severity: 'BLOCKED',
+        source: 'USER_UNAVAILABILITY',
+        sourceId: departure.id,
+        startUtc: from,
+        endUtc: input.endUtc,
+        timeZone: 'America/Toronto',
+        label: 'Départ prévu',
+        reason: `Départ prévu : dernier jour le ${day}`,
       });
     }
     for (const [userId, result] of results) {

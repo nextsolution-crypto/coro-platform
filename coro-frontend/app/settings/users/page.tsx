@@ -10,6 +10,8 @@ import AppLayout from "@/components/layout/AppLayout";
 import WorkScheduleEditorPanel from "@/components/WorkScheduleEditorPanel";
 import InfoTip from '@/components/ui/InfoTip';
 import ProjectTransferModal from "@/components/team/ProjectTransferModal";
+import PlanDepartureModal from "@/components/team/PlanDepartureModal";
+import { PlannedDeparture, daysLeftLabel, departurePath, formatDay } from "@/lib/advisor-departures";
 import { confirmAction, promptAction } from '@/lib/confirm-dialog';
 import { toast } from '@/lib/toast';
 
@@ -105,6 +107,8 @@ export default function TeamUsersPage() {
   const [savingDisplay, setSavingDisplay] = useState(false);
   // Répartir les projets : null = fermé, "" = ouvert sans conseiller choisi.
   const [transferFrom, setTransferFrom] = useState<string | null>(null);
+  const [departures, setDepartures] = useState<PlannedDeparture[]>([]);
+  const [planningFor, setPlanningFor] = useState<TeamUser | null>(null);
 
   const [form, setForm] = useState({
     firstName: "",
@@ -137,6 +141,8 @@ export default function TeamUsersPage() {
       ]);
       setUsers(usersRes.data);
       setBuildings(buildingsRes.data);
+      // Départs planifiés : best effort, la page reste utile sans eux.
+      api.get("/advisor-departures").then((r) => setDepartures(r.data ?? [])).catch(() => setDepartures([]));
 
       const limits: Record<string, number | null> = {
         ESSAI_GRATUIT: 1,
@@ -275,6 +281,21 @@ export default function TeamUsersPage() {
   const handleToggleActive = async (userId: string, isActive: boolean) => {
     let reason: string | undefined;
     if (!isActive) {
+      const remaining = await remainingFor(userId);
+      if (remaining > 0) {
+        const member = users.find((m) => m.id === userId);
+        const openPlan = await confirmAction({
+          title: "Éléments encore rattachés",
+          message: `${member ? `${member.firstName} ${member.lastName}` : "Ce membre"} a encore ${remaining} élément${remaining > 1 ? "s" : ""} à son nom (projets, rendez-vous, tâches…). Ouvrez le plan de départ pour les réattribuer avant de désactiver le compte.`,
+          confirmLabel: "Ouvrir le plan de départ",
+          cancelLabel: "Désactiver quand même",
+          danger: false,
+        });
+        if (openPlan) {
+          router.push(departurePath(userId));
+          return;
+        }
+      }
       const enteredReason = await promptAction({
         title: "Désactiver le membre",
         message: "Indiquez le motif de la désactivation. Ce motif sera conservé dans le journal d’audit.",
@@ -296,7 +317,6 @@ export default function TeamUsersPage() {
         reason,
       });
       await fetchData();
-      if (!isActive) await offerTransfer(userId);
     } catch (err: unknown) {
       console.error(err);
       const message =
@@ -308,21 +328,13 @@ export default function TeamUsersPage() {
     }
   };
 
-  // Après une désactivation : proposer de répartir les projets restés à son nom.
-  const offerTransfer = async (userId: string) => {
+  // Nombre d'éléments encore rattachés au membre (0 si l'inventaire est indisponible).
+  const remainingFor = async (userId: string) => {
     try {
-      const res = await api.get(`/projects/ownership/${userId}`);
-      const active = (res.data?.projects ?? []).filter((p: { status: string }) => p.status !== "ARCHIVED").length;
-      if (!active) return;
-      const name = res.data?.owner?.name || "Ce membre";
-      const ok = await confirmAction({
-        title: "Projets à répartir",
-        message: `${name} est encore propriétaire de ${active} projet${active > 1 ? "s" : ""}. Voulez-vous les répartir maintenant ?`,
-        confirmLabel: "Répartir les projets",
-      });
-      if (ok) setTransferFrom(userId);
+      const res = await api.get(`/advisor-departures/users/${userId}`);
+      return Number(res.data?.total ?? 0);
     } catch {
-      // Best effort : la désactivation est déjà faite.
+      return 0;
     }
   };
 
@@ -405,6 +417,25 @@ export default function TeamUsersPage() {
           />
         )}
       </div>
+      {departures.length > 0 && (
+        <div className="rounded-md p-4 mb-6" style={{ backgroundColor: "#FEF9E7", border: "1px solid #FAD7A0" }}>
+          <p className="text-sm font-semibold" style={{ color: "#7D6608" }}>Départs planifiés</p>
+          <ul className="mt-2 space-y-2">
+            {departures.map((d) => (
+              <li key={d.userId} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm" style={{ color: "#7D6608" }}>
+                <span>
+                  <strong>{d.name}</strong> — dernier jour le {formatDay(d.lastDay)} ({daysLeftLabel(d.daysLeft)}) ·{" "}
+                  {d.remaining ? `${d.remaining} élément${d.remaining > 1 ? "s" : ""} à réattribuer` : "tout est réattribué"}
+                </span>
+                <button type="button" onClick={() => router.push(departurePath(d.userId))}
+                  className="text-xs font-medium px-3 py-2 rounded" style={{ border: "1px solid #C0392B", color: "#C0392B", backgroundColor: "#FFFFFF" }}>
+                  Ouvrir le plan de départ
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h2 className="text-2xl font-semibold" style={{ color: "#2C3E50" }}>
@@ -557,6 +588,16 @@ export default function TeamUsersPage() {
             >
               Accès CORO Display
             </button>
+            {u.id !== user?.id && (
+              <button
+                type="button"
+                onClick={() => !u.isActive || departures.some((d) => d.userId === u.id) ? router.push(departurePath(u.id)) : setPlanningFor(u)}
+                className="mt-2 min-h-11 w-full rounded px-3 py-2 text-sm font-medium"
+                style={{ border: "1px solid #F5B7B1", color: "#C0392B" }}
+              >
+                {!u.isActive ? "Éléments rattachés" : departures.some((d) => d.userId === u.id) ? "Plan de départ" : "Planifier un départ"}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -654,6 +695,28 @@ export default function TeamUsersPage() {
                   </button>
                   {u.id !== user?.id && (
                     <div className="flex items-center justify-end gap-2">
+                      {u.isActive && (
+                        <button
+                          type="button"
+                          onClick={() => departures.some((d) => d.userId === u.id) ? router.push(departurePath(u.id)) : setPlanningFor(u)}
+                          className="text-xs font-medium px-3 py-1.5 rounded transition-colors whitespace-nowrap"
+                          style={{ border: "1px solid #F5B7B1", color: "#C0392B" }}
+                          title="Planifier le départ et réattribuer ce qui lui est rattaché"
+                        >
+                          {departures.some((d) => d.userId === u.id) ? "Plan de départ" : "Départ…"}
+                        </button>
+                      )}
+                      {!u.isActive && (
+                        <button
+                          type="button"
+                          onClick={() => router.push(departurePath(u.id))}
+                          className="text-xs font-medium px-3 py-1.5 rounded transition-colors whitespace-nowrap"
+                          style={{ border: "1px solid #DEE2E6", color: "#6C757D" }}
+                          title="Voir et réattribuer ce qui lui est encore rattaché"
+                        >
+                          Éléments rattachés
+                        </button>
+                      )}
                       <button
                         onClick={() => handleResendInvite(u)}
                         className="text-xs font-medium px-3 py-1.5 rounded transition-colors whitespace-nowrap"
@@ -1003,6 +1066,14 @@ export default function TeamUsersPage() {
             </div>
           </div>
         </div>
+      )}
+      {planningFor && (
+        <PlanDepartureModal
+          advisor={planningFor}
+          members={users}
+          onClose={() => setPlanningFor(null)}
+          onSaved={() => { const id = planningFor.id; setPlanningFor(null); router.push(departurePath(id)); }}
+        />
       )}
       {transferFrom !== null && (
         <ProjectTransferModal

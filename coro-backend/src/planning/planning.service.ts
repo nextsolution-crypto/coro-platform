@@ -33,6 +33,7 @@ import {
   planningRequestFingerprint,
   planningRequestLockKey,
 } from './planning-idempotency';
+import { unavailableFrom } from '../advisor-departures/advisor-departure.dates';
 
 type Actor = { userId: string; organizationId: string; role: string };
 const DAY = 86_400_000;
@@ -993,6 +994,35 @@ export class PlanningService {
       endUtc: Date;
       excludeBookingId: string;
     }> = [];
+    // Responsables désactivés ou partis : leur acceptation ne compte plus.
+    const assigneeIds = [
+      ...new Set(bookings.flatMap((b: any) => (b.assignments ?? []).map((a: any) => a.userId as string))),
+    ];
+    const [assigneeStates, plannedDepartures] = assigneeIds.length
+      ? await Promise.all([
+          this.prisma.user.findMany({
+            where: { organizationId: actor.organizationId, id: { in: assigneeIds } },
+            select: { id: true, isActive: true },
+          }),
+          this.prisma.advisorDeparture?.findMany({
+            where: { organizationId: actor.organizationId, userId: { in: assigneeIds }, status: 'PLANNED' },
+            select: { userId: true, lastDay: true },
+          }) ?? Promise.resolve([]),
+        ])
+      : [[], []];
+    const inactiveIds = new Set(
+      (assigneeStates as Array<{ id: string; isActive?: boolean }>)
+        .filter((u) => u.isActive === false)
+        .map((u) => u.id),
+    );
+    const leavingFrom = new Map(
+      ((plannedDepartures ?? []) as Array<{ userId: string; lastDay: Date }>).map((d) => [
+        d.userId,
+        unavailableFrom(d.lastDay),
+      ]),
+    );
+    const gone = (userId: string, startUtc: Date) =>
+      inactiveIds.has(userId) || (leavingFrom.has(userId) && startUtc >= leavingFrom.get(userId)!);
     for (const booking of bookings) {
       if (!OPEN_BOOKING_STATUSES.includes(booking.status as any)) continue;
       let interval;
@@ -1009,8 +1039,11 @@ export class PlanningService {
       if (window.userIds && !assignments.length) continue;
       const relevant =
         !own || assignments.some((a) => a.userId === actor.userId);
+      const leadGone = booking.assignments.some(
+        (a) => a.role === 'LEAD' && a.status !== 'DECLINED' && gone(a.userId, interval.startUtc),
+      );
       const acceptedLead = booking.assignments.some(
-        (a) => a.role === 'LEAD' && a.status === 'ACCEPTED',
+        (a) => a.role === 'LEAD' && a.status === 'ACCEPTED' && !gone(a.userId, interval.startUtc),
       );
       const needsAction =
         booking.status === 'DEMANDEE' ||
@@ -1105,7 +1138,9 @@ export class PlanningService {
             groupId: booking.id,
             bookingId: booking.id,
             startUtc: interval.startUtc,
-            label: 'Aucun responsable accepté',
+            label: leadGone
+              ? 'Responsable désactivé ou parti — à réaffecter'
+              : 'Aucun responsable accepté',
             clientId: booking.project.clientId,
             buildingId: booking.project.buildingId,
             projectId: booking.projectId,

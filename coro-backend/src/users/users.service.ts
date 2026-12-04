@@ -765,6 +765,11 @@ export class UsersService {
           where: { id: userId },
           data: { resetToken: null, resetTokenExpiry: null },
         });
+        // Le plan de départ est clos par la désactivation (faite à la main par un administrateur).
+        await tx.advisorDeparture?.updateMany({
+          where: { userId, organizationId, status: 'PLANNED' },
+          data: { status: 'COMPLETED', completedAt: new Date() },
+        });
         await tx.organizationUserInvitationEvent.updateMany({
           where: {
             userId,

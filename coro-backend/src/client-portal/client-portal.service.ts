@@ -2645,6 +2645,55 @@ export class ClientPortalService {
       });
     }
 
+    // Changement de conseiller sur un rendez-vous à venir (départ ou réaffectation, 14 jours).
+    const reassignments = await this.prisma.bookingNotification.findMany({
+      where: {
+        type: 'reassignation',
+        sentAt: { gte: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000) },
+        booking: {
+          projectId: { in: projects.map((p) => p.id) },
+          status: { in: ['DEMANDEE', 'CONFIRMEE', 'REPORTEE', 'REASSIGNEE'] },
+        },
+      },
+      select: {
+        id: true, sentAt: true,
+        booking: {
+          select: {
+            id: true, projectId: true, requestedDate: true, reportedDate: true,
+            assignedUser: { select: { firstName: true, lastName: true } },
+            activity: { select: { label: true, customLabel: true } },
+            project: { select: { building: { select: { name: true, timeZone: true } } } },
+          },
+        },
+      },
+      orderBy: { sentAt: 'desc' },
+      take: 20,
+    });
+    const seenReassigned = new Set<string>();
+    for (const r of reassignments) {
+      const b = r.booking;
+      if (seenReassigned.has(b.id)) continue;
+      seenReassigned.add(b.id);
+      const date = b.reportedDate ?? b.requestedDate;
+      if (date < now) continue;
+      const when = date.toLocaleString('fr-CA', {
+        day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+        timeZone: b.project?.building?.timeZone || 'America/Toronto',
+      });
+      const advisorName = `${b.assignedUser?.firstName ?? ''} ${b.assignedUser?.lastName ?? ''}`.trim();
+      notifications.push({
+        id: `advisor-change-${b.id}`,
+        type: 'ADVISOR_CHANGED',
+        priority: 'MEDIUM',
+        title: 'Changement de conseiller',
+        message: `${b.activity?.customLabel || b.activity?.label || 'Rendez-vous'} — ${when}${advisorName ? ` · avec ${advisorName}` : ''}`,
+        building: b.project?.building?.name || '',
+        projectId: b.projectId,
+        href: '/activities',
+        createdAt: r.sentAt,
+      });
+    }
+
     // CORO Display : suivi des demandes de mise en service du client (14 jours).
     const displayRequests = await this.prisma.displayServiceRequest.findMany({
       where: {

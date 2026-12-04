@@ -16,6 +16,6 @@ import { BookingEligibilityService } from './booking-eligibility.service';
     BookingAssignmentsService,
     BookingEligibilityService,
   ],
-  exports: [BookingsService],
+  exports: [BookingsService, BookingAssignmentsService],
 })
 export class BookingsModule {}
