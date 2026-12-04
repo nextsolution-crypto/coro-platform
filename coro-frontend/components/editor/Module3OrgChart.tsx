@@ -258,6 +258,8 @@ export default function Module3OrgChart({
   const onChange = useCallback((next: OrgRole[]) => onChangeProp?.(next), [onChangeProp]);
 
   const [editingRole, setEditingRole] = useState<OrgRole | null>(null);
+  // Rôle tout juste ajouté : « Annuler » le retire au lieu de laisser une case « NOUVEAU RÔLE ».
+  const [pendingNewId, setPendingNewId] = useState<string | null>(null);
   const [showInactiveState, setShowInactive] = useState(true);
   const showInactive = readOnly ? false : showInactiveState;
   const isFr = language === 'fr';
@@ -315,7 +317,14 @@ export default function Module3OrgChart({
   const handleSaveEdit = useCallback((updated: OrgRole) => {
     onChange(roles.map(r => r.id === updated.id ? updated : r));
     setEditingRole(null);
+    setPendingNewId(null);
   }, [roles, onChange]);
+
+  const handleCloseEdit = useCallback(() => {
+    if (editingRole && editingRole.id === pendingNewId) onChange(roles.filter(r => r.id !== pendingNewId));
+    setEditingRole(null);
+    setPendingNewId(null);
+  }, [editingRole, pendingNewId, roles, onChange]);
 
   const handleAddRole = useCallback((column: 'left' | 'right' | 'full') => {
     const maxOrder = Math.max(0, ...roles.map(r => r.order)) + 1;
@@ -333,6 +342,7 @@ export default function Module3OrgChart({
       order: maxOrder,
     };
     onChange([...roles, newRole]);
+    setPendingNewId(newRole.id);
     setEditingRole(newRole);
   }, [roles, onChange]);
 
@@ -500,7 +510,7 @@ export default function Module3OrgChart({
         <EditRoleModal
           role={editingRole}
           onSave={handleSaveEdit}
-          onClose={() => setEditingRole(null)}
+          onClose={handleCloseEdit}
           language={language}
         />
       )}
