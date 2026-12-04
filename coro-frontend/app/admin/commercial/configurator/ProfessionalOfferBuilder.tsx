@@ -34,6 +34,8 @@ type DraftState = {
   exclusivity: boolean;
   sentinelleSites: string;
   sentinelleActivation: boolean;
+  sentinelleExtraKiosks: string;
+  travelKm: string;
   exclusivityDomains: string[];
   exclusivityTerritory: string;
   exclusivityTermYears: string;
@@ -142,6 +144,8 @@ export function ProfessionalOfferBuilder({
     validHours(draft.deliveryHours) &&
     validHours(draft.seniorHours) &&
     validSiteCount(draft.sentinelleSites) &&
+    validSiteCount(draft.sentinelleExtraKiosks) &&
+    validSiteCount(draft.travelKm) &&
     (!draft.founder || validFounderPercent(draft.founderPercent)) &&
     (!draft.exclusivity || draft.exclusivityDomains.length > 0);
 
@@ -207,6 +211,13 @@ export function ProfessionalOfferBuilder({
   const exclusivityLine = line(PROFESSIONAL_COMPONENTS.exclusivity);
   const sentinelleLine = line(PROFESSIONAL_COMPONENTS.sentinelle);
   const activationLine = line(PROFESSIONAL_COMPONENTS.sentinelleActivation);
+  const extraKioskLine = line(PROFESSIONAL_COMPONENTS.sentinelleExtraKiosk);
+  const travelLine = line(PROFESSIONAL_COMPONENTS.travelKm);
+  const sellsExtraKiosk = hasComponent(
+    catalog,
+    PROFESSIONAL_COMPONENTS.sentinelleExtraKiosk,
+  );
+  const sellsTravel = hasComponent(catalog, PROFESSIONAL_COMPONENTS.travelKm);
   const siteLimit = includedSiteLimit(catalog, customerType.annual);
   const extraSites = additionalSites(
     catalog,
@@ -483,9 +494,46 @@ export function ProfessionalOfferBuilder({
                       })
                     }
                   />
-                  Mise en service par site
+                  Mise en service par site (première borne)
                 </label>
               )}
+              {Number(draft.sentinelleSites) > 0 &&
+                draft.sentinelleActivation &&
+                (sellsExtraKiosk || sellsTravel) && (
+                  <div className="mt-3 grid gap-2">
+                    {sellsExtraKiosk && (
+                      <label className="flex items-center gap-2">
+                        <input
+                          aria-label="Bornes additionnelles"
+                          inputMode="numeric"
+                          value={draft.sentinelleExtraKiosks}
+                          onChange={(event) =>
+                            setDraft({
+                              ...draft,
+                              sentinelleExtraKiosks: event.target.value,
+                            })
+                          }
+                          className="w-24 rounded border p-2"
+                        />
+                        bornes additionnelles (au-delà d’une par site)
+                      </label>
+                    )}
+                    {sellsTravel && (
+                      <label className="flex items-center gap-2">
+                        <input
+                          aria-label="Kilomètres de déplacement"
+                          inputMode="numeric"
+                          value={draft.travelKm}
+                          onChange={(event) =>
+                            setDraft({ ...draft, travelKm: event.target.value })
+                          }
+                          className="w-24 rounded border p-2"
+                        />
+                        km de déplacement (aller-retour)
+                      </label>
+                    )}
+                  </div>
+                )}
               {sentinelleLine && (
                 <p className="mt-2 text-xs text-slate-500">
                   {moneyMinor(sentinelleLine.offeredUnitAmountMinor)} / site /
@@ -493,6 +541,12 @@ export function ProfessionalOfferBuilder({
                   {moneyMinor(sentinelleLine.offeredExtendedAmountMinor)} / an
                   {activationLine
                     ? ` · Mise en service : ${moneyMinor(activationLine.offeredExtendedAmountMinor)}`
+                    : ""}
+                  {extraKioskLine
+                    ? ` · Bornes additionnelles : ${moneyMinor(extraKioskLine.offeredExtendedAmountMinor)}`
+                    : ""}
+                  {travelLine
+                    ? ` · Déplacement : ${moneyMinor(travelLine.offeredExtendedAmountMinor)}`
                     : ""}
                 </p>
               )}
