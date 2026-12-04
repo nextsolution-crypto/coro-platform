@@ -78,6 +78,11 @@ export interface AlignableMember {
  * même rôle et du même horaire. Les rôles inactifs disparaissent de la liste ;
  * les rôles ajoutés directement dans la liste des membres sont gardés.
  */
+/** Rôle créé dans l'organigramme (custom_xxx), pas dans le tableau 3.2 (custom_role_xxx). */
+function isDeletedChartRole(roleId: string): boolean {
+  return roleId.startsWith('custom_') && !roleId.startsWith('custom_role_');
+}
+
 export function alignMembers<M extends AlignableMember>(
   members: M[],
   roles: Array<{ id: string; label: string; label_en: string; isActive?: boolean }>,
@@ -85,8 +90,9 @@ export function alignMembers<M extends AlignableMember>(
 ): AlignableMember[] {
   const known = new Set(roles.map((r) => r.id));
   // Rôles ajoutés directement dans la liste des membres (absents de l'organigramme) : gardés.
+  // Un rôle personnalisé supprimé de l'organigramme (custom_xxx) ne survit pas dans le tableau.
   const tableOnly = members
-    .filter((m) => !known.has(m.roleId))
+    .filter((m) => !known.has(m.roleId) && !isDeletedChartRole(m.roleId))
     .filter((m, i, all) => all.findIndex((x) => x.roleId === m.roleId) === i)
     .map((m) => ({ id: m.roleId, label: m.roleLabel, label_en: m.roleLabel_en, isActive: true }));
   const active = [...roles, ...tableOnly].filter((r) => r.isActive !== false && r.id !== 'sys_agent_liaison');

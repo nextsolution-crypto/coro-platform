@@ -42,4 +42,15 @@ describe('Quarts de l’équipe d’urgence', () => {
     expect(out.filter((m) => m.roleId === 'custom_role_x')).toHaveLength(2);
     expect(out.find((m) => m.roleId === 'custom_role_x' && m.schedule === 'semaine')).toMatchObject({ shift: 'jour', personneDesignee: 'Luc' });
   });
+
+  it('retire les lignes d’un rôle personnalisé supprimé de l’organigramme', () => {
+    const roles = [{ id: 'sys_epi', label: 'EPI', label_en: 'FRT' }];
+    const members = [
+      { id: 'a', roleId: 'custom_abc1234', roleLabel: 'Essai', roleLabel_en: 'Test', shift: 'jour', schedule: 'semaine' as const, personneDesignee: '', substitut: '' },
+      { id: 'b', roleId: 'custom_role_x', roleLabel: 'Tableau', roleLabel_en: 'Table', shift: 'jour', schedule: 'semaine' as const, personneDesignee: 'Luc', substitut: '' },
+    ];
+    const out = alignMembers(members, roles, shiftDefs([], ['jour']));
+    expect(out.some((m) => m.roleId === 'custom_abc1234')).toBe(false);
+    expect(out.filter((m) => m.roleId === 'custom_role_x')).toHaveLength(2);
+  });
 });
