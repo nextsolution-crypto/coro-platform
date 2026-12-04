@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-03.8';
+export const MANUAL_VERSION = '2026-12-04.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2482,12 +2482,13 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Administration',
     internal,
     '/settings/users',
-    ['équipe', 'membre', 'utilisateur', 'invitation', 'inviter', 'rôle', 'administrateur', 'opérateur', 'désactiver', 'licence', 'display', 'horaire'],
+    ['équipe', 'membre', 'utilisateur', 'invitation', 'inviter', 'rôle', 'administrateur', 'opérateur', 'désactiver', 'licence', 'display', 'horaire', 'transférer', 'répartir', 'propriétaire', 'départ'],
     'Inviter un conseiller, choisir son rôle, renvoyer une invitation ou désactiver un compte.',
     [
       'Ouvrez Administration puis Équipe, et utilisez + Ajouter un membre : prénom, nom, courriel et rôle (Conseiller ou Administrateur).',
       'Une invitation sécurisée est envoyée. Le membre choisit lui-même son mot de passe depuis un lien temporaire. Utilisez Renvoyer si le lien a expiré.',
-      'Pour retirer un accès, désactivez le membre : un motif est obligatoire.',
+      'Pour retirer un accès, désactivez le membre : un motif est obligatoire. S’il est encore propriétaire de projets, CORO propose de les répartir aussitôt.',
+      'Utilisez Répartir les projets pour transférer les projets d’un conseiller (départ, réorganisation) : choisissez le conseiller actuel, puis le nouveau propriétaire de chaque projet. Cochez plusieurs projets et utilisez Appliquer à la sélection pour les attribuer d’un coup. Le bouton Transférer fait tout en une seule fois.',
       'Pour CORO Display, utilisez Configurer Display : choisissez le profil (créateur et mise à jour, ou réviseur et approbateur), les bâtiments autorisés et une justification d’au moins 10 caractères.',
       'Cochez Coordination planification pour un membre qui planifie et affecte les activités de toute l’équipe sans être administrateur : il voit et gère toute la planification, l’équipe des clients et tous les projets, même en visibilité Restreinte.',
       'Dans Horaire et indisponibilités d’un conseiller, choisissez un membre pour régler ses heures de base et ses absences, utilisées par la planification.',
@@ -2498,6 +2499,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Le nombre de membres est limité par votre licence; au-delà, contactez CORO.',
       'Les droits d’urgence ne se délèguent pas depuis cette page.',
+      'Lors d’un transfert, les tâches non terminées du conseiller et son rôle de responsable du mandat suivent le projet (case cochée par défaut). Les tâches terminées et les heures saisies restent à son nom. Chaque nouveau propriétaire reçoit une notification et chaque changement est noté au journal d’audit.',
+      'Si un projet a changé de propriétaire entre-temps, le transfert est refusé en entier : rechargez la liste et recommencez.',
       'Modifier vos propres droits ferme votre session : reconnectez-vous pour les charger.',
     ],
   ),

@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import AppLayout from "@/components/layout/AppLayout";
 import WorkScheduleEditorPanel from "@/components/WorkScheduleEditorPanel";
 import InfoTip from '@/components/ui/InfoTip';
+import ProjectTransferModal from "@/components/team/ProjectTransferModal";
 import { confirmAction, promptAction } from '@/lib/confirm-dialog';
 import { toast } from '@/lib/toast';
 
@@ -102,6 +103,8 @@ export default function TeamUsersPage() {
   const [displayBuildingIds, setDisplayBuildingIds] = useState<string[]>([]);
   const [displayReason, setDisplayReason] = useState("");
   const [savingDisplay, setSavingDisplay] = useState(false);
+  // Répartir les projets : null = fermé, "" = ouvert sans conseiller choisi.
+  const [transferFrom, setTransferFrom] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     firstName: "",
@@ -293,6 +296,7 @@ export default function TeamUsersPage() {
         reason,
       });
       await fetchData();
+      if (!isActive) await offerTransfer(userId);
     } catch (err: unknown) {
       console.error(err);
       const message =
@@ -301,6 +305,24 @@ export default function TeamUsersPage() {
           ? err.response.data.message
           : "Impossible de modifier le statut du membre.";
       toast(message, "error");
+    }
+  };
+
+  // Après une désactivation : proposer de répartir les projets restés à son nom.
+  const offerTransfer = async (userId: string) => {
+    try {
+      const res = await api.get(`/projects/ownership/${userId}`);
+      const active = (res.data?.projects ?? []).filter((p: { status: string }) => p.status !== "ARCHIVED").length;
+      if (!active) return;
+      const name = res.data?.owner?.name || "Ce membre";
+      const ok = await confirmAction({
+        title: "Projets à répartir",
+        message: `${name} est encore propriétaire de ${active} projet${active > 1 ? "s" : ""}. Voulez-vous les répartir maintenant ?`,
+        confirmLabel: "Répartir les projets",
+      });
+      if (ok) setTransferFrom(userId);
+    } catch {
+      // Best effort : la désactivation est déjà faite.
     }
   };
 
@@ -393,6 +415,7 @@ export default function TeamUsersPage() {
             {users.length !== 1 ? "s" : ""}
           </p>
         </div>
+        <div className="flex flex-col sm:flex-row gap-2">
         <button
           onClick={() => setShowModal(true)}
           disabled={maxUsers !== null && users.length >= maxUsers}
@@ -413,6 +436,15 @@ export default function TeamUsersPage() {
         >
           + Ajouter un membre
         </button>
+        <button
+          type="button"
+          onClick={() => setTransferFrom("")}
+          className="w-full sm:w-auto text-sm font-medium px-4 py-2 rounded"
+          style={{ border: "1px solid #C0392B", color: "#C0392B", backgroundColor: "#FFFFFF" }}
+        >
+          Répartir les projets
+        </button>
+        </div>
       </div>
 
       {maxUsers !== null && users.length >= maxUsers && (
@@ -971,6 +1003,13 @@ export default function TeamUsersPage() {
             </div>
           </div>
         </div>
+      )}
+      {transferFrom !== null && (
+        <ProjectTransferModal
+          members={users}
+          initialFromUserId={transferFrom || undefined}
+          onClose={() => setTransferFrom(null)}
+        />
       )}
     </AppLayout>
   );
