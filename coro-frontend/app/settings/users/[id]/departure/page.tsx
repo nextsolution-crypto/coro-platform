@@ -5,6 +5,7 @@ import Link from "next/link";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import AppLayout from "@/components/layout/AppLayout";
+import InfoTip from "@/components/ui/InfoTip";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/auth.store";
 import { confirmAction, promptAction } from "@/lib/confirm-dialog";
@@ -218,7 +219,7 @@ export default function DeparturePlanPage() {
       <Link href="/settings/users" className="text-sm" style={{ color: C.muted }}>← Équipe</Link>
       <div className="mt-3 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold" style={{ color: C.text }}>Plan de départ — {data.advisor.name}</h2>
+          <h2 className="text-2xl font-semibold" style={{ color: C.text }}>Plan de départ — {data.advisor.name} <InfoTip text="Tout ce qui est encore rattaché au conseiller, à confier à ses collègues avant son départ." manual="depart-conseiller" /></h2>
           {d ? (
             <p className="text-sm mt-1" style={{ color: C.muted }}>
               Dernier jour : <strong style={{ color: C.text }}>{formatDay(d.lastDay)}</strong> ({daysLeftLabel(d.daysLeft)})

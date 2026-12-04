@@ -5,6 +5,7 @@ import axios from "axios";
 import api from "@/lib/api";
 import { confirmAction } from "@/lib/confirm-dialog";
 import { toast } from "@/lib/toast";
+import InfoTip from "@/components/ui/InfoTip";
 
 export interface TransferMember {
   id: string;
@@ -171,7 +172,7 @@ export default function ProjectTransferModal({
     >
       <div className="w-full max-w-5xl rounded-md flex flex-col" style={{ backgroundColor: "#FFFFFF", maxHeight: "92vh" }}>
         <div className="p-5" style={{ borderBottom: "1px solid #E9ECEF" }}>
-          <h3 className="text-lg font-semibold" style={{ color: "#2C3E50" }}>Répartir les projets</h3>
+          <h3 className="text-lg font-semibold" style={{ color: "#2C3E50" }}>Répartir les projets <InfoTip text="Confier plusieurs projets d’un conseiller à un ou plusieurs collègues en une seule opération." manual="transfert-projets" /></h3>
           <p className="text-sm mt-1" style={{ color: "#6C757D" }}>
             Choisissez le nouveau propriétaire de chaque projet, ou cochez-en plusieurs pour les attribuer d’un coup. Tout est transféré en une seule fois.
           </p>

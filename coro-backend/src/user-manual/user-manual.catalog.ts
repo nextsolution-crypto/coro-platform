@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.2';
+export const MANUAL_VERSION = '2026-12-04.3';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -711,6 +711,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Sans le droit Coordination planification, vous planifiez les activités de vos propres projets.',
       'Une demande du client devient confirmée quand le responsable accepte l’affectation.',
+      'Un conseiller dont le départ est planifié apparaît « Indisponible — départ prévu » après son dernier jour : on ne peut plus lui confier d’activité à partir de cette date.',
+      'Un rendez-vous dont le responsable est désactivé ou parti ressort dans les actions requises (« Responsable désactivé ou parti — à réaffecter »); utilisez Réaffecter.',
     ],
   ),
   article(
@@ -1385,7 +1387,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'App conseiller : la cloche en haut de l’écran affiche le nombre de notifications non lues et les 8 dernières. Cliquez sur une notification pour ouvrir la ressource associée; utilisez Tout marquer comme lu.',
       'Ouvrez Notifications pour voir l’historique complet, page par page.',
-      'Portail client : ouvrez Notifications pour voir les documents à signer, les nouveaux documents approuvés, les mises à jour en préparation, les réponses à vos demandes de rendez-vous et les rendez-vous des 7 prochains jours. Cliquez sur une carte pour ouvrir le document ou vos activités.',
+      'Portail client : ouvrez Notifications pour voir les documents à signer, les nouveaux documents approuvés, les mises à jour en préparation, les réponses à vos demandes de rendez-vous, les rendez-vous des 7 prochains jours et les changements de conseiller sur vos rendez-vous à venir. Cliquez sur une carte pour ouvrir le document ou vos activités.',
     ],
     'Vous retrouvez l’information et son contexte autorisé.',
     [
@@ -1616,6 +1618,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Choisissez le projet concerné, le type d’activité, la date et l’heure souhaitées; ajoutez la durée, le nombre de participants et un commentaire au besoin.',
       'Envoyez. Votre conseiller vous contactera pour confirmer.',
       'Suivez l’état : En attente de confirmation, Activité confirmée, Modification en cours, Refusée (avec son motif), Complétée ou Annulée. Une nouvelle date proposée apparaît dans la demande.',
+      'Si votre conseiller change pour un rendez-vous à venir, la notification « Changement de conseiller » indique l’activité, la date et le nom du conseiller qui viendra.',
     ],
     'Votre demande est transmise et vous êtes avisé de chaque décision.',
     ['coro-client-portal/app/bookings/page.tsx'],
@@ -2474,6 +2477,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Si un conseiller a déjà un engagement confirmé sur ce créneau, CORO l’indique; vous pouvez affecter quand même en connaissance de cause.',
       'Sans LEAD actif, une nouvelle proposition est nécessaire.',
+      'Quand un conseiller quitte l’équipe, réattribuez ses réservations depuis son plan de départ (Équipe → Départ…) : le client est avisé du changement de conseiller sur son portail.',
     ],
   ),
   article(
@@ -2482,15 +2486,13 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Administration',
     internal,
     '/settings/users',
-    ['équipe', 'membre', 'utilisateur', 'invitation', 'inviter', 'rôle', 'administrateur', 'opérateur', 'désactiver', 'licence', 'display', 'horaire', 'transférer', 'répartir', 'propriétaire', 'départ', 'plan de départ', 'remplaçant', 'réattribuer'],
+    ['équipe', 'membre', 'utilisateur', 'invitation', 'inviter', 'rôle', 'administrateur', 'opérateur', 'désactiver', 'licence', 'display', 'horaire'],
     'Inviter un conseiller, choisir son rôle, renvoyer une invitation ou désactiver un compte.',
     [
       'Ouvrez Administration puis Équipe, et utilisez + Ajouter un membre : prénom, nom, courriel et rôle (Conseiller ou Administrateur).',
       'Une invitation sécurisée est envoyée. Le membre choisit lui-même son mot de passe depuis un lien temporaire. Utilisez Renvoyer si le lien a expiré.',
-      'Dès que vous connaissez la date de départ d’un conseiller, utilisez Départ… sur sa ligne : dernier jour de travail, remplaçant par défaut (facultatif) et motif. Un bandeau Départs planifiés indique alors ce qui reste à réattribuer.',
-      'Le Plan de départ liste tout ce qui lui est rattaché, par section : habilitations de projet, projets dont il est propriétaire, équipes clients, rendez-vous planifiés, activités, tâches ouvertes et actions correctives. Utilisez Tout attribuer à… pour remplir chaque ligne avec le remplaçant, ajustez les exceptions ligne par ligne ou par sélection, puis Réattribuer (par section) ou Tout réattribuer.',
-      'Pour retirer un accès, désactivez le membre : un motif est obligatoire. S’il a encore des éléments à son nom, CORO propose d’abord d’ouvrir son plan de départ. La désactivation reste toujours faite à la main par un administrateur.',
-      'Utilisez Répartir les projets pour transférer les projets d’un conseiller (départ, réorganisation) : choisissez le conseiller actuel, puis le nouveau propriétaire de chaque projet. Cochez plusieurs projets et utilisez Appliquer à la sélection pour les attribuer d’un coup. Le bouton Transférer fait tout en une seule fois.',
+      'Pour retirer un accès, désactivez le membre : un motif est obligatoire. S’il a encore des éléments à son nom (projets, rendez-vous, tâches…), CORO propose d’abord d’ouvrir son plan de départ. Voyez le chapitre « Préparer le départ d’un conseiller ».',
+      'Pour confier des projets à un autre conseiller sans départ (réorganisation, surcharge), utilisez Répartir les projets. Voyez le chapitre « Transférer des projets à un autre conseiller ».',
       'Pour CORO Display, utilisez Configurer Display : choisissez le profil (créateur et mise à jour, ou réviseur et approbateur), les bâtiments autorisés et une justification d’au moins 10 caractères.',
       'Cochez Coordination planification pour un membre qui planifie et affecte les activités de toute l’équipe sans être administrateur : il voit et gère toute la planification, l’équipe des clients et tous les projets, même en visibilité Restreinte.',
       'Dans Horaire et indisponibilités d’un conseiller, choisissez un membre pour régler ses heures de base et ses absences, utilisées par la planification.',
@@ -2501,13 +2503,71 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Le nombre de membres est limité par votre licence; au-delà, contactez CORO.',
       'Les droits d’urgence ne se délèguent pas depuis cette page.',
-      'Lors d’un transfert, les tâches non terminées du conseiller et son rôle de responsable du mandat suivent le projet (case cochée par défaut). Les tâches terminées et les heures saisies restent à son nom. Chaque nouveau propriétaire reçoit une notification et chaque changement est noté au journal d’audit.',
-      'Si un projet a changé de propriétaire entre-temps, le transfert est refusé en entier : rechargez la liste et recommencez.',
-      'Rendez-vous : la réattribution suit la règle du Planner. Si le remplaçant n’est pas disponible (conflit d’horaire) ou pas habilité sur le projet, la ligne est signalée et les autres passent. Transférez les habilitations en premier. Le nouveau responsable doit accepter, et le client voit « Changement de conseiller » dans ses notifications du portail.',
-      'Après son dernier jour, le conseiller ne peut plus être affecté à une activité. Dans le Planner, un rendez-vous dont le responsable est désactivé ou parti ressort dans les actions requises.',
-      'Les administrateurs reçoivent un rappel 14, 7 et 1 jour avant le départ, puis le jour même, tant qu’il reste des éléments à réattribuer.',
-      'Les quarts et suivis du Poste de sécurité se règlent dans le Poste de sécurité; le plan de départ les signale.',
       'Modifier vos propres droits ferme votre session : reconnectez-vous pour les charger.',
+    ],
+  ),
+  article(
+    'depart-conseiller',
+    'Préparer le départ d’un conseiller',
+    'Administration',
+    internal,
+    '/settings/users',
+    ['départ', 'plan de départ', 'quitte', 'démission', 'fin d’emploi', 'mutation', 'remplaçant', 'réattribuer', 'réaffecter', 'transférer', 'désactiver', 'dernier jour', 'passation'],
+    'Dès que la date est connue, voir tout ce qui est rattaché au conseiller qui part et le confier à ses collègues, sans rien oublier.',
+    [
+      'Ouvrez Administration puis Équipe. Sur la ligne du conseiller, utilisez Départ… : indiquez son dernier jour de travail, un remplaçant par défaut (facultatif) et le motif, conservé au journal d’audit. Utilisez Planifier le départ.',
+      'Le Plan de départ s’ouvre. Il liste, par section, tout ce qui est encore à son nom : habilitations de projet, projets dont il est propriétaire, équipes clients, rendez-vous planifiés, activités affectées, tâches ouvertes et actions correctives. Le compteur en haut indique combien d’éléments restent à réattribuer.',
+      'Pour aller vite, choisissez Tout attribuer à… (le remplaçant par défaut est proposé en premier) : chaque ligne est remplie avec ce conseiller. Ajustez ensuite les exceptions ligne par ligne, ou cochez plusieurs lignes et utilisez Appliquer à la sélection. Rien n’est encore modifié à cette étape.',
+      'Utilisez Réattribuer dans une section, ou Tout réattribuer pour toutes les sections d’un coup. CORO traite les sections dans l’ordre conseillé : les habilitations d’abord, puis les projets, les équipes clients, les rendez-vous, les activités, les tâches et les actions correctives.',
+      'Une ligne qui ne peut pas passer reste affichée en rouge avec la raison (par exemple : remplaçant pas disponible à ce moment). Les autres lignes passent quand même. Choisissez un autre conseiller pour cette ligne et réattribuez-la, ou réglez-la dans le Planner.',
+      'Jusqu’au départ, le bandeau Départs planifiés de la page Équipe rappelle la date et ce qui reste. Utilisez Ouvrir le plan de départ pour y revenir, Modifier le départ pour changer la date ou le remplaçant, ou Annuler le départ si le conseiller reste.',
+      'Quand le compteur arrive à zéro, utilisez Désactiver le compte (motif obligatoire). La désactivation est toujours faite à la main par un administrateur, à la date qui vous convient.',
+    ],
+    'Plus rien n’est à son nom : chaque projet, rendez-vous et tâche a un responsable actif, et le client sait qui vient.',
+    [
+      'coro-frontend/app/settings/users/[id]/departure/page.tsx',
+      'coro-frontend/components/team/PlanDepartureModal.tsx',
+      'coro-backend/src/advisor-departures/advisor-departure.service.ts',
+    ],
+    ['Rôle administrateur de l’organisation.'],
+    [
+      'Projets : le nouveau propriétaire peut modifier, soumettre et déverrouiller le projet. Le mandat et les tâches ouvertes du projet le suivent. Le transfert d’une section Projets se fait en entier ou pas du tout.',
+      'Rendez-vous : même règle que dans le Planner. CORO vérifie la disponibilité du remplaçant et son habilitation sur le projet; il doit ensuite accepter. Le client voit « Changement de conseiller » dans les notifications de son portail.',
+      'Habilitations : sur un projet où seuls certains conseillers peuvent être affectés, transférez l’habilitation avant les rendez-vous, sinon le remplaçant sera refusé.',
+      'Après son dernier jour, le conseiller apparaît « Indisponible — départ prévu » : on ne peut plus lui confier une activité. Dans le Planner, un rendez-vous dont le responsable est parti ou désactivé ressort dans les actions requises (« Responsable désactivé ou parti — à réaffecter »).',
+      'Les administrateurs reçoivent une notification 14 jours, 7 jours et 1 jour avant le départ, puis le jour même, tant qu’il reste des éléments à réattribuer.',
+      'Les quarts et suivis du Poste de sécurité ne se réattribuent pas ici : le plan les signale, réglez-les dans le Poste de sécurité. Ses accès (Poste de sécurité, CORO Display, coordination de la planification) prennent fin à la désactivation.',
+      'Ce qui est terminé reste à son nom pour l’historique : tâches faites, heures saisies, rapports signés, journal du projet. Chaque réattribution est notée au journal d’audit et chaque nouveau responsable est avisé.',
+      'Départ imprévu ou déjà passé : utilisez Éléments rattachés sur la ligne d’un membre désactivé, ou Désactiver puis Ouvrir le plan de départ. La page fonctionne aussi sans date de départ.',
+    ],
+  ),
+  article(
+    'transfert-projets',
+    'Transférer des projets à un autre conseiller',
+    'Administration',
+    internal,
+    '/settings/users',
+    ['transférer', 'transfert', 'répartir', 'propriétaire', 'changer de propriétaire', 'réorganisation', 'surcharge', 'lot', 'plusieurs projets'],
+    'Confier plusieurs projets d’un conseiller à un ou plusieurs collègues en une seule opération, sans ouvrir chaque fiche.',
+    [
+      'Ouvrez Administration puis Équipe et utilisez Répartir les projets.',
+      'Choisissez le conseiller actuel (actif ou désactivé). Ses projets s’affichent avec le type, l’année, le client, le bâtiment, le statut et le nombre de tâches ouvertes. Cochez Afficher les projets archivés au besoin.',
+      'Pour chaque projet, choisissez le nouveau propriétaire dans la liste de sa ligne. Pour en attribuer plusieurs d’un coup, cochez-les, choisissez le conseiller et utilisez Appliquer à la sélection.',
+      'Vérifiez le résumé en bas (par exemple « 4 → Mathieu · 2 → Mélanie ») et la case Transférer aussi les tâches non terminées, cochée par défaut.',
+      'Utilisez Transférer, puis confirmez. Tous les projets choisis changent de propriétaire en même temps.',
+      'Pour un seul projet, vous pouvez aussi changer le propriétaire depuis la fiche du projet (panneau de droite).',
+    ],
+    'Chaque projet a son nouveau propriétaire, qui est avisé et peut le modifier, le soumettre et le déverrouiller.',
+    [
+      'coro-frontend/components/team/ProjectTransferModal.tsx',
+      'coro-backend/src/projects/project-ownership.service.ts',
+    ],
+    ['Rôle administrateur de l’organisation.'],
+    [
+      'Le rôle de responsable du mandat suit le projet s’il appartenait au conseiller actuel. Ses tâches non terminées suivent si la case est cochée; les tâches terminées et les heures saisies restent à son nom.',
+      'Si un projet a changé de propriétaire entre-temps, le transfert est refusé en entier et rien n’est modifié : la liste se recharge, recommencez.',
+      'Chaque nouveau propriétaire reçoit une notification avec la liste de ses projets. Chaque changement est noté au journal d’audit.',
+      'Les rendez-vous déjà planifiés ne changent pas de responsable avec le projet : utilisez le plan de départ ou Réaffecter dans le Planner.',
     ],
   ),
   article(
