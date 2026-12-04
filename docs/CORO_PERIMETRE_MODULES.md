@@ -71,14 +71,14 @@
 | Services professionnels (implantation, revue senior) | — | Option facturée à part |
 | Exclusivité (domaines × territoire × durée) | — | Option (`exclusivity-pricing.registry.ts`) |
 
-## 5 bis. Grilles de prix du socle (CORO Professional, `professional-direct/v3`, 4 déc. 2026)
+## 5 bis. Grilles de prix du socle (CORO Professional, `professional-direct/v4`, 4 déc. 2026)
 
 Deux offres, chacune comprend tout le socle (sections 1 à 4, options exclues) :
 
 - **Propriétaire ou gestionnaire** : prix annuel selon le nombre de bâtiments (sites actifs). 1-3 : 2 400 $ · 4-10 : 4 500 $ · 11-20 : 6 500 $ · 21-30 : 8 000 $ · 31-45 : 11 000 $ · 46-60 : 14 000 $ · 61-75 : 16 500 $ · 76-100 : 20 500 $ · 101-125 : 24 000 $ · 126-150 : 27 000 $ · 151-175 : 30 000 $ · 176-200 : 33 000 $ · au-delà de 200 : + 150 $ par bâtiment.
-- **Firme-conseil** : prix annuel selon le nombre de mandats (projets) créés dans l’année. Jusqu’à 50 : 9 500 $ · 51-100 : 16 000 $ · 101-200 : 25 000 $ · au-delà de 200 : + 125 $ par mandat. Les clients de la firme ont le portail et le socle par l’abonnement de la firme.
+- **Firme-conseil** : prix annuel selon le nombre de mandats (projets) créés dans l’année. Jusqu’à 50 : 9 500 $ · 51-100 : 16 000 $ · 101-200 : 29 500 $ · au-delà de 200 : + 125 $ par mandat. Les clients de la firme ont le portail et le socle par l’abonnement de la firme.
 - **Règle** : un bâtiment est couvert soit par la firme, soit par l’abonnement direct du propriétaire. Le propriétaire paie lui-même s’il veut sa propre organisation ou des options (Sentinelle, Population, Display) ; la firme produit alors pour lui par les mandats partenaires.
-- **Client fondateur** : remise en % (1 à 50), saisie dans « Préparer une offre », appliquée aux abonnements récurrents (forfait, unités additionnelles, Sentinelle, exclusivité) ; implantation et heures de service au tarif. Elle est tracée dans l’offre (ligne par ligne) puis dans le contrat.
+- **Client fondateur** : remise en % (1 à 50), saisie dans « Préparer une offre », appliquée aux abonnements récurrents (forfait, unités additionnelles, Sentinelle) ; **l’exclusivité n’est jamais remisée** ; implantation et heures de service au tarif. Elle est tracée dans l’offre (ligne par ligne) puis dans le contrat.
 
 ## 6. Réservé au fondateur (Super Admin), jamais vendu
 
@@ -106,6 +106,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-04 | Grille v4 : tranche firmes-conseils 101-200 mandats à 29 500 $ (prix de base, la remise fondateur s’applique ensuite) ; l’exclusivité est exclue de la remise « client fondateur ». |
 | 2026-12-04 | Grille v3 : tranches 11-20 et 21-30, hausse progressive des grands portefeuilles, site additionnel à 150 $ ; grille firmes-conseils par mandat (9 500 / 16 000 / 25 000 $, + 125 $ au-delà de 200) ; remise « client fondateur » en % sur les abonnements. |
 | 2026-12-01 | Crédits de recommandation (250 $) déduits automatiquement, avant taxes, de la prochaine facture du client qui a recommandé ; remis en attente si la facture est annulée. |
 | 2026-12-01 | Futur module « Communication de masse municipale » inscrit aux priorités (distinct de Population). |

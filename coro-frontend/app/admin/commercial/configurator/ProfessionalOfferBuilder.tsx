@@ -419,8 +419,8 @@ export function ProfessionalOfferBuilder({
         </label>
         <p className="mt-1 text-slate-500">
           Remise appliquée aux abonnements récurrents (forfait, unités
-          additionnelles, Sentinelle, exclusivité). L’implantation et les
-          heures de service restent au tarif.
+          additionnelles, Sentinelle). L’exclusivité n’est jamais remisée ;
+          l’implantation et les heures de service restent au tarif.
         </p>
         {draft.founder && (
           <div className="mt-3 flex flex-wrap items-center gap-3">
