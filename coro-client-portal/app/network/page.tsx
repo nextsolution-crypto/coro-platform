@@ -14,7 +14,29 @@ import dynamic from "next/dynamic";
 import PortalLayout from "../components/PortalLayout";
 import { apiGet } from "../store/auth";
 import styles from "./network.module.css";
-import { attentionList, levelFor } from "./network-attention";
+import { attentionList, levelFor, type NetworkAttentionLevel } from "./network-attention";
+import {
+  DOCUMENT_STATES,
+  documentStateFor,
+  PROJECT_STATUS_LABELS,
+  type BuildingProject,
+} from "./network-documents";
+import type { NetworkMapBuilding } from "./NetworkMap";
+
+const ATTENTION_STYLE: Record<NetworkAttentionLevel, { label: string; color: string; glow: string }> = {
+  CRITICAL: { label: "Incident en cours", color: "#E74C3C", glow: "rgba(231,76,60,0.55)" },
+  ATTENTION: { label: "À surveiller", color: "#F39C12", glow: "rgba(243,156,18,0.5)" },
+  OK: { label: "Rien à signaler", color: "#27AE60", glow: "rgba(39,174,96,0.5)" },
+};
+
+type PortalBuilding = {
+  id: string;
+  name: string;
+  address?: string | null;
+  city?: string | null;
+  province?: string | null;
+  projects?: BuildingProject[];
+};
 
 const NetworkMap = dynamic(() => import("./NetworkMap"), { ssr: false });
 
@@ -73,6 +95,23 @@ export default function NetworkPage() {
   const [portfolioId, setPortfolioId] = useState("");
   const [regionId, setRegionId] = useState("");
   const [view, setView] = useState<"map" | "list">("map");
+  const [colorMode, setColorMode] = useState<"attention" | "documents">("attention");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<Record<string, PortalBuilding>>({});
+
+  // Plans de chaque bâtiment (ancienne page Carte) : état documentaire et fiche.
+  useEffect(() => {
+    let active = true;
+    void apiGet("/client-portal/buildings")
+      .then((rows: PortalBuilding[]) => {
+        if (!active || !Array.isArray(rows)) return;
+        setDocuments(Object.fromEntries(rows.map((row) => [row.id, row])));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -99,6 +138,20 @@ export default function NetworkPage() {
   }, [search, requestVersion, portfolioId, regionId]);
 
   const attention = data ? attentionList(data.items) : [];
+  const mapBuildings: NetworkMapBuilding[] = (data?.items ?? []).map((item) => {
+    if (colorMode === "documents") {
+      const state = documentStateFor(documents[item.id]?.projects);
+      const style = DOCUMENT_STATES[state];
+      return { id: item.id, name: item.name, latitude: item.latitude, longitude: item.longitude, color: style.color, glow: style.glow, urgent: state === "CHECK" };
+    }
+    const level = levelFor(item);
+    const style = ATTENTION_STYLE[level];
+    return { id: item.id, name: item.name, latitude: item.latitude, longitude: item.longitude, color: style.color, glow: style.glow, urgent: level === "CRITICAL" };
+  });
+  const legend = colorMode === "documents"
+    ? (["UP_TO_DATE", "IN_PROGRESS", "CHECK", "PARTIAL", "NONE"] as const).map((key) => ({ color: DOCUMENT_STATES[key].color, label: DOCUMENT_STATES[key].label }))
+    : (["CRITICAL", "ATTENTION", "OK"] as const).map((key) => ({ color: ATTENTION_STYLE[key].color, label: ATTENTION_STYLE[key].label }));
+  const selected = selectedId ? data?.items.find((item) => item.id === selectedId) ?? null : null;
 
   return (
     <PortalLayout>
@@ -244,34 +297,60 @@ export default function NetworkPage() {
 
         <section className={styles.mainColumn} aria-label="Carte et liste du parc">
         {!loading && data?.items.length ? (
-          <div style={{ display: "flex", gap: 6 }} role="tablist" aria-label="Affichage">
-            {(["map", "list"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="tab"
-                aria-selected={view === option}
-                onClick={() => setView(option)}
-                style={{ minHeight: 36, padding: "6px 14px", borderRadius: 4, border: "1px solid #DEE2E6", background: view === option ? "#2C3E50" : "#FFFFFF", color: view === option ? "#FFFFFF" : "#2C3E50", fontWeight: 600, cursor: "pointer" }}
-              >
-                {option === "map" ? "Carte" : "Liste"}
-              </button>
-            ))}
+          <div className={styles.mapBar}>
+            <div style={{ display: "flex", gap: 6 }} role="tablist" aria-label="Affichage">
+              {(["map", "list"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === option}
+                  onClick={() => setView(option)}
+                  className={view === option ? styles.toggleOn : styles.toggle}
+                >
+                  {option === "map" ? "Carte" : "Liste"}
+                </button>
+              ))}
+            </div>
+            {view === "map" && (
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }} role="radiogroup" aria-label="Colorer les bâtiments par">
+                <span style={{ fontSize: 13, color: "#6C757D" }}>Colorer par</span>
+                {([["attention", "Attention"], ["documents", "Documents"]] as const).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={colorMode === mode}
+                    onClick={() => setColorMode(mode)}
+                    className={colorMode === mode ? styles.toggleOn : styles.toggle}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : null}
 
         {!loading && data?.items.length && view === "map" ? (
-          <NetworkMap
-            buildings={data.items.map((item) => ({
-              id: item.id,
-              name: item.name,
-              latitude: item.latitude,
-              longitude: item.longitude,
-              level: levelFor(item),
-            }))}
-            onOpen={(path) => router.push(path)}
-            fill
-          />
+          <div className={styles.mapFrame}>
+            <NetworkMap
+              buildings={mapBuildings}
+              onSelect={(id) => setSelectedId(id)}
+              selectedId={selectedId}
+              legend={legend}
+              fill
+            />
+            {selected && (
+              <BuildingCard
+                building={selected}
+                portal={documents[selected.id]}
+                attention={ATTENTION_STYLE[levelFor(selected)]}
+                onClose={() => setSelectedId(null)}
+                onOpen={(path) => router.push(path)}
+              />
+            )}
+          </div>
         ) : null}
 
         {data && data.total > data.items.length && (
@@ -353,5 +432,74 @@ export default function NetworkPage() {
         </div>
       </main>
     </PortalLayout>
+  );
+}
+
+const STATUS_TONE: Record<string, string> = {
+  DRAFT: "#ADB5BD",
+  IN_PROGRESS: "#5DADE2",
+  REVIEW: "#F8C471",
+  VALIDATED: "#58D68D",
+  EXPORTED: "#C39BD3",
+};
+
+function BuildingCard({
+  building,
+  portal,
+  attention,
+  onClose,
+  onOpen,
+}: {
+  building: Building;
+  portal?: PortalBuilding;
+  attention: { label: string; color: string };
+  onClose: () => void;
+  onOpen: (path: string) => void;
+}) {
+  const projects = (portal?.projects ?? []).filter((project) => project.status !== "ARCHIVED");
+  const docState = DOCUMENT_STATES[documentStateFor(portal?.projects)];
+  const validated = projects.filter((project) => ["VALIDATED", "EXPORTED"].includes(project.status)).length;
+  const inProgress = projects.filter((project) => ["DRAFT", "IN_PROGRESS", "REVIEW"].includes(project.status)).length;
+  const id = encodeURIComponent(building.id);
+  return (
+    <aside className={styles.buildingCard} aria-label={`Fiche de ${building.name}`}>
+      <div className={styles.cardHead}>
+        <div style={{ minWidth: 0 }}>
+          <div className={styles.badges}>
+            <span style={{ color: attention.color }}>● {attention.label}</span>
+            <span style={{ color: docState.color }}>● {docState.label}</span>
+          </div>
+          <h2>{building.name}</h2>
+          <p>{[building.address, building.city, building.province].filter(Boolean).join(", ")}</p>
+        </div>
+        <button type="button" aria-label="Fermer la fiche du bâtiment" onClick={onClose} className={styles.close}>×</button>
+      </div>
+      <div className={styles.cardMetrics}>
+        <span><b>{projects.length}</b>Documents</span>
+        <span><b>{validated}</b>Validés</span>
+        <span><b>{inProgress}</b>En cours</span>
+      </div>
+      <div className={styles.cardDocs}>
+        {projects.length === 0 ? (
+          <p>Aucun plan pour ce bâtiment.</p>
+        ) : (
+          projects.map((project) => (
+            <button key={project.id} type="button" onClick={() => onOpen(`/documents/${encodeURIComponent(project.id)}`)}>
+              <span className={styles.docType}>{project.documentType ?? "Plan"}</span>
+              <span className={styles.docName}>
+                {project.name ?? project.documentType}
+                {project.year ? <small> · {project.year}</small> : null}
+              </span>
+              <span className={styles.docStatus} style={{ color: STATUS_TONE[project.status] ?? "#ADB5BD" }}>{PROJECT_STATUS_LABELS[project.status] ?? project.status}</span>
+            </button>
+          ))
+        )}
+      </div>
+      <div className={styles.cardActions}>
+        <button type="button" onClick={() => onOpen(`/buildings/${id}`)}>Ouvrir le bâtiment</button>
+        <button type="button" onClick={() => onOpen(`/sentinelle/${id}`)}>Registre</button>
+        <button type="button" onClick={() => onOpen(`/network/buildings/${id}`)}>Fiche Network</button>
+      </div>
+    </aside>
   );
 }
