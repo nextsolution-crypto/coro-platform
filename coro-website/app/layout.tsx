@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import './globals.css';
 
 const inter = localFont({
@@ -135,13 +136,15 @@ export const viewport: Viewport = {
   themeColor: '#FFFFFF',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Langue transmise par proxy.ts (?lang=en) ; français par défaut.
+  const lang = (await headers()).get('x-coro-locale') === 'en' ? 'en' : 'fr';
   return (
-    <html lang="fr" className={inter.variable}>
+    <html lang={lang} className={inter.variable}>
       <body>
         {children}
         <LegacyChrome />

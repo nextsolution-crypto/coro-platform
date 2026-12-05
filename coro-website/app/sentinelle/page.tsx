@@ -81,7 +81,7 @@ const copy = {
     { slug: 'comment-faire-decompte-occupants-evacuation', title: 'Décompte des occupants lors d’une évacuation' },
     { slug: 'registre-occupation-batiment-situation-urgence', title: 'Registre d’occupation d’un bâtiment : pourquoi est-il essentiel ?' },
     { slug: 'registre-papier-ou-numerique', title: 'Registre papier ou numérique pour vos occupants' },
-    { slug: 'gerer-visiteurs-contracteurs-evacuation', title: 'Visiteurs et contracteurs en évacuation' },
+    { slug: 'gerer-visiteurs-contracteurs-evacuation', title: 'Visiteurs et entrepreneurs en évacuation' },
     { slug: 'savoir-si-tout-le-monde-a-evacue-batiment', title: 'Comment vérifier qu’un bâtiment est évacué' },
     { slug: 'registre-occupation-evacuation-informations-a-recueillir', title: 'Registre d’occupation : quelles données recueillir ?' },
     { slug: 'qr-code-registre-visiteurs-enregistrement-batiment', title: 'Registre visiteurs par QR code : comment ça fonctionne ?' },
