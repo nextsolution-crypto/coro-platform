@@ -62,7 +62,10 @@ test('the shared SkipLink targets #main-content by default and is one implementa
 test('the root layout delegates chrome to LegacyChrome and keeps html lang, without V1 on html or body', () => {
   const layout = read('app/layout.tsx');
   assert.match(layout, /<LegacyChrome \/>/);
-  assert.match(layout, /<html lang="fr"/);
+  // Déc. 2026 : la langue suit ?lang=en (transmise par proxy.ts), français par défaut.
+  assert.match(layout, /<html lang=\{lang\}/);
+  assert.match(layout, /get\('x-coro-locale'\) === 'en' \? 'en' : 'fr'/);
+  assert.match(read('proxy.ts'), /x-coro-locale', lang === 'en' \? 'en' : 'fr'/);
   assert.doesNotMatch(layout, /data-coro-system/);
   assert.doesNotMatch(layout, /<Footer\b|<CookieBanner\b|<ScrollToTop\b|<ChatWidget\b/);
 });
