@@ -67,36 +67,11 @@ export class CustomerNetworkService {
     @Optional() private readonly entitlements?: EntitlementResolver,
   ) {}
 
-  /** Droit commercial NETWORK effectif pour la fiche client ou l'organisation. */
-  private async networkEntitled(organizationId: string, clientId: string) {
-    if (!this.entitlements) return false;
-    for (const scope of [{ clientId }, {}]) {
-      try {
-        const resolution = await this.entitlements.resolve({
-          organizationId,
-          capabilityCode: 'NETWORK',
-          ...scope,
-        });
-        if (
-          resolution?.availability.isAvailable &&
-          resolution.licensed &&
-          resolution.enabled &&
-          resolution.effectiveState === 'EFFECTIVE'
-        )
-          return true;
-      } catch {
-        // Capacité absente ou non résolue : on continue (refus par défaut).
-      }
-    }
-    return false;
-  }
-
   /**
-   * Contexte Network d'un compte du portail. Network s'ouvre quand il est
-   * vendu (droit NETWORK) ou quand CORO a activé une autorité Network.
-   * Périmètre implicite : le responsable corporatif voit tout le parc de sa
-   * fiche client, le gestionnaire ses bâtiments. Les comptes sécurité n'y ont
-   * pas accès.
+   * Contexte Network d'un compte du portail (inclus d'office pour les comptes
+   * de gestion depuis le 5 déc. 2026). Périmètre implicite : le responsable
+   * corporatif voit tout le parc de sa fiche client, le gestionnaire son
+   * portefeuille. Les comptes sécurité n'y ont pas accès.
    */
   private async networkClientContext(
     actor: ClientActor,
@@ -109,22 +84,12 @@ export class CustomerNetworkService {
     if (!user) throw new ForbiddenException('Identite client invalide.');
     if (user.securityRole)
       throw new ForbiddenException('CORO Network est réservé aux comptes de gestion.');
-    // Décision du 5 déc. 2026 : le responsable corporatif, au sommet de la
-    // pyramide, a CORO Network d'office sur tout le parc de sa fiche client,
-    // sans contrat ni CORO. Un gestionnaire y accède par délégation du
-    // corporatif ; ses propres bâtiments s'y ajoutent seulement si l'ancien
-    // droit Network (contrat ou autorité) est actif.
+    // Décision du 5 déc. 2026 : les comptes de gestion ont CORO Network
+    // d'office, sans contrat ni CORO. Le responsable corporatif voit tout le
+    // parc de sa fiche client et l'organise ; le gestionnaire voit son
+    // portefeuille (les bâtiments où son courriel figure), plus ce que le
+    // corporatif lui délègue.
     const implicitManager = user.role === 'CLIENT_CORPORATE';
-    let legacyEnabled = false;
-    if (!implicitManager) {
-      const authority = await db.customerNetworkAuthorityConfiguration.findUnique({
-        where: { organizationId: actor.organizationId },
-        select: { status: true },
-      });
-      legacyEnabled =
-        authority?.status === 'ACTIVE' ||
-        (await this.networkEntitled(actor.organizationId, user.clientId));
-    }
     const clientBuildings = await db.building.findMany({
       where: { organizationId: actor.organizationId, clientId: user.clientId, isActive: true },
       select: { id: true },
@@ -137,9 +102,7 @@ export class CustomerNetworkService {
       clientBuildingIds,
       implicitBuildingIds: implicitManager
         ? clientBuildingIds
-        : legacyEnabled
-          ? clientBuildingIds.filter((id) => own.has(id))
-          : [],
+        : clientBuildingIds.filter((id) => own.has(id)),
       implicitManager,
     };
   }

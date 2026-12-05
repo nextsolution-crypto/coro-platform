@@ -427,8 +427,9 @@ export class ClientPortalService {
   ) {
     const actorId = actor.sub || actor.id;
     if (!actorId) throw new ForbiddenException('Identite client requise.');
-    // Le responsable corporatif a d'office les autorités Incident de base
-    // (décision du 5 déc. 2026) ; les autres comptes suivent leurs permissions.
+    // Les comptes de gestion (corporatif, gestionnaire) ont d'office les
+    // autorités Incident de base (décision du 5 déc. 2026) ; la portée par
+    // bâtiment est vérifiée ensuite. L'équipe de sécurité suit son profil.
     const authorized = await this.prisma.clientUser.findFirst({
       where: {
         id: actorId,
@@ -437,7 +438,7 @@ export class ClientPortalService {
         OR: [
           { incidentPermissions: { has: permission } },
           ...(CORPORATE_INCIDENT_PERMISSIONS.includes(permission)
-            ? [{ role: 'CLIENT_CORPORATE' as const, securityRole: null }]
+            ? [{ role: { in: ['CLIENT_CORPORATE' as const, 'CLIENT_MANAGER' as const] }, securityRole: null }]
             : []),
         ],
       },

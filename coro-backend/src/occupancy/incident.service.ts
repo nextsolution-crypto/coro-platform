@@ -42,7 +42,7 @@ type IncidentAuditContext = {
   reason: string;
   requestId?: string;
 };
-/** Autorités Incident du responsable corporatif, accordées d'office (5 déc. 2026). */
+/** Autorités Incident des comptes de gestion (corporatif, gestionnaire), accordées d'office (5 déc. 2026). */
 export const CORPORATE_INCIDENT_PERMISSIONS: readonly IncidentPermission[] = [
   'INCIDENT_READ',
   'INCIDENT_TASK_PARTICIPATE',
@@ -388,19 +388,23 @@ export class IncidentService {
   ) {}
 
   /**
-   * Décision du 5 déc. 2026 : le responsable corporatif est au sommet de la
-   * pyramide et ne dépend d'aucune firme pour ses droits. Il reçoit d'office
-   * toutes les autorités CORO Incident sur chaque bâtiment actif de sa fiche
-   * client. Les autorités sont matérialisées (permissions du compte + une
-   * affectation « tout le bâtiment » accordée par SYSTEM) pour garder une
-   * piste d'audit réelle ; rien n'est fait pour les autres comptes.
+   * Décision du 5 déc. 2026 : les comptes de gestion travaillent de façon
+   * autonome, sans dépendre d'une firme ni de CORO pour leurs droits de base.
+   * Le responsable corporatif reçoit d'office toutes les autorités CORO
+   * Incident sur chaque bâtiment actif de sa fiche client ; le gestionnaire,
+   * sur chaque bâtiment de son portefeuille (bâtiments où son courriel figure).
+   * Les autorités sont matérialisées (permissions du compte + une affectation
+   * « tout le bâtiment » accordée par SYSTEM) pour garder une piste d'audit
+   * réelle. Les comptes de l'équipe de sécurité suivent leur profil.
    */
-  async ensureCorporateIncidentAuthority(organizationId: string, clientUserId: string, buildingId?: string) {
+  async ensureManagementIncidentAuthority(organizationId: string, clientUserId: string, buildingId?: string) {
     const user = await this.prisma.clientUser.findFirst({
-      where: { id: clientUserId, organizationId, isActive: true, role: 'CLIENT_CORPORATE', securityRole: null },
-      select: { id: true, clientId: true, role: true, securityRole: true, incidentPermissions: true },
+      where: { id: clientUserId, organizationId, isActive: true, securityRole: null },
+      select: { id: true, clientId: true, role: true, securityRole: true, buildingIds: true, incidentPermissions: true },
     });
-    if (!user || user.role !== 'CLIENT_CORPORATE' || user.securityRole) return false;
+    if (!user || user.securityRole) return false;
+    const corporate = user.role === 'CLIENT_CORPORATE';
+    if (!corporate && user.role !== 'CLIENT_MANAGER') return false;
     const current = user.incidentPermissions ?? [];
     const missing = CORPORATE_INCIDENT_PERMISSIONS.filter((permission) => !current.includes(permission));
     if (missing.length) {
@@ -410,6 +414,7 @@ export class IncidentService {
       });
     }
     if (!buildingId) return true;
+    if (!corporate && !(user.buildingIds ?? []).includes(buildingId)) return false;
     const building = await this.prisma.building.findFirst({
       where: { id: buildingId, organizationId, clientId: user.clientId, isActive: true },
       select: { id: true },
@@ -445,11 +450,13 @@ export class IncidentService {
           incidentEventId: null,
           subjectType: 'CLIENT_USER',
           subjectId: user.id,
-          operationalRole: 'Responsable corporatif',
+          operationalRole: corporate ? 'Responsable corporatif' : 'Gestionnaire',
           permissions: [...CORPORATE_INCIDENT_PERMISSIONS],
           grantedByType: 'SYSTEM',
           grantedById: 'CORO',
-          grantReason: 'Responsable corporatif : autorités CORO Incident accordées d’office sur son parc.',
+          grantReason: corporate
+            ? 'Responsable corporatif : autorités CORO Incident accordées d’office sur son parc.'
+            : 'Gestionnaire : autorités CORO Incident accordées d’office sur son portefeuille.',
         },
       });
     });
@@ -484,7 +491,7 @@ export class IncidentService {
     }
     if (!buildingId) throw new NotFoundException('Portee batiment requise.');
     if (input.actorType === 'CLIENT_USER') {
-      await this.ensureCorporateIncidentAuthority(input.organizationId, input.actorId, buildingId);
+      await this.ensureManagementIncidentAuthority(input.organizationId, input.actorId, buildingId);
       const identity = await this.prisma.clientUser.findFirst({
         where: { id: input.actorId, organizationId: input.organizationId, isActive: true, incidentPermissions: { has: input.permission } },
         select: { id: true },
@@ -525,7 +532,7 @@ export class IncidentService {
       select: { buildingId: true },
     });
     if (incident) {
-      await this.ensureCorporateIncidentAuthority(input.organizationId, input.actorId, incident.buildingId);
+      await this.ensureManagementIncidentAuthority(input.organizationId, input.actorId, incident.buildingId);
     }
     const [identity, assignments] = await Promise.all([
       this.prisma.clientUser.findFirst({

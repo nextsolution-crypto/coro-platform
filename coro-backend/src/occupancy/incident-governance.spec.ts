@@ -138,7 +138,7 @@ describe('IncidentService P-4.1 governance', () => {
     });
     prisma.building.findFirst.mockResolvedValue({ id: 'building-1' });
     prisma.incidentAuthorityAssignment.findFirst.mockResolvedValue(null);
-    await expect(service.ensureCorporateIncidentAuthority('org-1', 'corpo', 'building-1')).resolves.toBe(true);
+    await expect(service.ensureManagementIncidentAuthority('org-1', 'corpo', 'building-1')).resolves.toBe(true);
     expect(prisma.clientUser.update).toHaveBeenCalledWith(expect.objectContaining({
       data: { incidentPermissions: expect.arrayContaining(['INCIDENT_READ', 'INCIDENT_COMMAND', 'INCIDENT_SUPERVISE', 'INCIDENT_TASK_PARTICIPATE', 'PCA_ACTIVATE']) },
     }));
@@ -150,14 +150,22 @@ describe('IncidentService P-4.1 governance', () => {
     }));
   });
 
-  it('n’accorde rien d’office à un gestionnaire, à un compte sécurité ni hors de la fiche client', async () => {
-    prisma.clientUser.findFirst.mockResolvedValue({ id: 'gest', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: null, incidentPermissions: [] });
-    await expect(service.ensureCorporateIncidentAuthority('org-1', 'gest', 'building-1')).resolves.toBe(false);
-    prisma.clientUser.findFirst.mockResolvedValue({ id: 'agent', clientId: 'client-a', role: 'CLIENT_CORPORATE', securityRole: 'SECURITY_AGENT', incidentPermissions: [] });
-    await expect(service.ensureCorporateIncidentAuthority('org-1', 'agent', 'building-1')).resolves.toBe(false);
+  it('accorde d’office au gestionnaire sur son portefeuille seulement, rien aux comptes sécurité ni hors de la fiche client', async () => {
+    prisma.clientUser.findFirst.mockResolvedValue({ id: 'gest', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: null, buildingIds: ['building-1'], incidentPermissions: [] });
+    prisma.building.findFirst.mockResolvedValue({ id: 'building-1' });
+    prisma.incidentAuthorityAssignment.findFirst.mockResolvedValue(null);
+    await expect(service.ensureManagementIncidentAuthority('org-1', 'gest', 'building-1')).resolves.toBe(true);
+    expect(prisma.incidentAuthorityAssignment.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ buildingId: 'building-1', subjectId: 'gest', operationalRole: 'Gestionnaire', grantedByType: 'SYSTEM' }),
+    }));
+    jest.clearAllMocks();
+    prisma.clientUser.findFirst.mockResolvedValue({ id: 'gest', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: null, buildingIds: ['building-1'], incidentPermissions: ['INCIDENT_READ', 'INCIDENT_TASK_PARTICIPATE', 'INCIDENT_SUPERVISE', 'INCIDENT_COMMAND', 'PCA_ACTIVATE'] });
+    await expect(service.ensureManagementIncidentAuthority('org-1', 'gest', 'building-hors-portefeuille')).resolves.toBe(false);
+    prisma.clientUser.findFirst.mockResolvedValue({ id: 'agent', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: 'SECURITY_AGENT', buildingIds: ['building-1'], incidentPermissions: [] });
+    await expect(service.ensureManagementIncidentAuthority('org-1', 'agent', 'building-1')).resolves.toBe(false);
     prisma.clientUser.findFirst.mockResolvedValue({ id: 'corpo', clientId: 'client-a', role: 'CLIENT_CORPORATE', securityRole: null, incidentPermissions: ['INCIDENT_READ', 'INCIDENT_TASK_PARTICIPATE', 'INCIDENT_SUPERVISE', 'INCIDENT_COMMAND', 'PCA_ACTIVATE'] });
     prisma.building.findFirst.mockResolvedValue(null);
-    await expect(service.ensureCorporateIncidentAuthority('org-1', 'corpo', 'building-autre-client')).resolves.toBe(false);
+    await expect(service.ensureManagementIncidentAuthority('org-1', 'corpo', 'building-autre-client')).resolves.toBe(false);
     expect(prisma.incidentAuthorityAssignment.create).not.toHaveBeenCalled();
     expect(prisma.clientUser.update).not.toHaveBeenCalled();
   });

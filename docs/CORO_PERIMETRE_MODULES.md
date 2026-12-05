@@ -51,7 +51,7 @@
 
 | Fonction / module | Où | Socle / Option |
 |---|---|---|
-| CORO Incident (15 types, tâches par rôle, SMS, accusés de réception, mode exercice, REX) | Portail (menu « Incidents ») + App | **Socle** (depuis le 1er déc. 2026). Autorisations d’office : responsable corporatif = toutes, sur tout son parc (5 déc. 2026) ; équipe de sécurité = selon le profil ; gestionnaire = accordées par le conseiller. |
+| CORO Incident (15 types, tâches par rôle, SMS, accusés de réception, mode exercice, REX) | Portail (menu « Incidents ») + App | **Socle** (depuis le 1er déc. 2026). Autorisations d’office (5 déc. 2026) : responsable corporatif = toutes, sur tout son parc ; gestionnaire = toutes, sur son portefeuille ; équipe de sécurité = selon le profil. |
 | Alarme incendie simple ou double étape | Portail | **Socle** (fait partie d’Incident) |
 | Bouton panique (menace active, 911) | Portail | Socle — sécurité des personnes, jamais bloqué |
 | Poste de sécurité + CORO Report (main courante, quarts, consignes, suivis, rapports) | Portail | **Socle** (activé sur le serveur : `INCIDENT_REPORTS_ENABLED`, `OPERATIONAL_LOG_ENABLED`) |
@@ -65,7 +65,7 @@
 
 | Fonction / module | Où | Socle / Option |
 |---|---|---|
-| CORO Network (supervision d’un parc, carte, à surveiller, régions, délégations) | Portail (responsable corporatif = tout son parc ; gestionnaire = ce que le corporatif lui délègue ; ancien amorçage App `/network-setup` conservé) | **Socle pour le responsable corporatif** (depuis le 5 déc. 2026, sans contrat). L’ancien droit `NETWORK` ajoute seulement, au gestionnaire, ses propres bâtiments sans délégation. |
+| CORO Network (supervision d’un parc, carte, à surveiller, régions, délégations) | Portail (responsable corporatif = tout son parc ; gestionnaire = son portefeuille + ce que le corporatif lui délègue ; ancien amorçage App `/network-setup` conservé) | **Socle pour les comptes de gestion** (depuis le 5 déc. 2026, sans contrat ; l’ancien droit `NETWORK` n’a plus d’effet). |
 | Building Bridge / intégrations d’alarmes | — | Non livré (priorité future) |
 | Communication de masse municipale (voix, SMS, courriel à toute une ville) | — | Non livré (futur module distinct, sur devis) |
 | Services professionnels (implantation, revue senior) | — | Option facturée à part |
@@ -109,7 +109,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
-| 2026-12-05 | Le responsable corporatif, au sommet de la pyramide, a tous les accès de base sans dépendre d’une firme ni de CORO : CORO Network d’office sur tout son parc (le gestionnaire y accède par délégation) et toutes les autorisations CORO Incident (consulter, participer, superviser, commander, activer le PCA) sur chaque bâtiment de sa fiche client. |
+| 2026-12-05 | Les comptes de gestion travaillent de façon autonome, sans dépendre d’une firme ni de CORO : CORO Network et toutes les autorisations CORO Incident (consulter, participer, superviser, commander, activer le PCA) d’office — le responsable corporatif sur tout le parc de sa fiche client, le gestionnaire sur son portefeuille (bâtiments où son courriel figure). |
 | 2026-12-05 | CORO Network s’ouvre par contrat (droit NETWORK) : le responsable corporatif voit et organise tout le parc de sa fiche client, le gestionnaire ses bâtiments ; plus besoin d’un responsable désigné dans l’application. |
 | 2026-12-04 | Grille v5 : Sentinelle au prix public 119/95/71 $ (99/79/59 $ = prix partenaire revendeur), implantation standard 3 000 $ (16 h ; heures au-delà 175 $/h, plafond 7 000 $), borne additionnelle 250 $, déplacement 0,73 $/km. |
 | 2026-12-04 | Grille v4 : tranche firmes-conseils 101-200 mandats à 29 500 $ (prix de base, la remise fondateur s’applique ensuite) ; l’exclusivité est exclue de la remise « client fondateur ». |
