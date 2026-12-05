@@ -3,6 +3,7 @@ import { CTASection } from '@/components/conversion/CTASection';
 import { Accordion } from '@/components/page/Accordion';
 import { EditorialBlock } from '@/components/page/EditorialBlock';
 import { EditorialHero } from '@/components/page/EditorialHero';
+import { MediaFrame } from '@/components/page/MediaFrame';
 import { PageSection } from '@/components/page/PageSection';
 import { SplitContent } from '@/components/page/SplitContent';
 import { V2Shell } from '@/components/site/V2Shell';
@@ -21,7 +22,8 @@ type P = { searchParams?: Promise<Record<string, string | string[] | undefined>>
  * budgeted vs actual mandate hours, and an admin capacity view (12-week horizon, occupancy level) exist in code. Their production
  * readiness is NOT independently verified, so this page adds no claim beyond the already published copy in lib/site/product-content.ts.
  * NOT claimed: configurable goals/KPI targets (only a period hour target derived from the weekly schedule exists), exports, alerts,
- * trends, projections, real-time data, automation, AI. No Performance screenshot exists: the page carries NO UI proof, and the
+ * trends, projections, real-time data, automation, AI. Dec. 2026: real captures (demonstration account) of team performance
+ * (monthly hours, value produced, known cost, margin, annual goal) and team capacity are shown. The
  * hero photograph (a marketing illustration containing a fictitious dashboard) is decorative and is cropped to the people.
  * The former "analytical window" illustration (invented interface) is not used.
  */
@@ -34,6 +36,15 @@ const copy = {
     divide: 'Deux lectures distinctes', dividePerf: 'Performance', divideRes: 'Résilience',
     divideTitle: 'Performance ≠ Indice CORO', divideA: 'Activité · Charge · Budgets · Objectifs', divideB: 'Préparation · Capacité face aux événements',
     demo: 'Demander une démonstration', statement: 'Mesurer pour décider. Décider pour progresser.', faq: 'FAQ', faqTitle: 'Questions fréquentes',
+    onScreen: 'Sur cet écran', panLabel: 'Capture d’écran, défilable horizontalement',
+    screens: [
+      { id: 'performance-rendement-title', label: 'Rendement de l’équipe', title: 'Ce que chaque mois a produit', text: 'Heures, valeur produite, coût connu et marge, mois par mois, avec un objectif annuel pour l’équipe et pour chaque conseiller. Un mandat incomplet reste marqué provisoire.', src: 'coro-rendement.webp', ratio: 1440 / 694,
+        alt: 'Rendement et rentabilité de l’équipe dans CORO (données de démonstration) : période choisie, objectif annuel de l’équipe et tableau mensuel des heures, de la valeur produite, du coût connu, de la marge et du cumul.', cartouche: ['CORO Performance · Rendement', 'Suivi mensuel et objectif annuel', 'Capture d’écran'] as const,
+        legend: ['Heures, valeur produite, coût connu et marge par mois', 'Objectif annuel de l’équipe et de chaque conseiller', 'Valeur provisoire tant que le mandat n’est pas terminé'] },
+      { id: 'performance-capacity-title', label: 'Capacité de l’équipe', title: 'La charge de chacun sur 12 semaines', text: 'La capacité théorique de chaque conseiller comparée à la charge déjà engagée, pour décider qui prend le prochain mandat.', src: 'coro-capacite.webp', ratio: 1440 / 744,
+        alt: 'Capacité de l’équipe dans CORO (données de démonstration) : conseillers surchargés ou en charge faible, charge engagée, heures saisies et utilisation de chaque conseiller sur 12 semaines.', cartouche: ['CORO Performance · Capacité', 'Charge sur 12 semaines', 'Capture d’écran'] as const,
+        legend: ['Conseillers surchargés et en charge faible', 'Utilisation de chacun sur 12 semaines', 'Heures restantes avant la pleine charge'] },
+    ],
   },
   en: {
     metaTitle: 'Mandate performance, hours and team capacity',
@@ -43,6 +54,15 @@ const copy = {
     divide: 'Two distinct readings', dividePerf: 'Performance', divideRes: 'Resilience',
     divideTitle: 'Performance ≠ CORO Index', divideA: 'Activity · Workload · Budgets · Goals', divideB: 'Preparedness · Capacity for events',
     demo: 'Request a demonstration', statement: 'Measure to decide. Decide to progress.', faq: 'FAQ', faqTitle: 'Frequently asked questions',
+    onScreen: 'On this screen', panLabel: 'Screenshot, horizontally scrollable',
+    screens: [
+      { id: 'performance-rendement-title', label: 'Team performance', title: 'What each month produced', text: 'Hours, value produced, known cost and margin, month by month, with an annual goal for the team and for each advisor. An unfinished mandate stays marked as provisional.', src: 'coro-rendement.webp', ratio: 1440 / 694,
+        alt: 'Team performance and profitability in CORO (French interface shown, demonstration data): selected period, the team’s annual goal and a monthly table of hours, value produced, known cost, margin and running total.', cartouche: ['CORO Performance · Team', 'Monthly tracking and annual goal', 'Screenshot'] as const,
+        legend: ['Hours, value produced, known cost and margin by month', 'Annual goal for the team and each advisor', 'Provisional value until the mandate is finished'] },
+      { id: 'performance-capacity-title', label: 'Team capacity', title: 'Everyone’s workload over 12 weeks', text: 'Each advisor’s theoretical capacity compared with the workload already committed, to decide who takes the next mandate.', src: 'coro-capacite.webp', ratio: 1440 / 744,
+        alt: 'Team capacity in CORO (French interface shown, demonstration data): overloaded and under-loaded advisors, committed workload, logged hours and each advisor’s utilization over 12 weeks.', cartouche: ['CORO Performance · Capacity', 'Workload over 12 weeks', 'Screenshot'] as const,
+        legend: ['Overloaded and under-loaded advisors', 'Each advisor’s utilization over 12 weeks', 'Hours left before full workload'] },
+    ],
   },
 } as const satisfies Record<Locale, unknown>;
 
@@ -79,6 +99,14 @@ export default async function Page({ searchParams }: P) {
           <ol className={styles.capCards} aria-label={p.capTitle}>{p.capabilities.map((c) => <li key={c.title}><h3>{c.title}</h3><p>{c.text}</p></li>)}</ol>
         </div>
       </PageSection>
+
+      {t.screens.map((sc, i) => (
+        <PageSection key={sc.id} tone={i % 2 ? 'soft' : 'white'} labelledBy={sc.id}>
+          <SplitContent ratio="4-8" align="start" order={i % 2 ? 'media-text' : 'text-media'}
+            text={<div className={styles.stack}><EditorialBlock id={sc.id} label={sc.label} heading={sc.title}><p>{sc.text}</p></EditorialBlock><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{sc.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
+            media={<div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src={`/images/solutions/firmes/${sc.src}`} alt={sc.alt} ratio={sc.ratio} sizes="(min-width: 68rem) 760px, 560px" cartouche={sc.cartouche} /></div>} />
+        </PageSection>
+      ))}
 
       <PageSection tone="navy" labelledBy="performance-divide-title">
         <SplitContent ratio="5-7" align="start"

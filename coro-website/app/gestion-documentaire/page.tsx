@@ -42,6 +42,12 @@ const copy = {
     docs: 'Les documents', docsTitle: 'Une donnée saisie une fois. Plusieurs usages.', docsLabel: 'Documents pris en charge et leur disponibilité',
     docsIntro: 'Chaque type de plan a son guide : il explique le plan, tandis que cette page présente ce que CORO permet d’en faire.', guide: 'Lire le guide', guideFor: 'Guide :',
     docList: [['PMU', 'Plan de mesures d’urgence', '/documents/plan-mesures-urgence-pmu', true], ['PSI', 'Plan de sécurité incendie', '/documents/plan-securite-incendie-psi', true], ['PCA', 'Plan de continuité des activités', '/documents/plan-continuite-activites-pca', true], ['PGC', 'Plan de gestion de crise', '/documents/plan-gestion-crise-pgc', false], ['PRA', 'Plan de reprise des activités', '/documents/plan-reprise-activites-pra', false], ['PUE', 'Plan d’urgence environnementale', '/documents/plan-urgence-environnementale-pue', false]] as const,
+    onScreen: 'Sur cet écran', panLabel: 'Capture d’écran, défilable horizontalement',
+    project: { label: 'Le dossier du plan', title: 'Un plan suivi de bout en bout',
+      text: 'Chaque plan a son dossier : configuration, génération, éditeur, score de qualité, journal et export. Un plan approuvé se verrouille ; il se duplique pour l’année suivante ou devient un modèle.',
+      alt: 'Dossier d’un plan dans CORO (données de démonstration) : PMU validé et signé par le client, étapes configuration, génération et éditeur, score de qualité documentaire de 100 sur 100 et boutons Journal, Dupliquer pour 2027 et Modèle.',
+      cartouche: ['CORO Documents · Dossier', 'Plan validé et score de qualité', 'Capture d’écran'] as const,
+      legend: ['Signature du client et approbation, avec la date', 'Configuration et génération verrouillées après approbation', 'Score de qualité : contacts, organigramme, procédures, plans, photos', 'Dupliquer pour l’année suivante ou enregistrer comme modèle'] },
     platform: 'Cette partie de la plateforme', platformTitle: 'Un socle produit relié', explore: 'Explorer',
     faq: 'FAQ', faqTitle: 'Questions fréquentes',
     ctaStatement: 'Structurer vos plans avec CORO Documents.', ctaPrimary: 'Demander une démonstration',
@@ -65,6 +71,12 @@ const copy = {
     docs: 'The documents', docsTitle: 'Enter data once. Use it many ways.', docsLabel: 'Supported documents and their availability',
     docsIntro: 'Each plan type has its own guide: it explains the plan, while this page shows what CORO lets you do with it.', guide: 'Read the guide (in French)', guideFor: 'Guide:',
     docList: [['ERP', 'Emergency Response Plan', '/documents/plan-mesures-urgence-pmu', true], ['FSP', 'Fire Safety Plan', '/documents/plan-securite-incendie-psi', true], ['BCP', 'Business Continuity Plan', '/documents/plan-continuite-activites-pca', true], ['CMP', 'Crisis Management Plan', '/documents/plan-gestion-crise-pgc', false], ['DRP', 'Disaster Recovery Plan', '/documents/plan-reprise-activites-pra', false], ['EEP', 'Environmental Emergency Plan', '/documents/plan-urgence-environnementale-pue', false]] as const,
+    onScreen: 'On this screen', panLabel: 'Screenshot, horizontally scrollable',
+    project: { label: 'The plan’s file', title: 'A plan tracked from start to finish',
+      text: 'Each plan has its own file: configuration, generation, editor, quality score, log and export. An approved plan is locked; it can be duplicated for the following year or become a template.',
+      alt: 'A plan’s file in CORO (French interface shown, demonstration data): approved emergency plan signed by the client, configuration, generation and editor steps, document quality score of 100 out of 100 and Log, Duplicate for 2027 and Template buttons.',
+      cartouche: ['CORO Documents · File', 'Approved plan and quality score', 'Screenshot'] as const,
+      legend: ['Client signature and approval, with the date', 'Configuration and generation locked after approval', 'Quality score: contacts, organization chart, procedures, plans, photos', 'Duplicate for the following year or save as a template'] },
     platform: 'This part of the platform', platformTitle: 'A connected product foundation', explore: 'Explore',
     faq: 'FAQ', faqTitle: 'Frequently asked questions',
     ctaStatement: 'Structure your plans with CORO Documents.', ctaPrimary: 'Request a demonstration',
@@ -114,7 +126,13 @@ export default async function Page({ searchParams }: P) {
           media={<MediaFrame kind="technical" src="/screenshot-editor.jpg" alt={t.shotAlt} ratio={1776 / 886} sizes="(min-width: 68rem) 66vw, 100vw" cartouche={t.shotCartouche} />} />
       </PageSection>
 
-      <PageSection id="documents" tone="soft" labelledBy="docs-list-title">
+      <PageSection tone="soft" labelledBy="docs-project-title">
+        <SplitContent ratio="4-8" align="start"
+          text={<div className={styles.stack}><EditorialBlock id="docs-project-title" label={t.project.label} heading={t.project.title}><p>{t.project.text}</p></EditorialBlock><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.project.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
+          media={<div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src="/images/solutions/firmes/coro-projet.webp" alt={t.project.alt} ratio={1440 / 729} sizes="(min-width: 68rem) 760px, 560px" cartouche={t.project.cartouche} /></div>} />
+      </PageSection>
+
+      <PageSection id="documents" tone="white" labelledBy="docs-list-title">
         <div className={styles.stack}>
           <EditorialBlock id="docs-list-title" label={t.docs} heading={t.docsTitle}><p>{t.docsIntro}</p></EditorialBlock>
           <ul className={styles.docs} aria-label={t.docsLabel}>
