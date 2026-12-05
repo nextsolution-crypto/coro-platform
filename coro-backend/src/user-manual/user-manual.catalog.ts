@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-05.2';
+export const MANUAL_VERSION = '2026-12-05.5';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -58,9 +58,9 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     internal,
     '/network-setup',
     ['network', 'parc', 'portefeuille', 'région', 'délégation', 'supervision', 'multi-sites', 'gestionnaire immobilier'],
-    'CORO Network s’ouvre au client par son contrat ; le client organise lui-même son parc. Cet écran sert seulement à organiser un parc pour lui.',
+    'CORO Network est inclus d’office pour les comptes de gestion du client ; le responsable corporatif organise lui-même son parc. Cet écran sert seulement à organiser un parc pour lui.',
     [
-      'Ouverture : CORO active le droit Network du client (Fonctions actives par client, ou automatiquement avec un contrat qui l’inclut). Dès lors, le responsable corporatif du client voit tout le parc de sa fiche client dans le portail, menu CORO Network, et ses gestionnaires y voient leurs bâtiments. Aucune action du conseiller n’est requise.',
+      'Ouverture : les comptes de gestion du client ont CORO Network d’office, sans contrat ni action du conseiller : le responsable corporatif voit tout le parc de sa fiche client, chaque gestionnaire son portefeuille, plus ce que le corporatif lui délègue.',
       'Le responsable corporatif organise lui-même son parc depuis le portail (Organiser le parc et déléguer) : portefeuilles, régions, rattachement des bâtiments et délégations à ses gestionnaires.',
       'Organiser pour le client (ancien circuit, facultatif) : CORO désigne un responsable dans votre organisation (super admin : fiche Organisation, Droits d’accès). Ce responsable ouvre CORO Network dans le menu, nomme le parc et clique Créer le parc.',
       'Ajoutez des régions (par exemple Montréal, Québec) au parc, puis rangez chaque bâtiment dans une région.',
@@ -73,9 +73,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-frontend/components/admin/network/NetworkAuthorityPanel.tsx',
       'coro-client-portal/app/network/administration/page.tsx',
     ],
-    ['Droit Network du client actif (contrat ou Fonctions actives par client). Pour cet écran : responsable désigné par CORO.'],
+    ['Aucun pour le client (inclus d’office pour ses comptes de gestion). Pour cet écran : responsable désigné par CORO.'],
     [
-      'Sans droit Network ni autorité active, le menu CORO Network n’apparaît pas dans le portail du client.',
       'Les délégations ne visent que des utilisateurs de la même fiche client ; les comptes de l’équipe de sécurité n’ont jamais accès à Network.',
     ],
   ),
@@ -1691,7 +1690,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-frontend/app/security-workstation/page.tsx',
       'coro-client-portal/app/security-workstation/page.tsx',
     ],
-    ['Compte actif autorisé sur le bâtiment et module opérationnel activé (main courante, quarts, consignes, suivis ou rapports).'],
+    ['Responsable corporatif et gestionnaire : accès complet d’office sur leurs bâtiments. Autres comptes : droits attribués selon leur profil.'],
     [
       'Chaque action est revérifiée par le serveur : un bouton visible ne garantit pas que l’action sera acceptée.',
       'Le Poste de sécurité ne déclenche ni évacuation ni alerte. Pour une urgence réelle, composez le 911 et suivez le plan du site.',
@@ -1856,7 +1855,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-client-portal/app/sentinelle/[buildingId]/population/reviews/[reviewId]/page.tsx',
       'coro-backend/src/operational-reviews/operational-reviews.service.ts',
     ],
-    ['Permission de supervision Incident (ou droits REX accordés par votre firme-conseil) pour modifier le REX.'],
+    ['Responsable corporatif et gestionnaire : droits REX d’office sur leurs bâtiments. Autres comptes : permission de supervision Incident.'],
     [
       'Le REX n’est pas un rapport de faits : pour décrire l’événement (qui, quoi, où, quand), rédigez un rapport d’événement au Poste de sécurité.',
       'Le contenu du REX reste confidentiel à votre organisation.',
@@ -1961,7 +1960,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     'Votre observation est enregistrée avec une référence et suivie jusqu’à sa clôture.',
     ['coro-client-portal/app/display/page.tsx'],
-    ['Permission de consultation des plans CORO Display sur le bâtiment.'],
+    ['Bâtiment équipé d’écrans CORO Display. Responsable corporatif et gestionnaire : accès d’office.'],
     [
       'Une demande de modification ne change pas le plan affiché : CORO corrige le plan, le publie, puis la demande passe à Terminée.',
       'Pour une erreur dangereuse sur un plan affiché, prévenez aussi directement le responsable du bâtiment.',
@@ -2284,7 +2283,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     [
       'Équipe d’urgence configurée (Employés et QR codes) avec ses rôles.',
-      'Permissions Incident : Consulter, Participer aux tâches (cocher les étapes), Superviser (journal, fiche d’intervention) et Commander (déclencher, contenir, résoudre). Les comptes de l’équipe de sécurité les reçoivent d’office selon leur profil (voir « Créer les comptes de votre équipe de sécurité ») ; les autres comptes les reçoivent de votre conseiller. Une affectation « Tout le bâtiment » couvre tous les incidents de ce bâtiment.',
+      'Permissions Incident : Consulter, Participer aux tâches (cocher les étapes), Superviser (journal, fiche d’intervention) et Commander (déclencher, contenir, résoudre). Les comptes de gestion les ont toutes d’office, avec l’activation du PCA : le responsable corporatif sur tous les bâtiments de sa fiche client, le gestionnaire sur les bâtiments de son portefeuille. Les comptes de l’équipe de sécurité les reçoivent d’office selon leur profil (voir « Créer les comptes de votre équipe de sécurité »). Une affectation « Tout le bâtiment » couvre tous les incidents de ce bâtiment.',
     ],
     [
       'Une action refusée affiche un message : demandez la permission manquante à votre gestionnaire (compte sécurité) ou à votre conseiller.',
@@ -2459,7 +2458,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-client-portal/app/sentinelle/[buildingId]/corrective-actions/[actionId]/page.tsx',
       'coro-client-portal/app/sentinelle/[buildingId]/corrective-actions/CorrectiveActionEvidenceForm.tsx',
     ],
-    ['Droits sur les actions correctives du bâtiment.'],
+    ['Responsable corporatif et gestionnaire : toutes les étapes d’office. Autres comptes : droits attribués.'],
     [
       'La personne qui déclare la réalisation ne peut pas la vérifier elle-même.',
       'Une preuve retirée reste dans l’historique.',
@@ -2502,9 +2501,9 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     'Vous voyez l’état de tout votre parc en un écran et savez où agir d’abord.',
     ['coro-client-portal/app/network/page.tsx', 'coro-client-portal/app/network/administration/page.tsx'],
-    ['Option CORO Network activée pour votre organisation.'],
+    ['Inclus d’office pour les comptes de gestion.'],
     [
-      'Le responsable corporatif voit d’office tout le parc de son organisation ; un gestionnaire voit ses bâtiments, plus ce qui lui est délégué. Les comptes de l’équipe de sécurité n’ont pas accès à Network.',
+      'Le responsable corporatif voit d’office tout le parc de sa fiche client ; un gestionnaire voit son portefeuille, plus ce que le corporatif lui délègue. Aucune option à activer. Les comptes de l’équipe de sécurité n’ont pas accès à Network.',
       'Un bâtiment sans coordonnées n’apparaît pas sur la carte, mais reste dans la liste.',
     ],
   ),

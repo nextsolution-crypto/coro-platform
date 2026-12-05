@@ -601,7 +601,7 @@ describe('CustomerNetworkService', () => {
     expect(prisma.customerPortfolioAssignment.create).not.toHaveBeenCalled();
   });
 
-  it('ouvre Network au responsable corporatif sur tout le parc de sa fiche client, par contrat', async () => {
+  it('ouvre Network d’office au responsable corporatif sur tout le parc de sa fiche client, sans contrat', async () => {
     const prisma = createPrisma();
     prisma.customerNetworkAuthorityConfiguration.findUnique.mockResolvedValue(null);
     prisma.clientUser.findFirst.mockResolvedValue({
@@ -609,11 +609,7 @@ describe('CustomerNetworkService', () => {
     });
     prisma.building.findMany.mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
     prisma.customerPortfolioAssignment.findMany.mockResolvedValue([]);
-    const entitlements = {
-      resolve: jest.fn(async () => ({
-        availability: { isAvailable: true }, licensed: true, enabled: true, effectiveState: 'EFFECTIVE',
-      })),
-    };
+    const entitlements = { resolve: jest.fn() };
     const svc = new CustomerNetworkService(
       prisma as unknown as PrismaService,
       audit as unknown as AdminAuditService,
@@ -622,7 +618,7 @@ describe('CustomerNetworkService', () => {
     );
     const access: any = await svc.hasClientAccess({ sub: 'corpo', organizationId });
     expect(access).toMatchObject({ enabled: true, canManage: true, buildingCount: 2 });
-    expect(entitlements.resolve).toHaveBeenCalledWith(expect.objectContaining({ capabilityCode: 'NETWORK', clientId: 'client-a' }));
+    expect(entitlements.resolve).not.toHaveBeenCalled();
   });
 
   it('le gestionnaire voit seulement ses bâtiments et ne gère pas le parc', async () => {
@@ -638,14 +634,16 @@ describe('CustomerNetworkService', () => {
     expect(access).toMatchObject({ enabled: true, canManage: false, buildingCount: 1 });
   });
 
-  it('reste fermé sans contrat ni autorité, et pour les comptes sécurité', async () => {
+  it('ouvre Network d’office au gestionnaire sur son portefeuille, et reste fermé aux comptes sécurité', async () => {
     const prisma = createPrisma();
     prisma.customerNetworkAuthorityConfiguration.findUnique.mockResolvedValue(null);
     prisma.clientUser.findFirst.mockResolvedValue({
-      id: 'corpo', clientId: 'client-a', role: 'CLIENT_CORPORATE', securityRole: null, buildingIds: [],
+      id: 'gest', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: null, buildingIds: ['b1', 'autre-client'],
     });
-    expect(await service(prisma).hasClientAccess({ sub: 'corpo', organizationId })).toEqual({ enabled: false });
-    prisma.customerNetworkAuthorityConfiguration.findUnique.mockResolvedValue({ status: 'ACTIVE' });
+    prisma.building.findMany.mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
+    prisma.customerPortfolioAssignment.findMany.mockResolvedValue([]);
+    prisma.customerPortfolioAssignment.findFirst.mockResolvedValue(null);
+    expect(await service(prisma).hasClientAccess({ sub: 'gest', organizationId })).toMatchObject({ enabled: true, canManage: false, buildingCount: 1 });
     prisma.clientUser.findFirst.mockResolvedValue({
       id: 'agent', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: 'SECURITY_AGENT', buildingIds: ['b1'],
     });

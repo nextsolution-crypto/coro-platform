@@ -9,6 +9,7 @@ import {
 import { CanActivate, ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureManagementDefaults } from './management-defaults';
 import { clientAuthorityFromCanonicalIdentity } from '../auth/coro-authority';
 import {
   isSecurityRouteAllowed,
@@ -48,7 +49,7 @@ export class ClientJwtGuard implements CanActivate {
         throw new UnauthorizedException('Token invalide.');
       }
       const now = new Date();
-      const user = await this.prisma.clientUser.findFirst({
+      const loadUser = () => this.prisma.clientUser.findFirst({
         where: {
           id: payload.sub,
           organizationId: payload.organizationId,
@@ -84,8 +85,13 @@ export class ClientJwtGuard implements CanActivate {
           sessionVersion: true,
         },
       });
+      let user = await loadUser();
       if (!user || user.sessionVersion !== payload.sessionVersion)
         throw new UnauthorizedException('Token invalide.');
+      // Comptes de gestion : droits d'office alignés (décision du 5 déc. 2026).
+      if (await ensureManagementDefaults(this.prisma, user, now)) {
+        user = (await loadUser()) ?? user;
+      }
       // Identity proof comes from the signed token; mutable authorization scope
       // always comes from the current canonical ClientUser row.
       request.clientUser = {

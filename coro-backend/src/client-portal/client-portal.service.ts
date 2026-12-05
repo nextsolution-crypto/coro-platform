@@ -12,6 +12,7 @@ import {
   PopulationPermission,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CORPORATE_INCIDENT_PERMISSIONS } from '../occupancy/incident.service';
 import { ExportService } from '../export/export.service';
 import { StorageService } from '../storage/storage.service';
 import { EmailService } from './email.service';
@@ -426,12 +427,20 @@ export class ClientPortalService {
   ) {
     const actorId = actor.sub || actor.id;
     if (!actorId) throw new ForbiddenException('Identite client requise.');
+    // Les comptes de gestion (corporatif, gestionnaire) ont d'office les
+    // autorités Incident de base (décision du 5 déc. 2026) ; la portée par
+    // bâtiment est vérifiée ensuite. L'équipe de sécurité suit son profil.
     const authorized = await this.prisma.clientUser.findFirst({
       where: {
         id: actorId,
         organizationId: actor.organizationId,
         isActive: true,
-        incidentPermissions: { has: permission },
+        OR: [
+          { incidentPermissions: { has: permission } },
+          ...(CORPORATE_INCIDENT_PERMISSIONS.includes(permission)
+            ? [{ role: { in: ['CLIENT_CORPORATE' as const, 'CLIENT_MANAGER' as const] }, securityRole: null }]
+            : []),
+        ],
       },
       select: { id: true },
     });

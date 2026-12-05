@@ -371,7 +371,7 @@ export default function PortalLayout({
             className={`hidden md:flex ${workspace.navigation}`}
             style={{
               alignItems: "center",
-              gap: 2,
+              gap: 4,
               flex: 1,
               justifyContent: "center",
             }}
