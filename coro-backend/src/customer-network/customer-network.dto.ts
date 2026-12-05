@@ -102,3 +102,17 @@ export class PortfolioAnalyticsQueryDto {
   @IsOptional() @IsDateString() from?: string;
   @IsOptional() @IsDateString() to?: string;
 }
+
+/** Portefeuille ou région créé par le responsable corporatif dans le portail. */
+export class ClientHierarchyItemDto {
+  @IsString() @MinLength(2) name!: string;
+  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() @Matches(/^[A-Z0-9][A-Z0-9_-]{1,31}$/) code?: string;
+}
+
+/** Place un bâtiment dans un portefeuille et une région (lien créé au besoin). */
+export class ClientPlaceBuildingDto {
+  @IsString() @MinLength(1) buildingId!: string;
+  @IsString() @MinLength(1) portfolioId!: string;
+  @IsString() @MinLength(1) regionId!: string;
+}

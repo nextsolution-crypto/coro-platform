@@ -16,7 +16,12 @@ type Assignment = {
   status: "ACTIVE" | "REVOKED"; effectiveFrom: string; effectiveUntil?: string | null; lockVersion: number;
 };
 type AuditEvent = { id: string; actorDisplayName: string; action: string; reason?: string | null; createdAt: string };
-type Context = { users: Person[]; portfolios: Option[]; regions: Option[]; buildings: Option[]; assignments: Assignment[]; auditEvents: AuditEvent[] };
+type Membership = { id: string; portfolioId: string; regionId: string; buildingId: string };
+type Context = {
+  users: Person[]; portfolios: Option[]; regions: Option[]; buildings: Option[];
+  memberships?: Membership[]; canManageHierarchy?: boolean;
+  assignments: Assignment[]; auditEvents: AuditEvent[];
+};
 
 const permissionLabels: Record<Permission, string> = {
   NETWORK_SUPERVISION_READ: "Consulter la supervision",
@@ -31,6 +36,9 @@ export default function NetworkAdministrationPage() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ clientUserId: "", scope: "BUILDING" as Scope, targetId: "", permissions: ["NETWORK_SUPERVISION_READ"] as Permission[], effectiveUntil: "", reason: "" });
   const [successorByAssignment, setSuccessorByAssignment] = useState<Record<string, string>>({});
+  const [newPortfolio, setNewPortfolio] = useState("");
+  const [newRegion, setNewRegion] = useState("");
+  const [placement, setPlacement] = useState({ buildingId: "", portfolioId: "", regionId: "" });
 
   const load = useCallback(async () => {
     try { setContext(await apiGet("/client-portal/network/management-context") as Context); setError(""); }
@@ -61,6 +69,37 @@ export default function NetworkAdministrationPage() {
     finally { setBusy(false); }
   }
 
+  async function createItem(kind: "portfolios" | "regions", name: string) {
+    if (name.trim().length < 2) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiPost(`/client-portal/network/hierarchy/${kind}`, { name: name.trim() });
+      setNotice(kind === "portfolios" ? "Portefeuille créé." : "Région créée.");
+      if (kind === "portfolios") setNewPortfolio(""); else setNewRegion("");
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Création impossible."); }
+    finally { setBusy(false); }
+  }
+
+  async function place(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      await apiPost("/client-portal/network/hierarchy/placements", placement);
+      setNotice("Bâtiment rattaché."); setPlacement({ buildingId: "", portfolioId: placement.portfolioId, regionId: placement.regionId }); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Rattachement impossible."); }
+    finally { setBusy(false); }
+  }
+
+  async function unplace(membership: Membership) {
+    if (!window.confirm("Retirer ce bâtiment de ce portefeuille ?")) return;
+    setBusy(true); setError("");
+    try { await apiPost(`/client-portal/network/hierarchy/placements/${membership.id}/remove`, {}); setNotice("Rattachement retiré."); await load(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Retrait impossible."); }
+    finally { setBusy(false); }
+  }
+
+  const nameOf = (list: Option[] | undefined, id: string) => list?.find((item) => item.id === id)?.name ?? "—";
+
   async function revoke(assignment: Assignment) {
     const reason = window.prompt("Justification de la révocation (10 caractères minimum)");
     if (!reason) return;
@@ -84,8 +123,30 @@ export default function NetworkAdministrationPage() {
   }
 
   return <PortalLayout><main className={styles.page}>
-    <header className={styles.header}><div><p className={styles.eyebrow}>CORO Network</p><h1>Délégations et succession</h1><p>Attribuez uniquement les responsabilités comprises dans votre propre périmètre.</p></div><Link href="/network">Retour à la supervision</Link></header>
+    <header className={styles.header}><div><p className={styles.eyebrow}>CORO Network</p><h1>Organisation du parc et délégations</h1><p>Le responsable corporatif voit et gère tout le parc de son organisation ; chaque gestionnaire voit ses bâtiments. Les délégations ajoutent des périmètres (ex. un directeur régional).</p></div><Link href="/network">Retour à la supervision</Link></header>
     {error && <p className={styles.error} role="alert">{error}</p>}{notice && <p className={styles.notice} role="status">{notice}</p>}
+    {context?.canManageHierarchy && <section className={styles.panel}><h2>Organisation du parc</h2>
+      <div className={styles.form}>
+        <label>Nouveau portefeuille<input value={newPortfolio} placeholder="Ex. Bureaux, Industriel, Résidentiel" onChange={(e) => setNewPortfolio(e.target.value)} /></label>
+        <button type="button" disabled={busy || newPortfolio.trim().length < 2} onClick={() => void createItem("portfolios", newPortfolio)}>Créer le portefeuille</button>
+        <label>Nouvelle région<input value={newRegion} placeholder="Ex. Montréal, Québec, Estrie" onChange={(e) => setNewRegion(e.target.value)} /></label>
+        <button type="button" disabled={busy || newRegion.trim().length < 2} onClick={() => void createItem("regions", newRegion)}>Créer la région</button>
+      </div>
+      <form className={styles.form} onSubmit={place}>
+        <label>Bâtiment<select required value={placement.buildingId} onChange={(e) => setPlacement({ ...placement, buildingId: e.target.value })}><option value="">Sélectionner</option>{context.buildings.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Portefeuille<select required value={placement.portfolioId} onChange={(e) => setPlacement({ ...placement, portfolioId: e.target.value })}><option value="">Sélectionner</option>{context.portfolios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Région<select required value={placement.regionId} onChange={(e) => setPlacement({ ...placement, regionId: e.target.value })}><option value="">Sélectionner</option>{context.regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <button type="submit" disabled={busy}>Rattacher le bâtiment</button>
+      </form>
+      {(context.memberships?.length ?? 0) > 0 ? (
+        <div className={styles.cards}>{context.memberships!.map((membership) => (
+          <article key={membership.id} className={styles.card} data-status="ACTIVE">
+            <div><strong>{nameOf(context.buildings, membership.buildingId)}</strong><span>{nameOf(context.portfolios, membership.portfolioId)} · {nameOf(context.regions, membership.regionId)}</span></div>
+            <div className={styles.actions}><button className={styles.danger} disabled={busy} onClick={() => void unplace(membership)}>Retirer</button></div>
+          </article>
+        ))}</div>
+      ) : <p>Aucun bâtiment rattaché pour l’instant : tout le parc reste visible, les portefeuilles et régions servent à filtrer et à déléguer.</p>}
+    </section>}
     {context && <><section className={styles.panel}><h2>Nouvelle délégation</h2><form className={styles.form} onSubmit={submit}>
       <label>Destinataire<select required value={form.clientUserId} onChange={(e) => setForm({ ...form, clientUserId: e.target.value })}><option value="">Sélectionner</option>{context?.users.map((user) => <option key={user.id} value={user.id}>{user.firstName} {user.lastName} — {user.email}</option>)}</select></label>
       <label>Portée<select value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value as Scope, targetId: "" })}><option value="BUILDING">Bâtiment</option><option value="REGION">Région</option><option value="PORTFOLIO">Portefeuille</option></select></label>

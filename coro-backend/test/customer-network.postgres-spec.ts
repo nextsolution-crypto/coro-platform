@@ -663,4 +663,76 @@ describePostgres('Customer Network authority on PostgreSQL 16', () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   }, 30_000);
+
+  it('responsable corporatif : tout son parc, organisation du parc, aucun accès inter-clients', async () => {
+    const data = await fixture('client-hierarchy', 3);
+    await activateAuthority(data);
+    const corporate = { sub: data.portalUser.id, organizationId: data.organization.id };
+
+    // Un gestionnaire de la même fiche client ne voit que ses bâtiments.
+    const manager = await prisma.clientUser.create({
+      data: {
+        email: `manager-${Date.now()}-${Math.random().toString(16).slice(2)}@example.invalid`,
+        password: 'synthetic-qa-only', firstName: 'QA', lastName: 'Gestionnaire',
+        role: 'CLIENT_MANAGER', buildingIds: [data.buildings[0].id],
+        clientId: data.portalUser.clientId, organizationId: data.organization.id,
+      },
+    });
+    // Un autre client de la même organisation : jamais visible.
+    const otherClient = await prisma.client.create({
+      data: { name: 'Autre client', regulatoryRequirements: [], organizationId: data.organization.id },
+    });
+    const stranger = await prisma.clientUser.create({
+      data: {
+        email: `stranger-${Date.now()}-${Math.random().toString(16).slice(2)}@example.invalid`,
+        password: 'synthetic-qa-only', firstName: 'QA', lastName: 'Autre',
+        role: 'CLIENT_CORPORATE', buildingIds: [],
+        clientId: otherClient.id, organizationId: data.organization.id,
+      },
+    });
+
+    expect(await service.hasClientAccess(corporate)).toMatchObject({ enabled: true, canManage: true, buildingCount: 3 });
+    expect(await service.hasClientAccess({ sub: manager.id, organizationId: data.organization.id }))
+      .toMatchObject({ enabled: true, canManage: false, buildingCount: 1 });
+
+    const portfolio = await service.createClientPortfolio(corporate, { name: 'Bureaux' });
+    const region = await service.createClientRegion(corporate, { name: 'Montréal' });
+    expect(portfolio.clientId).toBe(data.portalUser.clientId);
+    const placed = await service.placeClientBuilding(corporate, {
+      buildingId: data.buildings[1].id, portfolioId: portfolio.id, regionId: region.id,
+    });
+    expect(placed).toMatchObject({ portfolioId: portfolio.id, regionId: region.id });
+
+    const context: any = await service.clientManagementContext(corporate);
+    expect(context.canManageHierarchy).toBe(true);
+    expect(context.users.map((user: any) => user.id)).not.toContain(stranger.id);
+    expect(context.memberships).toHaveLength(1);
+
+    const filtered: any = await service.supervision(corporate, { page: 1, pageSize: 100, portfolioId: portfolio.id });
+    expect(filtered.items.map((item: any) => item.id)).toEqual([data.buildings[1].id]);
+
+    // Le gestionnaire n'organise pas le parc et ne délègue pas.
+    await expect(
+      service.createClientPortfolio({ sub: manager.id, organizationId: data.organization.id }, { name: 'Interdit' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Délégation vers un compte d'un autre client : refusée.
+    await expect(
+      service.createClientAssignment(corporate, {
+        subjectType: 'CLIENT_USER', clientUserId: stranger.id, scope: 'BUILDING',
+        buildingId: data.buildings[0].id, permissions: ['NETWORK_SUPERVISION_READ'],
+        reason: 'Tentative inter-clients QA',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Délégation vers le gestionnaire : élargit son périmètre au portefeuille.
+    await service.createClientAssignment(corporate, {
+      subjectType: 'CLIENT_USER', clientUserId: manager.id, scope: 'PORTFOLIO',
+      portfolioId: portfolio.id, permissions: ['NETWORK_SUPERVISION_READ'],
+      reason: 'Délégation régionale QA',
+    });
+    expect(await service.hasClientAccess({ sub: manager.id, organizationId: data.organization.id }))
+      .toMatchObject({ buildingCount: 2 });
+
+    await service.removeClientBuildingPlacement(corporate, placed.id);
+    expect((await service.clientManagementContext(corporate) as any).memberships).toHaveLength(0);
+  }, 30_000);
 });

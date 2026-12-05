@@ -10,6 +10,7 @@ import {
   UseGuards,
   UsePipes,
   ValidationPipe,
+  NotFoundException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { IncidentService } from './incident.service';
@@ -219,6 +220,23 @@ export class IncidentController {
     const actorId = req.user.userId || req.user.sub;
     const assignment = await this.service.requireIncidentAuthority({ actorType: 'USER', actorId, organizationId: req.user.organizationId, incidentEventId: incidentId, permission: IncidentPermission.INCIDENT_COMMAND });
     return this.service.cancelPreAlert(incidentId, req.user.organizationId, req.user.email, { actorType: 'USER', actorId, assignmentId: assignment.id, permission: IncidentPermission.INCIDENT_COMMAND, reason: 'Pre-alert cancelled', requestId: req.id || req.headers?.['x-request-id'] });
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(PlatformRolesGuard)
+  @RequirePlatformPermission(PlatformPermission.INCIDENT_SUPERVISE)
+  @Post(':incidentId/intervention-access/:action')
+  async manageInterventionAccess(
+    @Param('incidentId') incidentId: string,
+    @Param('action') action: string,
+    @Request() req: any,
+  ) {
+    if (action !== 'revoke' && action !== 'regenerate') throw new NotFoundException('Action inconnue.');
+    const actorId = req.user.userId || req.user.sub;
+    await this.service.requireIncidentAuthority({ actorType: 'USER', actorId, organizationId: req.user.organizationId, incidentEventId: incidentId, permission: PlatformPermission.INCIDENT_SUPERVISE as any });
+    return action === 'revoke'
+      ? this.service.revokeInterventionAccess(incidentId, req.user.organizationId, `USER:${actorId}`)
+      : this.service.regenerateInterventionAccess(incidentId, req.user.organizationId, `USER:${actorId}`);
   }
 
   @UseGuards(AuthGuard('jwt'))

@@ -20,7 +20,8 @@ export class OccupancyController {
   ) {}
 
   // Fiche d'intervention — accès public temporaire par QR (aucune authentification,
-  // valide tant que l'incident lié est actif)
+  // valide tant que l'incident lié est actif, plafond 72 h, révocable)
+  @Throttle({ short: { ttl: 60_000, limit: 60 } })
   @Get('intervention-access/:token')
   getInterventionAccess(@Param('token') token: string) {
     return this.incidentService.getInterventionSheetByToken(token);

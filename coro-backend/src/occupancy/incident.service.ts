@@ -9,7 +9,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { IncidentNotificationDispatcherService } from './incident-notification-dispatcher.service';
-import { openEvacuationWithSnapshot } from './occupancy.service';
+import { openEvacuationWithSnapshot, summarizeAccountability } from './occupancy.service';
 import { Cron } from '@nestjs/schedule';
 import {
   IncidentHistoryExerciseFilter,
@@ -141,6 +141,42 @@ export { INCIDENT_LABELS };
 // n'escalade automatiquement en incident actif avec notifications envoyées.
 const ALARM_ESCALATION_WINDOW_MS = 45_000;
 const PUBLIC_CAPABILITY_TTL_MS = 15 * 60 * 1000;
+/**
+ * Fiche d'intervention (QR pompiers) : valide tant que l'incident est actif,
+ * avec un plafond de 72 h depuis l'émission du lien. Un superviseur peut la
+ * révoquer ou la régénérer à tout moment (décision du 5 déc. 2026 : le lien
+ * de 15 minutes expirait avant l'arrivée des premiers répondants).
+ */
+export const INTERVENTION_ACCESS_TTL_MS = 72 * 60 * 60 * 1000;
+/** Une consultation est journalisée au plus une fois par intervalle. */
+const INTERVENTION_ACCESS_LOG_INTERVAL_MS = 10 * 60 * 1000;
+
+export function interventionAccessValidUntil(incident: {
+  triggeredAt: Date;
+  publicAccessExpiresAt: Date | null;
+}) {
+  const floor = incident.triggeredAt.getTime() + INTERVENTION_ACCESS_TTL_MS;
+  const issued = incident.publicAccessExpiresAt?.getTime() ?? 0;
+  return new Date(Math.max(floor, issued));
+}
+
+export function isInterventionAccessUsable(
+  incident: {
+    isActive: boolean;
+    publicAccessToken: string | null;
+    publicAccessRevokedAt: Date | null;
+    triggeredAt: Date;
+    publicAccessExpiresAt: Date | null;
+  },
+  now = new Date(),
+) {
+  return Boolean(
+    incident.publicAccessToken &&
+      incident.isActive &&
+      !incident.publicAccessRevokedAt &&
+      interventionAccessValidUntil(incident) > now,
+  );
+}
 const TASK_ACK_DEADLINE_MS = {
   CRITICAL: 2 * 60 * 1000,
   HIGH: 5 * 60 * 1000,
@@ -1215,7 +1251,7 @@ export class IncidentService {
       } : null,
     );
     const publicAccessToken = randomUUID();
-    const publicAccessExpiresAt = new Date(Date.now() + PUBLIC_CAPABILITY_TTL_MS);
+    const publicAccessExpiresAt = new Date(Date.now() + INTERVENTION_ACCESS_TTL_MS);
 
     // Snapshots
     const presentRecords = await this.prisma.occupancyRecord.findMany({
@@ -1880,11 +1916,22 @@ export class IncidentService {
   // pré-alerte, rien de sensible. Inclut PRE_ALERT pour que la borne puisse
   // proposer confirmer/annuler pendant la fenêtre de confirmation.
   async getActiveIncidentPublic(buildingId: string) {
-    return this.prisma.incidentEvent.findFirst({
+    const incident = await this.prisma.incidentEvent.findFirst({
       where: { buildingId, isActive: true, status: { in: ['PRE_ALERT', 'ACTIVE', 'CONTAINED'] } },
       orderBy: { triggeredAt: 'desc' },
-      select: { id: true, publicAccessToken: true, type: true, status: true },
+      select: {
+        id: true, publicAccessToken: true, type: true, status: true, isActive: true,
+        triggeredAt: true, publicAccessExpiresAt: true, publicAccessRevokedAt: true,
+      },
     });
+    if (!incident) return null;
+    // La borne n'affiche jamais un QR révoqué ou expiré.
+    return {
+      id: incident.id,
+      type: incident.type,
+      status: incident.status,
+      publicAccessToken: isInterventionAccessUsable(incident) ? incident.publicAccessToken : null,
+    };
   }
 
   // ── Étapes coordonnateur ──────────────────────────────────────────────────
@@ -1972,32 +2019,121 @@ export class IncidentService {
   // ── Fiche d'intervention — accès public temporaire (QR) ──────────────────
   async getInterventionSheetByToken(token: string) {
     const incident = await this.prisma.incidentEvent.findUnique({ where: { publicAccessToken: token } });
-    if (!incident || !incident.isActive || incident.publicAccessRevokedAt || !incident.publicAccessExpiresAt || incident.publicAccessExpiresAt <= new Date()) {
+    if (!incident || !isInterventionAccessUsable(incident)) {
       throw new NotFoundException('Lien invalide ou expiré — l\'incident n\'est plus actif.');
     }
 
-    const building = await this.prisma.building.findUnique({ where: { id: incident.buildingId } });
+    const now = new Date();
+    const [building, present, evacuation] = await Promise.all([
+      this.prisma.building.findUnique({ where: { id: incident.buildingId } }),
+      this.prisma.occupancyRecord.count({ where: { buildingId: incident.buildingId, status: 'IN' } }),
+      this.prisma.evacuationEvent.findFirst({
+        where: { buildingId: incident.buildingId, status: 'ACTIVE' },
+        orderBy: { triggeredAt: 'desc' },
+        include: { checkins: { include: { occupantRecord: true } } },
+      }),
+    ]);
 
+    // Preuve : une entrée au journal de l'incident à la première consultation,
+    // puis au plus une toutes les 10 minutes (pas d'identité : lien sans compte).
+    const shouldLog =
+      !incident.publicAccessLastAt ||
+      now.getTime() - incident.publicAccessLastAt.getTime() >= INTERVENTION_ACCESS_LOG_INTERVAL_MS;
     await this.prisma.incidentEvent.update({
       where: { id: incident.id },
-      data: { publicAccessCount: { increment: 1 }, publicAccessLastAt: new Date() },
+      data: { publicAccessCount: { increment: 1 }, publicAccessLastAt: now },
+    });
+    if (shouldLog) {
+      await this.prisma.incidentLog.create({
+        data: {
+          incidentEventId: incident.id,
+          action: incident.publicAccessCount === 0
+            ? 'Fiche d\'intervention consultée pour la première fois (lien QR)'
+            : 'Fiche d\'intervention consultée (lien QR)',
+          details: `Consultations : ${incident.publicAccessCount + 1}`,
+          isAutomatic: true,
+        },
+      });
+    }
+
+    const accountability = evacuation ? summarizeAccountability(evacuation.checkins) : null;
+    const person = (entry: { name: string; floor: string | null; lastKnownLocation: string | null; type: string | null }) => ({
+      name: entry.name,
+      floor: entry.floor,
+      lastKnownLocation: entry.lastKnownLocation,
+      type: entry.type,
     });
 
     return {
       incidentType: incident.type,
+      status: incident.status,
+      isExercise: incident.isExercise,
       triggeredAt: incident.triggeredAt,
+      generatedAt: now,
+      validUntil: interventionAccessValidUntil(incident),
       assemblyPoint: incident.assemblyPoint,
       sheet: incident.interventionSheet,
       team: incident.teamSnapshot,
       building: building ? { name: building.name, address: building.address, city: building.city } : null,
+      live: {
+        presentNow: present,
+        evacuation: evacuation && accountability
+          ? {
+              triggeredAt: evacuation.triggeredAt,
+              total: evacuation.checkins.length,
+              accounted: accountability.accounted,
+              missing: accountability.missing,
+              injured: accountability.counts.INJURED,
+              // Personnes à rechercher : noms, étage et dernier lieu connu
+              // seulement, tant que l'évacuation est active.
+              missingPeople: [...accountability.fireBrief.missing, ...accountability.fireBrief.pending].map(person),
+              injuredPeople: accountability.fireBrief.injured.map(person),
+            }
+          : null,
+      },
     };
+  }
+
+  /** Révoque le lien de la fiche d'intervention (lien partagé par erreur, etc.). */
+  async revokeInterventionAccess(incidentId: string, organizationId: string, actorLabel: string) {
+    const incident = await this.prisma.incidentEvent.findFirst({ where: { id: incidentId, organizationId } });
+    if (!incident) throw new NotFoundException('Incident introuvable');
+    if (!incident.publicAccessToken || incident.publicAccessRevokedAt) {
+      return { revoked: true, alreadyRevoked: true };
+    }
+    await this.prisma.$transaction([
+      this.prisma.incidentEvent.update({ where: { id: incidentId }, data: { publicAccessRevokedAt: new Date() } }),
+      this.prisma.incidentLog.create({
+        data: { incidentEventId: incidentId, action: 'Lien de la fiche d\'intervention révoqué', actor: actorLabel, isAutomatic: false },
+      }),
+    ]);
+    return { revoked: true, alreadyRevoked: false };
+  }
+
+  /** Émet un nouveau lien (l'ancien cesse de fonctionner immédiatement). */
+  async regenerateInterventionAccess(incidentId: string, organizationId: string, actorLabel: string) {
+    const incident = await this.prisma.incidentEvent.findFirst({ where: { id: incidentId, organizationId } });
+    if (!incident) throw new NotFoundException('Incident introuvable');
+    if (!incident.isActive) throw new BadRequestException('Cet incident n\'est plus actif.');
+    const publicAccessToken = randomUUID();
+    const publicAccessExpiresAt = new Date(Date.now() + INTERVENTION_ACCESS_TTL_MS);
+    await this.prisma.$transaction([
+      this.prisma.incidentEvent.update({
+        where: { id: incidentId },
+        data: { publicAccessToken, publicAccessExpiresAt, publicAccessRevokedAt: null, publicAccessCount: 0, publicAccessLastAt: null },
+      }),
+      this.prisma.incidentLog.create({
+        data: { incidentEventId: incidentId, action: 'Nouveau lien de fiche d\'intervention émis (l\'ancien est désactivé)', actor: actorLabel, isAutomatic: false },
+      }),
+    ]);
+    return { publicAccessToken, validUntil: publicAccessExpiresAt };
   }
 
   async sendInterventionAccessByEmail(incidentId: string, emails: string[], organizationId: string) {
     const incident = await this.prisma.incidentEvent.findFirst({ where: { id: incidentId, organizationId } });
     if (!incident) throw new NotFoundException('Incident introuvable');
     if (!incident.publicAccessToken) throw new NotFoundException('Aucun accès public disponible pour cet incident');
-    if (!incident.isActive) throw new NotFoundException('Cet incident n\'est plus actif — le lien ne serait plus valide');
+    if (!isInterventionAccessUsable(incident)) throw new NotFoundException('Le lien de cet incident n\'est plus valide — régénérez-le avant de l\'envoyer');
 
     const validEmails = (emails || []).map(e => (e || '').trim()).filter(Boolean);
     if (validEmails.length === 0) throw new NotFoundException('Aucune adresse courriel fournie');

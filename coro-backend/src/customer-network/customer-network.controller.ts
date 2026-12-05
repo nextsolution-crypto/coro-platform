@@ -25,6 +25,8 @@ import {
   PortfolioQueryDto,
   ReplaceNetworkResponsibleDto,
   SucceedPortfolioAssignmentDto,
+  ClientHierarchyItemDto,
+  ClientPlaceBuildingDto,
 } from './customer-network.dto';
 import { CustomerNetworkService } from './customer-network.service';
 
@@ -242,6 +244,26 @@ export class CustomerNetworkClientController {
     @Body() input: SucceedPortfolioAssignmentDto,
   ) {
     return this.service.succeedClientAssignment(req.clientUser, id, input);
+  }
+
+  @Post('hierarchy/portfolios')
+  createPortfolio(@Req() req: ClientRequest, @Body() input: ClientHierarchyItemDto) {
+    return this.service.createClientPortfolio(req.clientUser, input);
+  }
+
+  @Post('hierarchy/regions')
+  createRegion(@Req() req: ClientRequest, @Body() input: ClientHierarchyItemDto) {
+    return this.service.createClientRegion(req.clientUser, input);
+  }
+
+  @Post('hierarchy/placements')
+  placeBuilding(@Req() req: ClientRequest, @Body() input: ClientPlaceBuildingDto) {
+    return this.service.placeClientBuilding(req.clientUser, input);
+  }
+
+  @Post('hierarchy/placements/:id/remove')
+  removePlacement(@Req() req: ClientRequest, @Param('id') id: string) {
+    return this.service.removeClientBuildingPlacement(req.clientUser, id);
   }
 
   @Get('supervision')

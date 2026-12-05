@@ -4,6 +4,7 @@ import { AdminAuditModule } from '../admin-audit/admin-audit.module';
 import { requireJwtSecret } from '../auth/auth-security.config';
 import { ClientJwtGuard } from '../client-portal/client-jwt.guard';
 import { PrismaModule } from '../prisma/prisma.module';
+import { CapabilityEntitlementsModule } from '../capability-entitlements/capability-entitlements.module';
 import {
   CustomerNetworkAdminController,
   CustomerNetworkClientController,
@@ -14,6 +15,7 @@ import { CustomerNetworkService } from './customer-network.service';
   imports: [
     PrismaModule,
     AdminAuditModule,
+    CapabilityEntitlementsModule,
     JwtModule.register({
       secret: requireJwtSecret(),
       signOptions: { expiresIn: '7d' },

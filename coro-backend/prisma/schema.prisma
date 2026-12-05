@@ -1036,6 +1036,8 @@ model CustomerNetworkAuthorityConfiguration {
 model CustomerPortfolio {
   id              String   @id @default(uuid())
   organizationId  String
+  /// Fiche client propriétaire (créé depuis le portail) ; null = niveau organisation.
+  clientId        String?
   code            String
   name            String
   description     String?
@@ -1047,12 +1049,15 @@ model CustomerPortfolio {
 
   @@unique([organizationId, code])
   @@unique([id, organizationId])
+  @@index([organizationId, clientId])
   @@index([organizationId, isActive, name])
 }
 
 model CustomerPortfolioRegion {
   id              String   @id @default(uuid())
   organizationId  String
+  /// Fiche client propriétaire (créé depuis le portail) ; null = niveau organisation.
+  clientId        String?
   code            String
   name            String
   description     String?
@@ -1064,6 +1069,7 @@ model CustomerPortfolioRegion {
 
   @@unique([organizationId, code])
   @@unique([id, organizationId])
+  @@index([organizationId, clientId])
   @@index([organizationId, isActive, name])
 }
 

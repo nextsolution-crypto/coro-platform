@@ -18,6 +18,7 @@ import {
   UsePipes,
   ValidationPipe,
   Optional,
+  NotFoundException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -2465,6 +2466,33 @@ export class ClientPortalController {
           generalAlarmDelayMinutes: config.generalAlarmDelayMinutes,
         }
       : { stages: 'SINGLE', alertZoneRule: 'WHOLE_BUILDING', floors: [], customZones: {}, floorReporting: {}, generalAlarmDelayMinutes: null };
+  }
+
+  @Post('incidents/:incidentId/intervention-access/:action')
+  async manageInterventionAccess(
+    @Param('incidentId') incidentId: string,
+    @Param('action') action: string,
+    @Request() req: any,
+  ) {
+    if (action !== 'revoke' && action !== 'regenerate') {
+      throw new NotFoundException('Action inconnue.');
+    }
+    await this.clientPortalService.assertIncidentPermission(
+      req.clientUser,
+      IncidentPermission.INCIDENT_SUPERVISE,
+    );
+    await this.incidentService.requireIncidentAuthority({
+      actorType: 'CLIENT_USER',
+      actorId: req.clientUser.sub || req.clientUser.id,
+      organizationId: req.clientUser.organizationId,
+      incidentEventId: incidentId,
+      permission: IncidentPermission.INCIDENT_SUPERVISE,
+    });
+    await this.clientPortalService.assertIncidentAccess(incidentId, req.clientUser);
+    const actor = `CLIENT_USER:${req.clientUser.sub || req.clientUser.id}`;
+    return action === 'revoke'
+      ? this.incidentService.revokeInterventionAccess(incidentId, req.clientUser.organizationId, actor)
+      : this.incidentService.regenerateInterventionAccess(incidentId, req.clientUser.organizationId, actor);
   }
 
   @Post('incidents/:incidentId/send-access')

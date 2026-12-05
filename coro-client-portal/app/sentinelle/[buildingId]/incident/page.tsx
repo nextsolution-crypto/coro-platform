@@ -370,6 +370,22 @@ export default function IncidentPage() {
     finally { setSendingAccess(null); }
   };
 
+  const [managingAccess, setManagingAccess] = useState<string | null>(null);
+  const handleInterventionAccess = async (incidentId: string, action: 'revoke' | 'regenerate') => {
+    if (!requireLiveConnection()) return;
+    if (action === 'revoke' && !window.confirm('Révoquer le lien ? Les personnes qui l’ont reçu ne pourront plus consulter la fiche.')) return;
+    setManagingAccess(incidentId);
+    try {
+      await clientFetch(`/client-portal/incidents/${incidentId}/intervention-access/${action}`, 'POST', {});
+      toast(action === 'revoke' ? 'Lien révoqué.' : 'Nouveau lien émis : l’ancien ne fonctionne plus.', 'success');
+      await fetchIncidents();
+    } catch (error) {
+      toast(actionError(error, 'Action impossible : il faut l’autorisation de superviser l’incident.'), 'error');
+    } finally {
+      setManagingAccess(null);
+    }
+  };
+
   if (loading) return (
     <PortalLayout>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
@@ -588,20 +604,42 @@ export default function IncidentPage() {
               </div>
             )}
 
+            {/* Lien révoqué : on peut en émettre un nouveau */}
+            {showAccessPanel === incident.id && incident.publicAccessToken && incident.publicAccessRevokedAt && (
+              <div style={{ padding: '14px 20px', backgroundColor: '#F8F9FA', borderBottom: '1px solid #E9ECEF', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                <p style={{ margin: 0, fontSize: 13, color: '#6C757D', flex: 1 }}>Le lien de la fiche d’intervention a été révoqué.</p>
+                <button type="button" onClick={() => handleInterventionAccess(incident.id, 'regenerate')} disabled={!isOnline || managingAccess === incident.id}
+                  style={{ padding: '8px 14px', borderRadius: 6, border: 'none', backgroundColor: '#2C3E50', color: '#FFFFFF', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                  {managingAccess === incident.id ? '…' : 'Émettre un nouveau lien'}
+                </button>
+              </div>
+            )}
+
             {/* Fiche d'intervention — QR + envoi par courriel */}
-            {showAccessPanel === incident.id && incident.publicAccessToken && (
+            {showAccessPanel === incident.id && incident.publicAccessToken && !incident.publicAccessRevokedAt && (
               <div style={{ padding: '18px 20px', backgroundColor: '#F8F9FA', borderBottom: '1px solid #E9ECEF', display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ flexShrink: 0 }}>
                   <IncidentAccessQr token={incident.publicAccessToken} />
                 </div>
                 <div style={{ flex: 1, minWidth: 240 }}>
                   <p style={{ margin: '0 0 10px', fontSize: 12, color: '#6C757D', lineHeight: 1.5 }}>
-                    Ce lien donne accès à la fiche d'intervention du bâtiment (sans compte). Il reste valide tant que l'incident n'est pas résolu.
+                    Ce lien donne accès à la fiche d'intervention du bâtiment (sans compte) : accès, protection incendie, matières dangereuses, situation en direct et personnes à retrouver. Il reste valide tant que l'incident n'est pas résolu (72 h au plus).
+                    {typeof incident.publicAccessCount === 'number' && incident.publicAccessCount > 0
+                      ? ` Consultée ${incident.publicAccessCount} fois${incident.publicAccessLastAt ? `, dernière fois à ${new Date(incident.publicAccessLastAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}` : ''}.`
+                      : ' Pas encore consultée.'}
                   </p>
                   <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
                     <button type="button" onClick={() => handleCopyLink(incident.publicAccessToken)}
                       style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 6, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#2C3E50' }}>
                       {linkCopied === incident.publicAccessToken ? <><Check size={13} color="#27AE60" /> Copié</> : <><Copy size={13} /> Copier le lien</>}
+                    </button>
+                    <button type="button" onClick={() => handleInterventionAccess(incident.id, 'regenerate')} disabled={!isOnline || managingAccess === incident.id}
+                      style={{ padding: '8px 12px', borderRadius: 6, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#2C3E50' }}>
+                      Nouveau lien
+                    </button>
+                    <button type="button" onClick={() => handleInterventionAccess(incident.id, 'revoke')} disabled={!isOnline || managingAccess === incident.id}
+                      style={{ padding: '8px 12px', borderRadius: 6, border: '1px solid #F5B7B1', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#C0392B' }}>
+                      Révoquer
                     </button>
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
