@@ -89,7 +89,10 @@ test('V2 header switches between the two navigations at one shared breakpoint', 
 test('V2 breakpoints are the shared 48rem / 68rem pair, with three documented content-driven exceptions', () => {
   const found = new Set<string>();
   for (const path of v2Css) for (const match of read(path).matchAll(/@media\s*\(min-width:\s*([\d.]+)rem/g)) found.add(`${match[1]}rem`);
-  assert.deepEqual([...found].sort(), ['48rem', '62rem', '68rem', '75rem', '80rem']);
+  assert.deepEqual([...found].sort(), ['100rem', '48rem', '62rem', '68rem', '75rem', '80rem']);
+  // Approved exception (site freeze, Dec 2026): the header shows « Espace conseiller » next to « Portail client » only from
+  // 100rem; below that the row would overflow. Scoped to that one link (mobile menu and footer always keep it).
+  assert.match(read('components/site/SiteShell.module.css'), /@media\(min-width:100rem\)\{\.loginSecondary/);
   assert.match(read('components/flow/flow.module.css'), /75rem/);
   assert.match(read('components/hero/technical-annotations.module.css'), /80rem/);
   // Approved exception (MIG-08A-QA-GOV): EditorialHero's Homepage Hero overlay cards (CONNAÎTRE/PERSONNES/AGIR) must stay
