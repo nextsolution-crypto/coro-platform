@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-05.4';
+export const MANUAL_VERSION = '2026-12-05.5';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -1690,7 +1690,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-frontend/app/security-workstation/page.tsx',
       'coro-client-portal/app/security-workstation/page.tsx',
     ],
-    ['Compte actif autorisé sur le bâtiment et module opérationnel activé (main courante, quarts, consignes, suivis ou rapports).'],
+    ['Responsable corporatif et gestionnaire : accès complet d’office sur leurs bâtiments. Autres comptes : droits attribués selon leur profil.'],
     [
       'Chaque action est revérifiée par le serveur : un bouton visible ne garantit pas que l’action sera acceptée.',
       'Le Poste de sécurité ne déclenche ni évacuation ni alerte. Pour une urgence réelle, composez le 911 et suivez le plan du site.',
@@ -1855,7 +1855,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-client-portal/app/sentinelle/[buildingId]/population/reviews/[reviewId]/page.tsx',
       'coro-backend/src/operational-reviews/operational-reviews.service.ts',
     ],
-    ['Permission de supervision Incident (ou droits REX accordés par votre firme-conseil) pour modifier le REX.'],
+    ['Responsable corporatif et gestionnaire : droits REX d’office sur leurs bâtiments. Autres comptes : permission de supervision Incident.'],
     [
       'Le REX n’est pas un rapport de faits : pour décrire l’événement (qui, quoi, où, quand), rédigez un rapport d’événement au Poste de sécurité.',
       'Le contenu du REX reste confidentiel à votre organisation.',
@@ -1960,7 +1960,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     'Votre observation est enregistrée avec une référence et suivie jusqu’à sa clôture.',
     ['coro-client-portal/app/display/page.tsx'],
-    ['Permission de consultation des plans CORO Display sur le bâtiment.'],
+    ['Bâtiment équipé d’écrans CORO Display. Responsable corporatif et gestionnaire : accès d’office.'],
     [
       'Une demande de modification ne change pas le plan affiché : CORO corrige le plan, le publie, puis la demande passe à Terminée.',
       'Pour une erreur dangereuse sur un plan affiché, prévenez aussi directement le responsable du bâtiment.',
@@ -2458,7 +2458,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'coro-client-portal/app/sentinelle/[buildingId]/corrective-actions/[actionId]/page.tsx',
       'coro-client-portal/app/sentinelle/[buildingId]/corrective-actions/CorrectiveActionEvidenceForm.tsx',
     ],
-    ['Droits sur les actions correctives du bâtiment.'],
+    ['Responsable corporatif et gestionnaire : toutes les étapes d’office. Autres comptes : droits attribués.'],
     [
       'La personne qui déclare la réalisation ne peut pas la vérifier elle-même.',
       'Une preuve retirée reste dans l’historique.',

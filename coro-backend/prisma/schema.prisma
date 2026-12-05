@@ -8627,7 +8627,8 @@ model ClientOperationalBuildingAssignment {
   status           OperationalLogAssignmentStatus @default(ACTIVE)
   effectiveFrom    DateTime                       @default(now())
   effectiveUntil   DateTime?
-  grantedByUserId  String
+  /// Nul quand le droit est accordé d'office (compte de gestion, 5 déc. 2026).
+  grantedByUserId  String?
   grantReason      String
   revokedAt        DateTime?
   revokedByUserId  String?
@@ -8638,7 +8639,7 @@ model ClientOperationalBuildingAssignment {
   organization     Organization                   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   building         Building                       @relation(fields: [buildingId, organizationId], references: [id, organizationId], onDelete: Restrict)
   clientUser       ClientUser                     @relation("ClientOperationalAssignmentSubject", fields: [clientUserId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  grantedBy        User                           @relation("ClientOperationalAssignmentGrantor", fields: [grantedByUserId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  grantedBy        User?                          @relation("ClientOperationalAssignmentGrantor", fields: [grantedByUserId, organizationId], references: [id, organizationId], onDelete: Restrict)
   revokedBy        User?                          @relation("ClientOperationalAssignmentRevoker", fields: [revokedByUserId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
   @@unique([organizationId, buildingId, clientUserId])

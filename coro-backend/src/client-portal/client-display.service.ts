@@ -22,6 +22,8 @@ export type ClientDisplayActor = {
   buildingIds: string[];
   displayBuildingIds: string[];
   displayPermissions: DisplayPermission[];
+  role?: string;
+  securityRole?: string | null;
 };
 
 @Injectable()
@@ -39,6 +41,10 @@ export class ClientDisplayService {
       throw new ForbiddenException('Permission CORO Display requise.');
   }
   private scopedBuildings(actor: ClientDisplayActor) {
+    // Le responsable corporatif couvre tout le parc de sa fiche client : ses
+    // bâtiments Display sont fixés côté serveur (droits d'office, 5 déc. 2026),
+    // sans passer par la liste de bâtiments d'un gestionnaire.
+    if (actor.role === 'CLIENT_CORPORATE' && !actor.securityRole) return [...actor.displayBuildingIds];
     const broad = new Set(actor.buildingIds);
     return actor.displayBuildingIds.filter((id) => broad.has(id));
   }
