@@ -84,6 +84,7 @@ jobs:
           npm run test:commercial-contracts
           # Le contrat attend des fins de ligne LF (checkout Linux) ; il échoue dans une copie Windows en CRLF (artefact d'environnement, pas de `main`).
           node app/admin/commercial/journey/journey.contract.test.cjs
+          node components/layout/commercial-navigation.contract.test.cjs
 
       - name: Control center and settings units
         run: |
@@ -92,30 +93,3 @@ jobs:
 
       - name: Liquid Glass production safety (build without beta token)
         run: node design-system/tools/production-check.cjs
-
-  # Un contrat échoue déjà sur `main` (a91a76f9) : le menu de `main` n'a pas l'entrée « Configurateur d'offres » que le test exige.
-  # Il est exécuté à chaque PR et son échec est signalé par une annotation (avertissement), sans bloquer la PR ni afficher un faux échec de la PR.
-  # À corriger dans `main`, puis à déplacer dans le job bloquant.
-  known-main-failures:
-    name: Known failures on main (non-blocking)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: coro-frontend
-    steps:
-      - name: Checkout (read-only, no persisted credentials)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Set up Node.js 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-      - name: Commercial navigation contract (fails on main)
-        run: |
-          if node components/layout/commercial-navigation.contract.test.cjs; then
-            echo "::notice title=Known failure fixed::commercial-navigation.contract now passes: move it to the blocking job."
-          else
-            echo "::warning title=Known failure inherited from main::commercial-navigation.contract fails on main (a91a76f9) and on this branch; not caused by this PR."
-          fi
