@@ -68,15 +68,12 @@ for (const [pathname, expected] of [
   });
 }
 
-test("les deux rendus du Portail exposent aria-current uniquement sur la destination active", () => {
-  assert.equal(
-    (
-      layout.match(
-        /aria-current=\{\s*active \? ["']page["'] : undefined\s*\}/g,
-      ) || []
-    ).length,
-    2,
-  );
+test("les rendus du Portail (menu mobile, sections déroulantes) exposent aria-current uniquement sur la destination active", () => {
+  const groups = fs.readFileSync(path.join(__dirname, "PortalGroupNavigation.tsx"), "utf8");
+  const pattern = /aria-current=\{\s*active \? ["']page["'] : undefined\s*\}/g;
+  assert.equal((layout.match(pattern) || []).length, 1);
+  assert.equal((groups.match(pattern) || []).length, 2);
+  assert.match(layout, /<PortalGroupNavigation/);
   assert.doesNotMatch(layout, /pathname\.startsWith/);
 });
 

@@ -3,6 +3,7 @@ import {
   CustomerPortfolioAssignmentScope,
   CustomerPortfolioAssignmentSubjectType,
 } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
@@ -88,8 +89,9 @@ export class SucceedPortfolioAssignmentDto {
 }
 
 export class PortfolioQueryDto {
-  @IsOptional() @IsInt() @Min(1) page = 1;
-  @IsOptional() @IsInt() @Min(1) @Max(100) pageSize = 25;
+  // Les paramètres d'URL arrivent en texte : conversion explicite en nombre.
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
   @IsOptional() @IsString() search?: string;
   @IsOptional() @IsUUID() portfolioId?: string;
   @IsOptional() @IsUUID() regionId?: string;
