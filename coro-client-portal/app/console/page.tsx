@@ -80,6 +80,16 @@ export default function ConsolePage() {
   const [error, setError] = useState('');
   const [now, setNow] = useState<Date | null>(null);
   const [jobTitle, setJobTitle] = useState<string | null>(null);
+  // Sentinelle est une option : sans contrat, la console garde incidents,
+  // poste de sécurité, CORO AI et plans, sans registre ni évacuation.
+  const [registryOn, setRegistryOn] = useState(true);
+  useEffect(() => {
+    apiGet('/client-portal/entitlements')
+      .then((result: { hideOutsideContract?: boolean; families?: Record<string, boolean> | null }) =>
+        setRegistryOn(!(result?.hideOutsideContract === true && result.families?.SENTINELLE === false)),
+      )
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     setJobTitle(getUser()?.jobTitle ?? null);
@@ -204,7 +214,7 @@ export default function ConsolePage() {
           <>
             {/* ── État du bâtiment ── */}
             <section aria-label="État du bâtiment" style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))' }}>
-              <Link href={withOrigin(registry, 'console')} style={{ textDecoration: 'none', background: C.text, color: '#FFFFFF', borderRadius: 6, padding: '18px 20px', display: 'grid', gap: 4 }}>
+              {registryOn && <Link href={withOrigin(registry, 'console')} style={{ textDecoration: 'none', background: C.text, color: '#FFFFFF', borderRadius: 6, padding: '18px 20px', display: 'grid', gap: 4 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#D5D8DC' }}><Users size={16} aria-hidden="true" /> Personnes présentes</span>
                 <strong style={{ fontSize: 40, lineHeight: 1 }}>
                   {occupancy === undefined ? '…' : occupancy === null ? '—' : occupancy.total ?? 0}
@@ -212,9 +222,9 @@ export default function ConsolePage() {
                 <span style={{ fontSize: 12, color: '#D5D8DC' }}>
                   {occupancy === null ? 'Registre non activé' : 'Ouvrir le registre d’occupation →'}
                 </span>
-              </Link>
+              </Link>}
 
-              <Link
+              {registryOn && <Link
                 href={withOrigin(`/sentinelle/${id}/evacuation`, 'console')}
                 style={{ textDecoration: 'none', background: evacuationActive ? '#FDEDEC' : C.card, border: `${evacuationActive ? 2 : 1}px solid ${evacuationActive ? C.red : C.border}`, color: C.text, borderRadius: 6, padding: '18px 20px', display: 'grid', gap: 4 }}
               >
@@ -232,7 +242,7 @@ export default function ConsolePage() {
                     <span style={{ fontSize: 12, color: C.muted }}>Le déclenchement se fait depuis le registre.</span>
                   </>
                 )}
-              </Link>
+              </Link>}
 
               <Link
                 href={withOrigin(`/sentinelle/${id}/incident`, 'console')}
@@ -278,9 +288,11 @@ export default function ConsolePage() {
             <section aria-label="Accès directs">
               <h2 style={{ margin: '0 0 10px', fontSize: 15, color: C.text }}>Accès directs</h2>
               <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' }}>
+                {registryOn && <>
                 <Shortcut href={withOrigin(registry, 'console')} icon={<ClipboardList size={18} />} title="Registre d’occupation" text="Présences, pointage, évacuation" />
                 <Shortcut href={withOrigin(`/sentinelle/${id}/invitations`, 'console')} icon={<Mail size={18} />} title="Invitations visiteurs" text="Préinscrire un visiteur ou un entrepreneur" />
                 <Shortcut href={withOrigin(`/sentinelle/${id}/historique`, 'console')} icon={<History size={18} />} title="Historique des présences" text="Entrées et sorties des derniers jours" />
+                </>}
                 <Shortcut href={withOrigin(`/sentinelle/${id}/incidents`, 'console')} icon={<Siren size={18} />} title="Historique des urgences" text="Incidents passés et retours d’expérience" />
                 <Shortcut href="/security-workstation" icon={<ClipboardCheck size={18} />} title="Poste de sécurité" text="Quart, journal, rapports d’incident, consignes" />
                 <Shortcut href="/knowledge" icon={<Sparkles size={18} />} title="CORO AI" text="Questions sur les procédures du bâtiment" />
@@ -289,7 +301,7 @@ export default function ConsolePage() {
             </section>
 
             <p style={{ margin: 0, fontSize: 13, color: C.muted }}>
-              En cas de danger immédiat, composez le 911. Le bouton URGENCE du registre d’occupation déclenche la menace active en un geste.
+              En cas de danger immédiat, composez le 911.{registryOn ? ' Le bouton URGENCE du registre d’occupation déclenche la menace active en un geste.' : ''}
             </p>
           </>
         )}
