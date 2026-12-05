@@ -126,17 +126,21 @@ export default function NetworkAdministrationPage() {
     <header className={styles.header}><div><p className={styles.eyebrow}>CORO Network</p><h1>Organisation du parc et délégations</h1><p>Le responsable corporatif voit et gère tout le parc de son organisation ; chaque gestionnaire voit ses bâtiments. Les délégations ajoutent des périmètres (ex. un directeur régional).</p></div><Link href="/network">Retour à la supervision</Link></header>
     {error && <p className={styles.error} role="alert">{error}</p>}{notice && <p className={styles.notice} role="status">{notice}</p>}
     {context?.canManageHierarchy && <section className={styles.panel}><h2>Organisation du parc</h2>
-      <div className={styles.form}>
-        <label>Nouveau portefeuille<input value={newPortfolio} placeholder="Ex. Bureaux, Industriel, Résidentiel" onChange={(e) => setNewPortfolio(e.target.value)} /></label>
-        <button type="button" disabled={busy || newPortfolio.trim().length < 2} onClick={() => void createItem("portfolios", newPortfolio)}>Créer le portefeuille</button>
-        <label>Nouvelle région<input value={newRegion} placeholder="Ex. Montréal, Québec, Estrie" onChange={(e) => setNewRegion(e.target.value)} /></label>
-        <button type="button" disabled={busy || newRegion.trim().length < 2} onClick={() => void createItem("regions", newRegion)}>Créer la région</button>
+      <div className={styles.createGrid}>
+        <div className={styles.inline}>
+          <label>Nouveau portefeuille<input value={newPortfolio} placeholder="Ex. Bureaux, Industriel, Résidentiel" onChange={(e) => setNewPortfolio(e.target.value)} /></label>
+          <button type="button" disabled={busy || newPortfolio.trim().length < 2} onClick={() => void createItem("portfolios", newPortfolio)}>Créer le portefeuille</button>
+        </div>
+        <div className={styles.inline}>
+          <label>Nouvelle région<input value={newRegion} placeholder="Ex. Montréal, Québec, Estrie" onChange={(e) => setNewRegion(e.target.value)} /></label>
+          <button type="button" disabled={busy || newRegion.trim().length < 2} onClick={() => void createItem("regions", newRegion)}>Créer la région</button>
+        </div>
       </div>
       <form className={styles.form} onSubmit={place}>
         <label>Bâtiment<select required value={placement.buildingId} onChange={(e) => setPlacement({ ...placement, buildingId: e.target.value })}><option value="">Sélectionner</option>{context.buildings.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Portefeuille<select required value={placement.portfolioId} onChange={(e) => setPlacement({ ...placement, portfolioId: e.target.value })}><option value="">Sélectionner</option>{context.portfolios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Région<select required value={placement.regionId} onChange={(e) => setPlacement({ ...placement, regionId: e.target.value })}><option value="">Sélectionner</option>{context.regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <button type="submit" disabled={busy}>Rattacher le bâtiment</button>
+        <button className={styles.full} type="submit" disabled={busy}>Rattacher le bâtiment</button>
       </form>
       {(context.memberships?.length ?? 0) > 0 ? (
         <div className={styles.cards}>{context.memberships!.map((membership) => (
@@ -154,7 +158,7 @@ export default function NetworkAdministrationPage() {
       <fieldset><legend>Permissions</legend>{(Object.keys(permissionLabels) as Permission[]).map((permission) => <label className={styles.check} key={permission}><input type="checkbox" checked={form.permissions.includes(permission)} onChange={(e) => setForm({ ...form, permissions: e.target.checked ? [...form.permissions, permission] : form.permissions.filter((item) => item !== permission) })}/>{permissionLabels[permission]}</label>)}</fieldset>
       <label>Expiration facultative<input type="datetime-local" value={form.effectiveUntil} onChange={(e) => setForm({ ...form, effectiveUntil: e.target.value ? new Date(e.target.value).toISOString() : "" })}/></label>
       <label className={styles.full}>Justification<textarea required minLength={10} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })}/></label>
-      <button disabled={busy || form.permissions.length === 0} type="submit">Créer la délégation</button>
+      <button className={styles.full} disabled={busy || form.permissions.length === 0} type="submit">Créer la délégation</button>
     </form></section>
     <section className={styles.panel}><h2>Affectations</h2><div className={styles.cards}>{context?.assignments.map((assignment) => { const user = person(assignment.clientUserId); return <article key={assignment.id} className={styles.card} data-status={assignment.status}><div><strong>{user ? `${user.firstName} ${user.lastName}` : "Identité interne ou opérateur"}</strong><span>{assignment.scope} · {targetName(assignment)}</span></div><ul>{assignment.permissions.map((permission) => <li key={permission}>{permissionLabels[permission]}</li>)}</ul><p>{assignment.status === "ACTIVE" ? "Active" : "Révoquée"}{assignment.effectiveUntil ? ` · expire ${new Date(assignment.effectiveUntil).toLocaleString("fr-CA")}` : ""}</p>{assignment.status === "ACTIVE" && <div className={styles.actions}><select aria-label="Successeur" value={successorByAssignment[assignment.id] ?? ""} onChange={(e) => setSuccessorByAssignment({ ...successorByAssignment, [assignment.id]: e.target.value })}><option value="">Choisir un successeur</option>{context.users.filter((item) => item.id !== assignment.clientUserId).map((item) => <option key={item.id} value={item.id}>{item.firstName} {item.lastName}</option>)}</select><button disabled={busy} onClick={() => void succeed(assignment)}>Transférer</button><button className={styles.danger} disabled={busy} onClick={() => void revoke(assignment)}>Révoquer</button></div>}</article>; })}</div></section>
     <section className={styles.panel}><h2>Historique d’audit</h2><div className={styles.audit}>{context.auditEvents.map((event) => <article key={event.id}><strong>{event.action}</strong><span>{event.actorDisplayName} · {new Date(event.createdAt).toLocaleString("fr-CA")}</span>{event.reason && <p>{event.reason}</p>}</article>)}</div></section></>}
