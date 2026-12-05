@@ -1043,7 +1043,9 @@ model CustomerPortfolio {
   description     String?
   isActive        Boolean  @default(true)
   lockVersion     Int      @default(0)
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -1063,7 +1065,9 @@ model CustomerPortfolioRegion {
   description     String?
   isActive        Boolean  @default(true)
   lockVersion     Int      @default(0)
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -1078,7 +1082,9 @@ model CustomerPortfolioRegionLink {
   organizationId  String
   portfolioId     String
   regionId        String
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
 
   @@unique([portfolioId, regionId])
@@ -1092,7 +1098,9 @@ model CustomerPortfolioBuildingMembership {
   portfolioId     String
   regionId        String
   buildingId      String
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
 
   @@unique([portfolioId, buildingId])

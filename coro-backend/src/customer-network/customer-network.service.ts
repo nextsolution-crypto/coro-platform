@@ -1465,7 +1465,7 @@ export class CustomerNetworkService {
         code: input.code ?? this.hierarchyCode(name),
         name,
         description: input.description?.trim() || null,
-        createdByUserId: `CLIENT_USER:${actor.sub}`,
+        createdByClientUserId: actor.sub,
       };
       const created = kind === 'PORTFOLIO'
         ? await tx.customerPortfolio.create({ data })
@@ -1507,7 +1507,7 @@ export class CustomerNetworkService {
             organizationId: actor.organizationId,
             portfolioId: portfolio.id,
             regionId: region.id,
-            createdByUserId: `CLIENT_USER:${actor.sub}`,
+            createdByClientUserId: actor.sub,
           },
         });
       const existing = await tx.customerPortfolioBuildingMembership.findFirst({
@@ -1524,7 +1524,7 @@ export class CustomerNetworkService {
               portfolioId: portfolio.id,
               regionId: region.id,
               buildingId: input.buildingId,
-              createdByUserId: `CLIENT_USER:${actor.sub}`,
+              createdByClientUserId: actor.sub,
             },
           });
       await this.audit.record(tx, {
