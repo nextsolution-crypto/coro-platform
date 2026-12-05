@@ -32,7 +32,7 @@ export const navigationGroups: readonly NavigationGroup[] = [
     item('client', 'Portail client (CORO Client)', 'Client portal (CORO Client)'),
     item('sentinelle', 'Rapports de sécurité (CORO Report)', 'Security reports (CORO Report)', 'coro-report'),
     item('knowledge', 'CORO Knowledge', 'CORO Knowledge'), item('ai', 'CORO AI', 'CORO AI'),
-    item('network', 'Network', 'Network'),
+    item('network', 'Supervision du parc (CORO Network)', 'Portfolio supervision (CORO Network)'),
   ] },
   { id: 'advisors', label: { fr: 'Firmes-conseils', en: 'Consulting firms' }, items: [
     item('documents', 'Gestion documentaire (CORO Documents)', 'Document management (CORO Documents)'), item('projects', 'Projets et mandats (CORO Projects)', 'Projects and mandates (CORO Projects)'),
