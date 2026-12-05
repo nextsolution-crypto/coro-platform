@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.6';
+export const MANUAL_VERSION = '2026-12-04.7';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -125,7 +125,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['Compte de gestion (gestionnaire ou responsable corporatif). Un gestionnaire n’attribue que ses propres bâtiments.'],
     [
       'Un compte sécurité n’a accès qu’aux opérations : console, registre d’occupation, évacuation, incidents, poste de sécurité, plans en lecture et CORO AI. La signature, les approbations, Intelligence, Display et Network restent réservés à la gestion.',
-      'Les autorisations CORO Incident (consulter, participer, commander) sont accordées par votre conseiller CORO.',
+      'Les autorisations CORO Incident suivent le profil, sans passer par CORO : l’agent consulte, participe et déclenche (il est en première ligne devant le panneau d’alarme) ; le superviseur gère en plus les tâches et les escalades ; le responsable peut en plus activer le PCA. Retirer un bâtiment ou désactiver le compte retire ces autorisations.',
     ],
   ),
   article(

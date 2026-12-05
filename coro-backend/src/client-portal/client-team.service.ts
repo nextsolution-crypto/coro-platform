@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ClientSecurityRole } from '@prisma/client';
+import { ClientSecurityRole, IncidentPermission, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -35,6 +35,30 @@ const SECURITY_ROLES = Object.keys(
   CLIENT_SECURITY_ROLE_LABELS,
 ) as ClientSecurityRole[];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Autorités CORO Incident accordées d'office selon le profil (décision du
+ * 4 déc. 2026) : l'agent à la console, devant le panneau d'alarme, est en
+ * première ligne et doit pouvoir déclencher. Sergent et lieutenant ont les
+ * mêmes droits (profil Superviseur). L'activation du PCA reste au
+ * responsable de la sécurité.
+ */
+export const SECURITY_INCIDENT_PERMISSIONS: Record<ClientSecurityRole, IncidentPermission[]> = {
+  SECURITY_AGENT: ['INCIDENT_READ', 'INCIDENT_TASK_PARTICIPATE', 'INCIDENT_COMMAND'],
+  SECURITY_SUPERVISOR: [
+    'INCIDENT_READ',
+    'INCIDENT_TASK_PARTICIPATE',
+    'INCIDENT_SUPERVISE',
+    'INCIDENT_COMMAND',
+  ],
+  SECURITY_MANAGER: [
+    'INCIDENT_READ',
+    'INCIDENT_TASK_PARTICIPATE',
+    'INCIDENT_SUPERVISE',
+    'INCIDENT_COMMAND',
+    'PCA_ACTIVATE',
+  ],
+};
 
 const TEAM_SELECT = {
   id: true,
@@ -138,8 +162,19 @@ export class ClientTeamService {
           description: `Compte sécurité créé (${CLIENT_SECURITY_ROLE_LABELS[securityRole]}).`,
           clientUserId: actor.sub,
           organizationId: actor.organizationId,
-          metadata: { securityRole, buildingIds, jobTitle },
+          metadata: {
+            securityRole,
+            buildingIds,
+            jobTitle,
+            incidentPermissions: SECURITY_INCIDENT_PERMISSIONS[securityRole],
+          },
         },
+      });
+      await this.syncIncidentAuthority(tx, actor, {
+        clientUserId: user.id,
+        securityRole,
+        buildingIds,
+        isActive: true,
       });
       return user;
     });
@@ -226,6 +261,12 @@ export class ClientTeamService {
         data,
         select: TEAM_SELECT,
       });
+      await this.syncIncidentAuthority(tx, actor, {
+        clientUserId: memberId,
+        securityRole: user.securityRole as ClientSecurityRole,
+        buildingIds: user.buildingIds,
+        isActive: user.isActive,
+      });
       const { sessionVersion: _version, ...before } = current;
       await tx.auditLog.create({
         data: {
@@ -243,6 +284,90 @@ export class ClientTeamService {
       return user;
     });
     return { member: { ...updated, manageable: true } };
+  }
+
+  /**
+   * Aligne les autorités CORO Incident d'un compte sécurité sur son profil :
+   * permissions individuelles + une affectation « tout le bâtiment » par
+   * bâtiment attribué. Bâtiment retiré ou compte désactivé : affectations
+   * révoquées (jamais supprimées, pour la piste d'audit).
+   */
+  private async syncIncidentAuthority(
+    tx: Prisma.TransactionClient,
+    actor: ClientTeamActor,
+    input: {
+      clientUserId: string;
+      securityRole: ClientSecurityRole;
+      buildingIds: string[];
+      isActive: boolean;
+    },
+  ) {
+    const permissions = input.isActive
+      ? [...SECURITY_INCIDENT_PERMISSIONS[input.securityRole]].sort()
+      : [];
+    const targets = new Set(input.isActive ? input.buildingIds : []);
+    const now = new Date();
+    await tx.clientUser.update({
+      where: { id: input.clientUserId },
+      data: { incidentPermissions: permissions },
+    });
+    const active = await tx.incidentAuthorityAssignment.findMany({
+      where: {
+        organizationId: actor.organizationId,
+        subjectType: 'CLIENT_USER',
+        subjectId: input.clientUserId,
+        status: 'ACTIVE',
+      },
+      select: { id: true, buildingId: true, incidentEventId: true, permissions: true },
+    });
+    const covered = new Set<string>();
+    for (const assignment of active) {
+      const keep =
+        assignment.incidentEventId === null &&
+        targets.has(assignment.buildingId) &&
+        !covered.has(assignment.buildingId);
+      if (!keep && (assignment.incidentEventId === null || !input.isActive)) {
+        await tx.incidentAuthorityAssignment.update({
+          where: { id: assignment.id },
+          data: {
+            status: 'REVOKED',
+            revokedByType: 'CLIENT_USER',
+            revokedById: actor.sub,
+            revokedAt: now,
+            revocationReason: input.isActive
+              ? 'Bâtiment retiré du compte sécurité par le client.'
+              : 'Compte sécurité désactivé par le client.',
+            lockVersion: { increment: 1 },
+          },
+        });
+        continue;
+      }
+      if (!keep) continue;
+      covered.add(assignment.buildingId);
+      if ([...assignment.permissions].sort().join() !== permissions.join()) {
+        await tx.incidentAuthorityAssignment.update({
+          where: { id: assignment.id },
+          data: { permissions, lockVersion: { increment: 1 } },
+        });
+      }
+    }
+    for (const buildingId of targets) {
+      if (covered.has(buildingId)) continue;
+      await tx.incidentAuthorityAssignment.create({
+        data: {
+          organizationId: actor.organizationId,
+          buildingId,
+          incidentEventId: null,
+          subjectType: 'CLIENT_USER',
+          subjectId: input.clientUserId,
+          operationalRole: CLIENT_SECURITY_ROLE_LABELS[input.securityRole],
+          permissions,
+          grantedByType: 'CLIENT_USER',
+          grantedById: actor.sub,
+          grantReason: 'Profil de sécurité attribué par le client.',
+        },
+      });
+    }
   }
 
   private assertManager(actor: ClientTeamActor) {

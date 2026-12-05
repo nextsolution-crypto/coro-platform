@@ -204,7 +204,7 @@ export default function TeamPage() {
               <Users size={24} color={C.red} aria-hidden="true" /> Équipe de sécurité
             </h1>
             <p style={{ margin: '6px 0 0', fontSize: 14, color: C.muted, maxWidth: 760 }}>
-              Un compte par personne. Les agents, superviseurs et responsables de la sécurité accèdent à la console du poste, au registre d’occupation, aux incidents, au poste de sécurité et à CORO AI, seulement pour les bâtiments que vous leur attribuez. Le registre, l’évacuation et le bouton URGENCE sont disponibles dès l’activation ; les autorisations CORO Incident (consulter, participer, commander) sont accordées par votre conseiller CORO.
+              Un compte par personne. Les agents, superviseurs et responsables de la sécurité accèdent à la console du poste, au registre d’occupation, aux incidents, au poste de sécurité et à CORO AI, seulement pour les bâtiments que vous leur attribuez. Les autorisations CORO Incident sont données d’office selon le profil : tous peuvent consulter, participer et déclencher un incident (l’agent à la console est en première ligne) ; le superviseur gère aussi les tâches et les escalades ; le responsable peut en plus activer le PCA.
             </p>
           </div>
           <button
@@ -333,7 +333,11 @@ export default function TeamPage() {
               </select>
             </label>
             <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
-              Les superviseurs et responsables peuvent aussi ajouter et modifier les personnes du registre d’occupation et régénérer le jeton d’alarme.
+              {form.securityRole === 'SECURITY_AGENT'
+                ? 'Incidents : consulter, participer aux tâches, déclencher et commander.'
+                : form.securityRole === 'SECURITY_SUPERVISOR'
+                  ? 'Incidents : comme l’agent, plus la supervision des tâches et des escalades. Gère aussi les personnes du registre.'
+                  : 'Incidents : comme le superviseur, plus l’activation du PCA. Gère aussi les personnes du registre.'}
             </p>
             <fieldset style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: 12 }}>
               <legend style={{ fontSize: 13, color: C.muted, padding: '0 4px' }}>Bâtiments attribués</legend>
