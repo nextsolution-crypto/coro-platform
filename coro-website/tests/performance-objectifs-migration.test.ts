@@ -40,8 +40,11 @@ test('hero: the exact approved photograph, photographic EditorialHero mode, deco
   assert.equal(page.split(src).length - 1, 1);
 });
 
-test('no invented interface: no screenshot, no MediaFrame, no product-proof cartouche; the former illustration is not used', () => {
-  assert.doesNotMatch(code, /MediaFrame|screenshot|cartouche|Capture d|Screenshot|coro-performance-objectifs|coro-performance-objectives|next\/image|<img/i);
+// Déc. 2026 : de vraies captures existent (compte de démonstration) ; l’ancienne illustration inventée reste exclue.
+test('no invented interface: only real demonstration captures; the former illustration is not used', () => {
+  assert.doesNotMatch(code, /coro-performance-objectifs|coro-performance-objectives|next\/image|<img/i);
+  for (const f of ['coro-rendement.webp', 'coro-capacite.webp']) assert.ok(existsSync(join(process.cwd(), 'public/images/solutions/firmes', f)), f);
+  assert.equal(page.match(/données de démonstration\)/g)?.length, 2); assert.equal(page.match(/demonstration data\)/g)?.length, 2);
   assert.equal((baseline.fr.images[0]?.[1] ?? ''), 'Fenêtre analytique CORO Performance', 'baseline documents the illustration that was removed');
 });
 

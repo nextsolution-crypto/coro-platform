@@ -30,8 +30,9 @@ test('V2Shell owns the chrome: no page-owned header, main, footer or legacy shel
 test('the page has its own silhouette: EditorialHero and a dominant real dashboard, not the Documents technical hero', () => {
   assert.match(page, /<EditorialHero id="projects-title"/);
   assert.doesNotMatch(code, /HeroTechnical|building-blueprint|building-cutaway|document-blueprint-desk/);
-  assert.match(page, /src="\/screenshot-dashboard\.jpg"/);
-  assert.ok(existsSync(join(process.cwd(), 'public/screenshot-dashboard.jpg')));
+  // Déc. 2026 : captures à jour du compte de démonstration (tableau de bord, portefeuille, capacité).
+  assert.match(page, /src="\/images\/solutions\/firmes\/coro-dashboard\.webp"/);
+  for (const f of ['coro-dashboard.webp', 'coro-portefeuille.webp', 'coro-capacite.webp']) assert.ok(existsSync(join(process.cwd(), 'public/images/solutions/firmes', f)), f);
 });
 
 test('PRODUCT TRUTH: only the already published Projects claims are used; no Booking/Planner feature is added', () => {
@@ -61,7 +62,8 @@ test('proof: factual cartouche and alt, no "real" claim, publication blocker rec
   assert.match(page, /'CORO Projects · Tableau de bord'/);
   assert.match(page, /'CORO Projects · Dashboard'/);
   assert.match(page, /role="region" tabIndex=\{0\} aria-label=\{t\.panLabel\}/);
-  for (const s of ['Actions requises', 'Délais de livraison', 'Activités des 30 prochains jours', 'Projets récents et progression', 'Required actions', 'Delivery deadlines', 'Recent projects and progress']) assert.ok(page.includes(s), s);
+  for (const s of ['Actions requises et délais de livraison', 'Activités des 30 prochains jours', 'Required actions and delivery deadlines', 'Activities for the next 30 days']) assert.ok(page.includes(s), s);
+  assert.equal(page.match(/données de démonstration\)/g)?.length, 3); assert.equal(page.match(/demonstration data\)/g)?.length, 3);
   assert.doesNotMatch(code, /coro-gestion-projets\.webp|coro-project-management\.webp/, 'the generic illustration (invented figures, labelled "interface") is not used');
   assert.ok(baseline.fr.images[0].includes('Interface CORO Projects'), 'baseline documents the previous mislabelled illustration');
   assert.match(read('app/gestion-de-projets/page.module.css'), /\.pan \{ overflow-x: auto/);
