@@ -18,7 +18,7 @@ type P = { searchParams?: Promise<Record<string, string | string[] | undefined>>
  * /pricing (MIG-04B) — MODEL A: no fixed public prices. The page explains how a CORO commercial offer is configured and leads to a personalised discussion.
  * Authority: docs/website-v2/05-migration/MIG-04-PRE-SECURITY-PRICING-GATE.md (claim matrix §7, human decisions D1-D14). LANGUAGE: TRUE FR / EN.
  * PRODUCT CAPABILITY (what CORO does) is kept apart from COMMERCIAL PACKAGING (how access is sold): capabilities are described for what they allow, never as
- * separately priced modules, tiers or bundles; the four scoping dimensions "help define the scope" and are explicitly not billing rules.
+ * tiers or bundles (Dec. 2026: the essentials are included; Sentinelle and Display are added as needed, never priced here); the four scoping dimensions "help define the scope" and are explicitly not billing rules.
  * NOT published: any price, "starting at", discount, plan or tier name, free trial or its limits, founder programme, referral credit, a firm response delay,
  * SLA or support tiers, included hours, a billing formula, future modules (Knowledge, Network, Campus, Ops, AI as a product), Phase-2 document types,
  * "built by practitioners", "most common configuration". The Sentinelle Population scoping variables are NOT listed here: they belong to the commercial discovery.
@@ -56,13 +56,18 @@ const copy = {
       ] as const,
       note: 'Ces repères servent à comprendre votre environnement. Ils ne sont pas des règles de facturation : les conditions commerciales sont précisées dans l’offre.' },
     s3: { n: '03', label: 'Choisir les capacités utiles', title: 'Les capacités CORO actuelles.',
-      text: 'Voici ce que CORO permet de faire aujourd’hui. Chaque capacité est décrite pour ce qu’elle permet, et non comme un module vendu séparément.',
+      text: 'Voici ce que CORO permet de faire aujourd’hui. L’essentiel est inclus dans chaque offre ; les capacités liées aux équipements du bâtiment s’ajoutent selon vos besoins.',
       caps: [
         { name: 'Production documentaire', text: 'Plans de mesures d’urgence (PMU), de sécurité incendie (PSI) et de continuité des activités (PCA) : procédures intégrées, génération, approbation et export PDF bilingue.', href: '/gestion-documentaire' },
         { name: 'Gestion de projets et de mandats', text: 'Centralisez bâtiments, activités, échéances et responsabilités, et suivez l’avancement de chaque mandat depuis un environnement unique.', href: '/gestion-de-projets' },
         { name: 'Performance', text: 'Lisez les heures, la capacité d’équipe et l’avancement de vos mandats pour orienter vos décisions.', href: '/performance-objectifs' },
-        { name: 'Portail client', text: 'Donnez à vos clients un accès structuré à leurs documents, à leurs activités et à leur statut de préparation.', href: '/portail-client' },
-        { name: 'Résilience opérationnelle', text: 'Reliez préparation et intervention : indice de résilience, organisation d’urgence, registre de présence, gestion d’incidents et retour d’expérience.', href: '/resilience-operationnelle' },
+        { name: 'Portail client et supervision du parc', text: 'Un accès pour chaque rôle : documents, activités, carte du parc et points à surveiller, assistant documentaire qui cite ses sources.', href: '/portail-client' },
+        { name: 'Gestion d’incident', text: 'Déclenchement, tâches par rôle, avis par SMS, alarme incendie, poste de sécurité, main courante et fiche pour les pompiers.', href: '/coro-incident' },
+      ] as const,
+      addLabel: 'Selon vos besoins', addTitle: 'Ce qui s’ajoute à l’offre',
+      adds: [
+        { name: 'CORO Sentinelle', text: 'Registre d’occupation, borne d’accueil, évacuation et personnes à retrouver, indice de résilience du bâtiment.', href: '/sentinelle' },
+        { name: 'CORO Display', text: 'Plans d’évacuation sur les écrans du bâtiment, avec un mode urgence.', href: '/coro-incident#coro-display' },
       ] as const,
       statement: 'Ce que CORO permet de faire (les capacités) et la façon dont l’accès est proposé (l’offre) sont deux choses distinctes. Cette page décrit la première ; la seconde se précise dans la discussion.',
       population: 'Certains contextes spécialisés, comme l’alerte à la population autour d’une installation industrielle, demandent une discussion de cadrage distincte.', populationLink: 'Découvrir Sentinelle Population', explore: 'Découvrir', coreLabel: 'Au centre', coreTitle: 'Votre organisation.', coreText: 'CORO se compose autour de votre environnement : les capacités retenues dépendent de vos besoins.' },
@@ -125,13 +130,18 @@ const copy = {
       ] as const,
       note: 'These reference points help us understand your environment. They are not billing rules: commercial terms are set out in the offer.' },
     s3: { n: '03', label: 'Choose the useful capabilities', title: 'CORO’s current capabilities.',
-      text: 'Here is what CORO allows you to do today. Each capability is described for what it enables, not as a separately sold module.',
+      text: 'Here is what CORO allows you to do today. The essentials are included in every offer; capabilities tied to the building’s equipment are added as needed.',
       caps: [
         { name: 'Document production', text: 'Emergency response plans (ERP), fire safety plans (FSP) and business continuity plans (BCP): built-in procedures, generation, approval and bilingual PDF export.', href: '/gestion-documentaire' },
         { name: 'Project and engagement management', text: 'Centralize buildings, activities, deadlines and responsibilities, and track the progress of every engagement from one environment.', href: '/gestion-de-projets' },
         { name: 'Performance', text: 'Read hours, team capacity and engagement progress to guide your decisions.', href: '/performance-objectifs' },
-        { name: 'Client portal', text: 'Give your clients structured access to their documents, activities and readiness status.', href: '/portail-client' },
-        { name: 'Operational resilience', text: 'Connect preparedness and response: resilience index, emergency organization, occupancy register, incident management and lessons learned.', href: '/resilience-operationnelle' },
+        { name: 'Client portal and portfolio supervision', text: 'Access for every role: documents, activities, portfolio map and items to watch, a document assistant that cites its sources.', href: '/portail-client' },
+        { name: 'Incident management', text: 'Activation, tasks by role, SMS notices, fire alarm, security desk, logbook and a sheet for firefighters.', href: '/coro-incident' },
+      ] as const,
+      addLabel: 'As needed', addTitle: 'What can be added to the offer',
+      adds: [
+        { name: 'CORO Sentinelle', text: 'Occupancy register, entrance kiosk, evacuation and people to locate, building resilience index.', href: '/sentinelle' },
+        { name: 'CORO Display', text: 'Evacuation plans on the building’s screens, with an emergency mode.', href: '/coro-incident#coro-display' },
       ] as const,
       statement: 'What CORO allows you to do (the capabilities) and how access is offered (the offer) are two separate things. This page describes the first; the second is set out in the discussion.',
       population: 'Some specialized contexts, such as public alerting around an industrial facility, call for a separate scoping discussion.', populationLink: 'Discover Sentinelle Population', explore: 'Discover', coreLabel: 'At the center', coreTitle: 'Your organization.', coreText: 'CORO is composed around your environment: the capabilities selected depend on your needs.' },
@@ -208,6 +218,11 @@ export default async function Page({ searchParams }: P) {
           <div className={styles.compose}>
             <div className={styles.core}><p className={styles.kicker}>{t.s3.coreLabel}</p><h3>{t.s3.coreTitle}</h3><p>{t.s3.coreText}</p><p className={styles.coreNote}>{t.s3.statement}</p></div>
             <ul className={styles.blocks}>{t.s3.caps.map((c) => <li key={c.name}><h3>{c.name}</h3><p>{c.text}</p><a className={styles.link} href={localizedHref(c.href, l)} aria-label={`${t.s3.explore} : ${c.name}`}>{t.s3.explore}<span aria-hidden="true"> →</span></a></li>)}</ul>
+          </div>
+          <div className={styles.stack}>
+            <p className={styles.kicker}>{t.s3.addLabel}</p>
+            <h3 className={styles.addTitle}>{t.s3.addTitle}</h3>
+            <ul className={styles.blocks}>{t.s3.adds.map((c) => <li key={c.name}><h3>{c.name}</h3><p>{c.text}</p><a className={styles.link} href={localizedHref(c.href, l)} aria-label={`${t.s3.explore} : ${c.name}`}>{t.s3.explore}<span aria-hidden="true"> →</span></a></li>)}</ul>
           </div>
           <p className={styles.note}>{t.s3.population} <a className={styles.link} href={localizedHref('/sentinelle-population', l)}>{t.s3.populationLink}<span aria-hidden="true"> →</span></a></p>
         </div>
