@@ -72,7 +72,8 @@ test('intervention link: "lien d’intervention sécurisé", active-incident dep
   assert.match(svc, /!incident\.isActive/);
   assert.match(svc, /publicAccessToken = randomUUID\(\)/);
   assert.match(svc, /publicAccessCount/);
-  assert.doesNotMatch(code, /QR|24 ?h|24 heures|révoc|expire après|durée de validité/i);
+  // The QR, its validity and revocation are described on /qr-intervention; this page only links to it.
+  assert.doesNotMatch(code.replace(/QR Intervention|QR Response|\/qr-intervention/g, ''), /QR|24 ?h|24 heures|révoc|expire après|durée de validité/i);
 });
 
 test('report and REX: report and REX are distinct, four REX fields, no compliance or evidence claim', () => {
@@ -89,11 +90,12 @@ test('exercise mode and simultaneous incidents match the code; the fire-panel br
   assert.doesNotMatch(code, /panneau d’alarme|panneau d'alarme|PAI\b|automatiquement détecte|détection automatique|coro-exercices/i);
 });
 
-test('links and CTAs: Résilience and Sentinelle only; demonstration; exact CORO Client login; no Population, no future route', () => {
+test('links and CTAs: Résilience, Sentinelle and QR Intervention; demonstration; exact CORO Client login; no Population, no future route', () => {
   assert.match(page, /const LOGIN = 'https:\/\/client\.getcoro\.io\/login';/);
   assert.match(code, /localizedHref\('\/#demo', l\)/);
   assert.ok(page.includes("href: '/resilience-operationnelle'") && page.includes("localizedHref('/sentinelle', l)"));
-  assert.doesNotMatch(code, /sentinelle-population|\/coro-exercices|\/plateforme|\/qr-intervention/);
+  assert.ok(page.includes("href: '/qr-intervention'"));
+  assert.doesNotMatch(code, /sentinelle-population|\/coro-exercices|\/plateforme/);
 });
 
 test('metadata, JSON-LD and structure: brand-free title, FAQPage from the visible FAQ only; one proof screenshot with cartouche and named scroll region', () => {
