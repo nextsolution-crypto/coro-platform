@@ -2,35 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createSafeTooltip, hasValidMapCoordinate, safeEntityPath } from "../map/map-safety";
-import type { NetworkAttentionLevel } from "./network-attention";
 
 export type NetworkMapBuilding = {
   id: string;
   name: string;
   latitude: number | null | undefined;
   longitude: number | null | undefined;
-  level: NetworkAttentionLevel;
+  /** Couleur et halo du point, selon le mode de lecture choisi. */
+  color: string;
+  glow: string;
+  /** Pulsation rapide (incident en cours, document à vérifier). */
+  urgent?: boolean;
 };
 
-const LEVEL_COLORS: Record<NetworkAttentionLevel, string> = {
-  CRITICAL: "#E74C3C",
-  ATTENTION: "#F39C12",
-  OK: "#27AE60",
-};
-
-const LEVEL_GLOW: Record<NetworkAttentionLevel, string> = {
-  CRITICAL: "rgba(231,76,60,0.55)",
-  ATTENTION: "rgba(243,156,18,0.5)",
-  OK: "rgba(39,174,96,0.5)",
-};
+export type NetworkMapLegendItem = { color: string; label: string };
 
 /** Point lumineux à halos pulsants (style de l'ancienne carte sombre). */
-function markerHtml(level: NetworkAttentionLevel) {
-  const color = LEVEL_COLORS[level];
-  const glow = LEVEL_GLOW[level];
-  // Un incident en cours pulse plus vite pour attirer l'œil.
-  const speed = level === "CRITICAL" ? "1.3s" : "2.2s";
-  return `<div class="coro-net-marker" style="--c:${color};--g:${glow};--s:${speed}">
+function markerHtml(color: string, glow: string, urgent: boolean, selected: boolean) {
+  const speed = urgent ? "1.3s" : "2.2s";
+  return `<div class="coro-net-marker${selected ? " coro-net-selected" : ""}" style="--c:${color};--g:${glow};--s:${speed}">
     <span class="coro-net-halo"></span>
     <span class="coro-net-halo coro-net-halo-late"></span>
     <span class="coro-net-dot"></span>
@@ -43,6 +33,7 @@ const DARK_MAP_CSS = `
 .coro-network-map .coro-net-marker { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 .coro-network-map .coro-net-halo { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: var(--c); opacity: 0.22; animation: coroNetPulse var(--s) ease-out infinite; }
 .coro-network-map .coro-net-halo-late { width: 26px; height: 26px; opacity: 0.4; animation-delay: 0.35s; }
+.coro-network-map .coro-net-selected .coro-net-dot { width: 18px; height: 18px; border-color: #FFFFFF; }
 .coro-network-map .coro-net-dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 12px var(--g), 0 0 26px var(--g); }
 @keyframes coroNetPulse { 0% { transform: scale(1); opacity: 0.45; } 70% { transform: scale(2.4); opacity: 0; } 100% { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .coro-network-map .coro-net-halo { animation: none; } }
@@ -61,15 +52,23 @@ const DARK_MAP_CSS = `
  */
 export default function NetworkMap({
   buildings,
-  onOpen,
+  onSelect,
+  selectedId = null,
+  legend,
   fill = false,
 }: {
   buildings: NetworkMapBuilding[];
-  onOpen: (path: string) => void;
+  /** Clic sur un point : ouvre la fiche du bâtiment à côté de la carte. */
+  onSelect: (buildingId: string) => void;
+  selectedId?: string | null;
+  legend: NetworkMapLegendItem[];
   /** Occupe toute la hauteur disponible de l'écran (vue globale du parc). */
   fill?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const markersRef = useRef(new Map<string, { marker: import("leaflet").Marker; building: NetworkMapBuilding }>());
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const mapRef = useRef<import("leaflet").Map | null>(null);
   const [error, setError] = useState("");
   const located = buildings.filter((building) => hasValidMapCoordinate(building));
   const [fitHeight, setFitHeight] = useState<number | null>(null);
@@ -104,6 +103,8 @@ export default function NetworkMap({
     import("leaflet")
       .then(({ default: L }) => {
         if (cancelled || !containerRef.current) return;
+        leafletRef.current = L;
+        markersRef.current.clear();
         map = L.map(containerRef.current, { zoomControl: false, attributionControl: false });
         L.control.zoom({ position: "bottomright" }).addTo(map);
         const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -119,7 +120,7 @@ export default function NetworkMap({
             className: "",
             iconSize: [40, 40],
             iconAnchor: [20, 20],
-            html: markerHtml(building.level),
+            html: markerHtml(building.color, building.glow, Boolean(building.urgent), false),
           });
           const marker = L.marker([building.latitude, building.longitude], {
             icon,
@@ -127,15 +128,19 @@ export default function NetworkMap({
             alt: building.name,
             keyboard: true,
           }).addTo(map);
+          markersRef.current.set(building.id, { marker, building });
           marker.bindTooltip(createSafeTooltip(document, building.name), {
             direction: "top",
             offset: [0, -18],
             className: "coro-net-tooltip",
           });
-          const path = safeEntityPath("/network/buildings", building.id);
-          if (path) marker.on("click", () => onOpen(path));
+          if (safeEntityPath("/network/buildings", building.id)) {
+            marker.on("click", () => onSelect(building.id));
+            marker.on("keypress", () => onSelect(building.id));
+          }
           bounds.extend([building.latitude, building.longitude]);
         }
+        mapRef.current = map;
         if (located.length === 1) map.setView(bounds.getCenter(), 14);
         else map.fitBounds(bounds, { padding: [60, 60] });
       })
@@ -145,11 +150,34 @@ export default function NetworkMap({
     return () => {
       cancelled = true;
       resize?.disconnect();
+      mapRef.current = null;
+      markersRef.current.clear();
       map?.remove();
     };
     // La carte se reconstruit quand la liste ou les niveaux changent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [located.map((b) => `${b.id}:${b.level}:${b.latitude}:${b.longitude}`).join("|")]);
+  }, [located.map((b) => `${b.id}:${b.color}:${b.urgent ? 1 : 0}:${b.latitude}:${b.longitude}`).join("|")]);
+
+  // Sélection : le point choisi grossit et la carte s'y recentre, sans
+  // reconstruire la carte (le cadrage du parc est conservé).
+  useEffect(() => {
+    const L = leafletRef.current;
+    if (!L) return;
+    for (const [id, entry] of markersRef.current) {
+      const { building } = entry;
+      entry.marker.setIcon(
+        L.divIcon({
+          className: "",
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
+          html: markerHtml(building.color, building.glow, Boolean(building.urgent), id === selectedId),
+        }),
+      );
+      if (id === selectedId && mapRef.current) {
+        mapRef.current.panTo(entry.marker.getLatLng(), { animate: true, duration: 0.5 });
+      }
+    }
+  }, [selectedId]);
 
   if (located.length === 0) {
     return (
@@ -177,9 +205,9 @@ export default function NetworkMap({
         }}
       />
       <p style={{ margin: "8px 0 0", fontSize: 12, color: "#6C757D", display: "flex", gap: 14, flexWrap: "wrap" }}>
-        <span><Dot color={LEVEL_COLORS.CRITICAL} /> Incident en cours</span>
-        <span><Dot color={LEVEL_COLORS.ATTENTION} /> À surveiller</span>
-        <span><Dot color={LEVEL_COLORS.OK} /> Rien à signaler</span>
+        {legend.map((item) => (
+          <span key={item.label}><Dot color={item.color} /> {item.label}</span>
+        ))}
         {located.length < buildings.length && (
           <span>{buildings.length - located.length} bâtiment(s) sans coordonnées</span>
         )}

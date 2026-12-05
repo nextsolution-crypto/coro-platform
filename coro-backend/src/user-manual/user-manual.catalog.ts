@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-05.6';
+export const MANUAL_VERSION = '2026-12-05.7';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2476,7 +2476,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Ouvrez CORO Network dans le menu du portail (section Gestion). Il remplace l’ancienne page Carte : une seule carte du parc.',
       'Lisez À surveiller : incidents en cours (critique), actions correctives en retard et documents exigés sans preuve. Cliquez une ligne pour ouvrir le bâtiment.',
-      'La carte occupe toute la hauteur de l’écran ; les indicateurs et la liste À surveiller sont à gauche. Un point par bâtiment : rouge = incident en cours, orange = à surveiller, vert = rien à signaler. Basculez au besoin vers la Liste.',
+      'La carte occupe toute la hauteur de l’écran ; les indicateurs et la liste À surveiller sont à gauche. Colorer par Attention : rouge = incident en cours, orange = à surveiller, vert = rien à signaler. Colorer par Documents : à jour, en cours, mise à jour à vérifier, partiel ou aucun document. Cliquez un point pour ouvrir la fiche du bâtiment : ses plans avec leur statut, et les liens vers le bâtiment, le registre et la fiche Network. Basculez au besoin vers la Liste.',
       'Filtrez par portefeuille ou par région, ou recherchez un bâtiment. Analyser les risques ouvre la vue sur 12 mois avec export CSV.',
       'Responsable corporatif : Organiser le parc et déléguer permet de créer vos portefeuilles et régions, d’y rattacher les bâtiments et de déléguer un périmètre à un gestionnaire (ex. directeur régional).',
     ],
