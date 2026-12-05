@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const files = [
-  new URL('./page.tsx', import.meta.url),
+  new URL('../network/NetworkMap.tsx', import.meta.url),
   new URL('../sentinelle/[buildingId]/population/PopulationOperationalMap.tsx', import.meta.url),
 ];
 

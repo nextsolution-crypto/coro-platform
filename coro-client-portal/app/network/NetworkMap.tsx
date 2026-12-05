@@ -26,9 +26,12 @@ const LEVEL_COLORS: Record<NetworkAttentionLevel, string> = {
 export default function NetworkMap({
   buildings,
   onOpen,
+  fill = false,
 }: {
   buildings: NetworkMapBuilding[];
   onOpen: (path: string) => void;
+  /** Occupe toute la hauteur disponible de l'écran (vue globale du parc). */
+  fill?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState("");
@@ -96,7 +99,14 @@ export default function NetworkMap({
         ref={containerRef}
         role="region"
         aria-label="Carte du parc"
-        style={{ height: 380, borderRadius: 6, overflow: "hidden", border: "1px solid #DEE2E6" }}
+        style={{
+          height: fill ? "max(420px, calc(100vh - 220px))" : 380,
+          borderRadius: 6,
+          overflow: "hidden",
+          border: "1px solid #DEE2E6",
+          position: "relative",
+          zIndex: 0,
+        }}
       />
       <p style={{ margin: "8px 0 0", fontSize: 12, color: "#6C757D", display: "flex", gap: 14, flexWrap: "wrap" }}>
         <span><Dot color={LEVEL_COLORS.CRITICAL} /> Incident en cours</span>

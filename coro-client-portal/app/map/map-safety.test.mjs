@@ -6,35 +6,28 @@ const helper = await readFile(
   new URL("./map-safety.ts", import.meta.url),
   "utf8",
 );
-const page = await readFile(new URL("./page.tsx", import.meta.url), "utf8");
+// La page « Carte » est fusionnée dans CORO Network : la carte du parc vit là.
+const map = await readFile(new URL("../network/NetworkMap.tsx", import.meta.url), "utf8");
+const legacy = await readFile(new URL("./page.tsx", import.meta.url), "utf8");
 
-test("portal map uses bounded coordinates without treating zero as missing", () => {
+test("la carte du parc utilise des coordonnées bornées, sans traiter zéro comme manquant", () => {
   assert.match(helper, /Number\.isFinite\(value\.longitude\)/);
   assert.match(helper, /value\.longitude >= -180/);
-  assert.doesNotMatch(page, /b\.latitude\s*&&\s*b\.longitude/);
+  assert.match(map, /hasValidMapCoordinate/);
+  assert.doesNotMatch(map, /b\.latitude\s*&&\s*b\.longitude/);
 });
 
-test("portal tooltips use textContent and never interpolate business data as HTML", () => {
+test("les infobulles utilisent textContent et n'interpolent jamais de données en HTML", () => {
   assert.match(helper, /title\.textContent/);
-  assert.match(page, /createSafeTooltip\(document/);
-  assert.doesNotMatch(page, /bindTooltip\(`<span[^`]*\$\{building\.name\}/s);
+  assert.match(map, /createSafeTooltip\(/);
+  assert.doesNotMatch(map, /bindTooltip\(`<span[^`]*\$\{building\.name\}/s);
 });
 
-test("the public tile contract retains explicit attribution", () => {
-  assert.match(
-    page,
-    /https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/,
-  );
-  assert.match(page, /L\.control\.attribution/);
+test("les tuiles publiques gardent leur attribution", () => {
+  assert.match(map, /https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/);
+  assert.match(map, /OpenStreetMap contributors/);
 });
 
-test("map initialization is retried when the authenticated user becomes available", () => {
-  assert.match(page, /ref=\{setMapContainer\}/);
-  assert.match(page, /\[loading, buildings, user, mapContainerMounted\]/);
-});
-
-test("the freshness heuristic is labelled as a verification cue, not a regulatory renewal", () => {
-  assert.match(page, /new Date\(p\.updatedAt\)/);
-  assert.match(page, /Mise à jour à vérifier/);
-  assert.doesNotMatch(page, /À renouveler/);
+test("l'ancienne adresse /map mène à CORO Network", () => {
+  assert.match(legacy, /redirect\("\/network"\)/);
 });

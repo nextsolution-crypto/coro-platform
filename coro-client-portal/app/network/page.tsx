@@ -120,6 +120,8 @@ export default function NetworkPage() {
           {data && <Link href="/network/analytics">Analyser les risques</Link>}
         </header>
 
+        <div className={styles.workspace}>
+        <aside className={styles.side} aria-label="Indicateurs et points à surveiller">
         <section className={styles.stats} aria-label="Indicateurs consolidés">
           <article>
             <Building2 aria-hidden="true" />
@@ -205,7 +207,7 @@ export default function NetworkPage() {
         )}
 
         {!loading && data && (
-          <section aria-label="À surveiller" style={{ background: "#FFFFFF", border: "1px solid #DEE2E6", borderRadius: 6, padding: 16 }}>
+          <section aria-label="À surveiller" className={styles.watch}>
             <h2 style={{ margin: "0 0 10px", fontSize: 15, color: "#2C3E50" }}>
               À surveiller {attention.length ? `(${attention.length})` : ""}
             </h2>
@@ -213,31 +215,34 @@ export default function NetworkPage() {
               <p style={{ margin: 0, fontSize: 14, color: "#1E8449" }}>Rien à signaler dans ce périmètre.</p>
             ) : (
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-                {attention.slice(0, 12).map((item, index) => (
+                {attention.slice(0, 50).map((item, index) => (
                   <li key={`${item.buildingId}-${index}`}>
                     <button
                       type="button"
                       onClick={() => router.push(`/network/buildings/${item.buildingId}`)}
-                      style={{ width: "100%", textAlign: "left", display: "flex", gap: 10, alignItems: "center", padding: "8px 10px", borderRadius: 4, border: "none", cursor: "pointer", background: item.level === "CRITICAL" ? "#FDEDEC" : "#FEF5E7", color: "#2C3E50", fontSize: 14 }}
+                      style={{ width: "100%", textAlign: "left", display: "flex", flexWrap: "wrap", gap: "2px 8px", alignItems: "baseline", padding: "8px 10px", borderRadius: 4, border: "none", cursor: "pointer", background: item.level === "CRITICAL" ? "#FDEDEC" : "#FEF5E7", color: "#2C3E50", fontSize: 14 }}
                     >
-                      <strong style={{ color: item.level === "CRITICAL" ? "#C0392B" : "#B9770E", minWidth: 80 }}>
+                      <strong style={{ color: item.level === "CRITICAL" ? "#C0392B" : "#B9770E" }}>
                         {item.level === "CRITICAL" ? "Critique" : "Attention"}
                       </strong>
                       <span style={{ fontWeight: 700 }}>{item.buildingName}</span>
-                      <span style={{ color: "#6C757D" }}>· {item.message}</span>
+                      <span style={{ color: "#6C757D", flexBasis: "100%" }}>{item.message}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            {attention.length > 12 && (
+            {attention.length > 50 && (
               <p style={{ margin: "8px 0 0", fontSize: 13, color: "#6C757D" }}>
-                {attention.length - 12} autre(s) point(s) : voir la liste ou l’analyse.
+                {attention.length - 50} autre(s) point(s) : voir la liste ou l’analyse.
               </p>
             )}
           </section>
         )}
 
+        </aside>
+
+        <section className={styles.mainColumn} aria-label="Carte et liste du parc">
         {!loading && data?.items.length ? (
           <div style={{ display: "flex", gap: 6 }} role="tablist" aria-label="Affichage">
             {(["map", "list"] as const).map((option) => (
@@ -265,6 +270,7 @@ export default function NetworkPage() {
               level: levelFor(item),
             }))}
             onOpen={(path) => router.push(path)}
+            fill
           />
         ) : null}
 
@@ -343,6 +349,8 @@ export default function NetworkPage() {
             ))}
           </section>
         ) : null}
+        </section>
+        </div>
       </main>
     </PortalLayout>
   );

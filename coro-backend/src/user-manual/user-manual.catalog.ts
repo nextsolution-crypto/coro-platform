@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-05.5';
+export const MANUAL_VERSION = '2026-12-05.6';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -235,7 +235,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Après connexion, le Tableau de bord s’ouvre (app conseiller, gestionnaire et responsable corporatif). Un compte de l’équipe de sécurité arrive sur la Console du poste.',
       'App conseiller : le menu regroupe Mon travail (Projets, Activités, Timelog, Planification d’équipe), Portefeuille (Clients, Bâtiments, Carte, Conformité, Mandats partenaires, CORO Network, CORO Display), Ressources (Bibliothèque, Manuel, Centre d’aide, Nouveautés, Paramètres) et, selon le rôle, Administration et Commercial.',
-      'Portail client : le menu (☰) a trois sections. Opérations : Console du poste, Registre d’occupation, Incidents, Poste de sécurité et CORO AI. Gestion : Tableau de bord, Bâtiments, Conformité (vos documents), Activités, Intelligence, Carte, CORO Network, CORO Display et Équipe de sécurité. Plus : Notifications, Hors ligne, Mandats partenaires, Manuel, Aide et support, Nouveautés et Mon profil. Registre d’occupation, Intelligence, Poste de sécurité, CORO Network et CORO Display n’apparaissent que si ces fonctions sont actives pour vous ; un compte sécurité ne voit que les sections Opérations et Plus.',
+      'Portail client : le menu (☰) a trois sections. Opérations : Console du poste, Registre d’occupation, Incidents, Poste de sécurité et CORO AI. Gestion : Tableau de bord, Bâtiments, Conformité (vos documents), Activités, Intelligence, CORO Network (avec la carte du parc), CORO Display et Équipe de sécurité. Plus : Notifications, Hors ligne, Mandats partenaires, Manuel, Aide et support, Nouveautés et Mon profil. Registre d’occupation, Intelligence, Poste de sécurité, CORO Network et CORO Display n’apparaissent que si ces fonctions sont actives pour vous ; un compte sécurité ne voit que les sections Opérations et Plus.',
       'Le tableau de bord de l’app signale les actions requises : tâches en retard, documents à approuver, documents bientôt à renouveler, délais de mandats et activités des 30 prochains jours. Celui du portail présente vos bâtiments avec leur état de résilience, les dossiers de conformité et les activités à venir.',
       'Si une fonction est absente, faites confirmer vos droits et son activation par votre administrateur.',
     ],
@@ -2466,36 +2466,17 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
   ),
   article(
-    'carte-portail',
-    'Voir ses bâtiments sur la carte',
-    'Bâtiments',
-    client,
-    '/map',
-    ['carte', 'map', 'géolocalisation', 'bâtiments', 'statut', 'documents'],
-    'Localiser vos bâtiments et voir l’état de leurs documents.',
-    [
-      'Ouvrez Carte dans le menu du portail.',
-      'Chaque bâtiment est placé selon ses coordonnées; sa couleur reflète l’état de ses documents (Brouillon, En cours, En révision, Validé, Exporté, Archivé).',
-      'Sélectionnez un bâtiment pour voir ses documents et ouvrir Sentinelle.',
-      'Utilisez le plein écran au besoin.',
-    ],
-    'Vous repérez vos bâtiments et ouvrez rapidement leur espace.',
-    ['coro-client-portal/app/map/page.tsx'],
-    undefined,
-    ['Un bâtiment sans coordonnées n’apparaît pas sur la carte, mais reste accessible dans la liste sous la carte.'],
-  ),
-  article(
     'network',
     'Superviser un parc immobilier avec CORO Network',
     'Bâtiments',
     client,
     '/network',
-    ['network', 'supervision', 'parc', 'portefeuille', 'région', 'délégation', 'risques', 'consolidé', 'carte', 'à surveiller', 'corporatif'],
+    ['network', 'carte', 'map', 'géolocalisation', 'supervision', 'parc', 'portefeuille', 'région', 'délégation', 'risques', 'consolidé', 'carte', 'à surveiller', 'corporatif'],
     'Vue consolidée de votre parc : carte, points à surveiller, incidents, présences, conformité documentaire et actions correctives.',
     [
-      'Ouvrez CORO Network dans le menu du portail (section Gestion).',
+      'Ouvrez CORO Network dans le menu du portail (section Gestion). Il remplace l’ancienne page Carte : une seule carte du parc.',
       'Lisez À surveiller : incidents en cours (critique), actions correctives en retard et documents exigés sans preuve. Cliquez une ligne pour ouvrir le bâtiment.',
-      'Basculez entre Carte (un point par bâtiment : rouge = incident en cours, orange = à surveiller, vert = rien à signaler) et Liste.',
+      'La carte occupe toute la hauteur de l’écran ; les indicateurs et la liste À surveiller sont à gauche. Un point par bâtiment : rouge = incident en cours, orange = à surveiller, vert = rien à signaler. Basculez au besoin vers la Liste.',
       'Filtrez par portefeuille ou par région, ou recherchez un bâtiment. Analyser les risques ouvre la vue sur 12 mois avec export CSV.',
       'Responsable corporatif : Organiser le parc et déléguer permet de créer vos portefeuilles et régions, d’y rattacher les bâtiments et de déléguer un périmètre à un gestionnaire (ex. directeur régional).',
     ],
