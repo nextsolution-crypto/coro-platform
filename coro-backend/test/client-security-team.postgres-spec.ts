@@ -4,6 +4,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { ClientTeamService } from '../src/client-portal/client-team.service';
 import { ClientJwtGuard } from '../src/client-portal/client-jwt.guard';
+import { IncidentService } from '../src/occupancy/incident.service';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl) {
@@ -65,6 +66,7 @@ describe('Comptes sécurité du portail client (Postgres)', () => {
   });
 
   afterAll(async () => {
+    await prisma.incidentAuthorityAssignment.deleteMany({ where: { organizationId: ids.org } });
     await prisma.auditLog.deleteMany({ where: { organizationId: ids.org } });
     await prisma.clientUser.deleteMany({ where: { organizationId: ids.org } });
     await prisma.building.deleteMany({ where: { organizationId: ids.org } });
@@ -103,6 +105,52 @@ describe('Comptes sécurité du portail client (Postgres)', () => {
         where: { entityId: createdId, action: 'CLIENT_SECURITY_ACCOUNT_CREATED' },
       }),
     ).toBe(1);
+    expect(stored.incidentPermissions.sort()).toEqual([
+      'INCIDENT_COMMAND',
+      'INCIDENT_READ',
+      'INCIDENT_TASK_PARTICIPATE',
+    ]);
+    const assignments = await prisma.incidentAuthorityAssignment.findMany({
+      where: { subjectId: createdId, status: 'ACTIVE' },
+    });
+    expect(assignments).toHaveLength(1);
+    expect(assignments[0]).toMatchObject({
+      buildingId: ids.buildingA,
+      incidentEventId: null,
+      grantedByType: 'CLIENT_USER',
+      grantedById: ids.corporate,
+    });
+  });
+
+  it('l’agent a l’autorité pour déclencher un incident dans son bâtiment seulement', async () => {
+    const incidents = new IncidentService(prisma as any);
+    await expect(
+      incidents.requireIncidentAuthority({
+        actorType: 'CLIENT_USER',
+        actorId: createdId,
+        organizationId: ids.org,
+        buildingId: ids.buildingA,
+        permission: 'INCIDENT_COMMAND',
+      }),
+    ).resolves.toBeTruthy();
+    await expect(
+      incidents.requireIncidentAuthority({
+        actorType: 'CLIENT_USER',
+        actorId: createdId,
+        organizationId: ids.org,
+        buildingId: ids.buildingB,
+        permission: 'INCIDENT_COMMAND',
+      }),
+    ).rejects.toThrow();
+    await expect(
+      incidents.requireIncidentAuthority({
+        actorType: 'CLIENT_USER',
+        actorId: createdId,
+        organizationId: ids.org,
+        buildingId: ids.buildingA,
+        permission: 'PCA_ACTIVATE',
+      }),
+    ).rejects.toThrow();
   });
 
   it('la base refuse un compte sécurité non limité aux bâtiments', async () => {
@@ -152,5 +200,11 @@ describe('Comptes sécurité du portail client (Postgres)', () => {
     const after = await prisma.clientUser.findUniqueOrThrow({ where: { id: createdId } });
     expect(after.isActive).toBe(false);
     expect(after.sessionVersion).toBe(before.sessionVersion + 1);
+    expect(after.incidentPermissions).toEqual([]);
+    expect(
+      await prisma.incidentAuthorityAssignment.count({
+        where: { subjectId: createdId, status: 'ACTIVE' },
+      }),
+    ).toBe(0);
   });
 });

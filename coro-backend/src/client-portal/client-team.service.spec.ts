@@ -19,6 +19,11 @@ function makePrisma() {
       update: jest.fn(async ({ data }: any) => ({ id: 'u-1', ...data })),
     },
     auditLog: { create: jest.fn(async () => ({})) },
+    incidentAuthorityAssignment: {
+      findMany: jest.fn(async () => []),
+      create: jest.fn(async ({ data }: any) => ({ id: 'a-new', ...data })),
+      update: jest.fn(async () => ({})),
+    },
     client: { findUnique: jest.fn(async () => ({ name: 'Client' })) },
     organization: { findUnique: jest.fn(async () => ({ name: 'Org' })) },
   };
@@ -128,5 +133,50 @@ describe('ClientTeamService — équipe de sécurité gérée par le client', ()
       isActive: false,
       sessionVersion: { increment: 1 },
     });
+  });
+
+  it('donne à l’agent le droit de déclencher un incident sur chacun de ses bâtiments', async () => {
+    const prisma = makePrisma();
+    const service = new ClientTeamService(prisma, { sendClientInvitation: jest.fn(async () => ({ success: true })) } as any);
+    await service.createSecurityAccount(corporate, {
+      email: 'agent@b.ca',
+      firstName: 'A',
+      lastName: 'B',
+      securityRole: 'SECURITY_AGENT',
+      buildingIds: ['b1', 'b2'],
+    });
+    const individual = prisma.clientUser.update.mock.calls.find((c: any) => c[0].data.incidentPermissions);
+    expect(individual[0].data.incidentPermissions).toEqual(
+      ['INCIDENT_COMMAND', 'INCIDENT_READ', 'INCIDENT_TASK_PARTICIPATE'],
+    );
+    const created = prisma.incidentAuthorityAssignment.create.mock.calls.map((c: any) => c[0].data);
+    expect(created.map((d: any) => d.buildingId).sort()).toEqual(['b1', 'b2']);
+    expect(created[0]).toMatchObject({
+      incidentEventId: null,
+      subjectType: 'CLIENT_USER',
+      grantedByType: 'CLIENT_USER',
+      grantedById: 'corp',
+    });
+    expect(created[0].permissions).not.toContain('PCA_ACTIVATE');
+  });
+
+  it('désactiver un compte révoque ses autorités Incident', async () => {
+    const prisma = makePrisma();
+    prisma.clientUser.findFirst.mockResolvedValue({
+      id: 'u-1', securityRole: 'SECURITY_MANAGER', buildingIds: ['b1'], isActive: true, sessionVersion: 0,
+    });
+    prisma.clientUser.update.mockImplementation(async ({ data }: any) => ({
+      id: 'u-1', securityRole: 'SECURITY_MANAGER', buildingIds: ['b1'], isActive: data.isActive ?? false, ...data,
+    }));
+    prisma.incidentAuthorityAssignment.findMany.mockResolvedValue([
+      { id: 'a1', buildingId: 'b1', incidentEventId: null, permissions: ['INCIDENT_READ'] },
+      { id: 'a2', buildingId: 'b1', incidentEventId: 'i1', permissions: ['INCIDENT_READ'] },
+    ]);
+    const service = new ClientTeamService(prisma, {} as any);
+    await service.updateSecurityAccount(corporate, 'u-1', { isActive: false });
+    const revoked = prisma.incidentAuthorityAssignment.update.mock.calls.map((c: any) => c[0]);
+    expect(revoked.map((r: any) => r.where.id).sort()).toEqual(['a1', 'a2']);
+    expect(revoked.every((r: any) => r.data.status === 'REVOKED')).toBe(true);
+    expect(prisma.incidentAuthorityAssignment.create).not.toHaveBeenCalled();
   });
 });
