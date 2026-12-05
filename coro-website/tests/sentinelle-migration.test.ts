@@ -93,7 +93,8 @@ test('NO GEOLOCATION and no tracking claim: presence is not location, missing = 
 
 test('NO unsupported claim: real time, compliance, Loi 25, retention, search, filters, other categories, multi-site view, automation, price', () => {
   assert.doesNotMatch(code, /temps réel|real-time|ISO 22301|CNPI|CNESST|NFPA|CCOHS|conforme|Loi 25|loi 25|12 mois|36 mois|recherche et filtrage|filtrer|Autres occupants|automatique|panneau d’alarme|\bIA\b|Brevo|\d+\s?\$/i);
-  assert.doesNotMatch(code, /Entrepreneurs|entrepreneurs/);
+  // The portal shows “Entrepreneur” to users (internal enum CONTRACTEUR); the page uses the same word, never the anglicism.
+  assert.doesNotMatch(code.replace(/gerer-visiteurs-contracteurs-evacuation|Visiteurs et contracteurs en évacuation/g, ''), /contracteur/i);
 });
 
 test('privacy boundary and Incident boundary: Incident only as a linked capability of the register, no promotion', () => {
