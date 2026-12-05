@@ -246,11 +246,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .side .search div {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
   }
   .side .search button {
-    width: 100%;
+    flex-basis: 100%;
   }
   .watch {
     max-height: calc(100vh - 500px);
@@ -260,7 +259,7 @@
   .mainColumn {
     position: sticky;
     top: 76px;
-    --network-map-height: max(420px, calc(100vh - 150px));
+    --network-map-height: max(420px, calc(100vh - 230px));
   }
 }
 @media (max-width: 560px) {
