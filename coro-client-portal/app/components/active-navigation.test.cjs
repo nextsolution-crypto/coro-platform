@@ -79,3 +79,10 @@ test("les deux rendus du Portail exposent aria-current uniquement sur la destina
   );
   assert.doesNotMatch(layout, /pathname\.startsWith/);
 });
+
+test("les pages d'incident d'un bâtiment surlignent Incidents, pas le Registre d'occupation", () => {
+  for (const pathname of ["/sentinelle/b-1/incident", "/sentinelle/b-1/incidents", "/sentinelle/b-1/incidents/i-9"]) {
+    assert.equal(resolveActivePortalNavigationPath(pathname, destinations), "/incidents");
+  }
+  assert.equal(resolveActivePortalNavigationPath("/sentinelle/b-1/employes", destinations), "/sentinelle");
+});

@@ -101,7 +101,7 @@ export default function IncidentHistoryPage() {
       <header style={{ marginBottom: 20 }}>
         <BackLink buildingId={buildingId} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div><p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase' }}>CORO Sentinelle</p><h1 style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', color: '#2C3E50', display: 'flex', gap: 8, alignItems: 'center' }}><FileText size={22} /> Historique des urgences</h1></div>
+          <div><p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase' }}>CORO Incident</p><h1 style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', color: '#2C3E50', display: 'flex', gap: 8, alignItems: 'center' }}><FileText size={22} /> Historique des urgences</h1></div>
           <button type="button" onClick={() => void loadHistory(true)} disabled={history.phase === 'loading'} aria-label="Actualiser l’historique des urgences" style={{ minWidth: 44, minHeight: 44, padding: '8px 14px', borderRadius: 8, border: '1px solid #D5D8DC', background: '#FFF', color: '#566573', cursor: isRefreshing ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}><RefreshCw size={16} aria-hidden="true" />{isRefreshing ? 'Actualisation…' : 'Actualiser'}</button>
         </div>
       </header>

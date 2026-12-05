@@ -109,29 +109,37 @@ export class CustomerNetworkService {
     if (!user) throw new ForbiddenException('Identite client invalide.');
     if (user.securityRole)
       throw new ForbiddenException('CORO Network est réservé aux comptes de gestion.');
-    const authority = await db.customerNetworkAuthorityConfiguration.findUnique({
-      where: { organizationId: actor.organizationId },
-      select: { status: true },
-    });
-    const enabled =
-      authority?.status === 'ACTIVE' ||
-      (await this.networkEntitled(actor.organizationId, user.clientId));
-    if (!enabled)
-      throw new ForbiddenException("CORO Network n'est pas activé pour votre organisation.");
+    // Décision du 5 déc. 2026 : le responsable corporatif, au sommet de la
+    // pyramide, a CORO Network d'office sur tout le parc de sa fiche client,
+    // sans contrat ni CORO. Un gestionnaire y accède par délégation du
+    // corporatif ; ses propres bâtiments s'y ajoutent seulement si l'ancien
+    // droit Network (contrat ou autorité) est actif.
+    const implicitManager = user.role === 'CLIENT_CORPORATE';
+    let legacyEnabled = false;
+    if (!implicitManager) {
+      const authority = await db.customerNetworkAuthorityConfiguration.findUnique({
+        where: { organizationId: actor.organizationId },
+        select: { status: true },
+      });
+      legacyEnabled =
+        authority?.status === 'ACTIVE' ||
+        (await this.networkEntitled(actor.organizationId, user.clientId));
+    }
     const clientBuildings = await db.building.findMany({
       where: { organizationId: actor.organizationId, clientId: user.clientId, isActive: true },
       select: { id: true },
     });
     const clientBuildingIds = clientBuildings.map((building) => building.id);
     const own = new Set(user.buildingIds ?? []);
-    const implicitManager = user.role === 'CLIENT_CORPORATE';
     return {
       clientId: user.clientId,
       role: user.role,
       clientBuildingIds,
       implicitBuildingIds: implicitManager
         ? clientBuildingIds
-        : clientBuildingIds.filter((id) => own.has(id)),
+        : legacyEnabled
+          ? clientBuildingIds.filter((id) => own.has(id))
+          : [],
       implicitManager,
     };
   }

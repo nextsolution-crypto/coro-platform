@@ -11,7 +11,12 @@ export function resolveActivePortalNavigationPath(
   pathname: string,
   destinations: readonly PortalNavigationDestination[],
 ): string | null {
-  const current = normalizePathname(pathname);
+  let current = normalizePathname(pathname);
+  // Les pages d'incident vivent sous /sentinelle/<bâtiment>/incident(s) mais
+  // relèvent du menu Incidents (CORO Incident est au socle).
+  if (/^\/sentinelle\/[^/]+\/incidents?(\/|$)/.test(current) && destinations.some(({ path }) => normalizePathname(path) === "/incidents")) {
+    current = "/incidents";
+  }
   const matches = destinations
     .map(({ path }) => normalizePathname(path))
     .filter(

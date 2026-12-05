@@ -29,9 +29,10 @@ describe('IncidentService P-4.1 governance', () => {
     project: { findFirst: jest.fn() },
     incidentEvent: { findFirst: jest.fn() },
     pcaActivation: { findFirst: jest.fn(), create: jest.fn() },
-    clientUser: { findFirst: jest.fn() },
+    clientUser: { findFirst: jest.fn(), update: jest.fn() },
+    building: { findFirst: jest.fn() },
     user: { findFirst: jest.fn() },
-    incidentAuthorityAssignment: { findFirst: jest.fn(), findUniqueOrThrow: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
+    incidentAuthorityAssignment: { findFirst: jest.fn(), findUniqueOrThrow: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     incidentAuditEvent: { findFirst: jest.fn(), create: jest.fn() },
     $executeRaw: jest.fn(),
     $transaction: jest.fn((callback: any) => callback(prisma)),
@@ -129,5 +130,35 @@ describe('IncidentService P-4.1 governance', () => {
     prisma.incidentAuthorityAssignment.findUniqueOrThrow.mockResolvedValue({ id: 'assignment-1', status: 'REVOKED', lockVersion: 3 });
     await expect(service.revokeIncidentAuthority('assignment-1', 'org-1', 'CLIENT_USER', 'actor-1', 'Rotation', 2)).resolves.toEqual({ revoked: true });
     expect(prisma.incidentAuthorityAssignment.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ lockVersion: 2, status: 'ACTIVE' }), data: expect.objectContaining({ status: 'REVOKED' }) }));
+  });
+
+  it('accorde d’office toutes les autorités Incident au responsable corporatif sur un bâtiment de sa fiche client', async () => {
+    prisma.clientUser.findFirst.mockResolvedValue({
+      id: 'corpo', clientId: 'client-a', role: 'CLIENT_CORPORATE', securityRole: null, incidentPermissions: [],
+    });
+    prisma.building.findFirst.mockResolvedValue({ id: 'building-1' });
+    prisma.incidentAuthorityAssignment.findFirst.mockResolvedValue(null);
+    await expect(service.ensureCorporateIncidentAuthority('org-1', 'corpo', 'building-1')).resolves.toBe(true);
+    expect(prisma.clientUser.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: { incidentPermissions: expect.arrayContaining(['INCIDENT_READ', 'INCIDENT_COMMAND', 'INCIDENT_SUPERVISE', 'INCIDENT_TASK_PARTICIPATE', 'PCA_ACTIVATE']) },
+    }));
+    expect(prisma.building.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: 'building-1', clientId: 'client-a', isActive: true }),
+    }));
+    expect(prisma.incidentAuthorityAssignment.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ buildingId: 'building-1', incidentEventId: null, subjectId: 'corpo', grantedByType: 'SYSTEM' }),
+    }));
+  });
+
+  it('n’accorde rien d’office à un gestionnaire, à un compte sécurité ni hors de la fiche client', async () => {
+    prisma.clientUser.findFirst.mockResolvedValue({ id: 'gest', clientId: 'client-a', role: 'CLIENT_MANAGER', securityRole: null, incidentPermissions: [] });
+    await expect(service.ensureCorporateIncidentAuthority('org-1', 'gest', 'building-1')).resolves.toBe(false);
+    prisma.clientUser.findFirst.mockResolvedValue({ id: 'agent', clientId: 'client-a', role: 'CLIENT_CORPORATE', securityRole: 'SECURITY_AGENT', incidentPermissions: [] });
+    await expect(service.ensureCorporateIncidentAuthority('org-1', 'agent', 'building-1')).resolves.toBe(false);
+    prisma.clientUser.findFirst.mockResolvedValue({ id: 'corpo', clientId: 'client-a', role: 'CLIENT_CORPORATE', securityRole: null, incidentPermissions: ['INCIDENT_READ', 'INCIDENT_TASK_PARTICIPATE', 'INCIDENT_SUPERVISE', 'INCIDENT_COMMAND', 'PCA_ACTIVATE'] });
+    prisma.building.findFirst.mockResolvedValue(null);
+    await expect(service.ensureCorporateIncidentAuthority('org-1', 'corpo', 'building-autre-client')).resolves.toBe(false);
+    expect(prisma.incidentAuthorityAssignment.create).not.toHaveBeenCalled();
+    expect(prisma.clientUser.update).not.toHaveBeenCalled();
   });
 });
