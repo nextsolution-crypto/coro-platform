@@ -75,6 +75,11 @@ export default function EmployesPage() {
 
   const [user, setUser] = useState<any>(null);
   const [employees, setEmployees] = useState<any[]>([]);
+  // Un agent consulte le registre ; superviseurs, responsables et gestion le modifient.
+  const [canEdit, setCanEdit] = useState(true);
+  useEffect(() => {
+    setCanEdit(getUser()?.securityRole !== 'SECURITY_AGENT');
+  }, []);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -285,7 +290,7 @@ export default function EmployesPage() {
             <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: '#ADB5BD', textTransform: 'uppercase', letterSpacing: '0.08em' }}>CORO Sentinelle</p>
             <h1 style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', fontWeight: 800, color: '#2C3E50' }}>Employés enregistrés</h1>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          {canEdit && <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={() => { setShowImport(true); setImportResult(null); setCsvFile(null); setCsvPreview([]); }}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#6C757D' }}>
               📥 Importer CSV
@@ -294,7 +299,7 @@ export default function EmployesPage() {
               style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', borderRadius: 8, border: 'none', backgroundColor: '#2C3E50', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
               <UserPlus size={16} /> Ajouter un employé
             </button>
-          </div>
+          </div>}
         </div>
       </header>
 
@@ -588,17 +593,18 @@ export default function EmployesPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%' }}>
-                  <button type="button" onClick={() => handleResendPin(emp)}
+                  {canEdit && <button type="button" onClick={() => handleResendPin(emp)}
                     disabled={Boolean(resendingPinId) || pinEmailResendDisabled(emp)}
                     aria-label={`Générer et envoyer un nouveau PIN à ${emp.firstName} ${emp.lastName}`}
                     title={!emp.email ? 'Ajoutez un courriel à la fiche.' : emp.pinEmailStatus === 'OUTCOME_UNKNOWN' ? 'Faites vérifier le dernier envoi avant de le relancer.' : 'Générer un nouveau PIN et l’envoyer au courriel enregistré. L’ancien PIN sera désactivé.'}
                     style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '8px 12px', borderRadius: 8, border: '1px solid #AED6F1', backgroundColor: '#EBF5FB', cursor: Boolean(resendingPinId) || pinEmailResendDisabled(emp) ? 'not-allowed' : 'pointer', opacity: Boolean(resendingPinId) || pinEmailResendDisabled(emp) ? 0.55 : 1, fontSize: 12, fontWeight: 600, color: '#2980B9' }}>
                     <Mail size={14} /> {resendingPinId === emp.id ? 'Envoi…' : 'Nouveau PIN'}
-                  </button>
+                  </button>}
                   <button type="button" onClick={() => handleDownloadQr(emp)} title="Télécharger QR"
                     style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '8px 12px', borderRadius: 8, border: '1px solid #E9ECEF', backgroundColor: '#F8F9FA', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#2C3E50' }}>
                     <Download size={14} /> QR Code
                   </button>
+                  {canEdit && <>
                   <button type="button" onClick={() => handleEdit(emp)} title="Modifier"
                     style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #AED6F1', backgroundColor: '#EBF5FB', cursor: 'pointer', color: '#2980B9' }}>
                     ✏️
@@ -607,6 +613,7 @@ export default function EmployesPage() {
                     style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #FADBD8', backgroundColor: '#FDEDEC', cursor: 'pointer', color: '#C0392B' }}>
                     <Trash2 size={14} />
                   </button>
+                  </>}
                 </div>
               </div>
             );

@@ -41,6 +41,7 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
   { pattern: /^\/client-portal\/notifications(\/.*)?$/, methods: 'ANY' },
   { pattern: /^\/client-portal\/network\/access$/, methods: ['GET'] },
   { pattern: /^\/client-portal\/buildings$/, methods: ['GET'] },
+  { pattern: /^\/client-portal\/pilot-policy$/, methods: ['GET'] },
 
   // Registre d'occupation, évacuation, alarme incendie, urgence
   {
@@ -48,6 +49,11 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
       `^/client-portal/buildings/${ID}/sentinelle/employees(/${ID})?(/resend-pin)?$`,
     ),
     methods: ['POST', 'PUT', 'DELETE'],
+    roles: SUPERVISION,
+  },
+  {
+    pattern: /^\/client-portal\/employees\/import-csv$/,
+    methods: ['POST'],
     roles: SUPERVISION,
   },
   {
@@ -62,7 +68,9 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
     methods: 'ANY',
   },
   {
-    pattern: new RegExp(`^/client-portal/buildings/${ID}/(trainings|fire-alarm)$`),
+    pattern: new RegExp(
+      `^/client-portal/buildings/${ID}/(trainings|fire-alarm|resilience-history|resilience-snapshot)$`,
+    ),
     methods: ['GET'],
   },
   {
@@ -98,8 +106,12 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
     methods: ['GET'],
   },
 
+  // Plans hors ligne sur l'appareil du poste (coffre PWA)
+  { pattern: /^\/project-files\/client\/offline(\/.*)?$/, methods: 'ANY' },
+
   // CORO AI, manuel et soutien
   { pattern: /^\/client-portal\/knowledge(\/.*)?$/, methods: 'ANY' },
+  { pattern: /^\/client-portal\/user-manual\/ask$/, methods: ['POST'] },
   { pattern: /^\/client-portal\/user-manual(\/.*)?$/, methods: ['GET'] },
   { pattern: /^\/client-portal\/support(\/.*)?$/, methods: 'ANY' },
 ];
