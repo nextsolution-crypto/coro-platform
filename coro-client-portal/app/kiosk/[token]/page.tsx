@@ -57,7 +57,7 @@ export default function KioskPage() {
   const [currentTime, setCurrentTime] = useState('');
   const [scannerStarted, setScannerStarted] = useState(false);
   const [activeIncident, setActiveIncident] = useState<{
-    publicAccessToken: string;
+    publicAccessToken: string | null;
     type: string;
     status: string;
   } | null>(null);
@@ -490,6 +490,8 @@ export default function KioskPage() {
           >
             🚨 Incident en cours
           </p>
+          {activeIncident.publicAccessToken ? (
+          <>
           <p
             style={{
               margin: '0 0 28px',
@@ -521,6 +523,12 @@ export default function KioskPage() {
           >
             Scannez pour accéder aux informations critiques du bâtiment (accès, matières dangereuses, points de rassemblement, contacts).
           </p>
+          </>
+          ) : (
+          <p style={{ margin: '0 0 8px', fontSize: 15, color: '#FFF0EE', textAlign: 'center', maxWidth: 340 }}>
+            Fiche d’intervention : demandez le lien au poste de sécurité.
+          </p>
+          )}
           <button
             type="button"
             onClick={() => setScreen('checkin-type')}

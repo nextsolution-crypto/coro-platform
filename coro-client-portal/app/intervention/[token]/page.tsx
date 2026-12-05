@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AlertTriangle, MapPin, ShieldAlert, Flame, Users, KeyRound, Wrench, Accessibility, Phone } from 'lucide-react';
+import { AlertTriangle, MapPin, ShieldAlert, Flame, Users, KeyRound, Wrench, Accessibility, Phone, Activity, UserSearch } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -16,6 +16,12 @@ const INCIDENT_LABELS: Record<string, string> = {
   ELEVATOR_ENTRAPMENT: 'Personne coincée dans un ascenseur', FIRE_PROTECTION_IMPAIRMENT: 'Protection incendie compromise',
   HAZARDOUS_ATMOSPHERE: 'Atmosphère dangereuse / ventilation de sécurité indisponible', EMERGENCY_POWER_FAILURE: "Perte de l'alimentation électrique d'urgence",
   SEVERE_ICE_CONDITIONS: 'Conditions dangereuses liées au verglas', CRITICAL_SAFETY_SYSTEM_LOSS: "Perte d'un système essentiel à la sécurité",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  PRE_ALERT: 'Pré-alerte',
+  ACTIVE: 'En cours',
+  CONTAINED: 'Sous contrôle',
 };
 
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
@@ -50,17 +56,30 @@ export default function InterventionSheetPage() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_URL}/occupancy/intervention-access/${token}`)
-      .then(async r => {
-        if (!r.ok) {
-          const body = await r.json().catch(() => ({}));
-          throw new Error(body.message || 'Lien invalide ou expiré.');
-        }
-        return r.json();
-      })
-      .then(setData)
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    // Situation en direct : rafraîchie toutes les 30 secondes.
+    const load = () =>
+      fetch(`${API_URL}/occupancy/intervention-access/${token}`)
+        .then(async r => {
+          if (!r.ok) {
+            const body = await r.json().catch(() => ({}));
+            const failure = new Error(body.message || 'Lien invalide ou expiré.') as Error & { revoked?: boolean };
+            // Lien révoqué, expiré ou incident terminé : on efface la fiche affichée.
+            failure.revoked = r.status === 404 || r.status === 410 || r.status === 403;
+            throw failure;
+          }
+          return r.json();
+        })
+        .then((next) => { if (!cancelled) { setData(next); setError(null); } })
+        .catch((err: Error & { revoked?: boolean }) => {
+          if (cancelled) return;
+          if (err.revoked) setData(null);
+          setError(err.message);
+        })
+        .finally(() => { if (!cancelled) setLoading(false); });
+    void load();
+    const timer = setInterval(() => void load(), 30_000);
+    return () => { cancelled = true; clearInterval(timer); };
   }, [token]);
 
   if (loading) {
@@ -71,7 +90,7 @@ export default function InterventionSheetPage() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#2C3E50', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 32, textAlign: 'center' }}>
         <AlertTriangle size={40} color="#E67E22" style={{ marginBottom: 16 }} />
@@ -111,6 +130,47 @@ export default function InterventionSheetPage() {
               <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 700, color: '#1E7E4A' }}>{data.assemblyPoint}</p>
             </div>
           </div>
+        )}
+
+
+        {/* Situation en direct */}
+        <Section icon={<Activity size={14} color="#C0392B" />} title="Situation en direct">
+          <Row label="Statut" value={STATUS_LABELS[data.status] ?? data.status} />
+          {data.isExercise && <Row label="Nature" value="EXERCICE" />}
+          <Row label="Déclenché à" value={data.triggeredAt ? new Date(data.triggeredAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : null} />
+          <Row label="Personnes inscrites présentes" value={typeof data.live?.presentNow === 'number' ? String(data.live.presentNow) : null} />
+          {data.live?.evacuation ? (
+            <>
+              <Row label="Évacuation" value={`${data.live.evacuation.accounted} / ${data.live.evacuation.total} comptabilisés`} />
+              <Row label="À retrouver" value={String(data.live.evacuation.missing)} />
+              {data.live.evacuation.injured > 0 && <Row label="Blessés signalés" value={String(data.live.evacuation.injured)} />}
+            </>
+          ) : (
+            <Row label="Évacuation" value="Aucune évacuation en cours" />
+          )}
+          <p style={{ margin: '8px 0 0', fontSize: 11, color: '#ADB5BD' }}>
+            Mis à jour à {new Date(data.generatedAt ?? Date.now()).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · actualisation automatique
+            {error ? ' · connexion perdue, dernière information affichée' : ''}
+          </p>
+        </Section>
+
+        {data.live?.evacuation && (data.live.evacuation.missingPeople?.length > 0 || data.live.evacuation.injuredPeople?.length > 0) && (
+          <Section icon={<UserSearch size={14} color="#C0392B" />} title={`Personnes à retrouver (${data.live.evacuation.missingPeople?.length ?? 0})`}>
+            {(data.live.evacuation.missingPeople ?? []).map((person: any, index: number) => (
+              <Row
+                key={`m-${index}`}
+                label={person.name || 'Personne non nommée'}
+                value={[person.floor ? `Étage ${person.floor}` : null, person.lastKnownLocation].filter(Boolean).join(' · ') || 'Lieu inconnu'}
+              />
+            ))}
+            {(data.live.evacuation.injuredPeople ?? []).map((person: any, index: number) => (
+              <Row
+                key={`i-${index}`}
+                label={`🩹 ${person.name || 'Personne blessée'}`}
+                value={[person.floor ? `Étage ${person.floor}` : null, person.lastKnownLocation].filter(Boolean).join(' · ') || 'Blessée'}
+              />
+            ))}
+          </Section>
         )}
 
         <Section icon={<KeyRound size={14} color="#2C3E50" />} title="Accès">

@@ -10,9 +10,13 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import PortalLayout from "../components/PortalLayout";
 import { apiGet } from "../store/auth";
 import styles from "./network.module.css";
+import { attentionList, levelFor } from "./network-attention";
+
+const NetworkMap = dynamic(() => import("./NetworkMap"), { ssr: false });
 
 type Freshness = "CURRENT" | "STALE" | "UNKNOWN" | "NOT_APPLICABLE";
 type Summary = {
@@ -22,6 +26,7 @@ type Summary = {
   required?: number;
   evidence?: number;
   open?: number;
+  overdue?: number;
   freshness: Freshness;
 };
 type Building = {
@@ -30,14 +35,20 @@ type Building = {
   address?: string | null;
   city?: string | null;
   province?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  portfolios?: string[];
+  regions?: string[];
   incidentSummary: Summary;
   occupancySummary: Summary;
   documentSummary: Summary;
   actionSummary: Summary;
 };
+type Option = { id: string; name: string };
 type Response = {
   generatedAt: string;
   canManage: boolean;
+  filters?: { portfolios: Option[]; regions: Option[] };
   page: number;
   pageSize: number;
   total: number;
@@ -59,11 +70,17 @@ export default function NetworkPage() {
   const [data, setData] = useState<Response | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [portfolioId, setPortfolioId] = useState("");
+  const [regionId, setRegionId] = useState("");
+  const [view, setView] = useState<"map" | "list">("map");
 
   useEffect(() => {
     let active = true;
-    const suffix = search ? `?search=${encodeURIComponent(search)}` : "";
-    void apiGet(`/client-portal/network/supervision${suffix}`)
+    const params = new URLSearchParams({ pageSize: "100" });
+    if (search) params.set("search", search);
+    if (portfolioId) params.set("portfolioId", portfolioId);
+    if (regionId) params.set("regionId", regionId);
+    void apiGet(`/client-portal/network/supervision?${params.toString()}`)
       .then((result) => {
         if (active) setData(result);
       })
@@ -79,7 +96,9 @@ export default function NetworkPage() {
     return () => {
       active = false;
     };
-  }, [search, requestVersion]);
+  }, [search, requestVersion, portfolioId, regionId]);
+
+  const attention = data ? attentionList(data.items) : [];
 
   return (
     <PortalLayout>
@@ -88,7 +107,7 @@ export default function NetworkPage() {
           <div>
             <p className={styles.eyebrow}>Supervision immobilière</p>
             <h1>CORO Network</h1>
-            <p>Vue consolidée de votre périmètre explicitement attribué.</p>
+            <p>Vue consolidée de votre parc : incidents, présences, conformité documentaire et actions correctives.</p>
           </div>
           {data && (
             <time dateTime={data.generatedAt}>
@@ -96,7 +115,7 @@ export default function NetworkPage() {
             </time>
           )}
           {data?.canManage && (
-            <Link href="/network/administration">Gérer les délégations</Link>
+            <Link href="/network/administration">Organiser le parc et déléguer</Link>
           )}
           {data && <Link href="/network/analytics">Analyser les risques</Link>}
         </header>
@@ -166,6 +185,95 @@ export default function NetworkPage() {
           </div>
         </form>
 
+        {data?.filters && (data.filters.portfolios.length > 0 || data.filters.regions.length > 0) && (
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <label style={{ display: "grid", gap: 4, fontSize: 13, color: "#6C757D" }}>
+              Portefeuille
+              <select value={portfolioId} onChange={(event) => { setLoading(true); setPortfolioId(event.target.value); }} style={{ minHeight: 40, padding: "6px 10px", borderRadius: 4, border: "1px solid #DEE2E6" }}>
+                <option value="">Tous</option>
+                {data.filters.portfolios.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+              </select>
+            </label>
+            <label style={{ display: "grid", gap: 4, fontSize: 13, color: "#6C757D" }}>
+              Région
+              <select value={regionId} onChange={(event) => { setLoading(true); setRegionId(event.target.value); }} style={{ minHeight: 40, padding: "6px 10px", borderRadius: 4, border: "1px solid #DEE2E6" }}>
+                <option value="">Toutes</option>
+                {data.filters.regions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+
+        {!loading && data && (
+          <section aria-label="À surveiller" style={{ background: "#FFFFFF", border: "1px solid #DEE2E6", borderRadius: 6, padding: 16 }}>
+            <h2 style={{ margin: "0 0 10px", fontSize: 15, color: "#2C3E50" }}>
+              À surveiller {attention.length ? `(${attention.length})` : ""}
+            </h2>
+            {attention.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 14, color: "#1E8449" }}>Rien à signaler dans ce périmètre.</p>
+            ) : (
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+                {attention.slice(0, 12).map((item, index) => (
+                  <li key={`${item.buildingId}-${index}`}>
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/network/buildings/${item.buildingId}`)}
+                      style={{ width: "100%", textAlign: "left", display: "flex", gap: 10, alignItems: "center", padding: "8px 10px", borderRadius: 4, border: "none", cursor: "pointer", background: item.level === "CRITICAL" ? "#FDEDEC" : "#FEF5E7", color: "#2C3E50", fontSize: 14 }}
+                    >
+                      <strong style={{ color: item.level === "CRITICAL" ? "#C0392B" : "#B9770E", minWidth: 80 }}>
+                        {item.level === "CRITICAL" ? "Critique" : "Attention"}
+                      </strong>
+                      <span style={{ fontWeight: 700 }}>{item.buildingName}</span>
+                      <span style={{ color: "#6C757D" }}>· {item.message}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {attention.length > 12 && (
+              <p style={{ margin: "8px 0 0", fontSize: 13, color: "#6C757D" }}>
+                {attention.length - 12} autre(s) point(s) : voir la liste ou l’analyse.
+              </p>
+            )}
+          </section>
+        )}
+
+        {!loading && data?.items.length ? (
+          <div style={{ display: "flex", gap: 6 }} role="tablist" aria-label="Affichage">
+            {(["map", "list"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={view === option}
+                onClick={() => setView(option)}
+                style={{ minHeight: 36, padding: "6px 14px", borderRadius: 4, border: "1px solid #DEE2E6", background: view === option ? "#2C3E50" : "#FFFFFF", color: view === option ? "#FFFFFF" : "#2C3E50", fontWeight: 600, cursor: "pointer" }}
+              >
+                {option === "map" ? "Carte" : "Liste"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {!loading && data?.items.length && view === "map" ? (
+          <NetworkMap
+            buildings={data.items.map((item) => ({
+              id: item.id,
+              name: item.name,
+              latitude: item.latitude,
+              longitude: item.longitude,
+              level: levelFor(item),
+            }))}
+            onOpen={(path) => router.push(path)}
+          />
+        ) : null}
+
+        {data && data.total > data.items.length && (
+          <p className={styles.state}>
+            {data.items.length} bâtiments affichés sur {data.total} : utilisez la recherche ou les filtres.
+          </p>
+        )}
+
         {error && (
           <p role="alert" className={styles.error}>
             {error}
@@ -178,7 +286,7 @@ export default function NetworkPage() {
           <p className={styles.state}>Aucun bâtiment dans ce périmètre.</p>
         ) : null}
 
-        {!loading && data?.items.length ? (
+        {!loading && data?.items.length && view === "list" ? (
           <section className={styles.grid} aria-label="Bâtiments supervisés">
             {data.items.map((building) => (
               <button
@@ -193,6 +301,11 @@ export default function NetworkPage() {
                     .filter(Boolean)
                     .join(", ")}
                 </span>
+                {(building.portfolios?.length || building.regions?.length) ? (
+                  <span className={styles.address}>
+                    {[...(building.portfolios ?? []), ...(building.regions ?? [])].join(" · ")}
+                  </span>
+                ) : null}
                 <span className={styles.metrics}>
                   <span>
                     Incidents actifs{" "}

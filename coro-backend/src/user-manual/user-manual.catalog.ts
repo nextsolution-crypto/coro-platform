@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-04.7';
+export const MANUAL_VERSION = '2026-12-05.1';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -2267,7 +2267,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Bâtiment à double étape (configuré par votre conseiller) : pour une Alerte incendie, choisissez l’étage d’origine. Seuls les occupants des étages en alerte sont avisés (courriel, et SMS avec consentement) ; l’équipe d’urgence est mobilisée en entier ; le dénombrement attend. Utilisez Passer en alarme générale pour faire évacuer tout le bâtiment et ouvrir le dénombrement. Une alerte résolue sans alarme générale envoie un avis de fin à la zone alertée.',
       'Confirmez. Le coordonnateur et l’équipe d’urgence sont notifiés et reçoivent leurs tâches selon leur rôle.',
       'Suivez Équipe mobilisée — Accusés de réception. Une tâche non confirmée à temps passe automatiquement au substitut : 2 minutes pour une tâche critique, 5 pour une haute, 15 pour une normale, 30 pour une basse.',
-      'Utilisez Copier le lien pour donner la fiche d’intervention du bâtiment aux pompiers (sans compte). Le lien reste valide tant que l’incident n’est pas résolu.',
+      'Ouvrez Fiche d’intervention pour montrer le QR aux pompiers, Copier le lien ou l’envoyer par courriel (sans compte). La fiche donne les accès, la protection incendie, les matières dangereuses, les coupures, l’équipe et, en direct, les personnes présentes et celles à retrouver pendant l’évacuation. Le lien reste valide tant que l’incident est actif (72 h au plus) ; le nombre de consultations est affiché et chaque consultation est notée au journal.',
+      'Lien partagé par erreur : Révoquer le désactive aussitôt ; Nouveau lien en émet un autre (superviseur ou responsable).',
       'Faites avancer l’incident : Contenir, puis Résoudre, et saisissez les notes de clôture avec Confirmer la clôture. Le journal chronologique conserve chaque étape.',
     ],
     'L’équipe est mobilisée, chaque réception est tracée et l’incident est clos avec son journal.',
@@ -2484,17 +2485,22 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Bâtiments',
     client,
     '/network',
-    ['network', 'supervision', 'parc', 'portefeuille', 'délégation', 'risques', 'consolidé'],
-    'Vue consolidée des bâtiments qui vous sont attribués : incidents, occupants présents et actions ouvertes.',
+    ['network', 'supervision', 'parc', 'portefeuille', 'région', 'délégation', 'risques', 'consolidé', 'carte', 'à surveiller', 'corporatif'],
+    'Vue consolidée de votre parc : carte, points à surveiller, incidents, présences, conformité documentaire et actions correctives.',
     [
-      'Ouvrez CORO Network dans le menu du portail.',
-      'Lisez les totaux : bâtiments, incidents, occupants présents et actions ouvertes. Utilisez Rechercher un bâtiment.',
-      'Utilisez Analyser les risques pour la vue analytique, ou Gérer les délégations si votre rôle le permet.',
+      'Ouvrez CORO Network dans le menu du portail (section Gestion).',
+      'Lisez À surveiller : incidents en cours (critique), actions correctives en retard et documents exigés sans preuve. Cliquez une ligne pour ouvrir le bâtiment.',
+      'Basculez entre Carte (un point par bâtiment : rouge = incident en cours, orange = à surveiller, vert = rien à signaler) et Liste.',
+      'Filtrez par portefeuille ou par région, ou recherchez un bâtiment. Analyser les risques ouvre la vue sur 12 mois avec export CSV.',
+      'Responsable corporatif : Organiser le parc et déléguer permet de créer vos portefeuilles et régions, d’y rattacher les bâtiments et de déléguer un périmètre à un gestionnaire (ex. directeur régional).',
     ],
-    'Vous voyez l’état de tout votre périmètre en un écran.',
-    ['coro-client-portal/app/network/page.tsx'],
-    ['Périmètre Network explicitement attribué à votre compte.'],
-    ['Seuls les bâtiments explicitement délégués apparaissent; un bâtiment absent n’est pas dans votre périmètre.'],
+    'Vous voyez l’état de tout votre parc en un écran et savez où agir d’abord.',
+    ['coro-client-portal/app/network/page.tsx', 'coro-client-portal/app/network/administration/page.tsx'],
+    ['Option CORO Network activée pour votre organisation.'],
+    [
+      'Le responsable corporatif voit d’office tout le parc de son organisation ; un gestionnaire voit ses bâtiments, plus ce qui lui est délégué. Les comptes de l’équipe de sécurité n’ont pas accès à Network.',
+      'Un bâtiment sans coordonnées n’apparaît pas sur la carte, mais reste dans la liste.',
+    ],
   ),
   article(
     'reservations',

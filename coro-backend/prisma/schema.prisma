@@ -1036,34 +1036,44 @@ model CustomerNetworkAuthorityConfiguration {
 model CustomerPortfolio {
   id              String   @id @default(uuid())
   organizationId  String
+  /// Fiche client propriétaire (créé depuis le portail) ; null = niveau organisation.
+  clientId        String?
   code            String
   name            String
   description     String?
   isActive        Boolean  @default(true)
   lockVersion     Int      @default(0)
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   @@unique([organizationId, code])
   @@unique([id, organizationId])
+  @@index([organizationId, clientId])
   @@index([organizationId, isActive, name])
 }
 
 model CustomerPortfolioRegion {
   id              String   @id @default(uuid())
   organizationId  String
+  /// Fiche client propriétaire (créé depuis le portail) ; null = niveau organisation.
+  clientId        String?
   code            String
   name            String
   description     String?
   isActive        Boolean  @default(true)
   lockVersion     Int      @default(0)
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   @@unique([organizationId, code])
   @@unique([id, organizationId])
+  @@index([organizationId, clientId])
   @@index([organizationId, isActive, name])
 }
 
@@ -1072,7 +1082,9 @@ model CustomerPortfolioRegionLink {
   organizationId  String
   portfolioId     String
   regionId        String
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
 
   @@unique([portfolioId, regionId])
@@ -1086,7 +1098,9 @@ model CustomerPortfolioBuildingMembership {
   portfolioId     String
   regionId        String
   buildingId      String
-  createdByUserId String
+  createdByUserId String?
+  /// Auteur côté portail client (sinon createdByUserId).
+  createdByClientUserId String?
   createdAt       DateTime @default(now())
 
   @@unique([portfolioId, buildingId])

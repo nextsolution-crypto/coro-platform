@@ -4,14 +4,18 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { CustomerNetworkPermission, Prisma } from '@prisma/client';
 import { AdminAuditService } from '../admin-audit/admin-audit.service';
 import { PlatformAuthorityService } from '../auth/platform-authority.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { EntitlementResolver } from '../capability-entitlements/entitlement-resolver.service';
 import {
   AddBuildingMembershipDto,
+  ClientHierarchyItemDto,
+  ClientPlaceBuildingDto,
   BootstrapNetworkPortfolioDto,
   CreateNetworkAuthorityDraftDto,
   CreatePortfolioAssignmentDto,
@@ -26,13 +30,122 @@ import {
 type InternalActor = { userId: string };
 type ClientActor = { sub: string; organizationId: string };
 
+const ALL_NETWORK_PERMISSIONS: CustomerNetworkPermission[] = [
+  'NETWORK_SUPERVISION_READ',
+  'NETWORK_HIERARCHY_MANAGE',
+  'NETWORK_ASSIGNMENT_MANAGE',
+];
+
+/**
+ * Responsable implicite d'une fiche client : le responsable corporatif gère
+ * tout le parc de sa fiche client (décision du 5 déc. 2026). Ce n'est pas une
+ * ligne en base : il découle du rôle déjà attribué à la création du client.
+ */
+type ManagerScope = {
+  scope: string;
+  portfolioId: string | null;
+  regionId: string | null;
+  buildingId: string | null;
+  permissions: CustomerNetworkPermission[];
+  clientId?: string | null;
+};
+
+type NetworkClientContext = {
+  clientId: string;
+  role: string;
+  clientBuildingIds: string[];
+  implicitBuildingIds: string[];
+  implicitManager: boolean;
+};
+
 @Injectable()
 export class CustomerNetworkService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AdminAuditService,
     private readonly platformIdentity: PlatformAuthorityService,
+    @Optional() private readonly entitlements?: EntitlementResolver,
   ) {}
+
+  /** Droit commercial NETWORK effectif pour la fiche client ou l'organisation. */
+  private async networkEntitled(organizationId: string, clientId: string) {
+    if (!this.entitlements) return false;
+    for (const scope of [{ clientId }, {}]) {
+      try {
+        const resolution = await this.entitlements.resolve({
+          organizationId,
+          capabilityCode: 'NETWORK',
+          ...scope,
+        });
+        if (
+          resolution?.availability.isAvailable &&
+          resolution.licensed &&
+          resolution.enabled &&
+          resolution.effectiveState === 'EFFECTIVE'
+        )
+          return true;
+      } catch {
+        // Capacité absente ou non résolue : on continue (refus par défaut).
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Contexte Network d'un compte du portail. Network s'ouvre quand il est
+   * vendu (droit NETWORK) ou quand CORO a activé une autorité Network.
+   * Périmètre implicite : le responsable corporatif voit tout le parc de sa
+   * fiche client, le gestionnaire ses bâtiments. Les comptes sécurité n'y ont
+   * pas accès.
+   */
+  private async networkClientContext(
+    actor: ClientActor,
+    db: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<NetworkClientContext> {
+    const user = await db.clientUser.findFirst({
+      where: { id: actor.sub, organizationId: actor.organizationId, isActive: true },
+      select: { id: true, clientId: true, role: true, securityRole: true, buildingIds: true },
+    });
+    if (!user) throw new ForbiddenException('Identite client invalide.');
+    if (user.securityRole)
+      throw new ForbiddenException('CORO Network est réservé aux comptes de gestion.');
+    const authority = await db.customerNetworkAuthorityConfiguration.findUnique({
+      where: { organizationId: actor.organizationId },
+      select: { status: true },
+    });
+    const enabled =
+      authority?.status === 'ACTIVE' ||
+      (await this.networkEntitled(actor.organizationId, user.clientId));
+    if (!enabled)
+      throw new ForbiddenException("CORO Network n'est pas activé pour votre organisation.");
+    const clientBuildings = await db.building.findMany({
+      where: { organizationId: actor.organizationId, clientId: user.clientId, isActive: true },
+      select: { id: true },
+    });
+    const clientBuildingIds = clientBuildings.map((building) => building.id);
+    const own = new Set(user.buildingIds ?? []);
+    const implicitManager = user.role === 'CLIENT_CORPORATE';
+    return {
+      clientId: user.clientId,
+      role: user.role,
+      clientBuildingIds,
+      implicitBuildingIds: implicitManager
+        ? clientBuildingIds
+        : clientBuildingIds.filter((id) => own.has(id)),
+      implicitManager,
+    };
+  }
+
+  private implicitManagerScope(context: NetworkClientContext): ManagerScope {
+    return {
+      scope: 'CLIENT',
+      portfolioId: null,
+      regionId: null,
+      buildingId: null,
+      permissions: ALL_NETWORK_PERMISSIONS,
+      clientId: context.clientId,
+    };
+  }
 
   private json(value: unknown): Prisma.InputJsonValue {
     return value as Prisma.InputJsonValue;
@@ -956,47 +1069,30 @@ export class CustomerNetworkService {
   private async requireClientAssignmentManager(
     tx: Prisma.TransactionClient,
     actor: ClientActor,
-  ) {
+  ): Promise<ManagerScope[]> {
+    const context = await this.networkClientContext(actor, tx);
     const now = new Date();
-    const [authority, identity, assignments] = await Promise.all([
-      tx.customerNetworkAuthorityConfiguration.findUnique({
-        where: { organizationId: actor.organizationId },
-        select: { status: true },
-      }),
-      tx.clientUser.findFirst({
-        where: {
-          id: actor.sub,
-          organizationId: actor.organizationId,
-          isActive: true,
-        },
-        select: { id: true },
-      }),
-      tx.customerPortfolioAssignment.findMany({
-        where: {
-          organizationId: actor.organizationId,
-          subjectType: 'CLIENT_USER',
-          clientUserId: actor.sub,
-          status: 'ACTIVE',
-          permissions: { has: 'NETWORK_ASSIGNMENT_MANAGE' },
-          effectiveFrom: { lte: now },
-          OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
-        },
-      }),
-    ]);
-    if (authority?.status !== 'ACTIVE' || !identity || !assignments.length)
+    const assignments = await tx.customerPortfolioAssignment.findMany({
+      where: {
+        organizationId: actor.organizationId,
+        subjectType: 'CLIENT_USER',
+        clientUserId: actor.sub,
+        status: 'ACTIVE',
+        permissions: { has: 'NETWORK_ASSIGNMENT_MANAGE' },
+        effectiveFrom: { lte: now },
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+      },
+    });
+    const managers: ManagerScope[] = [...assignments];
+    if (context.implicitManager) managers.push(this.implicitManagerScope(context));
+    if (!managers.length)
       throw new ForbiddenException('Autorite de delegation Network requise.');
-    return assignments;
+    return managers;
   }
 
   private async assignmentContainsTarget(
     tx: Prisma.TransactionClient,
-    manager: {
-      scope: string;
-      portfolioId: string | null;
-      regionId: string | null;
-      buildingId: string | null;
-      permissions: CustomerNetworkPermission[];
-    },
+    manager: ManagerScope,
     target: {
       scope: string;
       portfolioId?: string | null;
@@ -1007,6 +1103,26 @@ export class CustomerNetworkService {
   ) {
     if (target.permissions.some((permission) => !manager.permissions.includes(permission)))
       return false;
+    if (manager.scope === 'CLIENT') {
+      // Responsable corporatif : tout ce qui appartient à sa fiche client.
+      if (!manager.clientId) return false;
+      if (target.scope === 'BUILDING')
+        return Boolean(target.buildingId && await tx.building.findFirst({
+          where: { id: target.buildingId, clientId: manager.clientId },
+          select: { id: true },
+        }));
+      if (target.scope === 'PORTFOLIO')
+        return Boolean(target.portfolioId && await tx.customerPortfolio.findFirst({
+          where: { id: target.portfolioId, clientId: manager.clientId },
+          select: { id: true },
+        }));
+      if (target.scope === 'REGION')
+        return Boolean(target.regionId && await tx.customerPortfolioRegion.findFirst({
+          where: { id: target.regionId, clientId: manager.clientId },
+          select: { id: true },
+        }));
+      return false;
+    }
     if (manager.scope === 'BUILDING')
       return target.scope === 'BUILDING' && manager.buildingId === target.buildingId;
     if (manager.scope === 'REGION') {
@@ -1070,9 +1186,17 @@ export class CustomerNetworkService {
   async clientManagementContext(actor: ClientActor) {
     return this.prisma.$transaction(async (tx) => {
       const managers = await this.requireClientAssignmentManager(tx, actor);
+      const context = await this.networkClientContext(actor, tx);
       const [users, portfolios, regions, buildings, assignments, auditEvents] = await Promise.all([
+        // Seulement les comptes de gestion de la même fiche client : un client
+        // ne voit jamais les utilisateurs d'un autre client de l'organisation.
         tx.clientUser.findMany({
-          where: { organizationId: actor.organizationId, isActive: true },
+          where: {
+            organizationId: actor.organizationId,
+            clientId: context.clientId,
+            isActive: true,
+            securityRole: null,
+          },
           select: { id: true, firstName: true, lastName: true, email: true, role: true },
           orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
         }),
@@ -1106,11 +1230,35 @@ export class CustomerNetworkService {
         }
       }
       const visibleAssignmentIds = new Set(visibleAssignments.map((assignment) => assignment.id));
+      const visiblePortfolios = await filterTargets(portfolios, 'PORTFOLIO', 'portfolioId');
+      const visibleRegions = await filterTargets(regions, 'REGION', 'regionId');
+      const visibleBuildings = await filterTargets(buildings, 'BUILDING', 'buildingId');
+      const [memberships, regionLinks] = context.implicitManager
+        ? await Promise.all([
+            tx.customerPortfolioBuildingMembership.findMany({
+              where: {
+                organizationId: actor.organizationId,
+                buildingId: { in: visibleBuildings.map((building) => building.id) },
+              },
+              select: { id: true, portfolioId: true, regionId: true, buildingId: true },
+            }),
+            tx.customerPortfolioRegionLink.findMany({
+              where: {
+                organizationId: actor.organizationId,
+                portfolioId: { in: visiblePortfolios.map((portfolio) => portfolio.id) },
+              },
+              select: { portfolioId: true, regionId: true },
+            }),
+          ])
+        : [[], []];
       return {
         users,
-        portfolios: await filterTargets(portfolios, 'PORTFOLIO', 'portfolioId'),
-        regions: await filterTargets(regions, 'REGION', 'regionId'),
-        buildings: await filterTargets(buildings, 'BUILDING', 'buildingId'),
+        portfolios: visiblePortfolios,
+        regions: visibleRegions,
+        buildings: visibleBuildings,
+        memberships,
+        regionLinks,
+        canManageHierarchy: context.implicitManager,
         assignments: visibleAssignments,
         auditEvents: auditEvents.filter((event) => visibleAssignmentIds.has(event.targetId)),
       };
@@ -1125,6 +1273,13 @@ export class CustomerNetworkService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`customer-network-assignment:${actor.organizationId}`}, 0))`;
       await this.requireClientMayManageTarget(tx, actor, input);
       await this.validateAssignmentTarget(tx, actor.organizationId, input);
+      const context = await this.networkClientContext(actor, tx);
+      const subject = await tx.clientUser.findFirst({
+        where: { id: input.clientUserId, organizationId: actor.organizationId },
+        select: { clientId: true, securityRole: true },
+      });
+      if (!subject || subject.clientId !== context.clientId || subject.securityRole)
+        throw new ForbiddenException('Delegation possible seulement a un compte de gestion de votre organisation cliente.');
       const effectiveFrom = input.effectiveFrom ? new Date(input.effectiveFrom) : new Date();
       const effectiveUntil = input.effectiveUntil ? new Date(input.effectiveUntil) : null;
       if (effectiveUntil && effectiveUntil <= effectiveFrom)
@@ -1171,7 +1326,10 @@ export class CustomerNetworkService {
       if (before.subjectType !== 'CLIENT_USER')
         throw new ForbiddenException('Une identite client ne peut pas revoquer une affectation interne ou operateur.');
       await this.requireClientMayManageTarget(tx, actor, before);
-      if (before.permissions.includes('NETWORK_ASSIGNMENT_MANAGE'))
+      const revoker = await this.networkClientContext(actor, tx);
+      // Le responsable corporatif reste gestionnaire de son parc : pas besoin
+      // d'une délégation de remplacement quand c'est lui qui retire.
+      if (before.permissions.includes('NETWORK_ASSIGNMENT_MANAGE') && !revoker.implicitManager)
         await this.requireReplacementManager(tx, actor.organizationId, before, id);
       const changed = await tx.customerPortfolioAssignment.updateMany({
         where: { id, organizationId: actor.organizationId, status: 'ACTIVE', lockVersion },
@@ -1259,18 +1417,161 @@ export class CustomerNetworkService {
     });
   }
 
-  private async clientBuildingScope(actor: ClientActor) {
-    await this.activeAuthority(actor.organizationId);
-    const now = new Date();
-    const clientUser = await this.prisma.clientUser.findFirst({
-      where: {
-        id: actor.sub,
+  // ── Organisation du parc par le responsable corporatif (portail) ────────
+
+  private hierarchyCode(name: string) {
+    const slug = name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 20) || 'PARC';
+    const suffix = createHash('sha256')
+      .update(`${name}:${Date.now()}:${Math.random()}`)
+      .digest('hex')
+      .slice(0, 6)
+      .toUpperCase();
+    return `${/^[A-Z0-9]/.test(slug) ? slug : `P${slug}`}-${suffix}`.slice(0, 32);
+  }
+
+  private async requireHierarchyManager(tx: Prisma.TransactionClient, actor: ClientActor) {
+    const context = await this.networkClientContext(actor, tx);
+    if (!context.implicitManager)
+      throw new ForbiddenException("Seul le responsable corporatif organise le parc.");
+    return context;
+  }
+
+  async createClientPortfolio(actor: ClientActor, input: ClientHierarchyItemDto) {
+    return this.createClientHierarchyItem(actor, input, 'PORTFOLIO');
+  }
+
+  async createClientRegion(actor: ClientActor, input: ClientHierarchyItemDto) {
+    return this.createClientHierarchyItem(actor, input, 'REGION');
+  }
+
+  private async createClientHierarchyItem(
+    actor: ClientActor,
+    input: ClientHierarchyItemDto,
+    kind: 'PORTFOLIO' | 'REGION',
+  ) {
+    const name = String(input.name ?? '').trim();
+    if (name.length < 2) throw new BadRequestException('Nom requis.');
+    return this.prisma.$transaction(async (tx) => {
+      const context = await this.requireHierarchyManager(tx, actor);
+      const data = {
         organizationId: actor.organizationId,
-        isActive: true,
-      },
-      select: { id: true },
+        clientId: context.clientId,
+        code: input.code ?? this.hierarchyCode(name),
+        name,
+        description: input.description?.trim() || null,
+        createdByClientUserId: actor.sub,
+      };
+      const created = kind === 'PORTFOLIO'
+        ? await tx.customerPortfolio.create({ data })
+        : await tx.customerPortfolioRegion.create({ data });
+      await this.audit.record(tx, {
+        actorType: 'CLIENT_USER',
+        actorClientUserId: actor.sub,
+        action: kind === 'PORTFOLIO' ? 'CUSTOMER_PORTFOLIO_CREATED' : 'CUSTOMER_PORTFOLIO_REGION_CREATED',
+        targetType: kind === 'PORTFOLIO' ? 'CustomerPortfolio' : 'CustomerPortfolioRegion',
+        targetId: created.id,
+        organizationId: actor.organizationId,
+        reason: 'Organisation du parc par le responsable corporatif.',
+        afterData: this.json({ code: created.code, name: created.name, clientId: context.clientId }),
+      });
+      return created;
     });
-    if (!clientUser) throw new ForbiddenException('Identite client invalide.');
+  }
+
+  async placeClientBuilding(actor: ClientActor, input: ClientPlaceBuildingDto) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`customer-network-hierarchy:${actor.organizationId}`}, 0))`;
+      const context = await this.requireHierarchyManager(tx, actor);
+      const [portfolio, region] = await Promise.all([
+        tx.customerPortfolio.findFirst({
+          where: { id: input.portfolioId, organizationId: actor.organizationId, clientId: context.clientId, isActive: true },
+        }),
+        tx.customerPortfolioRegion.findFirst({
+          where: { id: input.regionId, organizationId: actor.organizationId, clientId: context.clientId, isActive: true },
+        }),
+      ]);
+      if (!portfolio || !region || !context.clientBuildingIds.includes(input.buildingId))
+        throw new BadRequestException('Portefeuille, region ou batiment invalide.');
+      const link = await tx.customerPortfolioRegionLink.findFirst({
+        where: { organizationId: actor.organizationId, portfolioId: portfolio.id, regionId: region.id },
+      });
+      if (!link)
+        await tx.customerPortfolioRegionLink.create({
+          data: {
+            organizationId: actor.organizationId,
+            portfolioId: portfolio.id,
+            regionId: region.id,
+            createdByClientUserId: actor.sub,
+          },
+        });
+      const existing = await tx.customerPortfolioBuildingMembership.findFirst({
+        where: { portfolioId: portfolio.id, buildingId: input.buildingId },
+      });
+      const membership = existing
+        ? await tx.customerPortfolioBuildingMembership.update({
+            where: { id: existing.id },
+            data: { regionId: region.id },
+          })
+        : await tx.customerPortfolioBuildingMembership.create({
+            data: {
+              organizationId: actor.organizationId,
+              portfolioId: portfolio.id,
+              regionId: region.id,
+              buildingId: input.buildingId,
+              createdByClientUserId: actor.sub,
+            },
+          });
+      await this.audit.record(tx, {
+        actorType: 'CLIENT_USER',
+        actorClientUserId: actor.sub,
+        action: 'CUSTOMER_PORTFOLIO_BUILDING_ADDED',
+        targetType: 'CustomerPortfolioBuildingMembership',
+        targetId: membership.id,
+        organizationId: actor.organizationId,
+        reason: 'Organisation du parc par le responsable corporatif.',
+        afterData: this.json({ portfolioId: portfolio.id, regionId: region.id, buildingId: input.buildingId }),
+      });
+      return membership;
+    });
+  }
+
+  async removeClientBuildingPlacement(actor: ClientActor, membershipId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const context = await this.requireHierarchyManager(tx, actor);
+      const membership = await tx.customerPortfolioBuildingMembership.findFirst({
+        where: { id: membershipId, organizationId: actor.organizationId },
+      });
+      if (!membership) throw new NotFoundException('Rattachement introuvable.');
+      const portfolio = await tx.customerPortfolio.findFirst({
+        where: { id: membership.portfolioId, clientId: context.clientId },
+        select: { id: true },
+      });
+      if (!portfolio || !context.clientBuildingIds.includes(membership.buildingId))
+        throw new ForbiddenException('Rattachement hors de votre parc.');
+      await tx.customerPortfolioBuildingMembership.delete({ where: { id: membership.id } });
+      await this.audit.record(tx, {
+        actorType: 'CLIENT_USER',
+        actorClientUserId: actor.sub,
+        action: 'CUSTOMER_PORTFOLIO_BUILDING_REMOVED',
+        targetType: 'CustomerPortfolioBuildingMembership',
+        targetId: membership.id,
+        organizationId: actor.organizationId,
+        reason: 'Organisation du parc par le responsable corporatif.',
+        beforeData: this.json({ portfolioId: membership.portfolioId, regionId: membership.regionId, buildingId: membership.buildingId }),
+      });
+      return { removed: true };
+    });
+  }
+
+  private async clientBuildingScope(actor: ClientActor) {
+    const context = await this.networkClientContext(actor);
+    const now = new Date();
     const assignments = await this.prisma.customerPortfolioAssignment.findMany({
       where: {
         organizationId: actor.organizationId,
@@ -1288,8 +1589,6 @@ export class CustomerNetworkService {
         buildingId: true,
       },
     });
-    if (!assignments.length)
-      throw new ForbiddenException('Affectation Network requise.');
     const portfolioIds = assignments
       .filter((a) => a.scope === 'PORTFOLIO')
       .map((a) => a.portfolioId!);
@@ -1314,13 +1613,41 @@ export class CustomerNetworkService {
             select: { buildingId: true },
           })
         : [];
-    return [...new Set([...direct, ...memberships.map((m) => m.buildingId)])];
+    const scope = [
+      ...new Set([
+        ...context.implicitBuildingIds,
+        ...direct,
+        ...memberships.map((m) => m.buildingId),
+      ]),
+    ];
+    if (!scope.length)
+      throw new ForbiddenException('Aucun batiment dans votre perimetre Network.');
+    return scope;
+  }
+
+  private async clientCanManage(actor: ClientActor) {
+    const context = await this.networkClientContext(actor);
+    if (context.implicitManager) return true;
+    const now = new Date();
+    return Boolean(await this.prisma.customerPortfolioAssignment.findFirst({
+      where: {
+        organizationId: actor.organizationId,
+        subjectType: 'CLIENT_USER', clientUserId: actor.sub, status: 'ACTIVE',
+        permissions: { has: 'NETWORK_ASSIGNMENT_MANAGE' }, effectiveFrom: { lte: now },
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+      },
+      select: { id: true },
+    }));
   }
 
   async hasClientAccess(actor: ClientActor) {
     try {
       const buildingIds = await this.clientBuildingScope(actor);
-      return { enabled: buildingIds.length > 0 };
+      return {
+        enabled: buildingIds.length > 0,
+        canManage: await this.clientCanManage(actor),
+        buildingCount: buildingIds.length,
+      };
     } catch (error) {
       if (error instanceof ForbiddenException) return { enabled: false };
       throw error;
@@ -1544,6 +1871,8 @@ export class CustomerNetworkService {
           address: true,
           city: true,
           province: true,
+          latitude: true,
+          longitude: true,
           updatedAt: true,
         },
       }),
@@ -1647,18 +1976,27 @@ export class CustomerNetworkService {
     const requirementBy = by(requirements);
     const evidenceBy = by(evidence);
     const generatedAt = new Date();
-    const canManage = Boolean(await this.prisma.customerPortfolioAssignment.findFirst({
-      where: {
-        organizationId: actor.organizationId,
-        subjectType: 'CLIENT_USER', clientUserId: actor.sub, status: 'ACTIVE',
-        permissions: { has: 'NETWORK_ASSIGNMENT_MANAGE' }, effectiveFrom: { lte: generatedAt },
-        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: generatedAt } }],
-      },
-      select: { id: true },
-    }));
+    const canManage = await this.clientCanManage(actor);
+    const scopeMemberships = await this.prisma.customerPortfolioBuildingMembership.findMany({
+      where: { organizationId: actor.organizationId, buildingId: { in: scopedIds } },
+      select: { buildingId: true, portfolioId: true, regionId: true },
+    });
+    const [filterPortfolios, filterRegions] = await Promise.all([
+      this.prisma.customerPortfolio.findMany({
+        where: { organizationId: actor.organizationId, isActive: true, id: { in: [...new Set(scopeMemberships.map((m) => m.portfolioId))] } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true },
+      }),
+      this.prisma.customerPortfolioRegion.findMany({
+        where: { organizationId: actor.organizationId, isActive: true, id: { in: [...new Set(scopeMemberships.map((m) => m.regionId))] } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true },
+      }),
+    ]);
+    const portfolioName = new Map(filterPortfolios.map((p) => [p.id, p.name]));
+    const regionName = new Map(filterRegions.map((r) => [r.id, r.name]));
     return {
       generatedAt,
       canManage,
+      filters: { portfolios: filterPortfolios, regions: filterRegions },
       provenance: {
         buildings: 'Building',
         incidents: 'IncidentEvent',
@@ -1694,8 +2032,11 @@ export class CustomerNetworkService {
             !latest || action.updatedAt > latest.updatedAt ? action : latest,
           buildingActions[0],
         );
+        const placement = scopeMemberships.filter((m) => m.buildingId === building.id);
         return {
           ...building,
+          portfolios: [...new Set(placement.map((m) => portfolioName.get(m.portfolioId)).filter(Boolean))],
+          regions: [...new Set(placement.map((m) => regionName.get(m.regionId)).filter(Boolean))],
           incidentSummary: {
             // Keep the original aggregate field as an active-incident alias for
             // consumers compiled against the P-1.1 response contract.
