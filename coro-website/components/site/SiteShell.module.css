@@ -11,3 +11,8 @@
 @media(min-width:68rem){.dropdown>button,.directLink,.login,.demo,.language{white-space:nowrap}}
 @media(min-width:68rem) and (max-width:74.99rem){.headerInner{gap:.5rem}.desktopNav{gap:0}.dropdown>button,.directLink{padding-inline:.5rem}.headerActions{gap:.2rem}.login,.demo{padding-inline:.5rem}}
 .navLabel{display:grid;gap:.1rem}.navProduct{font-size:.75rem;font-weight:700;letter-spacing:.02em;color:var(--coro-slate-500,#6c757d)}
+
+/* Espace conseiller : visible sur grand écran seulement (le menu mobile et le pied de page le gardent) ; le portail client reste toujours visible. */
+.loginSecondary{display:none!important}@media(min-width:100rem){.loginSecondary{display:inline-flex!important}}
+/* Écrans de 1088 à 1279 px : le bandeau complet débordait de quelques pixels. */
+@media(min-width:68rem) and (max-width:79.99rem){.headerInner{width:min(100% - 2rem,var(--coro-content))}.dropdown>button,.directLink{padding-inline:.4rem;font-size:.82rem}.login,.demo{padding-inline:.45rem;font-size:.82rem}.language{min-width:36px}}

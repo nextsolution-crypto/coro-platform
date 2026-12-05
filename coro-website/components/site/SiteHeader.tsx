@@ -28,7 +28,8 @@ export function SiteHeader({ locale, pathname = '/', tone = 'light', englishAvai
         <DesktopNavigation locale={locale} />
         <div className={styles.headerActions}>
           {englishAvailable && <LanguageSwitcher locale={locale} pathname={pathname} />}
-          <a className={styles.login} href="https://app.getcoro.io/login">{locale === 'fr' ? 'Connexion' : 'Login'}</a>
+          <a className={styles.login} href="https://client.getcoro.io/login">{locale === 'fr' ? 'Portail client' : 'Client portal'}</a>
+          <a className={`${styles.login} ${styles.loginSecondary}`} href="https://app.getcoro.io/login">{locale === 'fr' ? 'Espace conseiller' : 'Advisor login'}</a>
           <Link className={styles.demo} href={localizedHref('/#demo', locale)}>{locale === 'fr' ? 'Demander une démo' : 'Request a demo'}</Link>
         </div>
         <button ref={toggle} className={styles.menuToggle} type="button" aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined} onClick={() => setMenuOpen((value) => !value)}>

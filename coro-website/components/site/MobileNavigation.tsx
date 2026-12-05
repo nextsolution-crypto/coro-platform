@@ -35,7 +35,8 @@ export function MobileNavigation({ locale, onNavigate }: { locale: Locale; onNav
       })}
       <Link href={localizedHref('/pricing', locale)} onClick={onNavigate}>{locale === 'fr' ? 'Tarification' : 'Pricing'}</Link>
       <div className={styles.mobileActions}>
-        <a href="https://app.getcoro.io/login">{locale === 'fr' ? 'Connexion' : 'Login'}</a>
+        <a href="https://client.getcoro.io/login">{locale === 'fr' ? 'Portail client' : 'Client portal'}</a>
+        <a href="https://app.getcoro.io/login">{locale === 'fr' ? 'Espace conseiller' : 'Advisor login'}</a>
         <Link href={localizedHref('/#demo', locale)} onClick={onNavigate}>{locale === 'fr' ? 'Demander une démo' : 'Request a demo'}</Link>
       </div>
     </nav>

@@ -57,10 +57,10 @@ test('Knowledge and AI are implemented and discoverable in both languages with t
 
 test('building documentation is distinguished from compliance and links to real Knowledge and AI pages', () => {
   const page = read('app/portail-client/page.tsx');
-  assert.ok(page.includes('Documents de conformité') && page.includes('Documentation technique'));
+  assert.ok(page.includes('Les plans préparés par la firme-conseil') && page.includes('conservés dans la fiche du bâtiment'));
   assert.ok(page.includes("localizedHref('/coro-knowledge', l)") && page.includes("localizedHref('/coro-ai', l)"));
-  assert.ok(page.includes('Un fichier conservé n’est pas nécessairement analysable'));
-  assert.ok(page.includes('not included in the validated Client V1 commercial scope'));
+  assert.ok(page.includes('CORO AI répond à partir des documents approuvés du bâtiment et cite ses sources.'));
+  assert.doesNotMatch(page, /Client V1|commercial scope|périmètre commercial/);
 });
 
 test('source eligibility and human verification remain explicit in both languages', () => {
