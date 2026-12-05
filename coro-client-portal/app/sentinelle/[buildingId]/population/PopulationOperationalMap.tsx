@@ -517,6 +517,8 @@ export default function PopulationOperationalMap({ building, zones, directionalP
           className="coro-population-map"
           style={{
             position: 'relative',
+            // Contexte d'empilement propre : la carte ne passe jamais devant le bandeau.
+            isolation: 'isolate',
             height: 430,
             backgroundColor: '#1F2D3A',
           }}

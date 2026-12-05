@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  gap: 24px;
+  gap: 14px;
   color: var(--p-text);
 }
 .header {
@@ -195,5 +195,50 @@
   .metrics,
   .freshness {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Vue globale : panneau à gauche, carte sur toute la hauteur à droite. */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.side {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.side .stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.side .stats article {
+  padding: 12px;
+}
+.side .stats article strong {
+  font-size: 24px;
+}
+.mainColumn {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.watch {
+  background: var(--cg-skin-bg-surface, #ffffff);
+  border: 1px solid var(--cg-skin-border-default, #dee2e6);
+  border-radius: 12px;
+  padding: 14px;
+  max-height: calc(100vh - 470px);
+  min-height: 120px;
+  overflow-y: auto;
+}
+@media (max-width: 1024px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .watch {
+    max-height: none;
   }
 }

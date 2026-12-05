@@ -96,7 +96,6 @@ export function buildPortalNavigation(flags: PortalNavigationFlags): PortalNavig
         ...(registry
           ? [{ label: "Intelligence", path: "/intelligence", icon: "intelligence", group: "management" } as const]
           : []),
-        { label: "Carte", path: "/map", icon: "map", group: "management" },
         ...(flags.networkEnabled
           ? [{ label: "CORO Network", path: "/network", icon: "network", group: "management" } as const]
           : []),
