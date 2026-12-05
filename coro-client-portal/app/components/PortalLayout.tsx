@@ -24,6 +24,7 @@ import {
   MonitorUp,
   ClipboardCheck, LifeBuoy, Handshake, Siren, ScreenShare, Users, ClipboardList, Megaphone } from "lucide-react";
 import workspace from "./PortalWorkspace.module.css";
+import { PortalGroupNavigation } from "./PortalGroupNavigation";
 import { resolveActivePortalNavigationPath } from "./active-navigation";
 import {
   buildPortalNavigation,
@@ -366,95 +367,12 @@ export default function PortalLayout({
             </span>
           </button>
 
-          {/* ── Navigation desktop — icônes seules sur md, texte sur xl ── */}
-          <nav
-            className={`hidden md:flex ${workspace.navigation}`}
-            style={{
-              alignItems: "center",
-              gap: 4,
-              flex: 1,
-              justifyContent: "center",
-            }}
-            aria-label="Navigation principale"
-          >
-            {/* Les pages secondaires (aide, manuel, nouveautés, profil…) restent dans le menu ☰ :
-                la barre ne déborde plus. */}
-            {navItemsWithBadge.filter((item) => !item.secondary).map((item, index, visible) => {
-              const Icon = item.icon;
-              const active = isActive(item.path);
-              const startsGroup = index > 0 && visible[index - 1].group !== item.group;
-              return (
-                <span key={item.path} style={{ display: "contents" }}>
-                {startsGroup && (
-                  <span
-                    aria-hidden="true"
-                    style={{ width: 1, height: 24, backgroundColor: "#E9ECEF", margin: "0 6px", flexShrink: 0 }}
-                  />
-                )}
-                <button
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => router.push(item.path)}
-                  title={item.label} /* tooltip sur icône seule */
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    minHeight: 44,
-                    minWidth: 44,
-                    /* padding compact sur md, plus aéré sur xl via JS inline n/a → on garde 8px */
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    fontSize: 13,
-                    fontWeight: 500,
-                    border: "none",
-                    cursor: "pointer",
-                    transition: "all 0.15s",
-                    backgroundColor: active ? "#FDEDEC" : "transparent",
-                    color: active ? "#C0392B" : "#6C757D",
-                    whiteSpace: "nowrap",
-                    position: "relative",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!active)
-                      e.currentTarget.style.backgroundColor = "#F8F9FA";
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!active)
-                      e.currentTarget.style.backgroundColor = "transparent";
-                  }}
-                >
-                  <Icon size={17} />
-                  {/* Texte visible seulement à partir de xl (1280px) */}
-                  <span className={workspace.navigationLabel}>{item.label}</span>
-
-                  {/* Badge notification */}
-                  {(item as any).badge > 0 && (
-                    <span
-                      style={{
-                        position: "absolute",
-                        top: 4,
-                        right: 4,
-                        width: 16,
-                        height: 16,
-                        borderRadius: "50%",
-                        backgroundColor: "#C0392B",
-                        color: "#FFFFFF",
-                        fontSize: 10,
-                        fontWeight: 700,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {(item as any).badge}
-                    </span>
-                  )}
-                </button>
-                </span>
-              );
-            })}
-          </nav>
+          {/* ── Navigation desktop : une section par menu déroulant ── */}
+          <PortalGroupNavigation
+            items={navItemsWithBadge as any}
+            activePath={activeNavigationPath}
+            onNavigate={(path) => router.push(path)}
+          />
 
           {/* ── Actions droite ── */}
           <div

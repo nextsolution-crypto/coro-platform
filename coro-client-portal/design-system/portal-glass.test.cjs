@@ -293,15 +293,16 @@ test("isolation : le portail n’importe rien de l’application interne et n’
   );
 });
 
-test("navigation : les libellés complets attendent un écran large pour éviter le débordement du bandeau", () => {
+test("navigation : une section par menu déroulant, sans rangée de boutons qui déborde", () => {
   const layout = fs.readFileSync(
     path.join(ROOT, "app", "components", "PortalLayout.tsx"),
     "utf8",
   );
-  assert.match(layout, /className=\{workspace.navigationLabel\}/);
-  const responsive = fs.readFileSync(path.join(ROOT, "app/components/PortalWorkspace.module.css"), "utf8");
-  assert.match(responsive, /min-width: 1900px/);
-  assert.match(responsive, /overflow-x: auto/);
+  const groups = fs.readFileSync(path.join(ROOT, "app/components/PortalGroupNavigation.tsx"), "utf8");
+  assert.match(layout, /<PortalGroupNavigation/);
+  assert.match(groups, /aria-expanded=\{expanded\}/);
+  assert.match(groups, /role="menu"/);
+  assert.match(groups, /Escape/);
   assert.match(layout, /className="hidden 2xl:block"/);
   assert.doesNotMatch(layout, /hidden xl:inline/);
 });
