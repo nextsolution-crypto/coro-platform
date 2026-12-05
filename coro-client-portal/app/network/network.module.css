@@ -5,9 +5,10 @@
 }
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px 20px;
 }
 .header h1 {
   margin: 2px 0 6px;
@@ -198,10 +199,12 @@
   }
 }
 
-/* Vue globale : panneau à gauche, carte sur toute la hauteur à droite. */
+/* Vue globale : panneau à gauche, carte sur toute la hauteur à droite.
+   Grand écran : deux colonnes. Tablette et téléphone : tout s'empile et la
+   carte garde une grande hauteur. Aucun élément ne déborde sous la carte. */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -209,12 +212,14 @@
   display: grid;
   gap: 12px;
   align-content: start;
+  min-width: 0;
 }
-.side .stats {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.side > * {
+  min-width: 0;
 }
 .side .stats article {
   padding: 12px;
+  min-width: 0;
 }
 .side .stats article strong {
   font-size: 24px;
@@ -224,21 +229,42 @@
   gap: 10px;
   align-content: start;
   min-width: 0;
+  --network-map-height: max(380px, 65vh);
 }
 .watch {
   background: var(--cg-skin-bg-surface, #ffffff);
   border: 1px solid var(--cg-skin-border-default, #dee2e6);
   border-radius: 12px;
   padding: 14px;
-  max-height: calc(100vh - 470px);
-  min-height: 120px;
-  overflow-y: auto;
+  min-width: 0;
 }
-@media (max-width: 1024px) {
+@media (min-width: 1200px) {
   .workspace {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+  .side .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .side .search div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .side .search button {
+    width: 100%;
   }
   .watch {
-    max-height: none;
+    max-height: calc(100vh - 500px);
+    min-height: 140px;
+    overflow-y: auto;
+  }
+  .mainColumn {
+    position: sticky;
+    top: 76px;
+    --network-map-height: max(420px, calc(100vh - 150px));
+  }
+}
+@media (max-width: 560px) {
+  .mainColumn {
+    --network-map-height: max(320px, 58vh);
   }
 }
