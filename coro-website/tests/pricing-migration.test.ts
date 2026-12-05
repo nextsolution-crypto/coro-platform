@@ -78,8 +78,10 @@ test('trial question is answered without a promise: demonstration and discussion
   assert.doesNotMatch(code, /sans (carte|engagement)|no credit card|carte de crédit|credit card/i);
 });
 
-test('product capability is kept apart from commercial packaging: no module sold separately, no future module, no Phase-2 document, no SLA, no included hours', () => {
-  assert.match(code, /non comme un module vendu séparément/); assert.match(code, /not as a separately sold module/);
+// Déc. 2026 (périmètre validé le 1er déc.) : l’essentiel est inclus ; Sentinelle et Display s’ajoutent selon les besoins, sans prix affiché.
+test('product capability is kept apart from commercial packaging: essentials included, equipment-related capabilities added as needed, no future module, no Phase-2 document, no SLA, no included hours', () => {
+  assert.match(code, /L’essentiel est inclus dans chaque offre/); assert.match(code, /The essentials are included in every offer/);
+  assert.match(code, /Ce qui s’ajoute à l’offre/); assert.match(code, /What can be added to the offer/);
   assert.match(code, /deux choses distinctes/); assert.match(code, /two separate things/);
   assert.doesNotMatch(claims, /Knowledge|Network|Campus|\bOps\b|\bAI\b|\bIA\b|intelligence artificielle|Exercices|Conformité|Compliance/);
   assert.doesNotMatch(claims, /\b(PGC|PRA|PUE|CMP|RRP|EEP)\b|phase 2/);
@@ -96,7 +98,7 @@ test('scoping dimensions "help define the scope" and are not billing rules; Sent
 });
 
 test('capabilities shown are the current public product families with real routes only; no FUTURE or REVIEW route', () => {
-  for (const href of ['/gestion-documentaire', '/gestion-de-projets', '/performance-objectifs', '/portail-client', '/resilience-operationnelle']) assert.ok(page.includes(`href: '${href}'`), href);
+  for (const href of ['/gestion-documentaire', '/gestion-de-projets', '/performance-objectifs', '/portail-client', '/coro-incident', '/sentinelle', '/coro-incident#coro-display']) assert.ok(page.includes(`href: '${href}'`), href);
   assert.match(code, /localizedHref\('\/sentinelle-population', l\)/);
   assert.doesNotMatch(code, /\/plateforme|\/coro-exercices|\/guides|\/qr-intervention|\/coro-ops|\/coro-ai|\/coro-knowledge|\/coro-network|\/coro-campus|\/ressources|\/conformite-reglementation/);
 });
