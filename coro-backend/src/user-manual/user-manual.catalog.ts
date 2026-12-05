@@ -13,7 +13,7 @@ export type ManualArticle = {
   route: string;
   sourceRefs: string[];
 };
-export const MANUAL_VERSION = '2026-12-05.1';
+export const MANUAL_VERSION = '2026-12-05.2';
 const both: ManualAudience[] = ['INTERNAL', 'CLIENT'];
 const internal: ManualAudience[] = ['INTERNAL'];
 const client: ManualAudience[] = ['CLIENT'];
@@ -58,22 +58,26 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     internal,
     '/network-setup',
     ['network', 'parc', 'portefeuille', 'région', 'délégation', 'supervision', 'multi-sites', 'gestionnaire immobilier'],
-    'Regroupez les bâtiments de vos clients en parc et en régions, puis déléguez leur supervision aux utilisateurs des clients.',
+    'CORO Network s’ouvre au client par son contrat ; le client organise lui-même son parc. Cet écran sert seulement à organiser un parc pour lui.',
     [
-      'CORO active CORO Network pour votre organisation et désigne un responsable (super admin : fiche Organisation, Droits d’accès).',
-      'Le responsable ouvre CORO Network dans le menu, nomme le parc et clique Créer le parc.',
+      'Ouverture : CORO active le droit Network du client (Fonctions actives par client, ou automatiquement avec un contrat qui l’inclut). Dès lors, le responsable corporatif du client voit tout le parc de sa fiche client dans le portail, menu CORO Network, et ses gestionnaires y voient leurs bâtiments. Aucune action du conseiller n’est requise.',
+      'Le responsable corporatif organise lui-même son parc depuis le portail (Organiser le parc et déléguer) : portefeuilles, régions, rattachement des bâtiments et délégations à ses gestionnaires.',
+      'Organiser pour le client (ancien circuit, facultatif) : CORO désigne un responsable dans votre organisation (super admin : fiche Organisation, Droits d’accès). Ce responsable ouvre CORO Network dans le menu, nomme le parc et clique Créer le parc.',
       'Ajoutez des régions (par exemple Montréal, Québec) au parc, puis rangez chaque bâtiment dans une région.',
-      'Dans Délégations, choisissez un utilisateur du client, la portée (tout le parc, une région ou un bâtiment) puis Déléguer. Cochez Peut déléguer à son tour pour un gestionnaire.',
-      'Retirer met fin à une délégation ; l’utilisateur ne voit plus ce périmètre dans le portail.',
+      'Dans Délégations, choisissez un utilisateur du client, la portée (tout le parc, une région ou un bâtiment) puis Déléguer. Cochez Peut déléguer à son tour pour un gestionnaire. Retirer met fin à une délégation.',
     ],
-    'Les personnes déléguées voient leur parc dans le portail client, menu CORO Network : incidents, occupants présents, actions ouvertes et analyse des risques.',
+    'Le client supervise son parc dans le portail : carte, liste « À surveiller », incidents, présences, actions ouvertes et analyse des risques.',
     [
       'coro-backend/src/customer-network/customer-network.service.ts',
       'coro-frontend/app/network-setup/page.tsx',
       'coro-frontend/components/admin/network/NetworkAuthorityPanel.tsx',
+      'coro-client-portal/app/network/administration/page.tsx',
     ],
-    ['Créer le parc : responsable désigné par CORO. Régions, bâtiments et délégations : utilisateurs ayant les droits du parc.'],
-    ['Un bâtiment n’apparaît dans le portail que s’il est rangé dans une région et couvert par une délégation.'],
+    ['Droit Network du client actif (contrat ou Fonctions actives par client). Pour cet écran : responsable désigné par CORO.'],
+    [
+      'Sans droit Network ni autorité active, le menu CORO Network n’apparaît pas dans le portail du client.',
+      'Les délégations ne visent que des utilisateurs de la même fiche client ; les comptes de l’équipe de sécurité n’ont jamais accès à Network.',
+    ],
   ),
   article(
     'mandats-partenaires-conseiller',
@@ -125,7 +129,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['Compte de gestion (gestionnaire ou responsable corporatif). Un gestionnaire n’attribue que ses propres bâtiments.'],
     [
       'Un compte sécurité n’a accès qu’aux opérations : console, registre d’occupation, évacuation, incidents, poste de sécurité, plans en lecture et CORO AI. La signature, les approbations, Intelligence, Display et Network restent réservés à la gestion.',
-      'Les autorisations CORO Incident suivent le profil, sans passer par CORO : l’agent consulte, participe et déclenche (il est en première ligne devant le panneau d’alarme) ; le superviseur gère en plus les tâches et les escalades ; le responsable peut en plus activer le PCA. Retirer un bâtiment ou désactiver le compte retire ces autorisations.',
+      'Les autorisations CORO Incident suivent le profil, sans passer par CORO : l’agent consulte, participe et déclenche (il est en première ligne devant le panneau d’alarme) ; le superviseur gère en plus les tâches, les escalades et le lien de la fiche d’intervention (révoquer, nouveau lien) ; le responsable peut en plus activer le PCA. Retirer un bâtiment ou désactiver le compte retire ces autorisations.',
     ],
   ),
   article(
@@ -230,9 +234,9 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['navigation', 'fonction', 'trouver', 'menu', 'tableau', 'bord', 'accueil', 'démarrer'],
     'Retrouver les espaces de travail et les fonctions accessibles à votre compte.',
     [
-      'Après connexion, le Tableau de bord s’ouvre.',
-      'App conseiller : le menu regroupe Mon travail (Projets, Activités, Timelog, Planification), Portefeuille (Clients, Bâtiments, Carte, Conformité, CORO Display), Ressources (Bibliothèque, Manuel, Centre d’aide) et, selon le rôle, Administration et Commercial.',
-      'Portail client : le menu donne accès au Poste de sécurité, à vos bâtiments et à Sentinelle, à vos documents, aux activités et réservations, à la carte, à Intelligence, à CORO Display, au manuel et à Aide et support.',
+      'Après connexion, le Tableau de bord s’ouvre (app conseiller, gestionnaire et responsable corporatif). Un compte de l’équipe de sécurité arrive sur la Console du poste.',
+      'App conseiller : le menu regroupe Mon travail (Projets, Activités, Timelog, Planification d’équipe), Portefeuille (Clients, Bâtiments, Carte, Conformité, Mandats partenaires, CORO Network, CORO Display), Ressources (Bibliothèque, Manuel, Centre d’aide, Nouveautés, Paramètres) et, selon le rôle, Administration et Commercial.',
+      'Portail client : le menu (☰) a trois sections. Opérations : Console du poste, Registre d’occupation, Incidents, Poste de sécurité et CORO AI. Gestion : Tableau de bord, Bâtiments, Conformité (vos documents), Activités, Intelligence, Carte, CORO Network, CORO Display et Équipe de sécurité. Plus : Notifications, Hors ligne, Mandats partenaires, Manuel, Aide et support, Nouveautés et Mon profil. Registre d’occupation, Intelligence, Poste de sécurité, CORO Network et CORO Display n’apparaissent que si ces fonctions sont actives pour vous ; un compte sécurité ne voit que les sections Opérations et Plus.',
       'Le tableau de bord de l’app signale les actions requises : tâches en retard, documents à approuver, documents bientôt à renouveler, délais de mandats et activités des 30 prochains jours. Celui du portail présente vos bâtiments avec leur état de résilience, les dossiers de conformité et les activités à venir.',
       'Si une fonction est absente, faites confirmer vos droits et son activation par votre administrateur.',
     ],
@@ -530,7 +534,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['document', 'consulter', 'telecharger', 'plan', 'pdf', 'signer', 'signature', 'refuser', 'aperçu', 'observation'],
     'Lire un plan préparé par votre firme-conseil, puis le signer ou demander des corrections.',
     [
-      'Ouvrez Documents et choisissez le document du bâtiment concerné.',
+      'Ouvrez Conformité (menu Gestion) et choisissez le document du bâtiment concerné.',
       'Utilisez Visualiser (FR) ou Visualiser (EN) pour lire l’aperçu complet. Un aperçu porte la mention « Document non officiel ».',
       'Notez au besoin vos observations dans la zone prévue.',
       'Si tout est conforme, utilisez Signer le document, saisissez votre nom complet et confirmez. Le document devient officiel.',
@@ -788,7 +792,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['sentinelle', 'presence', 'occupation', 'employe', 'evacuation', 'registre'],
     'Retrouver l’espace opérationnel du bâtiment : registre d’occupation, équipe d’urgence et urgences.',
     [
-      'Ouvrez Mes bâtiments, puis Sentinelle sur le bâtiment concerné.',
+      'Ouvrez Registre d’occupation (menu Opérations) et choisissez le bâtiment, ou ouvrez Bâtiments puis Sentinelle sur le bâtiment concerné.',
       'Vérifiez le nom du bâtiment et le nombre d’occupants présents.',
       'Depuis Sentinelle : Employés et QR codes, Invitations visiteurs, Historique des présences, Rapports évacuation, Résilience opérationnelle, Déclencher une urgence, Historique des urgences et, si activé, Sentinelle Population.',
       'Le bouton Évacuation et le bouton rouge URGENCE sont toujours visibles en haut et en bas de l’écran.',
@@ -1344,7 +1348,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['rapport', 'exercice', 'signer', 'signature', 'approuver', 'correction', 'évacuation', 'table'],
     'Consulter le rapport officiel d’un exercice, puis l’approuver et le signer, ou demander une correction.',
     [
-      'Quand un rapport d’exercice est publié, vous recevez un courriel et un bandeau l’annonce en haut de Documents.',
+      'Quand un rapport d’exercice est publié, vous recevez un courriel et un bandeau l’annonce en haut de Conformité (vos documents).',
       'Ouvrez le document du bâtiment concerné, puis la section Rapports d’exercice.',
       'Touchez Consulter le rapport (PDF) pour le lire.',
       'S’il est conforme, touchez Approuver et signer, inscrivez votre nom complet et, au besoin, un commentaire, puis Signer.',
@@ -1647,23 +1651,25 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   ),
   article(
     'reservations-client',
-    'Demander une activité (exercice, formation, visite)',
+    'Choisir la date d’un exercice, d’une formation ou d’une visite',
     'Planification',
     client,
-    '/bookings',
-    ['réservation', 'réserver', 'exercice', 'formation', 'visite', 'demande', 'planifier', 'date'],
-    'Demander à votre firme-conseil un exercice, une formation ou une visite à une date souhaitée.',
+    '/activities',
+    ['réservation', 'réserver', 'exercice', 'formation', 'visite', 'demande', 'planifier', 'date', 'rendez-vous'],
+    'Proposer à votre firme-conseil la date d’une activité prévue à votre mandat (exercice, formation, visite), puis suivre sa confirmation.',
     [
-      'Ouvrez Réservations, puis + Nouvelle réservation.',
-      'Choisissez le projet concerné, le type d’activité, la date et l’heure souhaitées; ajoutez la durée, le nombre de participants et un commentaire au besoin.',
-      'Envoyez. Votre conseiller vous contactera pour confirmer.',
-      'Suivez l’état : En attente de confirmation, Activité confirmée, Modification en cours, Refusée (avec son motif), Complétée ou Annulée. Une nouvelle date proposée apparaît dans la demande.',
+      'Ouvrez Activités (menu Gestion). Les activités dont vous pouvez choisir la date sont regroupées sous « À planifier ».',
+      'Sur l’activité, utilisez Choisir une date, indiquez la date et l’heure souhaitées (heure du bâtiment), puis Envoyer la demande. La durée est celle prévue par votre conseiller.',
+      'Si aucun conseiller n’est disponible à ce moment, un message vous invite à proposer un autre créneau.',
+      'Suivez l’état affiché sur l’activité : Demande envoyée — en attente de confirmation, Rendez-vous confirmé, Rendez-vous reporté (la nouvelle date apparaît), Demande refusée, Réalisée ou Rendez-vous annulé. Une notification vous avise de chaque réponse.',
       'Si votre conseiller change pour un rendez-vous à venir, la notification « Changement de conseiller » indique l’activité, la date et le nom du conseiller qui viendra.',
     ],
     'Votre demande est transmise et vous êtes avisé de chaque décision.',
-    ['coro-client-portal/app/bookings/page.tsx'],
+    ['coro-client-portal/app/activities/page.tsx', 'coro-backend/src/client-portal/client-portal.service.ts'],
     undefined,
-    ['Une réservation exige au moins un document validé dans votre périmètre.'],
+    [
+      'Seules les activités prévues à votre mandat et rendues planifiables par votre conseiller peuvent être demandées. Pour une activité qui n’y figure pas, écrivez à votre conseiller (Aide et support).',
+    ],
   ),
   article(
     'poste-securite',
@@ -2278,10 +2284,10 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     [
       'Équipe d’urgence configurée (Employés et QR codes) avec ses rôles.',
-      'Permissions Incident accordées par votre conseiller : Consulter, Participer aux tâches (cocher les étapes), Superviser (journal) et Commander (contenir, résoudre). Une affectation « Tout le bâtiment » couvre tous les incidents de ce bâtiment.',
+      'Permissions Incident : Consulter, Participer aux tâches (cocher les étapes), Superviser (journal, fiche d’intervention) et Commander (déclencher, contenir, résoudre). Les comptes de l’équipe de sécurité les reçoivent d’office selon leur profil (voir « Créer les comptes de votre équipe de sécurité ») ; les autres comptes les reçoivent de votre conseiller. Une affectation « Tout le bâtiment » couvre tous les incidents de ce bâtiment.',
     ],
     [
-      'Une action refusée affiche un message : demandez à votre conseiller la permission manquante.',
+      'Une action refusée affiche un message : demandez la permission manquante à votre gestionnaire (compte sécurité) ou à votre conseiller.',
       'Signal du panneau d’alarme incendie : une pré-alerte apparaît. Confirmez pour envoyer les notifications, ou Annuler (faux déclenchement). Sans action, elle est confirmée automatiquement après 45 secondes.',
       'Plusieurs incidents peuvent être actifs en même temps; vérifiez celui que vous modifiez.',
       'En mode dégradé (connexion perdue), la page passe en lecture seule : reconnectez-vous avant toute action et utilisez les procédures hors ligne.',
@@ -2340,7 +2346,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Un QR périmé est refusé : scannez le nouveau code affiché à l’entrée.',
       'Une présence restée ouverte depuis plus de 16 heures (oubli de sortie) est fermée automatiquement, sauf pendant une intervention.',
-      'Pendant un incident, la borne affiche un QR vers la fiche d’intervention.',
+      'Pendant un incident, la borne affiche un QR vers la fiche d’intervention tant que son lien est valide ; s’il a été révoqué ou a expiré, elle invite à demander le lien au poste de sécurité.',
     ],
   ),
   article(
@@ -2625,7 +2631,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['flipchart', 'chevalet', 'onglets', 'escalier', '11 x 17', 'tabloïd', 'coordonnateur', 'aide-mémoire', 'guide de procédures'],
     'Obtenir, pour votre plan des mesures d’urgence approuvé, un guide de procédures à onglets en escalier à placer au poste du coordonnateur d’urgence.',
     [
-      'Ouvrez Documents, puis le plan approuvé (PMU ou PSI).',
+      'Ouvrez Conformité (menu Gestion), puis le plan approuvé (PMU ou PSI).',
       'Utilisez Flipchart (FR) ou Flipchart (EN). Le PDF se télécharge après une vingtaine de secondes.',
       'Imprimez en 11 × 17 (tabloïd), à 100 % sans ajustement, recto seulement. Coupez chaque page à sa hauteur et reliez par spirale en haut, de la couverture à la dernière page : chaque onglet reste visible.',
     ],
