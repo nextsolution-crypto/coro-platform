@@ -34,6 +34,7 @@ export const footerGroups: readonly FooterGroup[] = [
     { path: '/sentinelle-population', label: { fr: 'Alerte à la population (CORO Sentinelle Population)', en: 'Public alerts (CORO Sentinelle Population)' }, fr: true, en: true },
     { path: '/portail-client', label: { fr: 'Portail client (CORO Client)', en: 'Client portal (CORO Client)' }, fr: true, en: true },
     { path: '/coro-ai', label: { fr: 'CORO AI', en: 'CORO AI' }, fr: true, en: true },
+    { path: '/coro-network', label: { fr: 'Supervision du parc (CORO Network)', en: 'Portfolio supervision (CORO Network)' }, fr: true, en: true },
   ] },
   { id: 'platform', label: { fr: 'Firmes-conseils', en: 'Consulting firms' }, links: [
     { path: '/gestion-documentaire', label: { fr: 'Gestion documentaire (CORO Documents)', en: 'Document management (CORO Documents)' }, fr: true, en: true },
