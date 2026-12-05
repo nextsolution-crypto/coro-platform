@@ -97,10 +97,10 @@ test('PGC/PRA/PUE (and CMP/DRP/EEP) are never presented as available today', () 
   for (const [entry] of items) assert.match(entry, /phase: 2/);
 });
 
-test('no fabricated Ops/Network/Campus/Building-Bridge/general-QR capability is presented as current', () => {
+// CORO Network is delivered (Dec 2026) and has its own page; Ops, Campus and Building Bridge are still future.
+test('no fabricated Ops/Campus/Building-Bridge/general-QR capability is presented as current', () => {
   const content = read('app/home/content.ts');
   assert.doesNotMatch(content, /CORO Ops/i);
-  assert.doesNotMatch(content, /CORO Network/i);
   assert.doesNotMatch(content, /CORO Campus/i);
   assert.doesNotMatch(content, /Building Bridge/i);
 });
