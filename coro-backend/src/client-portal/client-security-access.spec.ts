@@ -23,6 +23,11 @@ describe('Comptes sécurité du portail client — refus par défaut', () => {
     ['POST', '/api/client-portal/knowledge/ask'],
     ['GET', '/api/client-portal/projects/p1/official/fr'],
     ['GET', '/api/client-portal/notifications'],
+    ['GET', '/api/client-portal/pilot-policy'],
+    ['POST', '/api/client-portal/user-manual/ask'],
+    ['GET', '/api/project-files/client/offline/config'],
+    ['POST', '/api/project-files/client/offline/devices'],
+    ['GET', '/api/client-portal/buildings/b1/resilience-history'],
   ])('un agent peut %s %s', (method, url) => {
     expect(allowed('SECURITY_AGENT', method, url)).toBe(true);
   });
@@ -45,6 +50,8 @@ describe('Comptes sécurité du portail client — refus par défaut', () => {
     ['POST', '/api/client-portal/buildings/b1/sentinelle/employees'],
     ['DELETE', '/api/client-portal/buildings/b1/sentinelle/employees/e1'],
     ['POST', '/api/client-portal/buildings/b1/sentinelle/alarm-token/regenerate'],
+    ['GET', '/api/project-files/p1/files'],
+    ['POST', '/api/client-portal/user-manual/feedback'],
   ])('un agent ne peut pas %s %s', (method, url) => {
     expect(allowed('SECURITY_AGENT', method, url)).toBe(false);
   });
@@ -55,6 +62,9 @@ describe('Comptes sécurité du portail client — refus par défaut', () => {
     ).toBe(true);
     expect(
       allowed('SECURITY_MANAGER', 'PUT', '/api/client-portal/buildings/b1/sentinelle/employees/e1'),
+    ).toBe(true);
+    expect(
+      allowed('SECURITY_SUPERVISOR', 'POST', '/api/client-portal/employees/import-csv'),
     ).toBe(true);
     expect(
       allowed('SECURITY_SUPERVISOR', 'POST', '/api/client-portal/projects/p1/sign'),
