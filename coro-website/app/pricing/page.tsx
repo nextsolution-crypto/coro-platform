@@ -130,7 +130,7 @@ const copy = {
       ] as const,
       note: 'These reference points help us understand your environment. They are not billing rules: commercial terms are set out in the offer.' },
     s3: { n: '03', label: 'Choose the useful capabilities', title: 'CORO’s current capabilities.',
-      text: 'Here is what CORO allows you to do today. The essentials are included in every offer; capabilities tied to the building’s equipment are added as needed.',
+      text: 'Here is what CORO allows you to do today. The essentials are included in every offer; capabilities tied to the building’s equipment are added to the quote as needed.',
       caps: [
         { name: 'Document production', text: 'Emergency response plans (ERP), fire safety plans (FSP) and business continuity plans (BCP): built-in procedures, generation, approval and bilingual PDF export.', href: '/gestion-documentaire' },
         { name: 'Project and engagement management', text: 'Centralize buildings, activities, deadlines and responsibilities, and track the progress of every engagement from one environment.', href: '/gestion-de-projets' },
