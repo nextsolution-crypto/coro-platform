@@ -9,11 +9,16 @@ assert.match(source, /label: ["']Commercial["']/);
 assert.match(source, /label: ["']Administration commerciale["']/);
 assert.match(
   source,
-  /label: ["']Configurateur d’offres["'][\s\S]*?path: ["']\/admin\/commercial\/configurator["']/,
+  /label: ["']Préparer une offre["'][\s\S]*?path: ["']\/admin\/commercial\/journey["']/,
 );
 assert.match(
   source,
   /label: ["']Configuration tarifaire["'][\s\S]*?path: ["']\/admin\/commercial\/configuration["']/,
+);
+// Le configurateur guidé s'ouvre depuis « Préparer une offre » (menu actif).
+assert.match(
+  source,
+  /path: ["']\/admin\/commercial\/journey["'], matchPaths: \[["']\/admin\/commercial\/configurator["']\]/,
 );
 assert.doesNotMatch(source, /label: 'Commercial Configurator'/);
 assert.doesNotMatch(source, /label: 'Commercial Configuration'/);

@@ -95,7 +95,6 @@ export default function BookingsPage() {
   const canManageTeam =
     currentUser?.role === "ADMIN" || currentUser?.role === "SUPER_ADMIN";
   const [bookings, setBookings] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("");
   const [filterType, setFilterType] = useState("");
@@ -173,12 +172,8 @@ export default function BookingsPage() {
 
   const fetchData = async () => {
     try {
-      const [bookingsRes, usersRes] = await Promise.all([
-        api.get("/bookings/organization"),
-        api.get("/settings/users").catch(() => ({ data: [] })),
-      ]);
+      const bookingsRes = await api.get("/bookings/organization");
       setBookings(bookingsRes.data || []);
-      setUsers(usersRes.data || []);
     } catch (err) {
       console.error(err);
     } finally {
