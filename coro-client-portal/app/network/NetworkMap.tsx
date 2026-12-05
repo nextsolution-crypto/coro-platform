@@ -72,6 +72,25 @@ export default function NetworkMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState("");
   const located = buildings.filter((building) => hasValidMapCoordinate(building));
+  const [fitHeight, setFitHeight] = useState<number | null>(null);
+
+  // Grand écran : la carte remplit exactement l'espace visible sous l'en-tête
+  // de la page (sans dépasser le bas de l'écran). Ailleurs : hauteur CSS.
+  useEffect(() => {
+    if (!fill) return;
+    const measure = () => {
+      const node = containerRef.current;
+      if (!node || window.innerWidth < 1200) {
+        setFitHeight(null);
+        return;
+      }
+      const top = node.getBoundingClientRect().top + window.scrollY;
+      setFitHeight(Math.max(420, Math.round(window.innerHeight - top - 40)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [fill, located.length]);
 
   useEffect(() => {
     if (!containerRef.current || located.length === 0) return;
@@ -148,7 +167,7 @@ export default function NetworkMap({
         role="region"
         aria-label="Carte du parc"
         style={{
-          height: fill ? "var(--network-map-height, 420px)" : 380,
+          height: fill ? (fitHeight ?? "var(--network-map-height, 420px)") : 380,
           borderRadius: 6,
           overflow: "hidden",
           border: "1px solid #1E2A36",
