@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as crypto from 'crypto';
+import { projectReadWhere } from '../auth/project-access';
 import { canonicalJson } from '../client-purge/client-purge.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeLabel, parseBaselineCsv } from './zoho-csv';
@@ -458,7 +459,8 @@ export class TimeComparisonService {
         },
         // Seulement les personnes qui ont saisi des heures sur le projet (pas les réviseurs).
         activeHours: round(activeMinutes.length / 60),
-        activeDays: new Set(activeMinutes.map((row) => torontoKey(row.minute))).size,
+        activeDays: new Set(activeMinutes.map((row) => torontoKey(row.minute)))
+          .size,
       },
       baseline: {
         totalHours: baseTotal,
@@ -557,7 +559,7 @@ export class TimeComparisonService {
 
   async recordActiveMinute(actor: Actor, projectId: string, surface?: string) {
     const project = await this.prisma.project.findFirst({
-      where: { id: projectId, organizationId: actor.organizationId },
+      where: { AND: [{ id: projectId }, projectReadWhere(actor)] },
       select: { id: true },
     });
     if (!project) throw new NotFoundException('Projet introuvable.');
