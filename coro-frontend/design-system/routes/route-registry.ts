@@ -113,7 +113,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/admin/changelog', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['destructive', 'permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/feedback', family: 'admin', shell: 'none', status: 'beta', render: 'skin', styling: ['none'] },
   { pattern: '/admin/health', family: 'admin', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'supervision'], validation: ['test:skin', 'test:design-system'] },
-  { pattern: '/admin/mesure-temps', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
+  { pattern: '/admin/mesure-temps', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/mandates', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/map', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/capability-coverage', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:capability-entitlements', 'test:skin', 'test:design-system'] },
