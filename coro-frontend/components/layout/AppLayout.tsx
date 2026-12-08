@@ -80,6 +80,7 @@ const ADMIN_GROUP = {
     { label: 'Portefeuille mandats', path: '/admin/mandates',               icon: '📁' },
     { label: 'Capacité de l’équipe', path: '/admin/capacity',               icon: '⚡' },
     { label: 'Rendement équipe',      path: '/dashboard/rendement',          icon: '📊' },
+    { label: 'Mesure du pilote',      path: '/admin/mesure-temps',           icon: '⏱' },
     { label: 'Modèles de tâches',    path: '/settings/task-templates',      icon: '✅' },
     { label: 'Types d’activités',     path: '/settings/activity-types',      icon: '◆' },
     { label: 'Questionnaires de formation', path: '/settings/training-questionnaires', icon: '📝' },

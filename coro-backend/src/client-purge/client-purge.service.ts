@@ -611,6 +611,10 @@ export class ClientPurgeService {
           WHERE NOT t.tgisinternal`
       ).map((row) => row.relname),
     );
+    // Les journaux tenus par déclencheur (ex. heures saisies) n'écrivent rien pendant la purge.
+    await tx.$executeRawUnsafe(
+      "SELECT set_config('coro.purge_in_progress', 'on', true)",
+    );
     const bypass = new Set<string>();
     let remaining = Object.keys(plan.tableCounts);
     const lastErrors = new Map<string, string>();

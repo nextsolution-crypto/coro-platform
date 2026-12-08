@@ -40,6 +40,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/referrals': Gift,
   '/admin/mandates': ClipboardList,
   '/admin/capacity': Gauge,
+  '/admin/mesure-temps': Timer,
   '/dashboard/rendement': BarChart3,
   '/settings/task-templates': ListChecks,
   '/settings/activity-types': Shapes,
