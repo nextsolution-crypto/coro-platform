@@ -3,6 +3,15 @@ import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
+// Le mot de passe n'est jamais versionné (dépôt public) : SEED_DEMO_PASSWORD (12+ caractères).
+function requireSeedPassword(): string {
+  const value = process.env.SEED_DEMO_PASSWORD;
+  if (!value || value.length < 12) {
+    throw new Error('Définir SEED_DEMO_PASSWORD (12 caractères minimum) avant de lancer ce script.');
+  }
+  return value;
+}
+
 function randomBetween(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
@@ -40,8 +49,9 @@ async function main() {
   console.log('✅ Organisation créée');
 
   // ── 2. UTILISATEURS ─────────────────────────────────
-  const adminPwd = await bcrypt.hash('Demo2026!', 10);
-  const opPwd = await bcrypt.hash('Conseiller2026!', 10);
+  const demoPassword = requireSeedPassword();
+  const adminPwd = await bcrypt.hash(demoPassword, 10);
+  const opPwd = await bcrypt.hash(demoPassword, 10);
 
   const admin = await prisma.user.create({
     data: {
@@ -452,9 +462,10 @@ async function main() {
   console.log('Organisation : Sécurité Conseil Démo inc.');
   console.log('');
   console.log('Comptes créés :');
-  console.log('  ADMIN   → admin@demo.getcoro.io / Demo2026!');
-  console.log('  OPERATOR → jean.dupont@demo.getcoro.io / Conseiller2026!');
-  console.log('  OPERATOR → marie.leclair@demo.getcoro.io / Conseiller2026!');
+  console.log('  ADMIN   → admin@demo.getcoro.io');
+  console.log('  OPERATOR → jean.dupont@demo.getcoro.io');
+  console.log('  OPERATOR → marie.leclair@demo.getcoro.io');
+  console.log('  (mot de passe : valeur de SEED_DEMO_PASSWORD)');
   console.log('');
   console.log('Projets :');
   console.log('  PMU Tour Horizon 2026 → VALIDÉ ✅');
