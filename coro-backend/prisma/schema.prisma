@@ -130,6 +130,7 @@ model Organization {
   operationalFollowUps             OperationalFollowUp[]
   operationalFollowUpEvents        OperationalFollowUpEvent[]
   supportTickets SupportTicket[]
+  clientPurgeAttestations ClientPurgeAttestation[]
 }
 
 enum SpatialResourceStatus {
@@ -11885,4 +11886,36 @@ model AdvisorDeparture {
 
   @@index([organizationId, status, lastDay])
   @@index([userId, status])
+}
+
+/// Purge d'une fiche client (fin de pilote) : preuve conservée après la suppression.
+/// Aucune clé étrangère vers le client ni vers l'utilisateur : ils peuvent disparaître.
+model ClientPurgeAttestation {
+  id                String            @id @default(uuid())
+  organizationId    String
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  clientId          String
+  clientName        String
+  requestedById     String
+  requestedByName   String
+  reason            String
+  status            ClientPurgeStatus @default(STORAGE_PENDING)
+  tableCounts       Json
+  totalRows         Int
+  storageReferences Int
+  protectedTables   Json?
+  storageDeleted    Int               @default(0)
+  storageAbsent     Int               @default(0)
+  storageFailures   Json?
+  backupsExpireBy   DateTime
+  sha256            String?
+  createdAt         DateTime          @default(now())
+  sealedAt          DateTime?
+
+  @@index([organizationId, createdAt])
+}
+
+enum ClientPurgeStatus {
+  STORAGE_PENDING
+  SEALED
 }
