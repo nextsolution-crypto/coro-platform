@@ -131,6 +131,7 @@ model Organization {
   operationalFollowUpEvents        OperationalFollowUpEvent[]
   supportTickets SupportTicket[]
   clientPurgeAttestations ClientPurgeAttestation[]
+  timeComparisons         TimeComparison[]
 }
 
 enum SpatialResourceStatus {
@@ -11926,4 +11927,81 @@ enum PurgeScope {
 enum ClientPurgeStatus {
   STORAGE_PENDING
   SEALED
+}
+
+/// Mesure du pilote : heures d'un projet CORO comparées à une méthode témoin importée (ex. Zoho).
+/// coroProjectId n'a pas de clé étrangère : le rapport figé survit à la purge du projet.
+model TimeComparison {
+  id             String                       @id @default(uuid())
+  organizationId String
+  organization   Organization                 @relation(fields: [organizationId], references: [id])
+  label          String
+  coroProjectId  String
+  baselineLabel  String
+  status         TimeComparisonStatus         @default(OPEN)
+  createdById    String
+  frozenById     String?
+  frozenAt       DateTime?
+  frozenReport   Json?
+  sha256         String?
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @updatedAt
+  baselineEntries TimeComparisonBaselineEntry[]
+
+  @@index([organizationId, createdAt])
+}
+
+/// Heure témoin importée (une ligne de l'export Zoho), classée dans une étape.
+model TimeComparisonBaselineEntry {
+  id             String         @id @default(uuid())
+  comparisonId   String
+  comparison     TimeComparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+  organizationId String
+  workDate       DateTime
+  hours          Float
+  taskTitle      String
+  taskList       String?
+  category       String
+  personName     String?
+  note           String?
+  importBatchId  String
+  createdAt      DateTime       @default(now())
+
+  @@index([comparisonId])
+}
+
+enum TimeComparisonStatus {
+  OPEN
+  FROZEN
+}
+
+/// Journal à écriture unique des heures saisies sur les tâches (preuve de la mesure du pilote).
+model TaskTimeEntryHistory {
+  id             String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  entryId        String
+  taskId         String
+  projectId      String?
+  organizationId String
+  userId         String
+  operation      String
+  before         Json?
+  after          Json?
+  occurredAt     DateTime @default(now())
+
+  @@index([taskId, occurredAt])
+  @@index([projectId, occurredAt])
+}
+
+/// Minute d'activité réelle d'un conseiller sur un projet (contre-vérification des heures déclarées).
+model ProjectActiveMinute {
+  id             String   @id @default(uuid())
+  organizationId String
+  projectId      String
+  userId         String
+  minute         DateTime
+  surface        String
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, projectId, minute])
+  @@index([projectId, minute])
 }

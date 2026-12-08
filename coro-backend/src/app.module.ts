@@ -63,6 +63,7 @@ import { WorkSchedulesModule } from './work-schedules/work-schedules.module';
 import { PlanningModule } from './planning/planning.module';
 import { ActivityTypesModule } from './activity-types/activity-types.module';
 import { ClientPurgeModule } from './client-purge/client-purge.module';
+import { TimeComparisonModule } from './time-comparison/time-comparison.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { AdminAuditModule } from './admin-audit/admin-audit.module';
@@ -185,6 +186,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     ClientPortalModule,
     StorageModule,
     ClientPurgeModule,
+    TimeComparisonModule,
     ThrottlerModule.forRoot([
       {
         name: 'short',

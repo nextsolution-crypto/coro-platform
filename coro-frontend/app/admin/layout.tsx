@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth.store";
 import { usePlatformAuthority } from "@/hooks/usePlatformAuthority";
 
-const ORGANIZATION_ADMIN_ROUTES = ["/admin/capacity", "/admin/mandates"];
+const ORGANIZATION_ADMIN_ROUTES = ["/admin/capacity", "/admin/mandates", "/admin/mesure-temps"];
 
 export default function AdminLayout({
   children,
