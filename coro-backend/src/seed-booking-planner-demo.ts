@@ -11,7 +11,15 @@ import { assertLocalBookingDemoDatabase, bookingDemoWeek, DEMO_ORGANIZATION_ID,
   DEMO_TIME_ZONE, demoId } from './seed-booking-planner-demo.helpers';
 
 const ADMIN_EMAIL = 'admin@getcoro.io';
-const DEMO_PASSWORD = 'BookingDemo2026!';
+
+// Le mot de passe n'est jamais versionné (dépôt public) : SEED_DEMO_PASSWORD (12+ caractères).
+function requireSeedPassword(): string {
+  const value = process.env.SEED_DEMO_PASSWORD;
+  if (!value || value.length < 12) {
+    throw new Error('Définir SEED_DEMO_PASSWORD (12 caractères minimum) avant de lancer ce script.');
+  }
+  return value;
+}
 const names = ['Mathieu', 'Marco', 'Solange', 'Amel', 'Juan'] as const;
 type AdvisorName = typeof names[number];
 
@@ -178,7 +186,7 @@ export async function seedBookingPlannerDemo(): Promise<void> {
       throw new Error('La base connectée n’est pas coro_booking_dev');
     }
     const week = bookingDemoWeek();
-    const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+    const hash = await bcrypt.hash(requireSeedPassword(), 10);
     const base = await ensureBase(prisma, hash);
     const scheduling = new SchedulingService(prisma);
     await ensureSchedules(prisma, scheduling, week.monday);
@@ -202,7 +210,7 @@ export async function seedBookingPlannerDemo(): Promise<void> {
     console.log('Seed CORO Booking Demo ready');
     console.log('Organization: CORO Booking Demo');
     console.log(`Admin email: ${ADMIN_EMAIL}`);
-    console.log(`Mot de passe démo : ${DEMO_PASSWORD}`);
+    console.log('Mot de passe démo : valeur de SEED_DEMO_PASSWORD');
     console.log(`Planner week: ${week.monday} → ${week.friday} (${DEMO_TIME_ZONE})`);
     console.log(`Conseillers : ${names.join(', ')}`);
     console.log('Scénarios : confirmations, demande, multi-conseillers, report, absence, activité non planifiée, activité legacy.');

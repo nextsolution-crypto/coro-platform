@@ -49,7 +49,7 @@ Je suis Mathieu, fondateur et product owner de CORO. Je ne connais pas le dével
 - **Sauvegardes** : cron toutes les 6h → `/opt/backups/postgresql/` — 30 derniers backups conservés
 - **Monitoring** : UptimeRobot sur app.getcoro.io + api.getcoro.io
 - **Admin production** : `admin@coro.app` (mot de passe dans le gestionnaire de Mathieu)
-- **Compte démo** : `admin@demo.getcoro.io` / `Demo2026!`
+- **Compte démo** : `admin@demo.getcoro.io` (mot de passe dans le gestionnaire de Mathieu ; seed local : `SEED_DEMO_PASSWORD`)
 - **Prisma en prod** : toujours utiliser `npx prisma@6.19.3` (pas la dernière version — la v7 a cassé le schema)
 
 ### Commandes serveur utiles
