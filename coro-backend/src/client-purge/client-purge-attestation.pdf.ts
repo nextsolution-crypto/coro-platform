@@ -3,8 +3,11 @@ import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 export type AttestationPdfInput = {
   id: string;
   organizationName: string;
+  scope: 'PROJECT' | 'CLIENT';
   clientName: string;
   clientId: string;
+  projectId: string | null;
+  projectName: string | null;
   requestedByName: string;
   reason: string;
   status: string;
@@ -40,7 +43,9 @@ export async function renderClientPurgeAttestationPdf(
   input: AttestationPdfInput,
 ) {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Attestation de suppression - ${safe(input.clientName)}`);
+  pdf.setTitle(
+    `Attestation de suppression - ${safe(input.projectName ?? input.clientName)}`,
+  );
   pdf.setProducer('CORO');
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -95,9 +100,19 @@ export async function renderClientPurgeAttestationPdf(
   );
   gap(10);
   write(`Organisation / Organization : ${input.organizationName}`);
-  write(
-    `Fiche client supprimée / Deleted client record : ${input.clientName} (${input.clientId})`,
-  );
+  if (input.scope === 'PROJECT') {
+    write(
+      `Projet supprimé / Deleted project : ${input.projectName ?? ''} (${input.projectId ?? ''})`,
+    );
+    write(
+      `Fiche client (conservée) / Client record (kept) : ${input.clientName}`,
+    );
+  } else {
+    write(
+      `Fiche client supprimée / Deleted client record : ${input.clientName} (${input.clientId})`,
+    );
+  }
+
   write(`Demandée par / Requested by : ${input.requestedByName}`);
   write(`Motif / Reason : ${input.reason}`);
   write(`Date de la suppression / Deletion date : ${dateFr(input.createdAt)}`);
@@ -109,10 +124,10 @@ export async function renderClientPurgeAttestationPdf(
 
   write('Ce qui a été supprimé / What was deleted', bold, 12);
   write(
-    `La fiche client et toutes les données qui en dépendent ont été supprimées définitivement de la base de production, en une seule transaction : ${input.totalRows} enregistrement(s) dans ${tables.length} table(s). Les fichiers stockés qui y étaient rattachés ont été supprimés : ${input.storageDeleted} supprimé(s), ${input.storageAbsent} déjà absent(s), sur ${input.storageReferences} référence(s).`,
+    `${input.scope === 'PROJECT' ? 'Le projet' : 'La fiche client'} et toutes les données qui en dépendent ont été supprimé(e)s définitivement de la base de production, en une seule transaction : ${input.totalRows} enregistrement(s) dans ${tables.length} table(s). Les fichiers stockés qui y étaient rattachés ont été supprimés : ${input.storageDeleted} supprimé(s), ${input.storageAbsent} déjà absent(s), sur ${input.storageReferences} référence(s).`,
   );
   write(
-    `The client record and all dependent data were permanently deleted from the production database in a single transaction: ${input.totalRows} record(s) across ${tables.length} table(s). Linked stored files were deleted: ${input.storageDeleted} deleted, ${input.storageAbsent} already absent, out of ${input.storageReferences} reference(s).`,
+    `${input.scope === 'PROJECT' ? 'The project' : 'The client record'} and all dependent data were permanently deleted from the production database in a single transaction: ${input.totalRows} record(s) across ${tables.length} table(s). Linked stored files were deleted: ${input.storageDeleted} deleted, ${input.storageAbsent} already absent, out of ${input.storageReferences} reference(s).`,
   );
   gap(6);
   for (const [table, count] of tables)
@@ -138,10 +153,10 @@ export async function renderClientPurgeAttestationPdf(
 
   write('Ce qui est conservé / What is kept', bold, 12);
   write(
-    "Cette attestation et une entrée au journal d'administration (nom de la fiche client, comptes par table, opérateur, date). Aucun contenu documentaire n'est conservé.",
+    "Cette attestation et une entrée au journal d'administration (nom du projet ou de la fiche client, comptes par table, opérateur, date). Aucun contenu documentaire n'est conservé.",
   );
   write(
-    'This certificate and one administrative log entry (client record name, per-table counts, operator, date). No document content is kept.',
+    'This certificate and one administrative log entry (project or client record name, per-table counts, operator, date). No document content is kept.',
   );
   gap(10);
   if (input.sha256) {

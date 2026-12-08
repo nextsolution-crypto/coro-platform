@@ -11894,8 +11894,11 @@ model ClientPurgeAttestation {
   id                String            @id @default(uuid())
   organizationId    String
   organization      Organization      @relation(fields: [organizationId], references: [id])
+  scope             PurgeScope        @default(CLIENT)
   clientId          String
   clientName        String
+  projectId         String?
+  projectName       String?
   requestedById     String
   requestedByName   String
   reason            String
@@ -11913,6 +11916,11 @@ model ClientPurgeAttestation {
   sealedAt          DateTime?
 
   @@index([organizationId, createdAt])
+}
+
+enum PurgeScope {
+  PROJECT
+  CLIENT
 }
 
 enum ClientPurgeStatus {
