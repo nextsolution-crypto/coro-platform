@@ -167,7 +167,11 @@ describe('Fin de pilote — purge d’une fiche client avec attestation', () => 
   };
 
   it('l’aperçu inventorie tout, répète la suppression et ne touche à rien', async () => {
-    const plan = await service.preview(id('org-a'), id('client-a1'));
+    const plan = await service.preview({
+      scope: 'CLIENT',
+      organizationId: id('org-a'),
+      id: id('client-a1'),
+    });
     expect(plan.blockers).toEqual([]);
     expect(plan.tableCounts).toEqual(
       expect.objectContaining({
@@ -189,8 +193,7 @@ describe('Fin de pilote — purge d’une fiche client avec attestation', () => 
   it('refuse la purge sans le nom exact ni la raison', async () => {
     await expect(
       service.purge(
-        id('org-a'),
-        id('client-a1'),
+        { scope: 'CLIENT', organizationId: id('org-a'), id: id('client-a1') },
         { userId: id('founder') },
         {
           confirmName: 'Client pilote',
@@ -200,8 +203,7 @@ describe('Fin de pilote — purge d’une fiche client avec attestation', () => 
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       service.purge(
-        id('org-a'),
-        id('client-a1'),
+        { scope: 'CLIENT', organizationId: id('org-a'), id: id('client-a1') },
         { userId: id('founder') },
         {
           confirmName: 'Client pilote A1',
@@ -212,15 +214,18 @@ describe('Fin de pilote — purge d’une fiche client avec attestation', () => 
   });
 
   it('refuse un client d’une autre organisation', async () => {
-    await expect(service.preview(id('org-a'), id('client-b1'))).rejects.toThrow(
-      'Fiche client introuvable',
-    );
+    await expect(
+      service.preview({
+        scope: 'CLIENT',
+        organizationId: id('org-a'),
+        id: id('client-b1'),
+      }),
+    ).rejects.toThrow('Fiche client introuvable');
   });
 
   it('purge le client, supprime ses fichiers, scelle l’attestation et épargne les autres', async () => {
     const attestation = await service.purge(
-      id('org-a'),
-      id('client-a1'),
+      { scope: 'CLIENT', organizationId: id('org-a'), id: id('client-a1') },
       { userId: id('founder') },
       { confirmName: 'Client pilote A1', reason: 'Fin du pilote GardaWorld' },
     );
@@ -271,5 +276,48 @@ describe('Fin de pilote — purge d’une fiche client avec attestation', () => 
       where: { action: 'CLIENT_PURGED', targetId: attestation.id },
     });
     expect(audit?.organizationId).toBe(id('org-a'));
+  });
+
+  it('purge un seul projet en conservant la fiche client, ses bâtiments et ses comptes', async () => {
+    const plan = await service.preview({
+      scope: 'PROJECT',
+      organizationId: id('org-a'),
+      id: id('project-a2'),
+    });
+    expect(plan.blockers).toEqual([]);
+    expect(Object.keys(plan.tableCounts).sort()).toEqual(
+      expect.arrayContaining(['Document', 'Project', 'ProjectVersion']),
+    );
+    expect(plan.tableCounts).not.toHaveProperty('Client');
+    expect(plan.tableCounts).not.toHaveProperty('Building');
+    expect(plan.tableCounts).not.toHaveProperty('ClientUser');
+
+    await expect(
+      service.purge(
+        { scope: 'PROJECT', organizationId: id('org-a'), id: id('project-a2') },
+        { userId: id('founder') },
+        { confirmName: 'Client pilote A2', reason: 'Fin du pilote' },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    deleteSpy.mockClear();
+    const attestation = await service.purge(
+      { scope: 'PROJECT', organizationId: id('org-a'), id: id('project-a2') },
+      { userId: id('founder') },
+      { confirmName: 'PMU a2', reason: 'Fin du pilote GardaWorld' },
+    );
+    expect(attestation.scope).toBe('PROJECT');
+    expect(attestation.projectName).toBe('PMU a2');
+    expect(attestation.status).toBe('SEALED');
+    expect(await remaining('a2')).toEqual({
+      client: 1,
+      building: 1,
+      project: 0,
+      document: 0,
+      version: 0,
+      clientUser: 1,
+    });
+    expect(await remaining('b1')).toEqual(full);
+    expect(deleteSpy).toHaveBeenCalledWith(`configurator/a2-${s}/photo.jpg`);
   });
 });

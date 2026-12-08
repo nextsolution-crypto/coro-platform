@@ -39,10 +39,33 @@ type SchemaMap = {
   foreignKeys: ForeignKey[];
 };
 
-export type PurgePlan = {
+/** Périmètre : un projet (mandat) ou une fiche client entière. */
+export type PurgeScope = 'PROJECT' | 'CLIENT';
+
+export type PurgeRequest = {
+  scope: PurgeScope;
+  organizationId: string;
+  id: string;
+};
+
+type PurgeTarget = {
+  scope: PurgeScope;
   organizationId: string;
   clientId: string;
   clientName: string;
+  projectId: string | null;
+  projectName: string | null;
+  /** Nom à saisir pour confirmer : nom du projet ou de la fiche client. */
+  label: string;
+};
+
+export type PurgePlan = {
+  scope: PurgeScope;
+  organizationId: string;
+  clientId: string;
+  clientName: string;
+  projectId: string | null;
+  projectName: string | null;
   tableCounts: Record<string, number>;
   totalRows: number;
   storageKeys: string[];
@@ -83,12 +106,12 @@ export class ClientPurgeService {
   ) {}
 
   /** Inventaire + répétition complète de la suppression, annulée à la fin. */
-  async preview(organizationId: string, clientId: string): Promise<PurgePlan> {
-    const client = await this.loadClient(organizationId, clientId);
+  async preview(request: PurgeRequest): Promise<PurgePlan> {
+    const target = await this.loadTarget(request);
     try {
       await this.prisma.$transaction(
         async (tx) => {
-          const plan = await this.buildPlan(tx, organizationId, client);
+          const plan = await this.buildPlan(tx, target);
           if (!plan.blockers.length) await this.deleteRows(tx, plan);
           throw new DryRunRollback(plan);
         },
@@ -103,16 +126,18 @@ export class ClientPurgeService {
   }
 
   async purge(
-    organizationId: string,
-    clientId: string,
+    request: PurgeRequest,
     actor: PurgeActor,
     input: { confirmName?: string; reason?: string },
   ) {
     const reason = this.audit.normalizeReason(input.reason, true)!;
-    const client = await this.loadClient(organizationId, clientId);
-    if ((input.confirmName ?? '').trim() !== client.name.trim()) {
+    const target = await this.loadTarget(request);
+    const { organizationId } = target;
+    if ((input.confirmName ?? '').trim() !== target.label.trim()) {
       throw new BadRequestException(
-        'Confirmation refusée : saisir exactement le nom de la fiche client.',
+        target.scope === 'PROJECT'
+          ? 'Confirmation refusée : saisir exactement le nom du projet.'
+          : 'Confirmation refusée : saisir exactement le nom de la fiche client.',
       );
     }
     const requester = await this.prisma.user.findUnique({
@@ -131,14 +156,17 @@ export class ClientPurgeService {
     try {
       ({ plan, attestationId } = await this.prisma.$transaction(
         async (tx) => {
-          const built = await this.buildPlan(tx, organizationId, client);
+          const built = await this.buildPlan(tx, target);
           if (built.blockers.length) throw new PurgeBlocked(built);
           await this.deleteRows(tx, built);
           const attestation = await tx.clientPurgeAttestation.create({
             data: {
               organizationId,
-              clientId: client.id,
-              clientName: client.name,
+              scope: target.scope,
+              clientId: target.clientId,
+              clientName: target.clientName,
+              projectId: target.projectId,
+              projectName: target.projectName,
               requestedById: actor.userId,
               requestedByName,
               reason,
@@ -151,10 +179,11 @@ export class ClientPurgeService {
           });
           await this.audit.record(tx, {
             actorUserId: actor.userId,
-            action: 'CLIENT_PURGED',
+            action:
+              target.scope === 'PROJECT' ? 'PROJECT_PURGED' : 'CLIENT_PURGED',
             targetType: 'ClientPurgeAttestation',
             targetId: attestation.id,
-            targetLabel: client.name,
+            targetLabel: target.label,
             organizationId,
             reason,
             afterData: {
@@ -198,10 +227,12 @@ export class ClientPurgeService {
     );
   }
 
-  async list(organizationId: string) {
+  async list(organizationId?: string) {
     return this.prisma.clientPurgeAttestation.findMany({
-      where: { organizationId },
+      where: organizationId ? { organizationId } : {},
       orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { organization: { select: { name: true } } },
     });
   }
 
@@ -216,16 +247,49 @@ export class ClientPurgeService {
 
   // ── Calcul du périmètre ──────────────────────────────────────────────────
 
-  private async loadClient(organizationId: string, clientId: string) {
+  private async loadTarget(request: PurgeRequest): Promise<PurgeTarget> {
+    const { scope, organizationId, id } = request;
+    if (scope === 'PROJECT') {
+      const project = await this.prisma.project.findFirst({
+        where: { id, organizationId },
+        select: {
+          id: true,
+          name: true,
+          clientId: true,
+          client: { select: { name: true } },
+        },
+      });
+      if (!project)
+        throw new NotFoundException(
+          'Projet introuvable dans cette organisation.',
+        );
+      return {
+        scope,
+        organizationId,
+        clientId: project.clientId ?? '',
+        clientName: project.client?.name ?? '',
+        projectId: project.id,
+        projectName: project.name,
+        label: project.name,
+      };
+    }
     const client = await this.prisma.client.findFirst({
-      where: { id: clientId, organizationId },
+      where: { id, organizationId },
       select: { id: true, name: true },
     });
     if (!client)
       throw new NotFoundException(
         'Fiche client introuvable dans cette organisation.',
       );
-    return client;
+    return {
+      scope,
+      organizationId,
+      clientId: client.id,
+      clientName: client.name,
+      projectId: null,
+      projectName: null,
+      label: client.name,
+    };
   }
 
   private backupRetentionDays(): number {
@@ -303,12 +367,20 @@ export class ClientPurgeService {
     return this.schema;
   }
 
-  private async buildPlan(
-    tx: Tx,
-    organizationId: string,
-    client: { id: string; name: string },
-  ): Promise<PurgePlan> {
+  private async buildPlan(tx: Tx, target: PurgeTarget): Promise<PurgePlan> {
     const schema = await this.loadSchema(tx);
+    const { organizationId } = target;
+    // Colonnes qui désignent la cible : clientId (fiche client) ou projectId (projet).
+    const seedTable = target.scope === 'PROJECT' ? 'Project' : 'Client';
+    const seedColumn = target.scope === 'PROJECT' ? 'projectId' : 'clientId';
+    const seedId =
+      target.scope === 'PROJECT' ? target.projectId! : target.clientId;
+    const expected: Array<[string, string]> = [
+      ['organizationId', organizationId],
+    ];
+    if (target.clientId) expected.push(['clientId', target.clientId]);
+    if (target.scope === 'PROJECT')
+      expected.push(['projectId', target.projectId!]);
     await tx.$executeRawUnsafe(
       'CREATE TEMP TABLE IF NOT EXISTS coro_purge_rows (tbl text NOT NULL, id text NOT NULL, PRIMARY KEY (tbl, id)) ON COMMIT DROP',
     );
@@ -332,14 +404,14 @@ export class ClientPurgeService {
       );
     };
 
-    // 1. Point de départ : la fiche client et toute ligne qui la nomme (clientId).
-    await collect('Client', `${quote('id')} = $2`, [client.id]);
+    // 1. Point de départ : la cible et toute ligne qui la nomme (clientId ou projectId).
+    await collect(seedTable, `${quote('id')} = $2`, [seedId]);
     for (const table of candidates) {
       if (
-        schema.columns.get(table)?.get('clientId') === 'text' &&
-        table !== 'Client'
+        schema.columns.get(table)?.get(seedColumn) === 'text' &&
+        table !== seedTable
       ) {
-        await collect(table, `${quote('clientId')} = $2`, [client.id]);
+        await collect(table, `${quote(seedColumn)} = $2`, [seedId]);
       }
     }
 
@@ -389,8 +461,7 @@ export class ClientPurgeService {
         const owned = this.ownershipFilter(
           schema,
           edge.child,
-          organizationId,
-          client.id,
+          expected,
           edge.setNull,
         );
         added += await collect(
@@ -414,22 +485,26 @@ export class ClientPurgeService {
     for (const table of Object.keys(tableCounts)) {
       const columns = schema.columns.get(table)!;
       const pk = schema.primaryKey.get(table)!;
-      const checks: Array<[string, string]> = [];
-      if (columns.get('organizationId') === 'text')
-        checks.push(['organizationId', organizationId]);
-      if (columns.get('clientId') === 'text')
-        checks.push(['clientId', client.id]);
-      for (const [column, expected] of checks) {
+      const checks = expected.filter(
+        ([column]) => columns.get(column) === 'text',
+      );
+      for (const [column, value] of checks) {
         const [{ n }] = await tx.$queryRawUnsafe<Array<{ n: bigint }>>(
           `SELECT count(*)::bigint AS n FROM ${quote(table)}
            WHERE ${quote(pk)}::text IN (SELECT id FROM coro_purge_rows WHERE tbl = $1)
              AND ${quote(column)} IS NOT NULL AND ${quote(column)} <> $2`,
           table,
-          expected,
+          value,
         );
         if (Number(n) > 0) {
+          const owner =
+            column === 'projectId'
+              ? 'projet'
+              : column === 'clientId'
+                ? 'client'
+                : 'organisme';
           blockers.push(
-            `${table} : ${Number(n)} ligne(s) rattachée(s) à un autre ${column === 'clientId' ? 'client' : 'organisme'}`,
+            `${table} : ${Number(n)} ligne(s) rattachée(s) à un autre ${owner}`,
           );
         }
       }
@@ -441,9 +516,12 @@ export class ClientPurgeService {
       Object.keys(tableCounts),
     );
     return {
+      scope: target.scope,
       organizationId,
-      clientId: client.id,
-      clientName: client.name,
+      clientId: target.clientId,
+      clientName: target.clientName,
+      projectId: target.projectId,
+      projectName: target.projectName,
       tableCounts,
       totalRows: Object.values(tableCounts).reduce((sum, n) => sum + n, 0),
       storageKeys,
@@ -460,24 +538,18 @@ export class ClientPurgeService {
   private ownershipFilter(
     schema: SchemaMap,
     table: string,
-    organizationId: string,
-    clientId: string,
+    expected: Array<[string, string]>,
     setNull: boolean,
   ): string {
     if (!setNull) return '';
     const columns = schema.columns.get(table)!;
-    const parts: string[] = [];
     const literal = (value: string) => `'${value.replace(/'/g, "''")}'`;
-    if (columns.get('organizationId') === 'text') {
-      parts.push(
-        `(${quote('organizationId')} IS NULL OR ${quote('organizationId')} = ${literal(organizationId)})`,
+    const parts = expected
+      .filter(([column]) => columns.get(column) === 'text')
+      .map(
+        ([column, value]) =>
+          `(${quote(column)} IS NULL OR ${quote(column)} = ${literal(value)})`,
       );
-    }
-    if (columns.get('clientId') === 'text') {
-      parts.push(
-        `(${quote('clientId')} IS NULL OR ${quote('clientId')} = ${literal(clientId)})`,
-      );
-    }
     return parts.length ? ` AND ${parts.join(' AND ')}` : '';
   }
 
@@ -648,8 +720,11 @@ export class ClientPurgeService {
         canonicalJson({
           id: current.id,
           organizationId: current.organizationId,
+          scope: current.scope,
           clientId: current.clientId,
           clientName: current.clientName,
+          projectId: current.projectId,
+          projectName: current.projectName,
           requestedById: current.requestedById,
           reason: current.reason,
           tableCounts: current.tableCounts,
