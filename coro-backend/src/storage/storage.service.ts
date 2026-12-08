@@ -100,7 +100,7 @@ export class StorageService {
   }
 
   private privateRequest(
-    method: 'PUT' | 'GET',
+    method: 'PUT' | 'GET' | 'DELETE',
     key: string,
     body?: Buffer,
     contentType = 'application/octet-stream',
@@ -196,7 +196,7 @@ export class StorageService {
             const response = Buffer.concat(chunks);
             if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300)
               return resolve(response);
-            if (method === 'GET' && res.statusCode === 404)
+            if ((method === 'GET' || method === 'DELETE') && res.statusCode === 404)
               return reject(new Error('PRIVATE_OBJECT_NOT_FOUND'));
             reject(
               new Error(`Private storage ${method} failed: ${res.statusCode}`),
@@ -252,6 +252,72 @@ export class StorageService {
 
     this.logger.log(`Private evidence object stored: ${storageKey}`);
     return { storageKey };
+  }
+
+  /**
+   * Clé de stockage désignée par une référence enregistrée en base : clé brute,
+   * référence privée « coro-private:v1: » ou URL publique de notre espace.
+   * Renvoie null pour toute référence qui ne vise pas notre stockage.
+   */
+  storageKeyFromReference(reference: string): string | null {
+    const value = reference.trim();
+    if (!value || value.length > 2048) return null;
+    const prefix = StorageService.OFFICIAL_PDF_REFERENCE_PREFIX;
+    let key: string | null = null;
+    if (value.startsWith(prefix)) {
+      const encoded = value.slice(prefix.length);
+      if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+      key = Buffer.from(encoded, 'base64url').toString('utf8');
+    } else if (/^https?:\/\//i.test(value)) {
+      let url: URL;
+      try {
+        url = new URL(value);
+      } catch {
+        return null;
+      }
+      const origins = new Set<string>();
+      for (const candidate of [
+        this.cdnUrl,
+        `https://${this.bucket}.tor1.digitaloceanspaces.com`,
+        `https://${this.bucket}.tor1.cdn.digitaloceanspaces.com`,
+      ]) {
+        try {
+          origins.add(new URL(candidate).origin);
+        } catch {
+          /* configuration invalide : ignorée */
+        }
+      }
+      if (origins.has(url.origin)) {
+        key = url.pathname.slice(1);
+      } else if (url.origin === new URL(this.endpoint).origin) {
+        const [bucket, ...rest] = url.pathname.slice(1).split('/');
+        if (bucket !== this.bucket) return null;
+        key = rest.join('/');
+      } else {
+        return null;
+      }
+      key = key
+        .split('/')
+        .map((segment) => decodeURIComponent(segment))
+        .join('/');
+    } else if (/^[A-Za-z0-9._-]+(\/[A-Za-z0-9 ._()-]+)+$/.test(value)) {
+      key = value;
+    }
+    if (!key || key.includes('..') || key.includes('\\') || key.startsWith('/'))
+      return null;
+    return key;
+  }
+
+  /** Suppression définitive d'un objet (purge de fin de pilote). */
+  async deleteStoredObject(storageKey: string): Promise<'deleted' | 'absent'> {
+    try {
+      await this.privateRequest('DELETE', storageKey);
+      return 'deleted';
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === 'PRIVATE_OBJECT_NOT_FOUND')
+        return 'absent';
+      throw error;
+    }
   }
 
   async downloadPrivate(storageKey: string): Promise<Buffer> {
