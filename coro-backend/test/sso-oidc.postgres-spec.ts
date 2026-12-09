@@ -12,6 +12,9 @@ if (!databaseUrl) throw new Error('TEST_DATABASE_URL jetable est obligatoire');
 process.env.JWT_SECRET =
   process.env.JWT_SECRET ||
   'sso-oidc-qa-secret-2026-minimum-32-characters-long';
+process.env.PLATFORM_MFA_SECRET =
+  process.env.PLATFORM_MFA_SECRET ||
+  'sso-oidc-qa-mfa-secret-2026-minimum-32-characters';
 
 jest.setTimeout(60000);
 
