@@ -141,6 +141,14 @@ describe('Points de rassemblement', () => {
       );
     });
 
+    it('« en sécurité ailleurs » est compté sans point', async () => {
+      prisma.evacuationCheckIn.findFirst.mockResolvedValue(checkin());
+      await service.confirmSelfLink(token, { status: 'SAFE', elsewhere: true, assemblyPointId: 'point-b' });
+      expect(occupancy.setAccountabilityStatus.mock.calls[0][0]).toEqual(
+        expect.objectContaining({ status: 'SAFE_ELSEWHERE', assemblyPointId: null }),
+      );
+    });
+
     it('le lien ne sert plus une fois l’évacuation close', async () => {
       prisma.evacuationCheckIn.findFirst.mockResolvedValue(
         checkin({ evacuationEvent: { ...checkin().evacuationEvent, status: 'RESOLVED' } }),

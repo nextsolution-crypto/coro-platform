@@ -584,7 +584,16 @@ export class OccupancyService {
       orderBy: { createdAt: 'asc' },
     });
 
-    return { ...event, ...summarizeAccountability(event.checkins), durationMinutes: duration, journal };
+    // Points de rassemblement nommés dans le rapport (même retirés depuis).
+    const pointIds = [...new Set(event.checkins.map((c: any) => c.assemblyPointId).filter(Boolean))] as string[];
+    const assemblyPoints = pointIds.length
+      ? await this.prisma.assemblyPoint.findMany({
+          where: { id: { in: pointIds }, organizationId },
+          select: { id: true, name: true },
+        })
+      : [];
+
+    return { ...event, ...summarizeAccountability(event.checkins), durationMinutes: duration, journal, assemblyPoints };
   }
 
   // ── Résilience opérationnelle ─────────────────────────────────────────────

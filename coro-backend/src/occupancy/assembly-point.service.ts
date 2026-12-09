@@ -298,12 +298,14 @@ export class AssemblyPointService {
   }
 
   async confirmSelfLink(token: string, body: any) {
-    const target = selfStatusToAccountability(body?.status);
+    // « En sécurité ailleurs » (pas au point) : compté, mais pas au rassemblement.
+    const target =
+      body?.status === 'SAFE' && body?.elsewhere === true ? ('SAFE_ELSEWHERE' as const) : selfStatusToAccountability(body?.status);
     const { checkin, event, expired } = await this.resolveSelfLink(token);
     if (expired) throw new GoneException('Cette évacuation est terminée.');
     let assemblyPointId: string | null = null;
     let pointName: string | null = null;
-    if (typeof body?.assemblyPointId === 'string' && body.assemblyPointId) {
+    if (target !== 'SAFE_ELSEWHERE' && typeof body?.assemblyPointId === 'string' && body.assemblyPointId) {
       const point = await this.prisma.assemblyPoint.findFirst({
         where: { id: body.assemblyPointId, buildingId: event.buildingId, organizationId: event.organizationId, isActive: true },
         select: { id: true, name: true },
