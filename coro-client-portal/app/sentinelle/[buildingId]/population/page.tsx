@@ -3854,7 +3854,7 @@ export default function PopulationPage() {
                             fontSize: 9,
                           }}
                         >
-                          {zone.protectiveAction || "Action à confirmer"}
+                          {formatProtectiveActionFR(zone.protectiveAction) || "Action à confirmer"}
                         </p>
                       </div>
 
@@ -4486,100 +4486,6 @@ export default function PopulationPage() {
           </section>
         )}
 
-        {/* ChaÃ®ne opÃ©rationnelle */}
-        <section
-          className={styles.communicationChain}
-          style={{
-            padding: "18px 20px",
-            backgroundColor: "#FFFFFF",
-            border: "1px solid #E9ECEF",
-            borderRadius: 14,
-          }}
-        >
-          <p
-            style={{
-              margin: "0 0 14px",
-              color: "#ADB5BD",
-              fontSize: 10,
-              fontWeight: 800,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-            }}
-          >
-            Chaîne de communication
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              flexWrap: "wrap",
-            }}
-          >
-            {[
-              "Situation",
-              "Zone",
-              "Population",
-              "Message",
-              "Validation humaine",
-              "Diffusion",
-              "Preuve",
-            ].map((step, index, arr) => (
-              <div
-                key={step}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <span
-                  style={{
-                    padding: "7px 10px",
-                    borderRadius: 7,
-                    backgroundColor:
-                      step === "Validation humaine" ? "#E8F5F1" : "#F8F9FA",
-                    color:
-                      step === "Validation humaine" ? "#167D6A" : "#6C757D",
-                    fontSize: 11,
-                    fontWeight: step === "Validation humaine" ? 800 : 600,
-                  }}
-                >
-                  {index + 1}. {step}
-                </span>
-
-                {index < arr.length - 1 && (
-                  <ChevronRight size={12} color="#CED4DA" />
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div
-            style={{
-              marginTop: 14,
-              paddingTop: 14,
-              borderTop: "1px solid #F1F3F5",
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              color: "#167D6A",
-            }}
-          >
-            <CheckCircle2 size={14} />
-
-            <p
-              style={{
-                margin: 0,
-                fontSize: 11,
-                fontWeight: 700,
-              }}
-            >
-              La diffusion publique demeure soumise à une validation humaine.
-            </p>
-          </div>
-        </section>
       </div>
     </PortalLayout>
   );
@@ -6321,9 +6227,9 @@ function AlertZoneStep({
                   fontSize: 9,
                 }}
               >
-                {zone.protectiveAction ||
-                  scenario.defaultProtectiveAction ||
-                  "Mesure de protection à confirmer"}
+                {formatProtectiveActionFR(
+                  zone.protectiveAction || scenario.defaultProtectiveAction,
+                ) || "Mesure de protection à confirmer"}
               </span>
             </div>
 
@@ -8523,4 +8429,17 @@ function PreviewMetric({
       </span>
     </div>
   );
+}
+
+/** Mesure de protection en clair (jamais le code technique). */
+function formatProtectiveActionFR(action: string | null | undefined) {
+  if (!action) return "";
+  const labels: Record<string, string> = {
+    SHELTER_IN_PLACE: "Mise à l’abri",
+    EVACUATE: "Évacuation",
+    AVOID_AREA: "Éviter le secteur",
+    MONITOR: "Surveillance",
+    OTHER: "Autre mesure",
+  };
+  return labels[action] ?? action;
 }
