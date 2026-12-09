@@ -25,6 +25,7 @@ import {
   RueEntityKind,
 } from '../population/rue-configuration/rue-configuration.service';
 import { RueImportService } from '../population/rue-import/rue-import.service';
+import { PopulationSetupService } from '../population/rue-configuration/population-setup.service';
 
 // Configurateur RUE autonome du portail client (Sentinelle Population).
 // Chemin sous « buildings/:id/population » : soumis au droit contractuel
@@ -39,6 +40,7 @@ export class ClientRueConfigurationController {
     private readonly portal: ClientPortalService,
     private readonly rue: RueConfigurationService,
     private readonly imports: RueImportService,
+    private readonly setup: PopulationSetupService,
   ) {}
 
   private async canRead(buildingId: string, req: any) {
@@ -55,6 +57,12 @@ export class ClientRueConfigurationController {
   @Get()
   async site(@Param('buildingId') buildingId: string, @Request() req: any) {
     return this.rue.getSite(buildingId, await this.canRead(buildingId, req));
+  }
+
+  /** Mise en service : étapes dans l'ordre et état « prêt » unique. */
+  @Get('setup')
+  async setupState(@Param('buildingId') b: string, @Request() req: any) {
+    return this.setup.get(b, await this.canRead(b, req));
   }
 
   @Get('regulated-substances')
@@ -117,6 +125,12 @@ export class ClientRueConfigurationController {
   async updateZone(@Param('buildingId') b: string, @Param('id') id: string, @Body() body: any, @Request() req: any) {
     const { organizationId } = await this.canPrepare(b, req);
     return this.rue.updateZone(b, organizationId, id, body);
+  }
+
+  @Post('zones/:id/alert-zone')
+  async alertZone(@Param('buildingId') b: string, @Param('id') id: string, @Request() req: any) {
+    const { organizationId } = await this.canPrepare(b, req);
+    return this.rue.createAlertZoneFrom(b, organizationId, id);
   }
 
   @Post('scenarios/:id/measures')

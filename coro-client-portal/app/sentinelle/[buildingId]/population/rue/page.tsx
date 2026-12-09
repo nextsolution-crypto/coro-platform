@@ -263,6 +263,12 @@ export default function RueConfigurationPage() {
                     </span>
                   </div>
                   {editor(`edit:scenarios:${sc.id}`, scenarioFields, `scenarios/${sc.id}`, 'patch', 'Enregistrer', sc)}
+                  {open === `dispersion:${sc.id}` ? (
+                    <div style={{ ...muted, marginTop: 6 }}>
+                      Le choix du document source et la revue de l’étude se font ensuite dans la fiche du scénario, sur la page{' '}
+                      <Link href={`/sentinelle/${buildingId}/population`}>Sentinelle Population</Link>. Une modification ici annule la revue.
+                    </div>
+                  ) : null}
                   {editor(`dispersion:${sc.id}`, DISPERSION_FIELDS, `scenarios/${sc.id}`, 'patch', 'Enregistrer l’analyse', sc)}
 
                   <div style={{ paddingLeft: 12, borderLeft: '2px solid #F5B7B1', marginTop: 8 }}>
@@ -272,11 +278,19 @@ export default function RueConfigurationPage() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
                           <span>
                             <strong>{z.code}</strong> · {z.nameFR} · {z.geometry ? 'tracé' : `rayon ${z.maxDistanceKm} km`}
+                            {z.purpose === 'MODELED_IMPACT' ? <span style={{ color: '#6C757D' }}> · impact modélisé (référence, ne sert pas à alerter)</span> : null}
                             {z.protectiveAction ? ` · ${label(PROTECTIVE, z.protectiveAction)}` : ''}{' '}
                             {z.approvedForAlerting ? <span style={{ color: '#1E8449', fontWeight: 700 }}>· approuvée pour l’alerte</span> : <span style={{ color: '#ADB5BD' }}>· non approuvée pour l’alerte</span>}{' '}
                             <Badges row={z} />
                           </span>
-                          {tools('zones', z, `${z.code} ${z.nameFR}`)}
+                          <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                            {canPrepare && z.purpose === 'MODELED_IMPACT' && z.maxDistanceKm != null ? (
+                              <button type="button" style={button('#2471A3')} onClick={() => act(() => apiPost(`${base}/zones/${z.id}/alert-zone`, {}))}>
+                                Créer la zone d’alerte
+                              </button>
+                            ) : null}
+                            {tools('zones', z, `${z.code} ${z.nameFR}`)}
+                          </span>
                         </div>
                         {editor(`edit:zones:${z.id}`, ZONE_FIELDS, `zones/${z.id}`, 'patch', 'Enregistrer', z)}
                       </div>

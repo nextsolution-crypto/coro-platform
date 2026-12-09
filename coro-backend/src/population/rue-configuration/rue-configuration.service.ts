@@ -254,6 +254,44 @@ export class RueConfigurationService {
     });
   }
 
+  /**
+   * Zone d'alerte à partir d'une zone « impact modélisé » (qui ne peut pas
+   * servir à alerter) : même rayon, usage selon la mesure de protection du
+   * scénario, consigne reprise du scénario. Elle reste à valider et à approuver.
+   */
+  async createAlertZoneFrom(buildingId: string, organizationId: string, zoneId: string) {
+    const profile = await this.profile(buildingId, organizationId);
+    await this.owned('rueImpactZone', zoneId, { scenario: { facilityProfileId: profile.id } });
+    const source = await this.prisma.rueImpactZone.findUnique({
+      where: { id: zoneId },
+      include: { scenario: { select: { id: true, defaultProtectiveAction: true, publicInstructionFR: true, publicInstructionEN: true } } },
+    });
+    if (!source || source.maxDistanceKm == null) throw new BadRequestException('Zone sans rayon');
+    const action = source.protectiveAction ?? source.scenario.defaultProtectiveAction ?? 'SHELTER_IN_PLACE';
+    const purpose = action === 'EVACUATE' ? 'EVACUATION' : action === 'SHELTER_IN_PLACE' ? 'SHELTER_IN_PLACE' : 'PUBLIC_NOTIFICATION';
+    let code = `${source.code}-ALERTE`.slice(0, 20);
+    for (let i = 2; await this.prisma.rueImpactZone.findUnique({ where: { scenarioId_code: { scenarioId: source.scenarioId, code } } }); i++) {
+      code = `${source.code.slice(0, 14)}-ALT${i}`;
+    }
+    return this.prisma.rueImpactZone.create({
+      data: {
+        scenarioId: source.scenarioId,
+        code,
+        nameFR: `Zone d’alerte — ${source.nameFR}`.slice(0, 160),
+        nameEN: source.nameEN ? `Alert zone — ${source.nameEN}`.slice(0, 160) : null,
+        purpose: purpose as any,
+        maxDistanceKm: source.maxDistanceKm,
+        protectiveAction: action as any,
+        instructionFR: source.instructionFR ?? source.scenario.publicInstructionFR ?? null,
+        instructionEN: source.instructionEN ?? source.scenario.publicInstructionEN ?? null,
+        determinationMethod: `Rayon repris de la zone modélisée ${source.code}`,
+        source: 'MANUAL',
+        sourceReference: source.sourceReference,
+        approvedForAlerting: false,
+      },
+    });
+  }
+
   async addMeasure(buildingId: string, organizationId: string, scenarioId: string, body: any, provenance: Provenance = {}) {
     const profile = await this.profile(buildingId, organizationId);
     await this.owned('rueEmergencyScenario', scenarioId, { facilityProfileId: profile.id });

@@ -168,7 +168,7 @@ export function populationDeliveryConcurrency(): number {
     : POPULATION_DELIVERY_DEFAULT_CONCURRENCY;
 }
 
-const DISPERSION_REQUIRED_FIELDS = [
+export const DISPERSION_REQUIRED_FIELDS = [
   'dispersionSourceFileId',
   'dispersionModelName',
   'dispersionStudyTitle',

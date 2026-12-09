@@ -28,6 +28,7 @@ import DispersionCriticalSummary from "./DispersionCriticalSummary";
 import PopulationScenarioGovernance from "./PopulationScenarioGovernance";
 import PopulationEvidenceEntry from "./evidence/PopulationEvidenceEntry";
 import PublicPortalSharing from "./PublicPortalSharing";
+import PopulationSetupCard, { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
 import {
   normalizeOperationalEvent,
   normalizeLegacyActiveAlerts,
@@ -589,6 +590,8 @@ export default function PopulationPage() {
   const [missingRequirements, setMissingRequirements] = useState<string[]>([]);
 
   const [configurationOpen, setConfigurationOpen] = useState(false);
+  // Mise en service : état « prêt » unique calculé par le serveur.
+  const [setup, setSetup] = useState<SetupSummary | null>(null);
   const [configurationSaving, setConfigurationSaving] = useState(false);
   const [configurationMessage, setConfigurationMessage] = useState<
     string | null
@@ -718,6 +721,15 @@ export default function PopulationPage() {
     }
 
     fetchStatus();
+    const loadSetup = () =>
+      apiGet(`/client-portal/buildings/${buildingId}/population/rue/setup`)
+        .then((result) => setSetup(result as SetupSummary))
+        .catch(() => undefined);
+    void loadSetup();
+    // Retour d'un autre écran (données RUE, documents) : l'état est relu.
+    const onFocus = () => void loadSetup();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [buildingId]);
 
   useEffect(() => {
@@ -1325,14 +1337,64 @@ export default function PopulationPage() {
     }
   };
 
-  const openAlertComposer = (previewOverride?: PopulationPreview) => {
+  const refreshSetup = async () => {
+    try {
+      setSetup(
+        (await apiGet(
+          `/client-portal/buildings/${buildingId}/population/rue/setup`,
+        )) as SetupSummary,
+      );
+    } catch {
+      // La liste de mise en service est une aide : son absence ne bloque rien.
+    }
+  };
+
+  const scrollToId = (id: string) =>
+    window.setTimeout(
+      () =>
+        document
+          .getElementById(id)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      150,
+    );
+
+  const handleSetupAction = (step: SetupStep) => {
+    switch (step.action) {
+      case "SITE_DATA":
+        router.push(`/sentinelle/${buildingId}/population/rue`);
+        return;
+      case "DOCUMENTS":
+        router.push(`/documents?building=${buildingId}`);
+        return;
+      case "SCENARIO_REVIEW":
+        if (step.scenarioId) setSelectedScenarioId(step.scenarioId);
+        scrollToId("population-scenario-review");
+        return;
+      case "PROGRAM_SETTINGS":
+        setConfigurationOpen(true);
+        scrollToId("population-configuration");
+        return;
+      case "SHARE_REGISTRATION":
+        setConfigurationOpen(true);
+        scrollToId("population-registration-sharing");
+        return;
+      case "TEST_ALERT":
+        void prepareInitialFromCockpit("TEST");
+        return;
+    }
+  };
+
+  const openAlertComposer = (
+    previewOverride?: PopulationPreview,
+    type: PopulationAlertDraftForm["type"] = "EMERGENCY",
+  ) => {
     if (!selectedScenario || !(previewOverride ?? preview)) {
       return;
     }
 
     setAlertForm({
-      type: "EMERGENCY",
-      titleFR: `Alerte – ${selectedScenario.nameFR}`,
+      type,
+      titleFR: `${type === "TEST" ? "Test" : "Alerte"} – ${selectedScenario.nameFR}`,
       titleEN: selectedScenario.nameEN
         ? `Alert – ${selectedScenario.nameEN}`
         : "",
@@ -1351,10 +1413,12 @@ export default function PopulationPage() {
     setAlertComposerOpen(true);
   };
 
-  const prepareInitialFromCockpit = async () => {
+  const prepareInitialFromCockpit = async (
+    type: PopulationAlertDraftForm["type"] = "EMERGENCY",
+  ) => {
     if (!selectedScenario || activeEvent) return;
     if (preview) {
-      openAlertComposer();
+      openAlertComposer(undefined, type);
       return;
     }
     setPreviewLoading(true);
@@ -1364,7 +1428,7 @@ export default function PopulationPage() {
         `/client-portal/buildings/${buildingId}/population/scenarios/${selectedScenario.id}/preview`,
       )) as PopulationPreview;
       setPreview(result);
-      openAlertComposer(result);
+      openAlertComposer(result, type);
     } catch (error: any) {
       setPreviewError(
         typeof error?.message === "string"
@@ -1759,7 +1823,7 @@ export default function PopulationPage() {
         const preflight = await loadLivePreflight(createdAlert.id);
         if (!preflight.ready) {
           throw new Error(
-            "Le preflight LIVE a changé. Vérifiez le roster avant de diffuser.",
+            "La vérification avant envoi réel a changé. Revérifiez la liste des destinataires avant de diffuser.",
           );
         }
       }
@@ -1880,6 +1944,7 @@ export default function PopulationPage() {
       await fetchStatus();
 
       setConfigurationMessage("Configuration enregistrée avec succès.");
+      void refreshSetup();
     } catch (error: any) {
       const payload = error?.data || error?.response?.data;
 
@@ -2219,6 +2284,10 @@ export default function PopulationPage() {
           </Link>
         </nav>
 
+        {setup ? (
+          <PopulationSetupCard setup={setup} onAction={handleSetupAction} />
+        ) : null}
+
         {/* Bandeau de commandement */}
         <section
           className={styles.situation}
@@ -2271,9 +2340,11 @@ export default function PopulationPage() {
                 fontWeight: 800,
               }}
             >
-              {isActive
-                ? "Système prêt pour une communication d’urgence"
-                : "Programme Population non actif"}
+              {setup
+                ? setup.headline
+                : isActive
+                  ? "Programme actif"
+                  : "Programme Population non actif"}
             </h2>
 
             <p
@@ -2285,9 +2356,11 @@ export default function PopulationPage() {
                 lineHeight: 1.6,
               }}
             >
-              {isActive
-                ? "Les scénarios, zones d’impact et paramètres de communication du site peuvent être utilisés pour préparer une alerte."
-                : "La configuration doit être complétée et le programme activé avant toute diffusion à la population."}
+              {setup
+                ? setup.detail
+                : isActive
+                  ? "Vérification de la mise en service en cours…"
+                  : "La configuration doit être complétée et le programme activé avant toute diffusion à la population."}
             </p>
           </div>
         </section>
@@ -2643,6 +2716,16 @@ export default function PopulationPage() {
 
         {selectedScenario && (
           <>
+            <div id="population-scenario-review" style={{ scrollMarginTop: 80 }} />
+            <p style={{ margin: "0 0 8px", fontSize: 12, color: "#6C757D" }}>
+              Ici : revue de l’étude, document source et approbation des zones.
+              Pour modifier les données du scénario (substance, distances,
+              zones, consignes) :{" "}
+              <Link href={`/sentinelle/${buildingId}/population/rue`}>
+                Données RUE du site
+              </Link>
+              .
+            </p>
             <DispersionCriticalSummary scenario={selectedScenario} />
             <PopulationScenarioGovernance
               key={
@@ -2664,6 +2747,7 @@ export default function PopulationPage() {
                 scenariosRef.current = response.scenarios;
                 setScenarios(response.scenarios);
                 setPreview(null);
+                void refreshSetup();
               }}
             />
           </>
@@ -3054,11 +3138,11 @@ export default function PopulationPage() {
               role="status"
               aria-live="polite"
             >
-              <strong>MODE {status.deliveryMode}</strong>
+              <strong>{status.deliveryMode === "SANDBOX" ? "MODE TEST" : "ENVOI RÉEL"}</strong>
               <span>
                 {status.deliveryMode === "SANDBOX"
-                  ? "Simulation — aucune communication externe ne sera transmise."
-                  : "Diffusion réelle — les communications admissibles seront transmises aux destinataires."}
+                  ? "Rien n’est envoyé aux citoyens : les alertes sont simulées pour s’exercer. CORO passe en envoi réel à la fin de la mise en service."
+                  : "Les alertes sont réellement envoyées aux personnes inscrites dans la zone approuvée."}
               </span>
             </div>
 
@@ -4044,7 +4128,9 @@ export default function PopulationPage() {
 
         {configurationOpen && (
           <section
+            id="population-configuration"
             style={{
+              scrollMarginTop: 80,
               marginBottom: 18,
               padding: "22px 24px",
               backgroundColor: "#FFFFFF",
@@ -4211,6 +4297,7 @@ export default function PopulationPage() {
                 }
               />
 
+              <div id="population-registration-sharing" style={{ scrollMarginTop: 80 }} />
               <PublicPortalSharing
                 publicSlug={configurationForm.publicSlug}
                 registrationEnabled={configurationForm.registrationEnabled}
@@ -4526,7 +4613,7 @@ function PopulationUnifiedRegistry({
     <section className={styles.incidentRegistry} style={{ marginBottom: 18 }}>
       <div className={styles.registryHeader}>
         <div>
-          <p className={styles.registryEyebrow}>PROUVER · AUDIT · REX</p>
+          <p className={styles.registryEyebrow}>Preuves et suivi</p>
           <h2>Historique des événements et communications</h2>
           <p>
             Consultez les événements Population, leurs communications et les
@@ -4790,7 +4877,7 @@ function EventCockpit({
         <div
           className={`${styles.eventMode} ${mode === "LIVE" ? styles.eventModeLive : ""}`}
         >
-          <strong>{mode === "LIVE" ? "DIFFUSION RÉELLE" : "SIMULATION"}</strong>
+          <strong>{mode === "LIVE" ? "ENVOI RÉEL" : "MODE TEST"}</strong>
           <span>
             {mode === "LIVE"
               ? "Communications externes actives"
@@ -5067,13 +5154,13 @@ function LegacyCommunicationNotice({
   return (
     <section className={styles.legacyNotice} aria-live="polite">
       <div>
-        <strong>COMMUNICATION HISTORIQUE ACTIVE</strong>
+        <strong>ANCIENNE ALERTE ENCORE OUVERTE</strong>
         <p>
           {alert.titleFR} · Mode :{" "}
           {alert.deliveryModeSnapshot === "LIVE"
             ? "DIFFUSION RÉELLE"
-            : "SIMULATION"}
-          {" · "}Statut transport :{" "}
+            : "MODE TEST"}
+          {" · "}Envoi :{" "}
           {alert.delivered > 0
             ? "LIVRÉE"
             : alert.sent > 0
@@ -5083,8 +5170,9 @@ function LegacyCommunicationNotice({
                 : "ACTIVE"}
         </p>
         <p>
-          Cette communication a été créée avant le cycle événementiel actuel.
-          Terminer cette communication n’envoie aucun nouveau message.
+          Cette alerte date d’avant le suivi par événement et n’a jamais été
+          terminée. La terminer la range dans l’historique, sans envoyer de
+          message.
         </p>
       </div>
       <button
@@ -5729,7 +5817,7 @@ function IncidentCommunicationEntry({
 
               {isSandbox && (
                 <IncidentDeliveryMetric
-                  label="Supprimées SANDBOX"
+                  label="Non envoyées (mode test)"
                   value={suppressed}
                   success
                 />
@@ -6719,8 +6807,8 @@ function AlertDraftWorkspace({
         <strong>MODE {deliveryMode}</strong>
         <div>
           {deliveryMode === "LIVE"
-            ? "Diffusion réelle — les communications admissibles seront transmises aux destinataires."
-            : "Simulation — aucune communication externe ne sera transmise."}
+            ? "Les alertes sont réellement envoyées aux personnes inscrites dans la zone approuvée."
+            : "Rien n’est envoyé aux citoyens : les alertes sont simulées pour s’exercer. CORO passe en envoi réel à la fin de la mise en service."}
         </div>
       </div>
       <StepTitle
@@ -6752,7 +6840,7 @@ function AlertDraftWorkspace({
               : alert.status === "FAILED"
                 ? "Aucune communication n’a été acceptée ou confirmée livrée et aucun traitement n’est encore en attente."
                 : recipientsFrozen
-                  ? "Le roster de diffusion est maintenant immuable. Aucun message n’a encore été envoyé."
+                  ? "La liste des destinataires est figée. Aucun message n’a encore été envoyé."
                   : isApproved
                     ? "L’approbation humaine est enregistrée. Les destinataires doivent maintenant être figés avant toute diffusion."
                     : isReady
@@ -7093,7 +7181,7 @@ function AlertDraftWorkspace({
                 }}
               >
                 La validation humaine est enregistrée. L’étape suivante consiste
-                à matérialiser et figer le roster exact des destinataires.
+                à établir et figer la liste exacte des destinataires.
               </p>
 
               {alert.approvedAt && (
@@ -7121,7 +7209,7 @@ function AlertDraftWorkspace({
             >
               <div data-resume-next-action="freeze-roster">
                 <WorkflowButton
-                  title="Préparer le roster de diffusion"
+                  title="Établir la liste des destinataires"
                   disabled={loading || !canPrepare}
                   onClick={onRequestFreeze}
                   primary
@@ -7277,7 +7365,7 @@ function AlertDraftWorkspace({
                 >
                   {deliveryMode === "LIVE"
                     ? "DIFFUSION RÉELLE — La prochaine action transmettra réellement les communications admissibles."
-                    : "SIMULATION — La prochaine action exécutera la simulation. Aucune communication externe ne sera transmise."}
+                    : "MODE TEST — La prochaine action simule l’envoi. Rien n’est envoyé aux citoyens."}
                 </p>
               </div>
             </div>
@@ -7489,7 +7577,7 @@ function AlertDraftWorkspace({
                   }}
                 >
                   {deliveryMode === "LIVE"
-                    ? "Confirmer la diffusion LIVE ?"
+                    ? "Confirmer l’envoi réel ?"
                     : "Confirmer la simulation ?"}
                 </strong>
 
@@ -7532,8 +7620,8 @@ function AlertDraftWorkspace({
                     )}
                   </strong>{" "}
                   {freezeResult.targeting.deliveryCount === 1
-                    ? "communication matérialisée"
-                    : "communications matérialisées"}
+                    ? "message prêt"
+                    : "messages prêts"}
                   <br />
                   <strong>
                     {freezeResult.targeting.deliverableCount.toLocaleString(
@@ -7692,7 +7780,7 @@ function PopulationDiffusionResult({
       at: alert.approvedAt,
     },
     {
-      label: "Roster figé",
+      label: "Liste figée",
       actorType: alert.frozenByType,
       actorId: alert.frozenById,
       at: alert.recipientsFrozenAt,
@@ -7776,7 +7864,7 @@ function PopulationDiffusionResult({
                 ? "Simulation terminée — aucune communication externe n’a été transmise."
                 : "Au moins une communication a été acceptée par le fournisseur ou confirmée livrée."
               : isSending
-                ? "CORO traite actuellement les communications du roster figé."
+                ? "CORO envoie les messages à la liste figée."
                 : "Aucune communication n’a été acceptée ou confirmée livrée et aucun traitement n’est encore en attente."}
           </p>
 
@@ -7799,7 +7887,7 @@ function PopulationDiffusionResult({
               {sandboxSuppressedCount === 1
                 ? " a été supprimée"
                 : " ont été supprimées"}{" "}
-              du transport externe conformément au mode SANDBOX.
+              de l’envoi : le programme est en mode test.
             </div>
           )}
 
@@ -7834,7 +7922,7 @@ function PopulationDiffusionResult({
               }}
             >
               <FrozenMetric
-                label="Matérialisées"
+                label="Messages prêts"
                 value={deliverySummary.counts.total}
               />
               <FrozenMetric
@@ -7975,7 +8063,7 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
               fontWeight: 900,
             }}
           >
-            Roster de diffusion figé
+            Liste des destinataires figée
           </h3>
 
           <p
@@ -7986,8 +8074,8 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
               lineHeight: 1.5,
             }}
           >
-            Les destinataires et leurs canaux sont maintenant matérialisés pour
-            cette communication.
+            Les destinataires et leurs canaux (SMS, courriel) sont maintenant
+            fixés pour cette alerte.
           </p>
         </div>
       </div>
@@ -8040,18 +8128,18 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
                   communications sont figées en mode simulation. Aucune n’est
                   placée en file de diffusion externe.
                   <br />
-                  Communications matérialisées :{" "}
+                  Messages prêts :{" "}
                   {result.targeting.deliveryCount.toLocaleString("fr-CA")} ·
                   Délivrables :{" "}
                   {result.targeting.deliverableCount.toLocaleString("fr-CA")} ·{" "}
-                  Supprimées SANDBOX :{" "}
+                  Non envoyés (mode test) :{" "}
                   {result.targeting.suppressedCount.toLocaleString("fr-CA")}
                 </>
               ) : (
                 <>
                   Les {result.targeting.deliveryCount.toLocaleString("fr-CA")}{" "}
-                  communications sont matérialisées. Leur état de transport est
-                  celui retourné par le backend.
+                  messages sont prêts. Leur état d’envoi est mis à jour
+                  au fur et à mesure.
                 </>
               )}
             </>
@@ -8059,7 +8147,7 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
             <>
               <strong>Aucune communication à diffuser.</strong>
               <br />
-              Le roster a été figé sans livraison SMS ou courriel.
+              La liste a été figée sans envoi SMS ni courriel.
             </>
           )}
         </div>
@@ -8071,7 +8159,7 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
             fontSize: 8,
           }}
         >
-          Roster figé le{" "}
+          Liste figée le{" "}
           {new Date(result.recipientsFrozenAt).toLocaleString("fr-CA")}
         </div>
       </div>

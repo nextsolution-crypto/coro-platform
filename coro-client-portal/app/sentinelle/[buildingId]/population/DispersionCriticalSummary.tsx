@@ -205,7 +205,7 @@ export default function DispersionCriticalSummary({ scenario }: { scenario: Disp
               fontWeight: 900,
             }}
           >
-            {scenario.liveReady ? 'Admissible LIVE' : 'Non admissible LIVE'}
+            {scenario.liveReady ? 'Prêt pour l’envoi réel' : 'Pas encore prêt pour l’envoi réel'}
           </span>
         </div>
       </div>
@@ -223,7 +223,7 @@ export default function DispersionCriticalSummary({ scenario }: { scenario: Disp
             lineHeight: 1.45,
           }}
         >
-          <strong>Fiche scientifique incomplète.</strong> {basis.missingFields.length} élément
+          <strong>Étude de dispersion incomplète.</strong> {basis.missingFields.length} élément
           {basis.missingFields.length > 1 ? 's sont' : ' est'} encore à confirmer avant une diffusion réelle.
         </div>
       ) : null}
@@ -448,7 +448,7 @@ export default function DispersionCriticalSummary({ scenario }: { scenario: Disp
               <ExternalLink size={14} />
             </button>
           ) : (
-            <span style={{ color: '#F6C76A', fontSize: 10 }}>Aucun document canonique n’est encore rattaché à cette fiche.</span>
+            <span style={{ color: '#F6C76A', fontSize: 10 }}>Aucun document source approuvé n’est encore rattaché à cette étude.</span>
           )}
           {basis?.sourceDocument && <span style={{ color: '#AABBC8', fontSize: 10 }}>{basis.sourceDocument.name}</span>}
           <span aria-live="polite" style={{ color: '#C5D1DA', fontSize: 10 }}>

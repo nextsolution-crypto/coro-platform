@@ -270,7 +270,7 @@ export default function PopulationScenarioGovernance({
             }}
           >
             <fieldset disabled={!canPrepare || busy || uncertain}>
-              <legend>Base de référence et source canonique</legend>
+              <legend>Étude de référence et document source</legend>
               <label>
                 Document source partagé et approuvé
                 <select
@@ -390,7 +390,7 @@ export default function PopulationScenarioGovernance({
                   disabled={busy || uncertain || !basis?.complete}
                   onChange={(event) => setReviewConfirmed(event.target.checked)}
                 />{" "}
-                J’ai vérifié la source canonique courante, les données et les
+                J’ai vérifié le document source, les données et les
                 limites du scénario.
               </label>
               <button
