@@ -1,4 +1,4 @@
-import { cellText, consolidationDate, mergeLanguages, parseNumber, parseScheduleOne } from './rue-schedule-parser';
+import { cellText, consolidationDate, mergeLanguages, parseConcentration, parseNumber, parseScheduleOne } from './rue-schedule-parser';
 import { RueReferenceService } from './rue-reference.service';
 
 const row = (item: number, cas: string, name: string, conc: string, qty: string, hazard: string) =>
@@ -16,23 +16,42 @@ const doc = (label: string, partWord: string, rows1: string[], rows2: string[], 
 </Schedule></Regulation>`;
 
 const EN = doc('SCHEDULE', 'PART', [
-  row(6, '71-43-2', 'Benzene', '1', '10', 'C'),
-  row(7, '74-82-8', 'Methane', '1', '4.50', 'E'),
-  row(8, '7664-41-7', 'Ammonia, anhydrous<FootnoteRef idref="x">*</FootnoteRef>', '1', '9.10', 'I'),
+  row(1, '71-43-2', 'Benzene', '1', '10', 'C'),
+  row(2, '74-82-8', 'Methane', '1', '4.50', 'E'),
+  row(3, '7664-41-7', 'Ammonia, anhydrous<FootnoteRef idref="x">*</FootnoteRef>', '1', '9.10', 'I'),
 ], [row(1, '1336-21-6', 'Ammonium hydroxide &amp; solution', '20', '9.10', 'I')]);
 const FR = doc('ANNEXE', 'PARTIE', [
-  row(6, '71-43-2', 'Benzène', '1', '10', 'C'),
-  row(7, '74-82-8', 'Méthane', '1', '4,50', 'E'),
-  row(8, '7664-41-7', 'Ammoniac anhydre', '1', '9,10', 'I'),
+  row(1, '71-43-2', 'Benzène', '1', '10', 'C'),
+  row(2, '74-82-8', 'Méthane', '1', '4,50', 'E'),
+  row(3, '7664-41-7', 'Ammoniac anhydre', '1', '9,10', 'I'),
 ], [row(1, '1336-21-6', 'Hydroxyde d’ammonium', '20', '9,10', 'I')]);
 
 describe('Annexe 1 du RUE — lecture du fichier officiel', () => {
   it('lit les deux parties de l’annexe 1 et ignore les autres annexes', () => {
     const rows = parseScheduleOne(EN);
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toEqual({ part: 1, item: 6, cas: '71-43-2', name: 'Benzene', concentrationPercent: 1, minimumQuantityTonnes: 10, hazardCategory: 'C' });
+    expect(rows[0]).toEqual({ part: 1, item: 1, cas: '71-43-2', name: 'Benzene', concentrationPercent: 1, minimumQuantityTonnes: 10, hazardCategory: 'C' });
     expect(rows[2].name).toBe('Ammonia, anhydrous');
     expect(rows[3]).toEqual(expect.objectContaining({ part: 2, item: 1, name: 'Ammonium hydroxide & solution', concentrationPercent: 20 }));
+  });
+
+  it('« s.o. » : critère de concentration sans objet, gardé à 0 (mercure, phosphore…)', () => {
+    expect(parseConcentration('s.o.')).toBe(0);
+    expect(parseConcentration('n/a')).toBe(0);
+    expect(parseConcentration('S.O.')).toBe(0);
+    expect(parseConcentration('10')).toBe(10);
+    const xml = doc('ANNEXE', 'PARTIE', [row(1, '7439-97-6', 'Mercure', 's.o.', '1,00', 'I')], []);
+    expect(parseScheduleOne(xml)[0]).toEqual(expect.objectContaining({ name: 'Mercure', concentrationPercent: 0, minimumQuantityTonnes: 1 }));
+  });
+
+  it('refuse la liste plutôt que d’omettre une ligne illisible', () => {
+    const xml = doc('SCHEDULE', 'PART', [row(1, '71-43-2', 'Benzene', '1', '10', 'C'), row(2, '74-82-8', 'Methane', '???', '4.50', 'E')], []);
+    expect(() => parseScheduleOne(xml)).toThrow(/ANNEXE_1_LIGNE_ILLISIBLE: partie 1 article 2/);
+  });
+
+  it('refuse une partie avec un article manquant', () => {
+    const xml = doc('SCHEDULE', 'PART', [row(1, '71-43-2', 'Benzene', '1', '10', 'C'), row(3, '74-82-8', 'Methane', '1', '4.50', 'E')], []);
+    expect(() => parseScheduleOne(xml)).toThrow(/ANNEXE_1_INCOMPLETE: partie 1, article 2/);
   });
 
   it('lit les nombres français', () => {
@@ -44,7 +63,7 @@ describe('Annexe 1 du RUE — lecture du fichier officiel', () => {
 
   it('associe le français et l’anglais', () => {
     const merged = mergeLanguages(parseScheduleOne(EN), parseScheduleOne(FR));
-    expect(merged.find((s) => s.item === 7 && s.part === 1)).toEqual(
+    expect(merged.find((s) => s.item === 2 && s.part === 1)).toEqual(
       expect.objectContaining({ nameFR: 'Méthane', nameEN: 'Methane', minimumQuantityTonnes: 4.5 }),
     );
   });
@@ -73,8 +92,8 @@ describe('Annexe 1 du RUE — aperçu et application', () => {
     prisma = {
       rueRegulatedSubstance: {
         findMany: jest.fn().mockResolvedValue([
-          { schedulePart: 1, scheduleItem: 6, casNumber: '71-43-2', nameFR: 'Benzène', nameEN: 'Benzene', minimumConcentrationPercent: 1, minimumQuantityTonnes: 10, hazardCategory: 'C', isActive: true },
-          { schedulePart: 1, scheduleItem: 7, casNumber: '74-82-8', nameFR: 'Méthane', nameEN: 'Methane', minimumConcentrationPercent: 1, minimumQuantityTonnes: 5, hazardCategory: 'E', isActive: true },
+          { schedulePart: 1, scheduleItem: 1, casNumber: '71-43-2', nameFR: 'Benzène', nameEN: 'Benzene', minimumConcentrationPercent: 1, minimumQuantityTonnes: 10, hazardCategory: 'C', isActive: true },
+          { schedulePart: 1, scheduleItem: 2, casNumber: '74-82-8', nameFR: 'Méthane', nameEN: 'Methane', minimumConcentrationPercent: 1, minimumQuantityTonnes: 5, hazardCategory: 'E', isActive: true },
           { schedulePart: 1, scheduleItem: 99, casNumber: '1-11-1', nameFR: 'Ancienne', nameEN: 'Old', minimumConcentrationPercent: 1, minimumQuantityTonnes: 1, hazardCategory: 'E', isActive: true },
         ]),
         upsert: jest.fn(),
