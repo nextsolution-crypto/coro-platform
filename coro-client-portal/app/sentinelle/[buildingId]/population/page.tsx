@@ -28,6 +28,15 @@ import DispersionCriticalSummary from "./DispersionCriticalSummary";
 import PopulationScenarioGovernance from "./PopulationScenarioGovernance";
 import PopulationEvidenceEntry from "./evidence/PopulationEvidenceEntry";
 import PublicPortalSharing from "./PublicPortalSharing";
+import PopulationSetupCard, { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
+import {
+  ActionButton,
+  ConfigurationField,
+  ConfigurationSection,
+  ConfigurationTextarea,
+  ConfigurationToggle,
+  LifecycleButton,
+} from "./PopulationUi";
 import {
   normalizeOperationalEvent,
   normalizeLegacyActiveAlerts,
@@ -589,6 +598,8 @@ export default function PopulationPage() {
   const [missingRequirements, setMissingRequirements] = useState<string[]>([]);
 
   const [configurationOpen, setConfigurationOpen] = useState(false);
+  // Mise en service : état « prêt » unique calculé par le serveur.
+  const [setup, setSetup] = useState<SetupSummary | null>(null);
   const [configurationSaving, setConfigurationSaving] = useState(false);
   const [configurationMessage, setConfigurationMessage] = useState<
     string | null
@@ -718,6 +729,15 @@ export default function PopulationPage() {
     }
 
     fetchStatus();
+    const loadSetup = () =>
+      apiGet(`/client-portal/buildings/${buildingId}/population/rue/setup`)
+        .then((result) => setSetup(result as SetupSummary))
+        .catch(() => undefined);
+    void loadSetup();
+    // Retour d'un autre écran (données RUE, documents) : l'état est relu.
+    const onFocus = () => void loadSetup();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [buildingId]);
 
   useEffect(() => {
@@ -1325,19 +1345,78 @@ export default function PopulationPage() {
     }
   };
 
-  const openAlertComposer = (previewOverride?: PopulationPreview) => {
+  const refreshSetup = async () => {
+    try {
+      setSetup(
+        (await apiGet(
+          `/client-portal/buildings/${buildingId}/population/rue/setup`,
+        )) as SetupSummary,
+      );
+    } catch {
+      // La liste de mise en service est une aide : son absence ne bloque rien.
+    }
+  };
+
+  const scrollToId = (id: string) =>
+    window.setTimeout(
+      () =>
+        document
+          .getElementById(id)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      150,
+    );
+
+  const handleSetupAction = (step: SetupStep) => {
+    switch (step.action) {
+      case "SITE_DATA":
+        router.push(`/sentinelle/${buildingId}/population/rue`);
+        return;
+      case "DOCUMENTS":
+        router.push(`/documents?building=${buildingId}`);
+        return;
+      case "SCENARIO_REVIEW":
+        if (step.scenarioId) setSelectedScenarioId(step.scenarioId);
+        scrollToId("population-scenario-review");
+        return;
+      case "PROGRAM_SETTINGS":
+        setConfigurationOpen(true);
+        scrollToId("population-configuration");
+        return;
+      case "SHARE_REGISTRATION":
+        setConfigurationOpen(true);
+        scrollToId("population-registration-sharing");
+        return;
+      case "TEST_ALERT":
+        void prepareInitialFromCockpit("TEST");
+        return;
+    }
+  };
+
+  const openAlertComposer = (
+    previewOverride?: PopulationPreview,
+    type: PopulationAlertDraftForm["type"] = "EMERGENCY",
+  ) => {
     if (!selectedScenario || !(previewOverride ?? preview)) {
       return;
     }
 
     setAlertForm({
-      type: "EMERGENCY",
-      titleFR: `Alerte – ${selectedScenario.nameFR}`,
+      type,
+      titleFR: `${type === "TEST" ? "Test" : "Alerte"} – ${selectedScenario.nameFR}`,
       titleEN: selectedScenario.nameEN
-        ? `Alert – ${selectedScenario.nameEN}`
+        ? `${type === "TEST" ? "Test" : "Alert"} – ${selectedScenario.nameEN}`
         : "",
-      messageFR: "",
-      messageEN: "",
+      // Message prérempli, modifiable : en test, la mention est explicite.
+      messageFR:
+        type === "TEST"
+          ? "CECI EST UN TEST de Sentinelle Population. Aucune action n’est requise de votre part."
+          : `Urgence environnementale : ${selectedScenario.nameFR}. Suivez la consigne ci-dessous.`,
+      messageEN:
+        type === "TEST"
+          ? "THIS IS A TEST of Sentinelle Population. No action is required."
+          : selectedScenario.nameEN
+            ? `Environmental emergency: ${selectedScenario.nameEN}. Follow the instruction below.`
+            : "",
       instructionFR: selectedScenario.publicInstructionFR || "",
       instructionEN: selectedScenario.publicInstructionEN || "",
     });
@@ -1351,10 +1430,34 @@ export default function PopulationPage() {
     setAlertComposerOpen(true);
   };
 
-  const prepareInitialFromCockpit = async () => {
-    if (!selectedScenario || activeEvent) return;
+  const [scenarioHint, setScenarioHint] = useState<string | null>(null);
+
+  const prepareInitialFromCockpit = async (
+    type: PopulationAlertDraftForm["type"] = "EMERGENCY",
+  ) => {
+    if (activeEvent) return;
+    if (!selectedScenario) {
+      // Jamais de bouton muet : un seul scénario prêt → choisi d'office,
+      // sinon on amène l'utilisateur au choix du scénario.
+      const ready = scenarios.filter((scenario) => scenario.operational);
+      if (ready.length === 1) {
+        setSelectedScenarioId(ready[0].id);
+        setScenarioHint(
+          `Scénario « ${ready[0].nameFR} » choisi. Cliquez de nouveau pour préparer l’alerte.`,
+        );
+      } else {
+        setScenarioHint(
+          ready.length
+            ? "Choisissez d’abord le scénario qui correspond à la situation."
+            : "Aucun scénario n’est prêt : terminez la mise en service (liste en haut de page).",
+        );
+      }
+      scrollToId("population-scenarios");
+      return;
+    }
+    setScenarioHint(null);
     if (preview) {
-      openAlertComposer();
+      openAlertComposer(undefined, type);
       return;
     }
     setPreviewLoading(true);
@@ -1364,7 +1467,7 @@ export default function PopulationPage() {
         `/client-portal/buildings/${buildingId}/population/scenarios/${selectedScenario.id}/preview`,
       )) as PopulationPreview;
       setPreview(result);
-      openAlertComposer(result);
+      openAlertComposer(result, type);
     } catch (error: any) {
       setPreviewError(
         typeof error?.message === "string"
@@ -1759,7 +1862,7 @@ export default function PopulationPage() {
         const preflight = await loadLivePreflight(createdAlert.id);
         if (!preflight.ready) {
           throw new Error(
-            "Le preflight LIVE a changé. Vérifiez le roster avant de diffuser.",
+            "La vérification avant envoi réel a changé. Revérifiez la liste des destinataires avant de diffuser.",
           );
         }
       }
@@ -1880,6 +1983,7 @@ export default function PopulationPage() {
       await fetchStatus();
 
       setConfigurationMessage("Configuration enregistrée avec succès.");
+      void refreshSetup();
     } catch (error: any) {
       const payload = error?.data || error?.response?.data;
 
@@ -2219,6 +2323,10 @@ export default function PopulationPage() {
           </Link>
         </nav>
 
+        {setup ? (
+          <PopulationSetupCard setup={setup} onAction={handleSetupAction} />
+        ) : null}
+
         {/* Bandeau de commandement */}
         <section
           className={styles.situation}
@@ -2271,9 +2379,11 @@ export default function PopulationPage() {
                 fontWeight: 800,
               }}
             >
-              {isActive
-                ? "Système prêt pour une communication d’urgence"
-                : "Programme Population non actif"}
+              {setup
+                ? setup.headline
+                : isActive
+                  ? "Programme actif"
+                  : "Programme Population non actif"}
             </h2>
 
             <p
@@ -2285,9 +2395,11 @@ export default function PopulationPage() {
                 lineHeight: 1.6,
               }}
             >
-              {isActive
-                ? "Les scénarios, zones d’impact et paramètres de communication du site peuvent être utilisés pour préparer une alerte."
-                : "La configuration doit être complétée et le programme activé avant toute diffusion à la population."}
+              {setup
+                ? setup.detail
+                : isActive
+                  ? "Vérification de la mise en service en cours…"
+                  : "La configuration doit être complétée et le programme activé avant toute diffusion à la population."}
             </p>
           </div>
         </section>
@@ -2408,8 +2520,10 @@ export default function PopulationPage() {
 
         {/* Scénarios RUE */}
         <section
+          id="population-scenarios"
           className={styles.scenarios}
           style={{
+            scrollMarginTop: 80,
             marginBottom: 18,
             padding: "18px 20px",
             backgroundColor: "#FFFFFF",
@@ -2417,6 +2531,22 @@ export default function PopulationPage() {
             borderRadius: 14,
           }}
         >
+          {scenarioHint ? (
+            <div
+              role="status"
+              style={{
+                marginBottom: 12,
+                padding: "9px 12px",
+                borderRadius: 6,
+                backgroundColor: "#FEF5E7",
+                color: "#7E5109",
+                fontSize: 13,
+                fontWeight: 700,
+              }}
+            >
+              {scenarioHint}
+            </div>
+          ) : null}
           <div
             style={{
               display: "flex",
@@ -2643,6 +2773,16 @@ export default function PopulationPage() {
 
         {selectedScenario && (
           <>
+            <div id="population-scenario-review" style={{ scrollMarginTop: 80 }} />
+            <p style={{ margin: "0 0 8px", fontSize: 12, color: "#6C757D" }}>
+              Ici : revue de l’étude, document source et approbation des zones.
+              Pour modifier les données du scénario (substance, distances,
+              zones, consignes) :{" "}
+              <Link href={`/sentinelle/${buildingId}/population/rue`}>
+                Données RUE du site
+              </Link>
+              .
+            </p>
             <DispersionCriticalSummary scenario={selectedScenario} />
             <PopulationScenarioGovernance
               key={
@@ -2664,6 +2804,7 @@ export default function PopulationPage() {
                 scenariosRef.current = response.scenarios;
                 setScenarios(response.scenarios);
                 setPreview(null);
+                void refreshSetup();
               }}
             />
           </>
@@ -3054,11 +3195,11 @@ export default function PopulationPage() {
               role="status"
               aria-live="polite"
             >
-              <strong>MODE {status.deliveryMode}</strong>
+              <strong>{status.deliveryMode === "SANDBOX" ? "MODE TEST" : "ENVOI RÉEL"}</strong>
               <span>
                 {status.deliveryMode === "SANDBOX"
-                  ? "Simulation — aucune communication externe ne sera transmise."
-                  : "Diffusion réelle — les communications admissibles seront transmises aux destinataires."}
+                  ? "Rien n’est envoyé aux citoyens : les alertes sont simulées pour s’exercer. CORO passe en envoi réel à la fin de la mise en service."
+                  : "Les alertes sont réellement envoyées aux personnes inscrites dans la zone approuvée."}
               </span>
             </div>
 
@@ -3071,7 +3212,7 @@ export default function PopulationPage() {
                     ? "Événement déjà en cours"
                     : preview
                       ? "Préparer l’alerte"
-                      : "Calculer la population ciblée"
+                      : "Voir les personnes touchées (sans alerter)"
               }
               detail={
                 resumeAction
@@ -3081,7 +3222,7 @@ export default function PopulationPage() {
                   : activeEvent
                     ? "Utilisez les actions de mise à jour ou de fin d’alerte ci-dessus."
                     : preview && !canPrepare
-                      ? "Permission POPULATION_PREPARE requise"
+                      ? "Permission « Préparer » requise"
                       : preview
                         ? `${preview.population.uniqueTargetCount} personne${
                             preview.population.uniqueTargetCount > 1 ? "s" : ""
@@ -3089,8 +3230,8 @@ export default function PopulationPage() {
                             preview.population.uniqueTargetCount > 1 ? "s" : ""
                           }`
                         : selectedScenario
-                          ? "Analyser les zones d’impact du scénario"
-                          : "Sélectionnez d’abord un scénario RUE"
+                          ? "Calcule les inscrits dans la zone, sans rien envoyer"
+                          : "Choisissez d’abord un scénario"
               }
               primary
               disabled={
@@ -4044,7 +4185,9 @@ export default function PopulationPage() {
 
         {configurationOpen && (
           <section
+            id="population-configuration"
             style={{
+              scrollMarginTop: 80,
               marginBottom: 18,
               padding: "22px 24px",
               backgroundColor: "#FFFFFF",
@@ -4211,6 +4354,7 @@ export default function PopulationPage() {
                 }
               />
 
+              <div id="population-registration-sharing" style={{ scrollMarginTop: 80 }} />
               <PublicPortalSharing
                 publicSlug={configurationForm.publicSlug}
                 registrationEnabled={configurationForm.registrationEnabled}
@@ -4526,7 +4670,7 @@ function PopulationUnifiedRegistry({
     <section className={styles.incidentRegistry} style={{ marginBottom: 18 }}>
       <div className={styles.registryHeader}>
         <div>
-          <p className={styles.registryEyebrow}>PROUVER · AUDIT · REX</p>
+          <p className={styles.registryEyebrow}>Preuves et suivi</p>
           <h2>Historique des événements et communications</h2>
           <p>
             Consultez les événements Population, leurs communications et les
@@ -4790,7 +4934,7 @@ function EventCockpit({
         <div
           className={`${styles.eventMode} ${mode === "LIVE" ? styles.eventModeLive : ""}`}
         >
-          <strong>{mode === "LIVE" ? "DIFFUSION RÉELLE" : "SIMULATION"}</strong>
+          <strong>{mode === "LIVE" ? "ENVOI RÉEL" : "MODE TEST"}</strong>
           <span>
             {mode === "LIVE"
               ? "Communications externes actives"
@@ -4834,7 +4978,7 @@ function EventCockpit({
                 }
                 title={
                   !closeState.permitted
-                    ? "Permission POPULATION_PREPARE requise"
+                    ? "Permission « Préparer » requise"
                     : !closeState.eligible
                       ? "La diffusion de fin d’alerte doit être terminée avant la clôture"
                       : undefined
@@ -5041,13 +5185,24 @@ function EventCockpit({
           )}
         </>
       ) : (
-        <button
-          className={styles.primaryEventAction}
-          disabled={!canPrepare}
-          onClick={onPrepareInitial}
-        >
-          PRÉPARER UNE ALERTE
-        </button>
+        <>
+          <button
+            className={styles.primaryEventAction}
+            disabled={!canPrepare}
+            onClick={onPrepareInitial}
+          >
+            {mode === "LIVE"
+              ? "ALERTER LA POPULATION"
+              : "ALERTER LA POPULATION — MODE TEST"}
+          </button>
+          <p style={{ margin: "8px 0 0", fontSize: 12, color: "#6C757D" }}>
+            1. Choisir le scénario · 2. Vérifier la zone et les personnes
+            touchées · 3. Relire le message · 4. Faire valider et envoyer
+            {mode === "LIVE"
+              ? ""
+              : " — en mode test, rien n’est envoyé aux citoyens."}
+          </p>
+        </>
       )}
     </section>
   );
@@ -5067,13 +5222,13 @@ function LegacyCommunicationNotice({
   return (
     <section className={styles.legacyNotice} aria-live="polite">
       <div>
-        <strong>COMMUNICATION HISTORIQUE ACTIVE</strong>
+        <strong>ANCIENNE ALERTE ENCORE OUVERTE</strong>
         <p>
           {alert.titleFR} · Mode :{" "}
           {alert.deliveryModeSnapshot === "LIVE"
             ? "DIFFUSION RÉELLE"
-            : "SIMULATION"}
-          {" · "}Statut transport :{" "}
+            : "MODE TEST"}
+          {" · "}Envoi :{" "}
           {alert.delivered > 0
             ? "LIVRÉE"
             : alert.sent > 0
@@ -5083,8 +5238,9 @@ function LegacyCommunicationNotice({
                 : "ACTIVE"}
         </p>
         <p>
-          Cette communication a été créée avant le cycle événementiel actuel.
-          Terminer cette communication n’envoie aucun nouveau message.
+          Cette alerte date d’avant le suivi par événement et n’a jamais été
+          terminée. La terminer la range dans l’historique, sans envoyer de
+          message.
         </p>
       </div>
       <button
@@ -5729,7 +5885,7 @@ function IncidentCommunicationEntry({
 
               {isSandbox && (
                 <IncidentDeliveryMetric
-                  label="Supprimées SANDBOX"
+                  label="Non envoyées (mode test)"
                   value={suppressed}
                   success
                 />
@@ -5930,7 +6086,7 @@ function AlertStepIndicator({ currentStep }: { currentStep: number }) {
     "Population",
     "Message",
     "Validation",
-    "Contrôle",
+    "Envoi",
   ];
 
   return (
@@ -6719,8 +6875,8 @@ function AlertDraftWorkspace({
         <strong>MODE {deliveryMode}</strong>
         <div>
           {deliveryMode === "LIVE"
-            ? "Diffusion réelle — les communications admissibles seront transmises aux destinataires."
-            : "Simulation — aucune communication externe ne sera transmise."}
+            ? "Les alertes sont réellement envoyées aux personnes inscrites dans la zone approuvée."
+            : "Rien n’est envoyé aux citoyens : les alertes sont simulées pour s’exercer. CORO passe en envoi réel à la fin de la mise en service."}
         </div>
       </div>
       <StepTitle
@@ -6752,7 +6908,7 @@ function AlertDraftWorkspace({
               : alert.status === "FAILED"
                 ? "Aucune communication n’a été acceptée ou confirmée livrée et aucun traitement n’est encore en attente."
                 : recipientsFrozen
-                  ? "Le roster de diffusion est maintenant immuable. Aucun message n’a encore été envoyé."
+                  ? "La liste des destinataires est figée. Aucun message n’a encore été envoyé."
                   : isApproved
                     ? "L’approbation humaine est enregistrée. Les destinataires doivent maintenant être figés avant toute diffusion."
                     : isReady
@@ -7093,7 +7249,7 @@ function AlertDraftWorkspace({
                 }}
               >
                 La validation humaine est enregistrée. L’étape suivante consiste
-                à matérialiser et figer le roster exact des destinataires.
+                à établir et figer la liste exacte des destinataires.
               </p>
 
               {alert.approvedAt && (
@@ -7121,7 +7277,7 @@ function AlertDraftWorkspace({
             >
               <div data-resume-next-action="freeze-roster">
                 <WorkflowButton
-                  title="Préparer le roster de diffusion"
+                  title="Établir la liste des destinataires"
                   disabled={loading || !canPrepare}
                   onClick={onRequestFreeze}
                   primary
@@ -7277,7 +7433,7 @@ function AlertDraftWorkspace({
                 >
                   {deliveryMode === "LIVE"
                     ? "DIFFUSION RÉELLE — La prochaine action transmettra réellement les communications admissibles."
-                    : "SIMULATION — La prochaine action exécutera la simulation. Aucune communication externe ne sera transmise."}
+                    : "MODE TEST — La prochaine action simule l’envoi. Rien n’est envoyé aux citoyens."}
                 </p>
               </div>
             </div>
@@ -7489,7 +7645,7 @@ function AlertDraftWorkspace({
                   }}
                 >
                   {deliveryMode === "LIVE"
-                    ? "Confirmer la diffusion LIVE ?"
+                    ? "Confirmer l’envoi réel ?"
                     : "Confirmer la simulation ?"}
                 </strong>
 
@@ -7532,8 +7688,8 @@ function AlertDraftWorkspace({
                     )}
                   </strong>{" "}
                   {freezeResult.targeting.deliveryCount === 1
-                    ? "communication matérialisée"
-                    : "communications matérialisées"}
+                    ? "message prêt"
+                    : "messages prêts"}
                   <br />
                   <strong>
                     {freezeResult.targeting.deliverableCount.toLocaleString(
@@ -7692,7 +7848,7 @@ function PopulationDiffusionResult({
       at: alert.approvedAt,
     },
     {
-      label: "Roster figé",
+      label: "Liste figée",
       actorType: alert.frozenByType,
       actorId: alert.frozenById,
       at: alert.recipientsFrozenAt,
@@ -7776,7 +7932,7 @@ function PopulationDiffusionResult({
                 ? "Simulation terminée — aucune communication externe n’a été transmise."
                 : "Au moins une communication a été acceptée par le fournisseur ou confirmée livrée."
               : isSending
-                ? "CORO traite actuellement les communications du roster figé."
+                ? "CORO envoie les messages à la liste figée."
                 : "Aucune communication n’a été acceptée ou confirmée livrée et aucun traitement n’est encore en attente."}
           </p>
 
@@ -7799,7 +7955,7 @@ function PopulationDiffusionResult({
               {sandboxSuppressedCount === 1
                 ? " a été supprimée"
                 : " ont été supprimées"}{" "}
-              du transport externe conformément au mode SANDBOX.
+              de l’envoi : le programme est en mode test.
             </div>
           )}
 
@@ -7834,7 +7990,7 @@ function PopulationDiffusionResult({
               }}
             >
               <FrozenMetric
-                label="Matérialisées"
+                label="Messages prêts"
                 value={deliverySummary.counts.total}
               />
               <FrozenMetric
@@ -7975,7 +8131,7 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
               fontWeight: 900,
             }}
           >
-            Roster de diffusion figé
+            Liste des destinataires figée
           </h3>
 
           <p
@@ -7986,8 +8142,8 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
               lineHeight: 1.5,
             }}
           >
-            Les destinataires et leurs canaux sont maintenant matérialisés pour
-            cette communication.
+            Les destinataires et leurs canaux (SMS, courriel) sont maintenant
+            fixés pour cette alerte.
           </p>
         </div>
       </div>
@@ -8040,18 +8196,18 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
                   communications sont figées en mode simulation. Aucune n’est
                   placée en file de diffusion externe.
                   <br />
-                  Communications matérialisées :{" "}
+                  Messages prêts :{" "}
                   {result.targeting.deliveryCount.toLocaleString("fr-CA")} ·
                   Délivrables :{" "}
                   {result.targeting.deliverableCount.toLocaleString("fr-CA")} ·{" "}
-                  Supprimées SANDBOX :{" "}
+                  Non envoyés (mode test) :{" "}
                   {result.targeting.suppressedCount.toLocaleString("fr-CA")}
                 </>
               ) : (
                 <>
                   Les {result.targeting.deliveryCount.toLocaleString("fr-CA")}{" "}
-                  communications sont matérialisées. Leur état de transport est
-                  celui retourné par le backend.
+                  messages sont prêts. Leur état d’envoi est mis à jour
+                  au fur et à mesure.
                 </>
               )}
             </>
@@ -8059,7 +8215,7 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
             <>
               <strong>Aucune communication à diffuser.</strong>
               <br />
-              Le roster a été figé sans livraison SMS ou courriel.
+              La liste a été figée sans envoi SMS ni courriel.
             </>
           )}
         </div>
@@ -8071,7 +8227,7 @@ function FrozenRecipientsPanel({ result }: { result: PopulationFreezeResult }) {
             fontSize: 8,
           }}
         >
-          Roster figé le{" "}
+          Liste figée le{" "}
           {new Date(result.recipientsFrozenAt).toLocaleString("fr-CA")}
         </div>
       </div>
@@ -8366,364 +8522,5 @@ function PreviewMetric({
         {label}
       </span>
     </div>
-  );
-}
-
-function ConfigurationSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      style={{
-        marginBottom: 20,
-        paddingBottom: 20,
-        borderBottom: "1px solid #F1F3F5",
-      }}
-    >
-      <h3
-        style={{
-          margin: "0 0 13px",
-          color: "#2C3E50",
-          fontSize: 12,
-          fontWeight: 900,
-        }}
-      >
-        {title}
-      </h3>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(280px, 100%), 1fr))",
-          gap: 12,
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function ConfigurationField({
-  label,
-  value,
-  onChange,
-  placeholder = "",
-  required = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  required?: boolean;
-}) {
-  return (
-    <label
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 5,
-      }}
-    >
-      <span
-        style={{
-          color: "#6C757D",
-          fontSize: 10,
-          fontWeight: 800,
-        }}
-      >
-        {label}
-        {required && <span style={{ color: "#C0392B" }}> *</span>}
-      </span>
-
-      <input
-        type="text"
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-        style={{
-          width: "100%",
-          padding: "10px 11px",
-          border: "1px solid #DEE2E6",
-          borderRadius: 8,
-          outline: "none",
-          color: "#2C3E50",
-          backgroundColor: "#FFFFFF",
-          fontSize: 12,
-          boxSizing: "border-box",
-        }}
-      />
-    </label>
-  );
-}
-
-function ConfigurationTextarea({
-  label,
-  value,
-  onChange,
-  required = false,
-  rows = 3,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-  rows?: number;
-}) {
-  return (
-    <label
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 5,
-      }}
-    >
-      <span
-        style={{
-          color: "#6C757D",
-          fontSize: 10,
-          fontWeight: 800,
-        }}
-      >
-        {label}
-        {required && <span style={{ color: "#C0392B" }}> *</span>}
-      </span>
-
-      <textarea
-        value={value}
-        rows={rows}
-        onChange={(event) => onChange(event.target.value)}
-        style={{
-          width: "100%",
-          padding: "10px 11px",
-          resize: "vertical",
-          border: "1px solid #DEE2E6",
-          borderRadius: 8,
-          outline: "none",
-          color: "#2C3E50",
-          backgroundColor: "#FFFFFF",
-          fontFamily: "inherit",
-          fontSize: 12,
-          lineHeight: 1.5,
-          boxSizing: "border-box",
-        }}
-      />
-    </label>
-  );
-}
-
-function ConfigurationToggle({
-  label,
-  detail,
-  checked,
-  onChange,
-}: {
-  label: string;
-  detail: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 14,
-        padding: 13,
-        border: "1px solid #E9ECEF",
-        borderRadius: 9,
-        cursor: "pointer",
-      }}
-    >
-      <span>
-        <span
-          style={{
-            display: "block",
-            marginBottom: 3,
-            color: "#2C3E50",
-            fontSize: 11,
-            fontWeight: 800,
-          }}
-        >
-          {label}
-        </span>
-
-        <span
-          style={{
-            display: "block",
-            color: "#ADB5BD",
-            fontSize: 9,
-            lineHeight: 1.45,
-          }}
-        >
-          {detail}
-        </span>
-      </span>
-
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        style={{
-          width: 17,
-          height: 17,
-          flexShrink: 0,
-          accentColor: "#167D6A",
-          cursor: "pointer",
-        }}
-      />
-    </label>
-  );
-}
-
-function LifecycleButton({
-  title,
-  detail,
-  loading,
-  disabled,
-  onClick,
-  primary = false,
-  warning = false,
-}: {
-  title: string;
-  detail: string;
-  loading: boolean;
-  disabled: boolean;
-  onClick: () => void;
-  primary?: boolean;
-  warning?: boolean;
-}) {
-  const backgroundColor = primary ? "#167D6A" : warning ? "#FEF5E7" : "#F8F9FA";
-
-  const borderColor = primary ? "#167D6A" : warning ? "#F5CBA7" : "#E9ECEF";
-
-  const textColor = primary ? "#FFFFFF" : warning ? "#B9770E" : "#2C3E50";
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        width: "100%",
-        marginBottom: 9,
-        padding: "11px 13px",
-        borderRadius: 9,
-        border: `1px solid ${borderColor}`,
-        backgroundColor,
-        color: textColor,
-        cursor: disabled ? "not-allowed" : "pointer",
-        textAlign: "left",
-        opacity: disabled ? 0.6 : 1,
-      }}
-    >
-      <span
-        style={{
-          display: "block",
-          marginBottom: 2,
-          fontSize: 11,
-          fontWeight: 800,
-        }}
-      >
-        {loading ? "Traitement…" : title}
-      </span>
-
-      <span
-        style={{
-          display: "block",
-          color: primary ? "#CDE5DF" : warning ? "#CA8F3D" : "#ADB5BD",
-          fontSize: 9,
-          lineHeight: 1.45,
-        }}
-      >
-        {detail}
-      </span>
-    </button>
-  );
-}
-
-function ActionButton({
-  icon,
-  title,
-  detail,
-  primary = false,
-  disabled = false,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  detail: string;
-  primary?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      className={styles.actionButton}
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        gap: 11,
-        marginBottom: 9,
-        padding: "12px 13px",
-        borderRadius: 9,
-        border: primary ? "none" : "1px solid #E9ECEF",
-        backgroundColor: disabled ? "#E9ECEF" : primary ? "#167D6A" : "#FFFFFF",
-        color: disabled ? "#6C757D" : primary ? "#FFFFFF" : "#2C3E50",
-        cursor: disabled ? "not-allowed" : "pointer",
-        textAlign: "left",
-        opacity: disabled ? 0.45 : 1,
-      }}
-    >
-      <span
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-        }}
-      >
-        {icon}
-      </span>
-
-      <span style={{ flex: 1 }}>
-        <span
-          style={{
-            display: "block",
-            marginBottom: 2,
-            fontSize: 12,
-            fontWeight: 800,
-          }}
-        >
-          {title}
-        </span>
-
-        <span
-          style={{
-            display: "block",
-            color: disabled ? "#6C757D" : primary ? "#CDE5DF" : "#ADB5BD",
-            fontSize: 10,
-            lineHeight: 1.4,
-          }}
-        >
-          {detail}
-        </span>
-      </span>
-
-      <ChevronRight
-        size={14}
-        color={disabled ? "#6C757D" : primary ? "#FFFFFF" : "#ADB5BD"}
-      />
-    </button>
   );
 }
