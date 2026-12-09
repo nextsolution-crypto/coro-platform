@@ -53,6 +53,7 @@ describe('Platform MFA email', () => {
     const prisma = {
       trustedDevice: { findFirst: jest.fn() },
       platformMfaChallenge: { upsert },
+      organizationSsoConfig: { findFirst: jest.fn().mockResolvedValue(null) },
     } as any;
     const jwtService = { sign: jest.fn() } as any;
     const usersService = { findByEmail: jest.fn().mockResolvedValue(user) } as any;

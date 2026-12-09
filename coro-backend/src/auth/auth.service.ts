@@ -27,10 +27,15 @@ const sha256 = (value: string) =>
  * - compte inexistant ou inactif : compté à part (bruit ou balayage d'adresses);
  * - mauvais mot de passe d'un compte actif : le signal à surveiller.
  */
-export function loginFailureMetric(email: unknown, accountActive: boolean): string {
+export function loginFailureMetric(
+  email: unknown,
+  accountActive: boolean,
+): string {
   const address = typeof email === 'string' ? email.trim().toLowerCase() : '';
   if (/@[^@\s]+\.invalid$/.test(address)) return 'auth.platform.probe';
-  return accountActive ? 'auth.platform.login_failed' : 'auth.platform.login_failed_unknown';
+  return accountActive
+    ? 'auth.platform.login_failed'
+    : 'auth.platform.login_failed_unknown';
 }
 
 @Injectable()
@@ -92,6 +97,7 @@ export class AuthService {
   }
 
   async login(email: string, password: string, trustedToken?: string) {
+    await this.assertPasswordLoginAllowed(email);
     const user = await this.usersService.findByEmail(email);
     if (!user?.isActive || !(await bcrypt.compare(password, user.password))) {
       this.logger.warn('[AUTH] Login rejected.');
@@ -195,8 +201,57 @@ export class AuthService {
     return { ...(await this.issueSession(user)), trusted_token: trustedToken };
   }
 
+  /** Domaine dont l'organisation impose la connexion unique : mot de passe refusé. */
+  private async assertPasswordLoginAllowed(email: string) {
+    const domain = String(email || '')
+      .trim()
+      .toLowerCase()
+      .split('@')[1];
+    if (!domain) return;
+    const enforced = await this.prisma.organizationSsoConfig.findFirst({
+      where: { enabled: true, enforced: true, emailDomains: { has: domain } },
+      select: { providerLabel: true },
+    });
+    if (enforced)
+      throw new UnauthorizedException({
+        message: `Votre organisation se connecte avec ${enforced.providerLabel}.`,
+        code: 'SSO_REQUIRED',
+      });
+  }
+
+  /**
+   * Session ouverte par connexion unique (OIDC) : le fournisseur a authentifié
+   * la personne (et appliqué sa propre MFA). La session CORO ne peut pas durer
+   * au-delà de `sessionHours`, même renouvelée.
+   */
+  async issueSsoSession(user: User, sessionHours: number) {
+    PlatformMonitor.count(
+      'auth.platform.sso_session',
+      1,
+      user.organizationId ?? '',
+    );
+    const absolute = new Date(Date.now() + sessionHours * 60 * 60 * 1000);
+    const refreshToken = await this.generateRefreshToken(
+      user.id,
+      user.authVersion,
+      this.prisma,
+      absolute,
+    );
+    return {
+      access_token: this.jwtService.sign(this.payload(user), {
+        expiresIn: '15m',
+      }),
+      refresh_token: refreshToken,
+      user: this.publicUser(user),
+    };
+  }
+
   private async issueSession(user: User) {
-    PlatformMonitor.count('auth.platform.session', 1, user.organizationId ?? '');
+    PlatformMonitor.count(
+      'auth.platform.session',
+      1,
+      user.organizationId ?? '',
+    );
     const refreshToken = await this.generateRefreshToken(
       user.id,
       user.authVersion,
@@ -214,14 +269,20 @@ export class AuthService {
     userId: string,
     authVersion: number,
     tx: Pick<PrismaService, 'refreshToken'> = this.prisma,
+    absoluteExpiresAt: Date | null = null,
   ) {
     const token = crypto.randomBytes(40).toString('hex');
+    const ninetyDays = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
     await tx.refreshToken.create({
       data: {
         tokenDigest: sha256(token),
         userId,
         authVersion,
-        expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+        expiresAt:
+          absoluteExpiresAt && absoluteExpiresAt < ninetyDays
+            ? absoluteExpiresAt
+            : ninetyDays,
+        absoluteExpiresAt,
       },
     });
     return token;
@@ -251,6 +312,7 @@ export class AuthService {
         record.userId,
         record.user.authVersion,
         tx,
+        record.absoluteExpiresAt,
       );
     });
     return {
