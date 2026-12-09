@@ -6,6 +6,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { offlineEventFields } from './presence-offline';
 import { PrismaService } from '../prisma/prisma.service';
 import { floorKey } from './fire-alarm-zones';
 import { INCIDENT_LABELS } from './incident-labels';
@@ -111,6 +112,20 @@ export class OccupancyService {
 
     await this.validateKioskToken(buildingId, kioskToken);
 
+    // Mode dégradé : un pointage pris hors ligne arrive avec son identifiant
+    // et son heure réelle. Renvoyé deux fois, il n'est enregistré qu'une fois.
+    const offline = offlineEventFields(body, new Date());
+    if (offline.clientEventId) {
+      const existing = await this.prisma.occupancyRecord.findUnique({
+        where: { clientEventId: offline.clientEventId },
+        select: { id: true, type: true, checkedInAt: true, buildingId: true },
+      });
+      if (existing) {
+        if (existing.buildingId !== buildingId) throw new ConflictException('Pointage déjà transmis');
+        return { id: existing.id, type: existing.type, checkedInAt: existing.checkedInAt };
+      }
+    }
+
     const building = await this.prisma.building.findUnique({
       where: { id: buildingId },
       select: { organizationId: true },
@@ -121,6 +136,13 @@ export class OccupancyService {
       data: {
         buildingId,
         organizationId: building.organizationId,
+        ...(offline.clientEventId
+          ? {
+              clientEventId: offline.clientEventId,
+              recordedOffline: offline.recordedOffline,
+              checkedInAt: offline.occurredAt,
+            }
+          : {}),
         type: body.type,
         status: 'IN',
         firstName,
@@ -161,15 +183,20 @@ export class OccupancyService {
         'Les employés enregistrés sortent avec leur code QR et leur NIP.',
       );
     }
+    const offline = offlineEventFields(body, new Date());
     const updated = await this.prisma.occupancyRecord.updateMany({
       where: { id: record.id, status: 'IN', employeeId: null },
       data: {
         status: 'OUT',
-        checkedOutAt: new Date(),
-        checkoutSource: 'KIOSK_MANUAL',
+        checkedOutAt: offline.clientEventId ? offline.occurredAt : new Date(),
+        checkoutSource: offline.recordedOffline ? 'KIOSK_MANUAL_OFFLINE' : 'KIOSK_MANUAL',
       },
     });
-    if (updated.count !== 1) throw new NotFoundException('Présence active introuvable');
+    if (updated.count !== 1) {
+      // Sortie renvoyée après une coupure : déjà faite, rien à refaire.
+      if (offline.clientEventId && record.status === 'OUT') return { id: record.id, status: 'OUT' };
+      throw new NotFoundException('Présence active introuvable');
+    }
     return { id: record.id, status: 'OUT' };
   }
 

@@ -7733,6 +7733,11 @@ model OccupancyRecord {
   checkoutSource String?
   organizationId String
   createdAt      DateTime        @default(now())
+  /// Identifiant unique fourni par la borne : un pointage renvoyé après une
+  /// coupure réseau n'est jamais enregistré deux fois.
+  clientEventId  String?         @unique
+  /// Pointage pris par la borne hors ligne puis transmis au retour du réseau.
+  recordedOffline Boolean        @default(false)
 
   evacuationCheckins EvacuationCheckIn[]
   employee           BuildingEmployee?   @relation("EmployeeRecords", fields: [employeeId], references: [id])
@@ -7912,6 +7917,8 @@ model PresenceSession {
   idempotencyKey       String?               @unique
   occupancyRecordId    String?
   failedAttempts       Int                   @default(0)
+  /// QR fabriqué par la borne hors ligne (mode dégradé), vérifié par signature.
+  issuedOffline        Boolean               @default(false)
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 

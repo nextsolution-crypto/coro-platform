@@ -1,5 +1,6 @@
 import { HttpException, UnauthorizedException } from '@nestjs/common';
 import { PresenceFlowService } from './presence-flow.service';
+import { buildOfflineChallenge, offlineDisplayKey } from './presence-offline';
 
 describe('PresenceFlowService', () => {
   const future = new Date(Date.now() + 60_000);
@@ -198,5 +199,63 @@ describe('PresenceFlowService', () => {
     const where = prisma.presenceSession.aggregate.mock.calls[0][0].where;
     expect(where.buildingId).toBe('building-a');
     expect(Date.now() - where.createdAt.gte.getTime()).toBeGreaterThanOrEqual(15 * 60_000 - 1000);
+  });
+  describe('QR fabriqué par la borne hors ligne', () => {
+    const display = {
+      id: '11111111-2222-3333-4444-555555555555',
+      buildingId: 'building-a',
+      organizationId: 'org-a',
+      label: 'Entrée Est',
+      publicToken: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+    };
+    const signed = (at = Date.now(), publicToken = display.publicToken) =>
+      buildOfflineChallenge(offlineDisplayKey(display.id, publicToken)!, display.id, at, 'AbCdEfGhIjKlMnOpQrSt');
+
+    beforeEach(() => {
+      prisma.presenceKioskDisplay.findFirst.mockResolvedValue(display);
+      prisma.presenceSession.create.mockResolvedValue({ id: 'session-offline' });
+      prisma.presenceSession.findUnique.mockResolvedValue({
+        id: 'session-offline',
+        buildingId: 'building-a',
+        transactionExpiresAt: future,
+        entryLabel: 'Entrée Est',
+        issuedOffline: true,
+        building: { name: 'Édifice QA' },
+      });
+    });
+
+    it('donne la clé de l’écran avec chaque QR en ligne', async () => {
+      prisma.presenceSession.updateMany.mockResolvedValue({ count: 0 });
+      prisma.presenceSession.create.mockResolvedValue({ id: 'session-a' });
+      const result = await service.issueChallenge('display-public-token');
+      expect(result.offline).toEqual({ displayRef: display.id, key: offlineDisplayKey(display.id, display.publicToken) });
+      expect(result.serverTime).toBeDefined();
+    });
+
+    it('ouvre une transaction marquée hors ligne pour un QR valide', async () => {
+      const result = await service.startOffline(signed());
+      expect(result.sessionId).toBe('session-offline');
+      expect(result.issuedOffline).toBe(true);
+      expect(prisma.presenceSession.create.mock.calls[0][0].data).toEqual(
+        expect.objectContaining({ status: 'STARTED', issuedOffline: true, kioskTokenId: display.id }),
+      );
+    });
+
+    it('refuse un QR déjà utilisé', async () => {
+      prisma.presenceSession.create.mockRejectedValue({ code: 'P2002' });
+      await expect(service.startOffline(signed())).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('refuse un QR signé avant la régénération de la borne', async () => {
+      await expect(service.startOffline(signed(Date.now(), 'old-token'))).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.presenceSession.create).not.toHaveBeenCalled();
+    });
+
+    it('refuse un QR trop ancien et une borne désactivée', async () => {
+      await expect(service.startOffline(signed(Date.now() - 10 * 60_000))).rejects.toBeInstanceOf(UnauthorizedException);
+      prisma.presenceKioskDisplay.findFirst.mockResolvedValue(null);
+      await expect(service.startOffline(signed())).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.presenceSession.create).not.toHaveBeenCalled();
+    });
   });
 });

@@ -50,3 +50,25 @@ test('legacy static PIN mutation is closed and PostgreSQL enforces one open pres
   assert.match(migration, /OccupancyRecord_one_open_employee_idx/);
   assert.match(migration, /WHERE "employeeId" IS NOT NULL AND "status" = 'IN'/);
 });
+
+const offlineKiosk = await readFile(new URL('../kiosk/offline-kiosk.ts', import.meta.url), 'utf8');
+
+test('offline mode: the kiosk signs its own QR without ever exposing its token', () => {
+  assert.match(kiosk, /loadOfflineMaterial\(kioskToken\)/);
+  assert.match(kiosk, /saveOfflineMaterial\(kioskToken, challenge\.offline/);
+  // A kiosk refused by the server (regenerated, disabled) must not sign.
+  assert.match(kiosk, /refused \? null : loadOfflineMaterial/);
+  assert.match(offlineKiosk, /\/presence\/offline\?c=/);
+  assert.doesNotMatch(offlineKiosk, /kioskToken\}\?c=|c=\$\{kioskToken/);
+  assert.match(presence, /presence\/session\/start-offline/);
+  assert.match(controller, /presence\/session\/start-offline/);
+});
+
+test('offline mode: queued check-ins keep their time and cannot be duplicated', () => {
+  assert.match(offlineKiosk, /clientEventId: event\.clientEventId/);
+  assert.match(offlineKiosk, /occurredAt: event\.occurredAt/);
+  assert.match(offlineKiosk, /recordedOffline: true/);
+  assert.match(kiosk, /enqueueEvent\(token, 'CHECKIN', payload\)/);
+  assert.match(kiosk, /pointages? en attente|pointage\$\{pendingCount/);
+});
+

@@ -11,6 +11,12 @@ import {
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValidPinFormat, pinDigest } from './sentinelle-pin';
+import {
+  isOfflineSignatureValid,
+  isWithinOfflineWindow,
+  offlineDisplayKey,
+  parseOfflineChallenge,
+} from './presence-offline';
 
 const CHALLENGE_TTL_MS = 45_000;
 const TRANSACTION_TTL_MS = 5 * 60_000;
@@ -78,12 +84,64 @@ export class PresenceFlowService {
       },
       select: { id: true },
     });
+    // Clé du mode dégradé : la borne la garde pour signer ses QR si son
+    // réseau tombe. Même portée que le jeton de l'écran qui l'obtient.
+    const offlineKey = offlineDisplayKey(display.id, display.publicToken);
     return {
       sessionId: session.id,
       challenge,
       challengeExpiresAt,
       rotationSeconds: 30,
+      serverTime: now.toISOString(),
+      offline: offlineKey ? { displayRef: display.id, key: offlineKey } : null,
     };
+  }
+
+  // QR fabriqué par la borne hors ligne, présenté par un téléphone qui a du
+  // réseau. Crée directement une transaction démarrée.
+  async startOffline(challenge: string, deviceToken?: string) {
+    const parsed = parseOfflineChallenge(challenge);
+    if (!parsed) throw new BadRequestException('QR incomplet');
+    const now = new Date();
+    const display = await this.resolveDisplayByRef(parsed.displayRef);
+    const key = display ? offlineDisplayKey(display.id, display.publicToken) : null;
+    if (
+      !display ||
+      !key ||
+      !isOfflineSignatureValid(key, parsed) ||
+      !isWithinOfflineWindow(parsed.issuedAt, now.getTime())
+    ) {
+      throw new UnauthorizedException('Ce QR est expiré ou a déjà été utilisé');
+    }
+    let sessionId: string;
+    try {
+      const created = await this.prisma.presenceSession.create({
+        data: {
+          buildingId: display.buildingId,
+          organizationId: display.organizationId,
+          kioskTokenId: display.id,
+          entryLabel: display.label,
+          challengeHash: digest(challenge),
+          challengeExpiresAt: now,
+          transactionExpiresAt: new Date(now.getTime() + TRANSACTION_TTL_MS),
+          status: 'STARTED',
+          startedAt: now,
+          issuedOffline: true,
+        },
+        select: { id: true },
+      });
+      sessionId = created.id;
+    } catch (error: any) {
+      // Empreinte déjà vue : le QR a déjà servi.
+      if (error?.code === 'P2002') {
+        throw new UnauthorizedException('Ce QR est expiré ou a déjà été utilisé');
+      }
+      throw error;
+    }
+    this.logger.log(
+      `[SENTINELLE] QR hors ligne accepté (bâtiment ${display.buildingId}, écran ${display.id}).`,
+    );
+    return this.openStartedSession(sessionId, now, deviceToken);
   }
 
   async start(sessionId: string, challenge: string, deviceToken?: string) {
@@ -101,7 +159,10 @@ export class PresenceFlowService {
     if (claimed.count !== 1) {
       throw new UnauthorizedException('Ce QR est expiré ou a déjà été utilisé');
     }
+    return this.openStartedSession(sessionId, now, deviceToken);
+  }
 
+  private async openStartedSession(sessionId: string, now: Date, deviceToken?: string) {
     const session = await this.prisma.presenceSession.findUnique({
       where: { id: sessionId },
       include: { building: { select: { name: true } } },
@@ -154,6 +215,7 @@ export class PresenceFlowService {
       buildingName: session.building.name,
       entryLabel: session.entryLabel,
       transactionExpiresAt: session.transactionExpiresAt,
+      issuedOffline: session.issuedOffline === true,
       recognized,
     };
   }
@@ -381,7 +443,28 @@ export class PresenceFlowService {
       buildingId: legacy.buildingId,
       organizationId: legacy.building.organizationId,
       label: 'Entrée principale',
+      publicToken: legacy.token,
     };
+  }
+
+  private async resolveDisplayByRef(displayRef: string) {
+    if (displayRef.startsWith('legacy:')) {
+      const legacy = await this.prisma.buildingKioskToken.findFirst({
+        where: { id: displayRef.slice('legacy:'.length), isActive: true },
+        include: { building: { select: { organizationId: true } } },
+      });
+      if (!legacy) return null;
+      return {
+        id: displayRef,
+        buildingId: legacy.buildingId,
+        organizationId: legacy.building.organizationId,
+        label: 'Entrée principale',
+        publicToken: legacy.token,
+      };
+    }
+    return this.prisma.presenceKioskDisplay.findFirst({
+      where: { id: displayRef, isActive: true },
+    });
   }
 
   private async resolveAction(employeeId: string): Promise<'CHECK_IN' | 'CHECK_OUT'> {

@@ -10,8 +10,11 @@ type View = 'starting' | 'pin' | 'confirm' | 'submitting' | 'done' | 'error';
 export default function PresencePage() {
   const params = useParams();
   const search = useSearchParams();
-  const sessionId = params.kioskToken as string;
+  const routeParam = params.kioskToken as string;
+  // QR fabriqué par la borne hors ligne : /presence/offline?c=…
+  const offlineChallenge = routeParam === 'offline' ? search.get('c') || '' : '';
   const challenge = search.get('challenge') || '';
+  const [sessionId, setSessionId] = useState(routeParam === 'offline' ? '' : routeParam);
   const started = useRef(false);
   const [view, setView] = useState<View>('starting');
   const [pin, setPin] = useState('');
@@ -28,15 +31,22 @@ export default function PresencePage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void fetch(`${API_URL}/occupancy/presence/session/start`, {
+    const startUrl = offlineChallenge
+      ? `${API_URL}/occupancy/presence/session/start-offline`
+      : `${API_URL}/occupancy/presence/session/start`;
+    const startBody = offlineChallenge
+      ? { challenge: offlineChallenge }
+      : { sessionId, challenge };
+    void fetch(startUrl, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId, challenge }),
+      body: JSON.stringify(startBody),
     })
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'QR expiré');
+        if (data.sessionId) setSessionId(data.sessionId);
         setContext({
           buildingName: data.buildingName,
           entryLabel: data.entryLabel || 'Entrée principale',
@@ -54,7 +64,9 @@ export default function PresencePage() {
         setError(cause instanceof Error ? cause.message : 'Impossible de démarrer');
         setView('error');
       });
-  }, [challenge, sessionId]);
+    // Démarrage unique : sessionId n'est mis à jour qu'après la réponse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [challenge, offlineChallenge, routeParam]);
 
   const identify = async (value: string) => {
     setView('starting');

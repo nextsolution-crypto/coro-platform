@@ -41,6 +41,16 @@ export class OccupancyEmployeesController {
     );
   }
 
+  // QR fabriqué par la borne hors ligne (mode dégradé Sentinelle).
+  @Throttle({ short: { ttl: 60_000, limit: 20 } })
+  @Post('presence/session/start-offline')
+  startOfflinePresenceSession(@Body() body: any, @Request() req: any) {
+    return this.presenceFlow.startOffline(
+      body.challenge,
+      this.readCookie(req, 'coro_presence_device'),
+    );
+  }
+
   // NIP : 10 essais par minute et par adresse, en plus de la limite par
   // bâtiment appliquée dans PresenceFlowService (audit M5-02).
   @Throttle({ short: { ttl: 60_000, limit: 10 } })
