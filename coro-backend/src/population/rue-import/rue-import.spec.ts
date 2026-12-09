@@ -113,7 +113,7 @@ describe('RueImportService.apply', () => {
     const { rue, service } = setup();
     const out = await service.apply('b', 'org', 'imp', ['z1'], { type: 'CLIENT_USER', id: 'u' });
     expect(rue.addZone).not.toHaveBeenCalled();
-    expect(out.results).toEqual([{ id: 'z1', status: 'SKIPPED', reason: 'Scénario non appliqué : cochez aussi le scénario' }]);
+    expect(out.results).toEqual([{ id: 'z1', status: 'SKIPPED', reason: 'Scénario absent du site : cochez aussi le scénario' }]);
   });
 
   it('refuse une sélection vide', async () => {
