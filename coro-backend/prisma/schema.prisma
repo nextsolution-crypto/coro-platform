@@ -7789,9 +7789,37 @@ model EvacuationCheckIn {
   reportedToFireAt  DateTime?
   checkedAt         DateTime?
   checkedBy         String?
+  /// Point de rassemblement où la personne a été confirmée (lot 2, déc. 2026).
+  assemblyPointId   String?
+  /// Empreinte du lien personnel « Je suis en sécurité » envoyé à la personne.
+  selfTokenHash     String?         @unique
   createdAt         DateTime        @default(now())
 
   events EvacuationAccountabilityEvent[]
+
+  @@index([assemblyPointId])
+}
+
+// Point de rassemblement d'un bâtiment (Sentinelle, lot 2, déc. 2026) :
+// étages rattachés et QR affiché au point, scanné par chacun pour se
+// déclarer en sécurité pendant une évacuation.
+model AssemblyPoint {
+  id             String   @id @default(uuid())
+  buildingId     String
+  organizationId String
+  name           String
+  location       String?
+  /// Étages dont les occupants se rendent à ce point.
+  floors         String[] @default([])
+  /// Jeton du QR affiché au point ; régénérable.
+  publicToken    String   @unique @default(uuid())
+  isActive       Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([buildingId, isActive])
+  @@index([organizationId])
 }
 
 enum EvacuationAccountabilityStatus {

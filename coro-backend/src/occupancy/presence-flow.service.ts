@@ -390,6 +390,67 @@ export class PresenceFlowService {
     return this.completedResponse(result, deviceToken);
   }
 
+  /**
+   * Reconnaît un employé du bâtiment hors de la borne (point de
+   * rassemblement) : téléphone déjà reconnu, sinon NIP. Un NIP faux compte
+   * dans le blocage anti-essais du bâtiment, comme à la borne.
+   */
+  async identifyEmployeeForBuilding(
+    building: { id: string; organizationId: string },
+    credentials: { deviceToken?: string; pin?: string },
+    context: { label: string; kioskRef: string },
+  ): Promise<{ id: string; firstName: string; lastName: string } | null> {
+    const now = new Date();
+    if (credentials.deviceToken) {
+      const device = await this.prisma.presenceDeviceSession.findFirst({
+        where: {
+          tokenHash: digest(credentials.deviceToken),
+          buildingId: building.id,
+          revokedAt: null,
+          expiresAt: { gt: now },
+          employee: { isActive: true },
+        },
+        include: { employee: true },
+      });
+      if (device) {
+        await this.prisma.presenceDeviceSession
+          .update({ where: { id: device.id }, data: { lastUsedAt: now } })
+          .catch(() => undefined);
+        return { id: device.employee.id, firstName: device.employee.firstName, lastName: device.employee.lastName };
+      }
+    }
+    if (credentials.pin === undefined) return null;
+    if (!isValidPinFormat(credentials.pin)) throw new BadRequestException('NIP invalide');
+    await this.assertBuildingPinNotLocked(building.id, now);
+    const hashed = pinDigest(building.id, credentials.pin);
+    const employee = await this.prisma.buildingEmployee.findFirst({
+      where: {
+        buildingId: building.id,
+        organizationId: building.organizationId,
+        isActive: true,
+        OR: hashed ? [{ pinHash: hashed }, { pin: credentials.pin, pinHash: null }] : [{ pin: credentials.pin }],
+      },
+    });
+    if (!employee) {
+      // Trace de l'échec : alimente le blocage anti-essais du bâtiment.
+      await this.prisma.presenceSession.create({
+        data: {
+          buildingId: building.id,
+          organizationId: building.organizationId,
+          kioskTokenId: context.kioskRef,
+          entryLabel: context.label,
+          challengeHash: digest(`pin-failure:${randomBytes(16).toString('hex')}`),
+          challengeExpiresAt: now,
+          transactionExpiresAt: now,
+          status: 'EXPIRED',
+          failedAttempts: 1,
+        },
+      });
+      throw new UnauthorizedException('NIP invalide');
+    }
+    return { id: employee.id, firstName: employee.firstName, lastName: employee.lastName };
+  }
+
   // ── Panne totale : pointage employé sur la borne ─────────────────────────
   //
   // Sans aucun réseau, l'employé choisit son nom sur la borne, indique

@@ -18,6 +18,7 @@ import type { Response } from 'express';
 import { OccupancyEmployeesService } from './occupancy-employees.service';
 import { PresenceFlowService } from './presence-flow.service';
 import { KioskHealthService } from './kiosk-health.service';
+import { AssemblyPointService } from './assembly-point.service';
 import { OperationalContinuityAccess } from '../auth/organization-access.decorator';
 
 @Controller('occupancy')
@@ -27,6 +28,7 @@ export class OccupancyEmployeesController {
     private readonly service: OccupancyEmployeesService,
     private readonly presenceFlow: PresenceFlowService,
     private readonly kioskHealth: KioskHealthService,
+    private readonly assemblyPoints: AssemblyPointService,
   ) {}
 
   @Get('presence/challenge/:displayToken')
@@ -73,6 +75,33 @@ export class OccupancyEmployeesController {
   @Post('kiosk/offline-presence')
   recordKioskOfflinePresence(@Body() body: any) {
     return this.presenceFlow.recordOfflineKioskPresence(body);
+  }
+
+  // Point de rassemblement (lot 2) : le QR affiché au point est scanné par
+  // chacun. Sous /presence pour recevoir le cookie du téléphone reconnu.
+  @Throttle({ short: { ttl: 60_000, limit: 30 } })
+  @Get('presence/assembly/:token')
+  getAssemblyPoint(@Param('token') token: string, @Request() req: any) {
+    return this.assemblyPoints.publicPointInfo(token, this.readCookie(req, 'coro_presence_device'));
+  }
+
+  @Throttle({ short: { ttl: 60_000, limit: 10 } })
+  @Post('presence/assembly/:token/confirm')
+  confirmAtAssemblyPoint(@Param('token') token: string, @Body() body: any, @Request() req: any) {
+    return this.assemblyPoints.confirmAtPoint(token, body, this.readCookie(req, 'coro_presence_device'));
+  }
+
+  // Lien personnel reçu par SMS ou courriel pendant une évacuation.
+  @Throttle({ short: { ttl: 60_000, limit: 30 } })
+  @Get('evacuation-self/:token')
+  getEvacuationSelfLink(@Param('token') token: string) {
+    return this.assemblyPoints.selfLinkInfo(token);
+  }
+
+  @Throttle({ short: { ttl: 60_000, limit: 20 } })
+  @Post('evacuation-self/:token')
+  confirmEvacuationSelfLink(@Param('token') token: string, @Body() body: any) {
+    return this.assemblyPoints.confirmSelfLink(token, body);
   }
 
   // NIP : 10 essais par minute et par adresse, en plus de la limite par
