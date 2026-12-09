@@ -563,6 +563,17 @@ export class TimeComparisonService {
       select: { id: true },
     });
     if (!project) throw new NotFoundException('Projet introuvable.');
+    // Minimisation (Loi 25) : le temps actif n'est noté que sur un projet
+    // désigné pour une mesure en cours, jamais sur les autres projets.
+    const measured = await this.prisma.timeComparison.findFirst({
+      where: {
+        organizationId: actor.organizationId,
+        coroProjectId: projectId,
+        status: 'OPEN',
+      },
+      select: { id: true },
+    });
+    if (!measured) return { ok: true, measured: false };
     const minute = new Date();
     minute.setUTCSeconds(0, 0);
     await this.prisma.projectActiveMinute.createMany({
@@ -579,6 +590,6 @@ export class TimeComparisonService {
       ],
       skipDuplicates: true,
     });
-    return { ok: true };
+    return { ok: true, measured: true };
   }
 }

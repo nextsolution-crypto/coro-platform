@@ -149,6 +149,15 @@ describe('Mesure du pilote — gain de temps CORO vs méthode habituelle', () =>
   });
 
   it('crée la mesure et propose un classement des tâches Zoho', async () => {
+    // Avant la mesure, le temps actif n'est pas noté (minimisation).
+    await expect(
+      service.recordActiveMinute(advisor, id('project'), 'editor'),
+    ).resolves.toEqual({ ok: true, measured: false });
+    expect(
+      await prisma.projectActiveMinute.count({
+        where: { projectId: id('project') },
+      }),
+    ).toBe(0);
     const comparison = await service.create(id('org'), admin, {
       label: 'Mandat type A',
       coroProjectId: id('project'),
@@ -222,6 +231,9 @@ describe('Mesure du pilote — gain de temps CORO vs méthode habituelle', () =>
       'Mandat type A',
     );
     expect(frozen.status).toBe('FROZEN');
+    await expect(
+      service.recordActiveMinute(advisor, id('project'), 'editor'),
+    ).resolves.toEqual({ ok: true, measured: false });
     expect(frozen.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(JSON.stringify(frozen.frozenReport)).not.toContain('Client réel');
     await expect(
