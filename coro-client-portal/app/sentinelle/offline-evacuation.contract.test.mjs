@@ -27,3 +27,26 @@ test('unverified kiosk check-ins are visible to the team and on paper', () => {
   assert.match(printList, /escapeHtml/);
   assert.match(printList, /lang="en"/);
 });
+
+const kioskHealth = await readFile(new URL('../kiosk/kiosk-health.ts', import.meta.url), 'utf8');
+const kioskPage = await readFile(new URL('../kiosk/[token]/page.tsx', import.meta.url), 'utf8');
+const healthCard = await readFile(new URL('./KioskHealthCard.tsx', import.meta.url), 'utf8');
+
+test('the kiosk keeps its own journal and reports it every minute', () => {
+  for (const type of ['STARTED', 'NETWORK_LOST', 'NETWORK_RESTORED', 'POWER_UNPLUGGED', 'POWER_PLUGGED', 'BATTERY_LOW']) {
+    assert.match(kioskHealth, new RegExp(`'${type}'`));
+  }
+  assert.match(kioskHealth, /occupancy\/kiosk\/heartbeat/);
+  assert.match(kioskHealth, /HEARTBEAT_MS = 60_000/);
+  // Only what was sent is removed from the journal.
+  assert.match(kioskHealth, /!sentIds\.has\(event\.id\)/);
+  assert.match(kioskPage, /startKioskHealth\(API_URL, token/);
+  assert.match(kioskPage, /stopHealth\(\)/);
+  assert.match(kioskPage, /recordKioskEvent\(token, 'QUEUE_FLUSHED'/);
+});
+
+test('the register shows the kiosk status and journal', () => {
+  assert.match(register, /<KioskHealthCard buildingId=\{buildingId\} \/>/);
+  assert.match(healthCard, /sentinelle\/kiosk-health/);
+  assert.match(healthCard, /Débranchée depuis/);
+});

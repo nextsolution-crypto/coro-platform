@@ -17,6 +17,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { OccupancyEmployeesService } from './occupancy-employees.service';
 import { PresenceFlowService } from './presence-flow.service';
+import { KioskHealthService } from './kiosk-health.service';
 import { OperationalContinuityAccess } from '../auth/organization-access.decorator';
 
 @Controller('occupancy')
@@ -25,6 +26,7 @@ export class OccupancyEmployeesController {
   constructor(
     private readonly service: OccupancyEmployeesService,
     private readonly presenceFlow: PresenceFlowService,
+    private readonly kioskHealth: KioskHealthService,
   ) {}
 
   @Get('presence/challenge/:displayToken')
@@ -49,6 +51,14 @@ export class OccupancyEmployeesController {
       body.challenge,
       this.readCookie(req, 'coro_presence_device'),
     );
+  }
+
+  // Signe de vie de la borne : état (batterie, alimentation, pointages en
+  // attente) et journal noté par la borne (démarrage, réseau, alimentation).
+  @Throttle({ short: { ttl: 60_000, limit: 12 } })
+  @Post('kiosk/heartbeat')
+  recordKioskHeartbeat(@Body() body: any) {
+    return this.kioskHealth.recordHeartbeat(body);
   }
 
   // Panne totale : liste gardée par la borne et pointages employés transmis

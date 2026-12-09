@@ -432,27 +432,32 @@ export class EmailService {
     );
   }
 
-  /** Borne Sentinelle sans signal (mode dégradé) : responsable du bâtiment et équipe de sécurité. */
-  async sendSentinelleKioskOffline(data: {
+  /** État d'une borne Sentinelle (hors ligne, rétablie, débranchée, batterie) : responsable du bâtiment et équipe de sécurité. */
+  async sendSentinelleKioskStatus(data: {
     toEmail: string;
     toName: string;
     buildingName: string;
-    lastSeen: string;
-    offlineMinutes: number;
+    kind: 'ALERT' | 'OK';
+    titleFr: string;
+    titleEn: string;
+    messageFr: string;
+    messageEn: string;
   }) {
     const esc = (value: string) =>
       value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
-    const subject = `Borne Sentinelle hors ligne — ${data.buildingName} / Sentinelle kiosk offline`;
+    const color = data.kind === 'OK' ? '#1E8449' : '#C0392B';
+    const subject = `${data.titleFr} — ${data.buildingName} / ${data.titleEn}`;
     const htmlContent = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"></head>
 <body style="margin:0;padding:0;background:#F8F9FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="max-width:600px;margin:40px auto;background:#FFFFFF;border-radius:6px;overflow:hidden;border:1px solid #E9ECEF;">
     <div style="background:#2C3E50;padding:28px 32px;font-size:28px;font-weight:900;color:#FFFFFF;">CO<span style="color:#C0392B;">RO</span></div>
     <div style="padding:32px;">
-      <p style="font-size:20px;font-weight:700;color:#C0392B;">Borne Sentinelle hors ligne / Sentinelle kiosk offline</p>
+      <p style="font-size:20px;font-weight:700;color:${color};">${esc(data.titleFr)} / ${esc(data.titleEn)}</p>
       <p style="font-size:15px;color:#6C757D;">Bonjour ${esc(data.toName)},</p>
-      <p style="font-size:15px;color:#6C757D;">Au bâtiment <strong>${esc(data.buildingName)}</strong>, la borne de pointage Sentinelle n’a envoyé aucun signal depuis plus de ${data.offlineMinutes} minutes (dernier signal : ${esc(data.lastSeen)}). Si elle est restée allumée, elle garde les pointages et les enverra au retour du réseau ; sinon le registre d’occupation n’est plus à jour. Vérifiez l’alimentation et le réseau de la borne, et gardez une liste des présents imprimée à portée de main.</p>
-      <p style="font-size:15px;color:#6C757D;">At <strong>${esc(data.buildingName)}</strong>, the Sentinelle check-in kiosk has not reported for more than ${data.offlineMinutes} minutes (last signal: ${esc(data.lastSeen)}). If it is still powered on, it keeps check-ins and will send them when the network returns; otherwise the occupancy register is no longer up to date. Check the kiosk's power and network, and keep a printed list of occupants at hand.</p>
+      <p style="font-size:15px;color:#6C757D;">Bâtiment <strong>${esc(data.buildingName)}</strong> — ${esc(data.messageFr)}</p>
+      <p lang="en" style="font-size:15px;color:#6C757D;">Building <strong>${esc(data.buildingName)}</strong> — ${esc(data.messageEn)}</p>
+      <p style="font-size:13px;color:#ADB5BD;">Le journal de la borne est consultable dans le portail CORO, page du registre d’occupation. / The kiosk log is available in the CORO portal, occupancy register page.</p>
     </div>
     <div style="background:#F8F9FA;padding:20px 32px;text-align:center;font-size:13px;color:#ADB5BD;border-top:1px solid #E9ECEF;">© 2026 CORO — getcoro.io</div>
   </div>
@@ -461,7 +466,7 @@ export class EmailService {
       { email: data.toEmail, name: data.toName },
       subject,
       htmlContent,
-      'SENTINELLE_KIOSK_OFFLINE',
+      'SENTINELLE_KIOSK_STATUS',
     );
   }
 

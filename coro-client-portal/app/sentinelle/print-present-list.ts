@@ -15,9 +15,20 @@ const escapeHtml = (value: unknown) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const floorKey = (r: any) => String(r.floor ?? '').trim();
+type PresentRecord = {
+  firstName?: string | null;
+  lastName?: string | null;
+  type?: string | null;
+  floor?: string | null;
+  company?: string | null;
+  checkedInAt?: string | null;
+  identityUnverified?: boolean | null;
+  recordedOffline?: boolean | null;
+};
 
-export function buildPresentListHtml(records: any[], title: string, printedAt: Date = new Date()): string {
+const floorKey = (r: PresentRecord) => String(r.floor ?? '').trim();
+
+export function buildPresentListHtml(records: PresentRecord[], title: string, printedAt: Date = new Date()): string {
   const sorted = [...records].sort(
     (a, b) =>
       floorKey(a).localeCompare(floorKey(b), 'fr-CA', { numeric: true }) ||
@@ -36,7 +47,7 @@ export function buildPresentListHtml(records: any[], title: string, printedAt: D
         ? new Date(r.checkedInAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })
         : '';
       return `<tr><td class="box"></td><td>${escapeHtml(r.lastName)}, ${escapeHtml(r.firstName)}</td><td>${escapeHtml(
-        TYPE_LABELS[r.type] ?? r.type,
+        TYPE_LABELS[r.type ?? ''] ?? r.type,
       )}</td><td>${escapeHtml(r.floor)}</td><td>${escapeHtml(r.company)}</td><td>${arrival}</td><td>${escapeHtml(notes)}</td></tr>`;
     })
     .join('');
@@ -55,7 +66,7 @@ th{background:#F1F3F5}td.box{width:22px}tr{page-break-inside:avoid}
 </body></html>`;
 }
 
-export function printPresentList(records: any[], title: string) {
+export function printPresentList(records: PresentRecord[], title: string) {
   const win = window.open('', '_blank', 'noopener=no,width=900,height=700');
   if (!win) return false;
   win.document.open();

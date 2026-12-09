@@ -16,6 +16,7 @@ import {
   saveOfflineMaterial,
 } from '../offline-kiosk';
 import OfflineEmployeePanel from '../OfflineEmployeePanel';
+import { recordKioskEvent, startKioskHealth } from '../kiosk-health';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -239,9 +240,11 @@ export default function KioskPage() {
     if (!token) return;
     let cancelled = false;
     const sync = () => {
-      setPendingCount(queuedEvents(token).length);
-      if (!queuedEvents(token).length) return;
+      const before = queuedEvents(token).length;
+      setPendingCount(before);
+      if (!before) return;
       void flushQueue(API_URL, token).then((left) => {
+        if (before > left) recordKioskEvent(token, 'QUEUE_FLUSHED', { count: before - left });
         if (!cancelled) setPendingCount(left);
       });
     };
@@ -251,11 +254,14 @@ export default function KioskPage() {
     // Liste des employés pour la panne totale : au chargement puis aux 15 min.
     void refreshRoster(API_URL, token);
     const rosterInterval = setInterval(() => void refreshRoster(API_URL, token), 15 * 60_000);
+    // Signe de vie et journal de la borne (démarrage, réseau, alimentation).
+    const stopHealth = startKioskHealth(API_URL, token, () => queuedEvents(token).length);
     return () => {
       cancelled = true;
       window.removeEventListener('online', sync);
       clearInterval(interval);
       clearInterval(rosterInterval);
+      stopHealth();
     };
   }, [token]);
 

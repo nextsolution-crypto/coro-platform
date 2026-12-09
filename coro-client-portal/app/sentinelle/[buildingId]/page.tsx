@@ -15,6 +15,7 @@ import {
 import { confirmText } from '../../store/confirm-dialog';
 import { toast } from '../../store/toast';
 import { printPresentList } from '../print-present-list';
+import KioskHealthCard from '../KioskHealthCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -627,6 +628,9 @@ export default function SentinelleDashboard() {
           </div>
         )}
       </div>
+
+      {/* ── État de la borne (signe de vie, journal) ── */}
+      <KioskHealthCard buildingId={buildingId} />
 
       {/* ── Liste des occupants ── */}
       <section style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF', overflow: 'hidden' }}>

@@ -88,6 +88,7 @@ interface CorrectiveActionRequest {
   clientUser: CorrectiveActionActor;
 }
 
+import { KioskHealthService } from '../occupancy/kiosk-health.service';
 import { FamilyEntitlementService } from '../capability-entitlements/family-entitlement.service';
 import { capabilityEnforcementMode } from '../capability-entitlements/family-entitlement';
 
@@ -104,6 +105,7 @@ export class ClientPortalController {
     @Optional() private familyEntitlements?: FamilyEntitlementService,
     @Optional() private trainingQuestionnaires?: TrainingQuestionnairesService,
     @Optional() private exportService?: ExportService,
+    @Optional() private kioskHealth?: KioskHealthService,
   ) {}
 
   /** M11-01 — families in the client's contract, so the portal hides the rest. */
@@ -247,6 +249,17 @@ export class ClientPortalController {
       buildingId,
       req.clientUser.organizationId,
     );
+  }
+
+  // État et journal de la borne (mode dégradé Sentinelle, déc. 2026).
+  @Get('buildings/:buildingId/sentinelle/kiosk-health')
+  async getSentinelleKioskHealth(
+    @Param('buildingId') buildingId: string,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    if (!this.kioskHealth) return { configured: false };
+    return this.kioskHealth.getKioskHealth(buildingId, req.clientUser.organizationId);
   }
 
   @Get('buildings/:buildingId/sentinelle/occupancy/history')
