@@ -1,9 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import api from '@/lib/api';
+import { API_URL } from '@/lib/session';
+
+const SSO_ERRORS: Record<string, string> = {
+  no_account: 'Aucun compte CORO actif ne correspond à cette identité. Demandez à votre administrateur de vous inviter.',
+  platform_account: 'Ce compte se connecte avec son mot de passe CORO.',
+  provider_refused: 'La connexion a été annulée ou refusée par votre fournisseur d’identité.',
+  state_expired: 'La connexion a expiré. Recommencez.',
+  domain_not_allowed: 'Ce courriel n’appartient pas à un domaine autorisé pour votre organisation.',
+  email_missing: 'Votre fournisseur d’identité n’a pas transmis de courriel vérifié.',
+  not_configured: 'La connexion unique n’est pas activée pour ce courriel.',
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,6 +31,31 @@ export default function LoginPage() {
   const [resetLoading, setResetLoading] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
   const [mfaLoading, setMfaLoading] = useState(false);
+  const [sso, setSso] = useState<{ provider: string; enforced: boolean } | null>(null);
+
+  // Retour d'une connexion unique refusée (?sso_error=…).
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('sso_error');
+    if (code) setError(SSO_ERRORS[code] || 'La connexion unique a échoué. Réessayez ou contactez votre administrateur.');
+  }, []);
+
+  const checkSso = async (value: string) => {
+    const address = value.trim();
+    if (!address.includes('@')) {
+      setSso(null);
+      return;
+    }
+    try {
+      const response = await api.post('/auth/sso/discover', { email: address });
+      setSso(response.data?.sso ? { provider: response.data.provider, enforced: Boolean(response.data.enforced) } : null);
+    } catch {
+      setSso(null);
+    }
+  };
+
+  const startSso = () => {
+    window.location.href = `${API_URL}/auth/sso/start?email=${encodeURIComponent(email.trim())}`;
+  };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,6 +76,11 @@ export default function LoginPage() {
       setAuth(response.data.user);
       router.push('/dashboard');
     } catch (err: any) {
+      if (err?.response?.data?.code === 'SSO_REQUIRED') {
+        await checkSso(email);
+        setError(err.response.data.message || 'Votre organisation utilise la connexion unique.');
+        return;
+      }
       setError('Email ou mot de passe invalide');
     } finally {
       setLoading(false);
@@ -227,11 +268,30 @@ export default function LoginPage() {
                     }}
                     onBlur={e => {
                       e.currentTarget.style.borderColor = '#CED4DA';
+                      void checkSso(e.currentTarget.value);
                     }}
                   />
                 </div>
 
+                {/* CONNEXION UNIQUE (OKTA…) */}
+                {sso && (
+                  <div className="rounded px-4 py-3" style={{ backgroundColor: '#EBF5FB', border: '1px solid #AED6F1' }}>
+                    <p className="text-sm mb-3" style={{ color: '#2C3E50' }}>
+                      Votre organisation se connecte avec <strong>{sso.provider}</strong>.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={startSso}
+                      className="w-full min-h-[44px] font-semibold rounded px-4 py-2.5 text-sm"
+                      style={{ backgroundColor: '#2C3E50', color: '#FFFFFF' }}
+                    >
+                      Continuer avec {sso.provider}
+                    </button>
+                  </div>
+                )}
 
+                {!sso?.enforced && (
+                <>
                 {/* MOT DE PASSE */}
                 <div>
                   <div
@@ -317,6 +377,9 @@ export default function LoginPage() {
                 </div>
 
 
+                </>
+                )}
+
                 {/* ERREUR */}
                 <div
                   aria-live="polite"
@@ -342,6 +405,7 @@ export default function LoginPage() {
 
 
                 {/* BOUTON CONNEXION */}
+                {!sso?.enforced && (
                 <button
                   type="submit"
                   disabled={loading}
@@ -375,6 +439,7 @@ export default function LoginPage() {
                 >
                   {loading ? 'Connexion...' : 'Se connecter'}
                 </button>
+                )}
 
               </form>
             </>

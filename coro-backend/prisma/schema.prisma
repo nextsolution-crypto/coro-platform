@@ -132,6 +132,7 @@ model Organization {
   supportTickets SupportTicket[]
   clientPurgeAttestations ClientPurgeAttestation[]
   timeComparisons         TimeComparison[]
+  ssoConfig               OrganizationSsoConfig?
 }
 
 enum SpatialResourceStatus {
@@ -5959,6 +5960,8 @@ model RefreshToken {
   user        User     @relation(fields: [userId], references: [id])
   authVersion Int
   expiresAt   DateTime
+  /// Session ouverte par SSO : limite absolue conservée à chaque renouvellement.
+  absoluteExpiresAt DateTime?
   createdAt   DateTime @default(now())
   isRevoked   Boolean  @default(false)
 }
@@ -12004,4 +12007,38 @@ model ProjectActiveMinute {
 
   @@unique([userId, projectId, minute])
   @@index([projectId, minute])
+}
+
+/// Connexion unique (OIDC : Okta, Entra ID, Google…) d'une organisation.
+/// Le secret client est chiffré (AES-256-GCM, clé dérivée du secret JWT du serveur).
+model OrganizationSsoConfig {
+  id                String       @id @default(uuid())
+  organizationId    String       @unique
+  organization      Organization @relation(fields: [organizationId], references: [id])
+  providerLabel     String       @default("Okta")
+  issuer            String
+  clientId          String
+  clientSecretCipher String
+  tokenAuthMethod   String       @default("client_secret_basic")
+  emailDomains      String[]
+  enabled           Boolean      @default(false)
+  enforced          Boolean      @default(false)
+  sessionHours      Int          @default(12)
+  updatedById       String
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+}
+
+/// Connexion SSO en cours (10 minutes) : état, nonce et vérificateur PKCE.
+model SsoLoginState {
+  id             String    @id
+  organizationId String
+  codeVerifier   String
+  nonce          String
+  emailHint      String?
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([expiresAt])
 }

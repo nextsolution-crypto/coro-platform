@@ -127,6 +127,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { pattern: '/admin/referrals', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/rex-reports', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/privacy-incidents', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'] },
+  { pattern: '/admin/sso', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'auth'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/purge', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['permissions', 'financial-legal'], validation: ['test:skin', 'test:design-system'] },
   { pattern: '/admin/display-content', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
   { pattern: '/admin/display', family: 'admin', shell: 'app', status: 'beta', render: 'skin', styling: ['inline-hex'] },
@@ -187,6 +188,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   // ── auth (3) ──
   { pattern: '/', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['none'] },
   { pattern: '/login', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
+  { pattern: '/sso/complete', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
   { pattern: '/reset-password', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
   // ── dev (1) ──
   { pattern: '/glass-kit', family: 'dev', shell: 'app', status: 'ga', styling: ['none'], devOnly: true },

@@ -76,6 +76,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/rex-reports': FileWarning,
   '/admin/privacy-incidents': ShieldCheck,
   '/admin/purge': Eraser,
+  '/admin/sso': KeyRound,
   '/admin/display-content': MonitorPlay,
   '/admin/display': MonitorCog,
   '/admin/referrals': Gift,
