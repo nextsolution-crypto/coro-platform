@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { apiGet, apiPost, apiPut, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
@@ -28,6 +28,27 @@ const ACTIONS: Status[] = ['PRESENT', 'SAFE_ELSEWHERE', 'INJURED', 'MISSING'];
 
 type Filter = 'all' | 'todo' | 'missing' | 'accounted';
 
+// Mode dégradé (décision du 8 déc. 2026) : si le réseau du téléphone tombe,
+// la liste reste affichée telle qu'au dernier contact et les confirmations
+// du responsable sont gardées puis envoyées, dans l'ordre, au retour du réseau.
+type PendingAction = { path: string; body: Record<string, unknown> };
+const isNetworkError = (error: unknown) =>
+  error instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false);
+const ACCOUNTED: Status[] = ['PRESENT', 'SAFE_ELSEWHERE', 'INJURED', 'FOUND'];
+
+function applyLocally(evacuation: any, occupantRecordId: string, status: Status) {
+  if (!evacuation) return evacuation;
+  const checkins = (evacuation.checkins || []).map((c: any) =>
+    c.occupantRecordId === occupantRecordId
+      ? { ...c, status, isAccountedFor: ACCOUNTED.includes(status), checkedAt: new Date().toISOString(), pendingSync: true }
+      : c,
+  );
+  const counts: Record<string, number> = { PENDING: 0, PRESENT: 0, SAFE_ELSEWHERE: 0, INJURED: 0, MISSING: 0, FOUND: 0 };
+  for (const c of checkins) counts[statusOf(c)] = (counts[statusOf(c)] ?? 0) + 1;
+  const accounted = checkins.filter((c: any) => ACCOUNTED.includes(statusOf(c))).length;
+  return { ...evacuation, checkins, counts, accounted };
+}
+
 const statusOf = (c: any): Status => (c.status as Status) || (c.isAccountedFor ? 'PRESENT' : 'PENDING');
 const time = (value?: string | null) =>
   value ? new Date(value).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -54,6 +75,32 @@ export default function EvacuationPage() {
   const [floorReporting, setFloorReporting] = useState<Record<string, string>>({});
   const [floorOrder, setFloorOrder] = useState<string[]>([]);
   const [confirmGroup, setConfirmGroup] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const pendingRef = useRef<PendingAction[]>([]);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const queueAction = (action: PendingAction) => {
+    pendingRef.current = [...pendingRef.current, action];
+    setPendingCount(pendingRef.current.length);
+  };
+
+  // Renvoie les confirmations gardées hors ligne. S'arrête au premier échec
+  // réseau ; un refus du serveur retire l'action et l'affiche.
+  const flushPending = useCallback(async () => {
+    while (pendingRef.current.length) {
+      const [next, ...rest] = pendingRef.current;
+      try {
+        await apiPost(next.path, next.body);
+      } catch (error) {
+        if (isNetworkError(error)) return false;
+        setMessage(error instanceof Error ? `Une confirmation faite hors ligne a été refusée : ${error.message}` : 'Une confirmation faite hors ligne a été refusée.');
+      }
+      pendingRef.current = rest;
+      setPendingCount(rest.length);
+    }
+    return true;
+  }, []);
   useEffect(() => {
     apiGet(`/client-portal/buildings/${buildingId}/fire-alarm`).then((config: any) => { setFloorReporting(config?.floorReporting ?? {}); setFloorOrder(Array.isArray(config?.floors) ? config.floors : []); }).catch(() => undefined);
   }, [buildingId]);
@@ -66,31 +113,53 @@ export default function EvacuationPage() {
     if (confirmGroup !== key) { setConfirmGroup(key); return; }
     setConfirmGroup(null);
     setMessage('');
+    const path = `/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/group-evacuated`;
     try {
-      const result: any = await apiPost(`/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/group-evacuated`, { floor, company });
+      const result: any = await apiPost(path, { floor, company });
       setMessage(`${company ? `${company} — étage ${floor}` : `Étage ${floor}`} déclaré évacué : ${result?.accounted ?? 0} personne(s) localisée(s).`);
       await fetchEvacuation();
     } catch (error) {
+      if (isNetworkError(error)) {
+        queueAction({ path, body: { floor, company } });
+        setStale(true);
+        setMessage(`Réseau coupé : la déclaration « ${company ? `${company} — étage ${floor}` : `étage ${floor}`} évacué » sera envoyée au retour du réseau.`);
+        return;
+      }
       setMessage(error instanceof Error ? error.message : 'Déclaration non enregistrée. Réessayez.');
     }
   };
 
   const fetchEvacuation = useCallback(async () => {
+    // Les confirmations en attente partent avant de relire la liste, pour ne
+    // pas écraser l'affichage local par un état plus ancien.
+    if (pendingRef.current.length && !(await flushPending())) {
+      setStale(true);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await apiGet(`/client-portal/buildings/${buildingId}/sentinelle/evacuation/active`);
       setEvacuation(res);
+      setStale(false);
+      setLastSyncedAt(new Date().toISOString());
     } catch {
-      setEvacuation(null);
+      // Panne réseau ou erreur passagère : on garde la dernière liste connue
+      // plutôt que d'afficher « aucune évacuation ».
+      setStale(true);
     } finally {
       setLoading(false);
     }
-  }, [buildingId]);
+  }, [buildingId, flushPending]);
 
   useEffect(() => {
     if (!getUser()) { router.replace('/login'); return; }
     fetchEvacuation();
     const interval = setInterval(fetchEvacuation, 15000);
-    return () => clearInterval(interval);
+    window.addEventListener('online', fetchEvacuation);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('online', fetchEvacuation);
+    };
   }, [buildingId, fetchEvacuation, router]);
 
   const setStatus = async (
@@ -101,15 +170,21 @@ export default function EvacuationPage() {
     if (!evacuation) return;
     setBusyId(checkin.id);
     setMessage('');
+    const path = `/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/account`;
+    const body = { occupantRecordId: checkin.occupantRecordId, status, ...extra };
     try {
-      await apiPost(`/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/account`, {
-        occupantRecordId: checkin.occupantRecordId,
-        status,
-        ...extra,
-      });
+      if (pendingRef.current.length) throw new TypeError('Confirmations en attente');
+      await apiPost(path, body);
       await fetchEvacuation();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Mise à jour non enregistrée. Réessayez.');
+      if (isNetworkError(error)) {
+        // Hors ligne : l'écran se met à jour tout de suite, l'envoi suivra.
+        queueAction({ path, body });
+        setEvacuation((current: any) => applyLocally(current, checkin.occupantRecordId, status));
+        setStale(true);
+      } else {
+        setMessage(error instanceof Error ? error.message : 'Mise à jour non enregistrée. Réessayez.');
+      }
     } finally {
       setBusyId(null);
     }
@@ -156,6 +231,21 @@ export default function EvacuationPage() {
       <PortalLayout>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
           <p className="animate-pulse" style={{ color: '#ADB5BD', fontSize: 14 }}>Chargement…</p>
+        </div>
+      </PortalLayout>
+    );
+  }
+
+  if (!evacuation && stale) {
+    return (
+      <PortalLayout>
+        <div style={{ textAlign: 'center', padding: '60px 24px' }}>
+          <p style={{ fontSize: 48, margin: '0 0 16px' }}>📡</p>
+          <h2 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: '#B9770E' }}>Réseau indisponible</h2>
+          <p style={{ margin: '0 auto', color: '#6C757D', fontSize: 14, maxWidth: 440, lineHeight: 1.6 }}>
+            La liste d’évacuation n’a pas pu être chargée. La page réessaie toutes les 15 secondes. En attendant,
+            utilisez la liste imprimée et faites le tour des étages.
+          </p>
         </div>
       </PortalLayout>
     );
@@ -226,6 +316,15 @@ export default function EvacuationPage() {
           Registre de pointage, pas un décompte physique : les personnes qui n’ont pas pointé n’y figurent pas. Faites aussi le tour des étages.
         </p>
       </header>
+
+      {(stale || pendingCount > 0) && (
+        <p role="status" style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 4, backgroundColor: '#FEF5E7', color: '#B9770E', fontSize: 13, fontWeight: 700 }}>
+          {stale
+            ? `Réseau perdu — liste telle qu’au dernier contact${lastSyncedAt ? ` (${time(lastSyncedAt)})` : ''}. Continuez le dénombrement : vos confirmations sont gardées.`
+            : 'Envoi des confirmations faites hors ligne…'}
+          {pendingCount > 0 ? ` ${pendingCount} confirmation${pendingCount > 1 ? 's' : ''} en attente d’envoi.` : ''}
+        </p>
+      )}
 
       {message && (
         <p role="alert" style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 4, backgroundColor: '#FDEDEC', color: '#C0392B', fontSize: 13, fontWeight: 600 }}>
@@ -392,6 +491,14 @@ export default function EvacuationPage() {
                   <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#2C3E50' }}>
                     {r.firstName} {r.lastName}
                     <span style={{ marginLeft: 8, padding: '2px 6px', borderRadius: 4, backgroundColor: st.bg, color: st.color, fontSize: 11, fontWeight: 800 }}>{st.label}</span>
+                    {r.identityUnverified ? (
+                      <span title="Pointé sur la borne pendant une panne réseau avec un NIP non confirmé." style={{ marginLeft: 6, padding: '2px 6px', borderRadius: 4, backgroundColor: '#FDEDEC', color: '#C0392B', fontSize: 11, fontWeight: 800 }}>
+                        Pointage non vérifié
+                      </span>
+                    ) : null}
+                    {c.pendingSync ? (
+                      <span style={{ marginLeft: 6, fontSize: 11, color: '#B9770E', fontWeight: 700 }}>· en attente d’envoi</span>
+                    ) : null}
                   </p>
                   <p style={{ margin: '2px 0 0', fontSize: 12, color: '#ADB5BD' }}>
                     {cfg.label}{r.company ? ` · ${r.company}` : ''}{r.floor ? ` · Étage ${r.floor}` : ''}

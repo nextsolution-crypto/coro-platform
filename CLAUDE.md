@@ -47,6 +47,7 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 - **Import employés multi-source ✅** : CSV avec mapping étendu Azure AD / Google Workspace / ADP / BambooHR (fallback displayName), déduplication, PINs auto, envoi en lot.
 - **Consentement SMS LPCAP ✅** : SMS filtré si pas de consentement (`smsConsent`), envoi via Brevo.
 - **CRON fermeture check-ins oubliés ✅** : job horaire, ferme après 16h les check-ins restés ouverts.
+- **Mode dégradé ✅** (PR #739, déc. 2026) : réseau du bâtiment coupé → la borne signe elle-même ses QR (`presence-offline.ts`, clé annulée par régénération, usage unique, fenêtre 5 min) ; visiteurs gardés sur la borne et renvoyés sans doublon (`clientEventId`) ; panne totale → pointage employé sur la borne (liste prénom + initiale, NIP scellé ECDH/AES-GCM `kiosk-pin-seal.ts`, vérifié au retour du réseau, sinon « non vérifié ») ; liste d'évacuation gardée hors ligne avec confirmations en attente ; liste des présents imprimable ; alerte borne muette > 10 min au responsable du bâtiment + équipe de sécurité (`kiosk-offline-watch.service.ts`).
 - Plus : substitution automatique des rôles, carte interactive bâtiments.
 - **Alarme incendie simple ou double étape** ✅ (dénombrement par étage ou par locataire, responsables d'étage).
 

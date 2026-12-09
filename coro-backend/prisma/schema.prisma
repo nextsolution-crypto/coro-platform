@@ -7833,6 +7833,8 @@ model BuildingKioskToken {
   isActive   Boolean   @default(true)
   /// Dernier passage de la borne (interrogation périodique), au plus une écriture par minute.
   lastSeenAt DateTime?
+  /// Alerte « borne hors ligne » envoyée pour la coupure en cours (réarmée au prochain passage).
+  offlineAlertedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 }

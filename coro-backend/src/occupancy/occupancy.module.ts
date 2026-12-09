@@ -10,9 +10,12 @@ import { PopulationModule } from '../population/population.module';
 import { IncidentNotificationDispatcherService } from './incident-notification-dispatcher.service';
 import { PresenceFlowService } from './presence-flow.service';
 import { SentinellePinMigrationService } from './sentinelle-pin-migration.service';
+import { KioskOfflineWatchService } from './kiosk-offline-watch.service';
+import { EmailService } from '../client-portal/email.service';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [PopulationModule],
+  imports: [PopulationModule, NotificationsModule],
   controllers: [
     OccupancyController,
     OccupancyEmployeesController,
@@ -23,6 +26,8 @@ import { SentinellePinMigrationService } from './sentinelle-pin-migration.servic
     OccupancyEmployeesService,
     PresenceFlowService,
     SentinellePinMigrationService,
+    KioskOfflineWatchService,
+    EmailService,
     IncidentService,
     IncidentNotificationDispatcherService,
     PrismaService,
