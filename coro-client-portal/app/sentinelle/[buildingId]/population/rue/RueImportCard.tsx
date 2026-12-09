@@ -39,7 +39,7 @@ function describe(group: string, it: Item): string {
     case 'scenarios': return `${v('key')} · ${v('nameFR')}${v('impactDistanceKm') ? ` · ${v('impactDistanceKm')} km` : ''}${v('toxicEndpointName') ? ` · ${v('toxicEndpointName')}` : ''}${v('dispersionModelName') ? ` · ${v('dispersionModelName')}` : ''}${v('defaultProtectiveAction') ? ` · ${label(PROTECTIVE, v('defaultProtectiveAction'))}` : ''}`;
     case 'zones': return `${v('scenarioKey')} → ${v('code')} · ${v('nameFR')} · rayon ${v('maxDistanceKm')} km${v('protectiveAction') ? ` · ${label(PROTECTIVE, v('protectiveAction'))}` : ''}`;
     case 'measures': return `${v('scenarioKey')} → ${PHASES[v('phase')] ?? v('phase')} · ${v('titleFR')}`;
-    case 'assets': return `${v('name')} · ${label(ASSET_TYPES, v('type'))}${v('city') ? ` · ${v('city')}` : ''}`;
+    case 'assets': return `${v('name')} · ${label(ASSET_TYPES, v('type'))}${v('description') ? ` · ${v('description')}` : ''}${v('city') ? ` · ${v('city')}` : ''}`;
     case 'authorities': return `${v('name')} · ${label(AUTHORITY_TYPES, v('type'))}${v('publicPhone') ? ` · ${v('publicPhone')}` : ''}`;
     default: return it.id;
   }
