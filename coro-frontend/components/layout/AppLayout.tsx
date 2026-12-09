@@ -156,6 +156,7 @@ const SUPER_ADMIN_OTHER_GROUP = {
     { label: 'Rapports REX', path: '/admin/rex-reports', icon: '📄' },
     { label: 'Incidents de confidentialité', path: '/admin/privacy-incidents', icon: '🔏' },
     { label: 'Purge de données', path: '/admin/purge', icon: '🗑️' },
+    { label: 'Liste officielle RUE', path: '/admin/rue-reference', icon: '☣️' },
     { label: 'Connexion unique (SSO)', path: '/admin/sso', icon: '🔑' },
     { label: 'Technicien Display', path: '/admin/display', icon: '🛠️' },
     { label: 'Contenus Display', path: '/admin/display-content', icon: '🖥️' },
