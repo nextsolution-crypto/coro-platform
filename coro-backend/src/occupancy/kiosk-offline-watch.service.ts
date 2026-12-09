@@ -7,6 +7,8 @@ import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 import {
   clock,
   describeOutage,
+  formatDuration,
+  moment,
   KIOSK_EVENT_RETENTION_MS,
   kioskOfflineMinutes,
   LOW_BATTERY_PERCENT,
@@ -18,20 +20,24 @@ export { kioskOfflineMinutes } from './kiosk-health-text';
 
 // Surveillance des bornes Sentinelle (mode dégradé, décision du 8 déc. 2026).
 //
-// Prévient le responsable du bâtiment et l'équipe de sécurité affectée au
-// bâtiment (courriel FR/EN) et l'organisation (notification CORO) :
+// Prévient (courriel FR/EN) le responsable du bâtiment, les comptes de
+// gestion du bâtiment (responsable corporatif de la fiche client, gestionnaire
+// du portefeuille) et l'équipe de sécurité affectée au bâtiment, ainsi que
+// l'organisation (notification CORO) :
 // - borne silencieuse depuis plus de 10 minutes (une alerte par coupure) ;
 // - borne rétablie après une alerte, avec la cause tirée de son journal ;
 // - tablette débranchée depuis plus de 5 minutes ;
 // - batterie sous 20 % hors charge.
-// Une borne muette depuis plus de 7 jours est considérée comme retirée.
+// Une borne déjà muette depuis plus d'une journée (rangée, retirée, ou muette
+// avant la mise en service du suivi) ne déclenche pas d'alerte : une vraie
+// coupure est signalée dès les 10 premières minutes.
 
-const RETIRED_AFTER_MS = 7 * 24 * 60 * 60_000;
+const RETIRED_AFTER_MS = 24 * 60 * 60_000;
 const PURGE_EVERY_MS = 60 * 60_000;
 
 export type KioskOfflineRecipient = { email: string; name: string };
 
-/** Responsable du bâtiment + équipe de sécurité, sans doublon d'adresse. */
+/** Responsable du bâtiment + gestion + équipe de sécurité, sans doublon d'adresse. */
 export function kioskOfflineRecipients(
   building: { responsableEmail?: string | null; responsableFirstName?: string | null; responsableLastName?: string | null },
   securityTeam: { email: string; firstName?: string | null; lastName?: string | null }[],
@@ -70,6 +76,7 @@ const KIOSK_SELECT = {
     select: {
       name: true,
       organizationId: true,
+      clientId: true,
       responsableEmail: true,
       responsableFirstName: true,
       responsableLastName: true,
@@ -203,8 +210,8 @@ export class KioskOfflineWatchService {
         type: 'SENTINELLE_KIOSK_RECOVERED',
         titleFr: 'Borne Sentinelle rétablie',
         titleEn: 'Sentinelle kiosk back online',
-        messageFr: `La borne de pointage fonctionne de nouveau (hors service environ ${outage.minutes} min, de ${clock(offlineSince)} à ${clock(backAt)}). ${outage.fr}`,
-        messageEn: `The check-in kiosk is working again (out of service about ${outage.minutes} min, from ${clock(offlineSince)} to ${clock(backAt)}). ${outage.en}`,
+        messageFr: `La borne de pointage fonctionne de nouveau (hors service environ ${formatDuration(outage.minutes)}, de ${moment(offlineSince, backAt)} à ${clock(backAt)}). ${outage.fr}`,
+        messageEn: `The check-in kiosk is working again (out of service about ${formatDuration(outage.minutes, 'en')}, from ${moment(offlineSince, backAt)} to ${clock(backAt)}). ${outage.en}`,
       });
     }
     return announced;
@@ -302,12 +309,19 @@ export class KioskOfflineWatchService {
   }
 
   private async notify(kiosk: any, message: KioskStatusMessage) {
+    // Équipe de sécurité du bâtiment, gestionnaire du portefeuille et, si le
+    // bâtiment est rattaché à une fiche client, son responsable corporatif.
     const securityTeam = await this.prisma.clientUser.findMany({
       where: {
         organizationId: kiosk.building.organizationId,
         isActive: true,
-        securityRole: { not: null },
-        buildingIds: { has: kiosk.buildingId },
+        OR: [
+          { securityRole: { not: null }, buildingIds: { has: kiosk.buildingId } },
+          { securityRole: null, role: 'CLIENT_MANAGER', buildingIds: { has: kiosk.buildingId } },
+          ...(kiosk.building.clientId
+            ? [{ securityRole: null, role: 'CLIENT_CORPORATE' as const, clientId: kiosk.building.clientId }]
+            : []),
+        ],
       },
       select: { email: true, firstName: true, lastName: true },
       take: 50,

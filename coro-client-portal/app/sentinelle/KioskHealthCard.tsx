@@ -35,10 +35,21 @@ const when = (value?: string | null) =>
     ? new Date(value).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })
     : '—';
 
+/** « 12 min », « 3 h 05 », « 4 j 18 h ». */
+export function formatDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes));
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const mins = total % 60;
+  if (days > 0) return `${days} j ${hours} h`;
+  if (hours > 0) return `${hours} h ${String(mins).padStart(2, '0')}`;
+  return `${mins} min`;
+}
+
 function detailText(event: NonNullable<Health['events']>[number]) {
   const d = (event.details || {}) as Record<string, unknown>;
   const parts: string[] = [];
-  if (typeof d.durationMs === 'number') parts.push(`durée ${Math.max(1, Math.round(d.durationMs / 60000))} min`);
+  if (typeof d.durationMs === 'number') parts.push(`durée ${formatDuration(d.durationMs / 60000)}`);
   if (typeof d.count === 'number') parts.push(`${d.count} pointage(s)`);
   if (typeof d.level === 'number') parts.push(`batterie ${d.level} %`);
   if (d.cause === 'RESTARTED') parts.push('cause : borne redémarrée');

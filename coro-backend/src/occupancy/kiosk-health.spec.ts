@@ -1,5 +1,5 @@
 import { KioskHealthService } from './kiosk-health.service';
-import { describeOutage, sanitizeKioskEvent } from './kiosk-health-text';
+import { describeOutage, formatDuration, sanitizeKioskEvent } from './kiosk-health-text';
 
 describe('Journal des bornes Sentinelle', () => {
   const now = new Date('2026-12-09T15:00:00Z');
@@ -40,6 +40,13 @@ describe('Journal des bornes Sentinelle', () => {
     it('rien de noté', () => {
       expect(describeOutage([], since, back).cause).toBe('UNKNOWN');
     });
+  });
+
+  it('donne une durée lisible', () => {
+    expect(formatDuration(12)).toBe('12 min');
+    expect(formatDuration(185)).toBe('3 h 05');
+    expect(formatDuration(6897)).toBe('4 j 18 h');
+    expect(formatDuration(6897, 'en')).toBe('4 d 18 h');
   });
 
   describe('événements envoyés par la borne', () => {
