@@ -320,7 +320,7 @@ export function sanitizeRueProposal(raw: unknown, pageCount: number): RueProposa
     measures,
     assets,
     authorities,
-    warnings: list(input.warnings, 30).map((w) => text(w, 400)).filter((w): w is string => !!w),
+    warnings: list(input.warnings, 30).map((w) => text(w, 1200)).filter((w): w is string => !!w),
   };
 }
 

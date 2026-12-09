@@ -17,6 +17,7 @@ import { assertClientUploadSize, detectAllowedFileType } from './file-type-polic
 import { createHash, randomUUID } from 'crypto';
 import { Prisma, ProjectFileLifecycleState } from '@prisma/client';
 import { AdviserActor, projectAccessWhere, projectReadWhere } from '../auth/project-access';
+import { decodeUploadName } from '../common/upload-file-name';
 
 const PRIVATE_PROJECT_FILE_URL = 'private:project-file';
 
@@ -109,6 +110,8 @@ export class ProjectFilesService {
     permittedBuildingIds?: string[];
     actor?: AdviserActor;
   }) {
+    // Nom accentué reçu en latin-1 par multer (« modÃ©lisation ») : relu en UTF-8.
+    data = { ...data, name: decodeUploadName(data.name) };
     const project = data.projectId
       ? await this.prisma.project.findFirst({
           where: {
