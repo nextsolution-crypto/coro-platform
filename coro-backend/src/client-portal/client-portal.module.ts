@@ -1,3 +1,5 @@
+import { ClientRueConfigurationController } from './client-rue-configuration.controller';
+import { RueConfigurationService } from '../population/rue-configuration/rue-configuration.service';
 import { DisplayTechnicianModule } from '../display-technician/display-technician.module';
 import { DisplayContentModule } from '../display-content/display-content.module';
 import { TrainingQuestionnairesModule } from '../training-questionnaires/training-questionnaires.module';
@@ -69,6 +71,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
   ],
   controllers: [
     ClientPortalController,
+    ClientRueConfigurationController,
     ClientAuthController,
     ClientDisplayRequestsController,
     ClientDisplayContentController,
@@ -83,6 +86,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
   providers: [
     { provide: APP_INTERCEPTOR, useClass: CapabilityEnforcementInterceptor },
     ClientPortalService,
+    RueConfigurationService,
     ClientAuthService,
     ClientPilotPolicyService,
     EmailService,

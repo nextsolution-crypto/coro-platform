@@ -2204,6 +2204,9 @@ export default function PopulationPage() {
             <Link href="/manual#population">Manuel Sentinelle Population</Link>
           </strong>
           <span>Un guide pas à pas et les contrôles à chaque utilisation.</span>
+          <Link href={`/sentinelle/${buildingId}/population/rue`}>
+            <strong>Données RUE du site</strong>
+          </Link>
           <Link href="/manual#population-avant">Avant : paramétrer</Link>
           <Link href="/manual#population-pendant">
             Pendant : préparer et diffuser

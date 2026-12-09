@@ -313,7 +313,7 @@ export class ClientPortalService {
     );
   }
 
-  private async assertPopulationPermission(
+  async assertPopulationPermission(
     actor: { sub?: string; organizationId: string },
     permission: PopulationPermission,
   ) {
