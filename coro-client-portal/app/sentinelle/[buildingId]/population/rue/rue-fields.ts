@@ -127,6 +127,7 @@ export const MEASURE_FIELDS: FieldDef[] = [
 export const ASSET_FIELDS: FieldDef[] = [
   { key: 'type', label: 'Type', type: 'select', options: ASSET_TYPES, required: true },
   { key: 'name', label: 'Nom', required: true },
+  { key: 'description', label: 'Distance et direction (ex. 1,5 km à l’ouest)' },
   { key: 'address', label: 'Adresse' },
   { key: 'city', label: 'Ville' },
   { key: 'latitude', label: 'Latitude', type: 'number' },

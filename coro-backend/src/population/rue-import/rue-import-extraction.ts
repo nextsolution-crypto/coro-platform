@@ -126,7 +126,9 @@ export const RUE_IMPORT_TOOL = {
         items: {
           type: 'object',
           properties: {
-            type: { type: 'string', enum: [...ASSET_TYPES] }, name: str, address: str, city: str,
+            type: { type: 'string', enum: [...ASSET_TYPES] }, name: str,
+            description: { type: 'string', description: 'Distance et direction depuis le site si le document les donne (ex. « 1,5 km à l’ouest »).' },
+            address: str, city: str,
             latitude: num, longitude: num, estimatedOccupancy: num, publicPhone: str, pages: page, quote,
           },
           required: ['type', 'name', 'pages'],
@@ -177,11 +179,16 @@ export function buildRuePrompt(input: { fileName: string; buildingName: string; 
     '',
     'Règles :',
     '- Ne propose QUE ce qui est écrit dans le document. N’invente, n’estime et ne complète rien. En cas de doute, n’inclus pas l’élément et ajoute un avertissement.',
+    '- Un gabarit peut contenir des espaces réservés entre crochets (« [Quantité réelle] tm », « [distance] km », « [Nom] ») : ce ne sont PAS des valeurs. Ignore-les et signale dans warnings les sections laissées en gabarit.',
+    '- Les tableaux en anglais produits par un logiciel de modélisation (Phast, ALOHA, RMP*Comp) en annexe sont des sources valables ; le corps du rapport prime s’il y a un écart.',
     '- Chaque élément cite ses pages (marqueurs « === PAGE n === ») et une citation exacte et courte.',
-    '- Convertis les unités : quantités en tonnes, distances en kilomètres, durées en secondes, vent en m/s. Ne convertis que si l’unité d’origine est claire.',
-    '- Zones : un rayon autour du site (maxDistanceKm). Si le document donne une distance d’impact pour un scénario sans définir de zone, propose une zone « Z1 » de ce rayon avec l’usage MODELED_IMPACT.',
+    '- Convertis les unités : quantités en tonnes (« tm » = tonnes métriques ; 1 kg = 0,001 t ; 1 lb = 0,000453592 t), distances en kilomètres (3 714,32 m = 3,71432 km), durées en secondes, vent en m/s. Ne convertis que si l’unité d’origine est claire. Si deux quantités sont données (lb et kg), garde la valeur métrique.',
+    '- Seuil toxique : nom (AEGL-2, ERPG-2…), concentration en ppm et durée de moyenne réellement utilisée dans le modèle (ex. « Toxic averaging time 600 s »), pas la durée nominale du seuil.',
+    '- Type de scénario : WORST_CASE ou ALTERNATIVE seulement si le document le dit pour ce scénario précis ; sinon OTHER. S’il y a des termes ambigus (« pire scénario crédible », « alternatif de pire cas »), garde OTHER et explique dans warnings.',
+    '- Zones : un rayon autour du site (maxDistanceKm). La « zone de planification des mesures d’urgence » (ZPU) est une zone. Si le document donne une distance d’impact pour un scénario sans définir de zone, propose une zone « Z1 » de ce rayon avec l’usage MODELED_IMPACT.',
     '- Substances : nom et numéro CAS tels qu’écrits.',
-    '- Établissements sensibles (écoles, hôpitaux, garderies, résidences pour aînés), autorités locales et leurs coordonnées publiques : seulement s’ils sont nommés.',
+    '- Milieu environnant : établissements nommés (écoles, hôpitaux, garderies, résidences pour aînés) et récepteurs décrits (secteur résidentiel, autoroute, parc, terres agricoles), avec distance et direction dans description. Pas de coordonnées GPS sauf si le document les donne.',
+    '- Autorités et organismes : seulement ceux nommés, avec leurs numéros publics (municipalité, service incendie, Urgence-Environnement, CANUTEC…).',
     '- Signale dans warnings : contradictions, valeurs illisibles, hypothèses de dispersion absentes, document daté de plus de 5 ans.',
     input.truncated ? '- Le document a été tronqué : signale-le dans warnings.' : '',
     '',
@@ -289,7 +296,7 @@ export function sanitizeRueProposal(raw: unknown, pageCount: number): RueProposa
     .filter((m) => m.titleFR && m.phase && knownKeys.has(m.scenarioKey as string));
 
   const assets = list(input.assets, 120)
-    .map((a2, i) => keep({ ...base('as', i, a2), type: oneOf(a2?.type, ASSET_TYPES), name: text(a2?.name, 200), address: text(a2?.address, 300),
+    .map((a2, i) => keep({ ...base('as', i, a2), type: oneOf(a2?.type, ASSET_TYPES), name: text(a2?.name, 200), description: text(a2?.description, 500), address: text(a2?.address, 300),
       city: text(a2?.city, 120), latitude: number(a2?.latitude, -90, 90), longitude: number(a2?.longitude, -180, 180),
       estimatedOccupancy: integer(a2?.estimatedOccupancy, 0, 10_000_000), publicPhone: text(a2?.publicPhone, 40) }) as ProposalItem)
     .filter((a2) => a2.name && a2.type);

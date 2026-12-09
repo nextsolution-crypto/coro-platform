@@ -320,7 +320,7 @@ export default function RueConfigurationPage() {
                 <div key={a.id} style={{ borderTop: '1px solid #F1F3F5', paddingTop: 8, marginTop: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
                     <span>
-                      <strong>{a.name}</strong> · {label(ASSET_TYPES, a.type)}{a.city ? ` · ${a.city}` : ''}
+                      <strong>{a.name}</strong> · {label(ASSET_TYPES, a.type)}{a.description ? ` · ${a.description}` : ''}{a.city ? ` · ${a.city}` : ''}
                       {a.isSensitive ? <span style={{ color: '#C0392B', fontWeight: 700 }}> · sensible</span> : null}
                       {a.latitude === null ? <span style={{ color: '#B9770E' }}> · sans GPS</span> : null}{' '}
                       <Badges row={a} />
