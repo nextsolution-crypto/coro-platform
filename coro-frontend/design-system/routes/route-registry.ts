@@ -188,7 +188,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   // ── auth (3) ──
   { pattern: '/', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['none'] },
   { pattern: '/login', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
-  { pattern: '/sso/complete', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
+  { pattern: '/sso/complete', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
   { pattern: '/reset-password', family: 'auth', shell: 'none', status: 'beta', render: 'skin', styling: ['inline-hex', 'tailwind'], sensitivity: ['auth'], validation: ['test:auth-hydration', 'test:skin', 'test:design-system'] },
   // ── dev (1) ──
   { pattern: '/glass-kit', family: 'dev', shell: 'app', status: 'ga', styling: ['none'], devOnly: true },
