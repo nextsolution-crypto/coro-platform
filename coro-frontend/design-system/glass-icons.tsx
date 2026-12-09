@@ -8,6 +8,7 @@ import {
   Files, FolderKanban, FolderTree, Gauge, Gem, Gift, Globe, HeartPulse, History, Landmark, LayoutDashboard,
   Inbox, KeyRound, Library, LifeBuoy, ListChecks, Map as MapIcon, Menu, MessageSquare, Package, PenLine, Pilcrow, Radar, Route, Scale,
   QrCode, Search, Settings, Shapes, Sparkles, ShieldCheck, SlidersHorizontal, Tags, Target, Timer, TrendingUp, UserCog, Users, X,
+  FlaskConical,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -76,6 +77,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/rex-reports': FileWarning,
   '/admin/privacy-incidents': ShieldCheck,
   '/admin/purge': Eraser,
+  '/admin/rue-reference': FlaskConical,
   '/admin/sso': KeyRound,
   '/admin/display-content': MonitorPlay,
   '/admin/display': MonitorCog,
