@@ -2,6 +2,21 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { confirmText } from '../../store/confirm-dialog';
+import {
+  cachedBuilding,
+  enqueueEvent,
+  flushQueue,
+  isNetworkFailure,
+  loadOfflineMaterial,
+  makeOfflineChallenge,
+  offlinePresenceUrl,
+  queuedEvents,
+  refreshRoster,
+  rememberBuilding,
+  saveOfflineMaterial,
+} from '../offline-kiosk';
+import OfflineEmployeePanel from '../OfflineEmployeePanel';
+import { recordKioskEvent, startKioskHealth } from '../kiosk-health';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -29,7 +44,16 @@ const TYPE_OPTIONS = [
   },
 ];
 
-type Screen = 'loading' | 'error' | 'home' | 'checkin-type' | 'checkin-form' | 'checkout' | 'scanner' | 'success';
+type Screen =
+  | 'loading'
+  | 'error'
+  | 'home'
+  | 'checkin-type'
+  | 'checkin-form'
+  | 'checkout'
+  | 'scanner'
+  | 'success'
+  | 'offline-employee';
 
 export default function KioskPage() {
   const params = useParams();
@@ -54,6 +78,9 @@ export default function KioskPage() {
     type: 'success' | 'error' | 'offline';
   } | null>(null);
   const [isOnline, setIsOnline] = useState(true);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [qrOffline, setQrOffline] = useState(false);
+  const kioskOffline = !isOnline || qrOffline;
   const [currentTime, setCurrentTime] = useState('');
   const [scannerStarted, setScannerStarted] = useState(false);
   const [activeIncident, setActiveIncident] = useState<{
@@ -189,6 +216,7 @@ export default function KioskPage() {
       .then((d) => {
         if (d?.buildingId) {
           setBuildingId(d.buildingId);
+          rememberBuilding(token, d.buildingId);
           // Sauvegarder le token kiosque pour la page QR landing
           localStorage.setItem('coro_kiosk_token', token);
           localStorage.setItem('coro_kiosk_url', window.location.href);
@@ -197,7 +225,44 @@ export default function KioskPage() {
           setScreen('error');
         }
       })
-      .catch(() => setScreen('error'));
+      .catch(() => {
+        // Relance sans réseau : la borne reprend le bâtiment déjà connu.
+        const known = cachedBuilding(token);
+        if (known) {
+          setBuildingId(known);
+          setScreen('home');
+        } else setScreen('error');
+      });
+  }, [token]);
+
+  // Pointages pris hors ligne : renvoi au retour du réseau, puis toutes les 30 s.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const sync = () => {
+      const before = queuedEvents(token).length;
+      setPendingCount(before);
+      if (!before) return;
+      void flushQueue(API_URL, token).then((left) => {
+        if (before > left) recordKioskEvent(token, 'QUEUE_FLUSHED', { count: before - left });
+        if (!cancelled) setPendingCount(left);
+      });
+    };
+    sync();
+    window.addEventListener('online', sync);
+    const interval = setInterval(sync, 30000);
+    // Liste des employés pour la panne totale : au chargement puis aux 15 min.
+    void refreshRoster(API_URL, token);
+    const rosterInterval = setInterval(() => void refreshRoster(API_URL, token), 15 * 60_000);
+    // Signe de vie et journal de la borne (démarrage, réseau, alimentation).
+    const stopHealth = startKioskHealth(API_URL, token, () => queuedEvents(token).length);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', sync);
+      clearInterval(interval);
+      clearInterval(rosterInterval);
+      stopHealth();
+    };
   }, [token]);
 
   // Reset auto après 30s
@@ -273,17 +338,32 @@ export default function KioskPage() {
       return;
     }
     setLoading(true);
+    const payload = { buildingId, type: selectedType, ...form };
+    let res: Response;
     try {
-      const res = await fetch(`${API_URL}/occupancy/checkin`, {
+      res = await fetch(`${API_URL}/occupancy/checkin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          buildingId,
-          kioskToken: token,
-          type: selectedType,
-          ...form,
-        }),
+        body: JSON.stringify({ ...payload, kioskToken: token }),
       });
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        // Réseau coupé : l'entrée est gardée sur la borne avec son heure réelle.
+        enqueueEvent(token, 'CHECKIN', payload);
+        setPendingCount(queuedEvents(token).length);
+        setMessage({
+          text: 'Entrée notée sur la borne. Elle sera transmise dès le retour du réseau.',
+          type: 'offline',
+        });
+        setScreen('success');
+        setTimeout(resetToHome, 4000);
+      } else {
+        setMessage({ text: "Erreur lors de l'enregistrement.", type: 'error' });
+      }
+      setLoading(false);
+      return;
+    }
+    try {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Erreur');
       setMessage({
@@ -321,11 +401,25 @@ export default function KioskPage() {
   const handleCheckout = async (recordId: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/occupancy/checkout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recordId, kioskToken: token }),
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${API_URL}/occupancy/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recordId, kioskToken: token }),
+        });
+      } catch (err) {
+        if (!isNetworkFailure(err)) throw err;
+        enqueueEvent(token, 'CHECKOUT', { recordId });
+        setPendingCount(queuedEvents(token).length);
+        setMessage({
+          text: 'Sortie notée sur la borne. Elle sera transmise dès le retour du réseau.',
+          type: 'offline',
+        });
+        setScreen('success');
+        setTimeout(resetToHome, 4000);
+        return;
+      }
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         throw new Error(data?.message || 'Sortie non enregistrée.');
@@ -626,7 +720,7 @@ export default function KioskPage() {
             >
               📷 Scannez pour pointer votre présence
             </p>
-            <KioskQrDisplay kioskToken={token} />
+            <KioskQrDisplay kioskToken={token} onOfflineChange={setQrOffline} />
             <p
               style={{
                 margin: '10px 0 0',
@@ -637,6 +731,27 @@ export default function KioskPage() {
               Se régénère automatiquement
             </p>
           </div>
+          {kioskOffline ? (
+            <button
+              type="button"
+              onClick={() => setScreen('offline-employee')}
+              style={{
+                padding: '20px 24px',
+                borderRadius: 16,
+                border: '2px solid #F5B041',
+                backgroundColor: 'rgba(245,176,65,0.12)',
+                cursor: 'pointer',
+                textAlign: 'center',
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#F5B041' }}>
+                Employé — pointer sans réseau
+              </p>
+              <p style={{ margin: '4px 0 0', fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
+                Si votre téléphone n’a pas de réseau non plus
+              </p>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setScreen('checkin-type')}
@@ -721,7 +836,12 @@ export default function KioskPage() {
               backgroundColor: isOnline ? '#27AE60' : '#E74C3C',
             }}
           />
-          <p style={{ margin: 0, fontSize: 12, color: '#ADB5BD' }}>{isOnline ? 'En ligne' : 'Hors ligne'}</p>
+          <p style={{ margin: 0, fontSize: 12, color: '#ADB5BD' }}>
+            {isOnline ? 'En ligne' : 'Hors ligne — les pointages sont gardés sur la borne'}
+            {pendingCount > 0
+              ? ` · ${pendingCount} pointage${pendingCount > 1 ? 's' : ''} en attente d’envoi`
+              : ''}
+          </p>
         </div>
       </div>
     );
@@ -953,6 +1073,24 @@ export default function KioskPage() {
             </p>
           )}
         </div>
+      </KioskWrapper>
+    );
+  }
+
+  // ── ÉCRAN EMPLOYÉ SANS RÉSEAU (panne totale) ──
+  if (screen === 'offline-employee') {
+    return (
+      <KioskWrapper onBack={resetToHome} title="Pointer sans réseau">
+        <OfflineEmployeePanel
+          kioskToken={token}
+          onCancel={resetToHome}
+          onSaved={(text) => {
+            setPendingCount(queuedEvents(token).length);
+            setMessage({ text, type: 'offline' });
+            setScreen('success');
+            setTimeout(resetToHome, 4000);
+          }}
+        />
       </KioskWrapper>
     );
   }
@@ -1189,25 +1327,67 @@ function QrScannerScreen({ onScan, onBack, started }: { onScan: (token: string) 
   );
 }
 
-function KioskQrDisplay({ kioskToken }: { kioskToken: string }) {
+function KioskQrDisplay({
+  kioskToken,
+  onOfflineChange,
+}: {
+  kioskToken: string;
+  onOfflineChange?: (offline: boolean) => void;
+}) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [error, setError] = useState('');
+  const [offlineMode, setOfflineMode] = useState(false);
+
+  const renderQr = async (presenceUrl: string) => {
+    const QRCode = (await import('qrcode')).default;
+    return QRCode.toDataURL(presenceUrl, {
+      width: 180,
+      margin: 1,
+      color: { dark: '#2C3E50', light: '#FFFFFF' },
+    });
+  };
 
   const generateQr = async () => {
+    let challenge: any = null;
+    let refused = false;
     try {
       const response = await fetch(`${API_URL}/occupancy/presence/challenge/${encodeURIComponent(kioskToken)}`, { cache: 'no-store' });
-      const challenge = await response.json();
-      if (!response.ok) throw new Error(challenge.message || 'Borne indisponible');
-      const QRCode = (await import('qrcode')).default;
+      challenge = await response.json();
+      if (!response.ok) {
+        refused = response.status >= 400 && response.status < 500;
+        throw new Error(challenge?.message || 'Borne indisponible');
+      }
+    } catch (err) {
+      // Mode dégradé : sans réseau, la borne signe elle-même son QR. Une borne
+      // refusée par le serveur (régénérée, désactivée) n'en fabrique pas.
+      const material = refused ? null : loadOfflineMaterial(kioskToken);
+      if (material) {
+        try {
+          const signed = await makeOfflineChallenge(material);
+          setQrDataUrl(await renderQr(offlinePresenceUrl(window.location.origin, signed)));
+          setExpiresAt('');
+          setOfflineMode(true);
+          onOfflineChange?.(true);
+          setError('');
+          return;
+        } catch (signError) {
+          console.error('[CORO QR hors ligne]', signError);
+        }
+      }
+      console.error('[CORO QR]', err);
+      setQrDataUrl('');
+      setError('QR temporairement indisponible');
+      onOfflineChange?.(!refused);
+      return;
+    }
+    try {
+      saveOfflineMaterial(kioskToken, challenge.offline, challenge.serverTime);
       const presenceUrl = `${window.location.origin}/presence/${challenge.sessionId}?challenge=${encodeURIComponent(challenge.challenge)}`;
-      const url = await QRCode.toDataURL(presenceUrl, {
-        width: 180,
-        margin: 1,
-        color: { dark: '#2C3E50', light: '#FFFFFF' },
-      });
-      setQrDataUrl(url);
+      setQrDataUrl(await renderQr(presenceUrl));
       setExpiresAt(challenge.challengeExpiresAt);
+      setOfflineMode(false);
+      onOfflineChange?.(false);
       setError('');
     } catch (err) {
       console.error('[CORO QR]', err);
@@ -1253,6 +1433,11 @@ function KioskQrDisplay({ kioskToken }: { kioskToken: string }) {
           margin: '0 auto',
         }}
       />
+      {offlineMode ? (
+        <p style={{ margin: '8px 0 0', color: '#F5B041', fontSize: 11, fontWeight: 700 }}>
+          Réseau de la borne coupé — scannez avec les données de votre téléphone
+        </p>
+      ) : null}
       <p style={{ margin: '8px 0 0', color: '#ADB5BD', fontSize: 11 }}>
         Code renouvelé toutes les 30 secondes
         {expiresAt ? ` · valide jusqu’à ${new Date(expiresAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}

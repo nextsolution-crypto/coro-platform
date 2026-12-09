@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { confirmText } from '../../store/confirm-dialog';
 import { toast } from '../../store/toast';
+import { printPresentList } from '../print-present-list';
+import KioskHealthCard from '../KioskHealthCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
 
@@ -627,6 +629,9 @@ export default function SentinelleDashboard() {
         )}
       </div>
 
+      {/* ── État de la borne (signe de vie, journal) ── */}
+      <KioskHealthCard buildingId={buildingId} />
+
       {/* ── Liste des occupants ── */}
       <section style={{ backgroundColor: '#FFFFFF', borderRadius: 12, border: '1px solid #E9ECEF', overflow: 'hidden' }}>
         <div style={{
@@ -636,6 +641,18 @@ export default function SentinelleDashboard() {
           <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#2C3E50' }}>
             Occupants présents
           </h2>
+          <button
+            type="button"
+            onClick={() => printPresentList(records, 'Registre d’occupation — liste des présents')}
+            disabled={records.length === 0}
+            style={{
+              marginLeft: 'auto', marginRight: 12, padding: '6px 12px', borderRadius: 4,
+              border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF', color: '#2C3E50',
+              fontSize: 12, fontWeight: 700, cursor: records.length === 0 ? 'not-allowed' : 'pointer',
+            }}
+          >
+            Imprimer la liste
+          </button>
           <span style={{ fontSize: 12, color: '#ADB5BD' }}>
             Mis à jour automatiquement
           </span>
@@ -674,6 +691,21 @@ export default function SentinelleDashboard() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#2C3E50' }}>
                     {r.firstName} {r.lastName}
+                    {r.identityUnverified ? (
+                      <span
+                        title="Pointé sur la borne pendant une panne réseau avec un NIP non confirmé : à vérifier par l'équipe."
+                        style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10, backgroundColor: '#FDEDEC', color: '#C0392B' }}
+                      >
+                        Non vérifié
+                      </span>
+                    ) : r.recordedOffline ? (
+                      <span
+                        title="Pointage pris par la borne pendant une panne réseau, transmis à son retour."
+                        style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10, backgroundColor: '#FEF5E7', color: '#B9770E' }}
+                      >
+                        Hors ligne
+                      </span>
+                    ) : null}
                   </p>
                   <p style={{ margin: '2px 0 0', fontSize: 12, color: '#ADB5BD', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {r.company ? `${r.company} · ` : ''}{r.reason || '—'}

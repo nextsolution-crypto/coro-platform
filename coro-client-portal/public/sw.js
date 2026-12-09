@@ -1,4 +1,4 @@
-const CACHE_NAME = "coro-sentinelle-v2"; // v2 : page hors ligne d'urgence (M2-10)
+const CACHE_NAME = "coro-sentinelle-v3"; // v3 : borne relançable hors ligne (mode dégradé Sentinelle)
 
 // Ressources à mettre en cache immédiatement
 const PRECACHE_URLS = ["/", "/dashboard", "/offline"];
@@ -85,6 +85,28 @@ self.addEventListener("fetch", (event) => {
             headers: { "Content-Type": "application/json" },
           }),
       ),
+    );
+    return;
+  }
+
+  // Borne Sentinelle : page publique sans donnée personnelle (le jeton est
+  // dans l'adresse). Gardée en cache pour pouvoir relancer la borne sans
+  // réseau ; ses pointages hors ligne sont gérés par la page elle-même.
+  if (event.request.mode === "navigate" && url.pathname.startsWith("/kiosk/")) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match(event.request)
+            .then((cached) => cached || caches.match("/offline")),
+        ),
     );
     return;
   }

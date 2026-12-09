@@ -7733,6 +7733,14 @@ model OccupancyRecord {
   checkoutSource String?
   organizationId String
   createdAt      DateTime        @default(now())
+  /// Identifiant unique fourni par la borne : un pointage renvoyé après une
+  /// coupure réseau n'est jamais enregistré deux fois.
+  clientEventId  String?         @unique
+  /// Pointage pris par la borne hors ligne puis transmis au retour du réseau.
+  recordedOffline Boolean        @default(false)
+  /// Pointage de borne hors ligne dont le NIP n'a pas pu être confirmé :
+  /// la personne reste comptée présente, à confirmer par l'équipe.
+  identityUnverified Boolean     @default(false)
 
   evacuationCheckins EvacuationCheckIn[]
   employee           BuildingEmployee?   @relation("EmployeeRecords", fields: [employeeId], references: [id])
@@ -7825,8 +7833,48 @@ model BuildingKioskToken {
   isActive   Boolean   @default(true)
   /// Dernier passage de la borne (interrogation périodique), au plus une écriture par minute.
   lastSeenAt DateTime?
+  /// Alerte « borne hors ligne » envoyée pour la coupure en cours (réarmée au prochain passage).
+  offlineAlertedAt DateTime?
+  /// Début de la coupure signalée (dernier signal avant l'alerte) ; vidé à l'avis de rétablissement.
+  offlineSince     DateTime?
+  /// Premier signal revu après une coupure signalée (avis de rétablissement envoyé ~1 min après).
+  backOnlineAt     DateTime?
+  // État envoyé par la borne à chaque signe de vie (mode dégradé, déc. 2026).
+  bootId           String?
+  bootStartedAt    DateTime?
+  lastHeartbeatAt  DateTime?
+  batteryLevel     Int?
+  charging         Boolean?
+  unpluggedSince   DateTime?
+  unpluggedAlertedAt DateTime?
+  lowBatteryAlertedAt DateTime?
+  pendingCount     Int?
+  appVersion       String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+}
+
+// Journal d'une borne Sentinelle : événements notés par la borne elle-même
+// (démarrage, réseau, alimentation) et par le serveur (silence, rétablie).
+// Conservé 90 jours.
+model SentinelleKioskEvent {
+  id             String   @id @default(uuid())
+  kioskTokenId   String
+  buildingId     String
+  organizationId String
+  type           String
+  /// BORNE (noté par la borne) ou SERVEUR (déduit par CORO).
+  source         String   @default("BORNE")
+  occurredAt     DateTime
+  receivedAt     DateTime @default(now())
+  bootId         String?
+  /// Identifiant donné par la borne : un événement renvoyé n'est noté qu'une fois.
+  clientEventId  String?
+  details        Json?
+
+  @@unique([kioskTokenId, clientEventId])
+  @@index([kioskTokenId, occurredAt])
+  @@index([buildingId, occurredAt])
 }
 
 // Jeton dédié au pont IoT relié au panneau d'alarme incendie (PAI) du bâtiment.
@@ -7912,6 +7960,8 @@ model PresenceSession {
   idempotencyKey       String?               @unique
   occupancyRecordId    String?
   failedAttempts       Int                   @default(0)
+  /// QR fabriqué par la borne hors ligne (mode dégradé), vérifié par signature.
+  issuedOffline        Boolean               @default(false)
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 

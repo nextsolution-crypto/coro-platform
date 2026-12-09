@@ -52,6 +52,11 @@ export const PLATFORM_JOBS: PlatformJobDefinition[] = [
     expectedEveryMinutes: 10,
   },
   {
+    key: 'sentinelle.kiosk-offline-watch',
+    label: 'Surveillance des bornes Sentinelle',
+    expectedEveryMinutes: 10,
+  },
+  {
     key: 'invitations.users',
     label: 'Invitations des conseillers',
     expectedEveryMinutes: 10,
