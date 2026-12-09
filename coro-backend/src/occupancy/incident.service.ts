@@ -1553,9 +1553,10 @@ export class IncidentService {
         },
       });
       // Lot 2 : chaque employé de la liste figée reçoit un lien personnel
-      // « Je suis en sécurité / J'ai besoin d'aide ». Pas en mode exercice
-      // (les occupants n'y sont jamais avisés).
-      if (result.created && !incident.isExercise) {
+      // « Je suis en sécurité / J'ai besoin d'aide ». Aussi en exercice, pour
+      // entraîner les gens à confirmer (décision du 9 déc. 2026), avec la
+      // mention [EXERCICE] ; c'est le seul message d'occupant envoyé en exercice.
+      if (result.created) {
         await this.sendSelfConfirmationLinks(incident, result.event.id).catch((error) =>
           console.error('[IncidentService] Liens personnels non envoyés :', error instanceof Error ? error.message : error),
         );
@@ -1566,7 +1567,7 @@ export class IncidentService {
   }
 
   private async sendSelfConfirmationLinks(
-    incident: { id: string; buildingId: string; organizationId: string },
+    incident: { id: string; buildingId: string; organizationId: string; isExercise?: boolean | null },
     evacuationEventId: string,
   ) {
     if (!this.assemblyPoints || !this.dispatcher) return 0;
@@ -1582,6 +1583,7 @@ export class IncidentService {
     const portalUrl = (process.env.CLIENT_PORTAL_PUBLIC_URL?.trim() || PORTAL_URL).replace(/\/$/, '');
     const byId = new Map(employees.map((employee: any) => [employee.id, employee]));
     const buildingName = building?.name ?? 'Bâtiment';
+    const exercise = incident.isExercise === true;
     const queue: Parameters<IncidentNotificationDispatcherService['enqueueMany']>[0] = [];
     for (const link of links) {
       const employee: any = byId.get(link.employeeId);
@@ -1596,7 +1598,7 @@ export class IncidentService {
           idempotencyKey: `${incident.id}:selflink:${employee.id}:sms`,
           envelope: {
             destination: employee.phone,
-            message: `CORO - Evacuation - ${buildingName}\nUne fois dehors, confirmez que vous etes en securite : ${url}\nOnce outside, confirm you are safe.`,
+            message: `${exercise ? '[EXERCICE / DRILL] ' : ''}CORO - Evacuation - ${buildingName}\nUne fois dehors, confirmez que vous etes en securite : ${url}\nOnce outside, confirm you are safe.`,
           },
         });
       } else if (employee.email) {
@@ -1609,8 +1611,8 @@ export class IncidentService {
           idempotencyKey: `${incident.id}:selflink:${employee.id}:email`,
           envelope: {
             destination: employee.email,
-            subject: `Évacuation — confirmez que vous êtes en sécurité / Evacuation — confirm you are safe · ${buildingName}`,
-            html: `<div style="font-family:-apple-system,sans-serif;max-width:540px;margin:0 auto;"><p style="font-size:16px;font-weight:700;color:#C0392B;">Évacuation — ${escapeIncidentNotificationHtml(buildingName)}</p><p style="font-size:15px;color:#2C3E50;">Bonjour ${safeName}, une fois sorti(e), confirmez en un geste que vous êtes en sécurité, ou demandez de l’aide :</p><p><a href="${url}" style="display:inline-block;background:#27AE60;color:#FFFFFF;padding:14px 22px;border-radius:4px;font-weight:700;text-decoration:none;">Je suis en sécurité / I am safe</a></p><p lang="en" style="font-size:14px;color:#6C757D;">Once outside, confirm in one tap that you are safe, or ask for help.</p></div>`,
+            subject: `${exercise ? '[EXERCICE / DRILL] ' : ''}Évacuation — confirmez que vous êtes en sécurité / Evacuation — confirm you are safe · ${buildingName}`,
+            html: `<div style="font-family:-apple-system,sans-serif;max-width:540px;margin:0 auto;">${exercise ? '<p style="font-size:14px;font-weight:800;color:#B9770E;">EXERCICE — ceci est un exercice / DRILL — this is a drill</p>' : ''}<p style="font-size:16px;font-weight:700;color:#C0392B;">Évacuation — ${escapeIncidentNotificationHtml(buildingName)}</p><p style="font-size:15px;color:#2C3E50;">Bonjour ${safeName}, une fois sorti(e), confirmez en un geste que vous êtes en sécurité, ou demandez de l’aide :</p><p><a href="${url}" style="display:inline-block;background:#27AE60;color:#FFFFFF;padding:14px 22px;border-radius:4px;font-weight:700;text-decoration:none;">Je suis en sécurité / I am safe</a></p><p lang="en" style="font-size:14px;color:#6C757D;">Once outside, confirm in one tap that you are safe, or ask for help.</p></div>`,
           },
         });
       }
