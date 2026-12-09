@@ -33,15 +33,44 @@ export class RueReferenceService {
   constructor(private readonly prisma: PrismaService) {}
 
   private async download(url: string): Promise<string> {
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { Accept: 'application/xml' } });
-    if (!response.ok) throw new BadRequestException(`Justice Canada a répondu ${response.status}`);
-    const text = await response.text();
-    if (text.length > 5_000_000) throw new BadRequestException('Fichier officiel inattendu (trop volumineux)');
-    return text;
+    // Justice Canada répond 406 à un « Accept » trop strict : on accepte tout
+    // format texte, puis on réessaie sans préférence si le 406 revient.
+    const attempt = (accept: string) =>
+      fetch(url, {
+        signal: AbortSignal.timeout(30_000),
+        headers: { Accept: accept, 'User-Agent': 'CORO/1.0 (+https://getcoro.io; liste officielle RUE)' },
+      });
+    let response = await attempt('application/xml, text/xml;q=0.9, text/html;q=0.5, */*;q=0.1');
+    if (response.status === 406) response = await attempt('*/*');
+    if (!response.ok) {
+      throw new BadRequestException(
+        `Justice Canada a répondu ${response.status}. Téléchargez les deux fichiers XML depuis votre navigateur et déposez-les ici.`,
+      );
+    }
+    return checkedXml(await response.text());
   }
 
-  async loadOfficial(): Promise<{ substances: MergedSubstance[]; version: string | null; fingerprint: string }> {
-    const [en, fr] = await Promise.all([this.download(OFFICIAL_SOURCES.en), this.download(OFFICIAL_SOURCES.fr)]);
+  /**
+   * Fichiers officiels : téléchargés par le serveur, ou déposés par le
+   * fondateur (téléchargés depuis son navigateur) si Justice Canada bloque
+   * le serveur. Le contrôle (aperçu, échantillon, empreinte) est le même.
+   */
+  async loadOfficial(files?: { en?: unknown; fr?: unknown }): Promise<{ substances: MergedSubstance[]; version: string | null; fingerprint: string }> {
+    const manual = files && (files.en !== undefined || files.fr !== undefined);
+    let en: string;
+    let fr: string;
+    if (manual) {
+      if (typeof files.en !== 'string' || typeof files.fr !== 'string') {
+        throw new BadRequestException('Déposez les deux fichiers : anglais (SOR-2019-51.xml) et français (DORS-2019-51.xml).');
+      }
+      en = checkedXml(files.en);
+      fr = checkedXml(files.fr);
+      if (!en.includes('2019-51') || !fr.includes('2019-51')) {
+        throw new BadRequestException('Ces fichiers ne sont pas le DORS/2019-51.');
+      }
+    } else {
+      [en, fr] = await Promise.all([this.download(OFFICIAL_SOURCES.en), this.download(OFFICIAL_SOURCES.fr)]);
+    }
     let substances: MergedSubstance[];
     try {
       substances = mergeLanguages(parseScheduleOne(en), parseScheduleOne(fr));
@@ -94,8 +123,8 @@ export class RueReferenceService {
     return { added, changed, removed, changes: changes.slice(0, 50) };
   }
 
-  async preview(): Promise<Preview> {
-    const { substances, version, fingerprint } = await this.loadOfficial();
+  async preview(files?: { en?: unknown; fr?: unknown }): Promise<Preview> {
+    const { substances, version, fingerprint } = await this.loadOfficial(files);
     const byPart: Record<string, number> = {};
     for (const s of substances) byPart[`Partie ${s.part}`] = (byPart[`Partie ${s.part}`] ?? 0) + 1;
     // Échantillon fixe et réparti, pour la vérification par le fondateur.
@@ -122,11 +151,11 @@ export class RueReferenceService {
    * Une substance retirée du règlement est désactivée, jamais supprimée
    * (les sites qui la déclaraient gardent leur historique).
    */
-  async apply(expectedFingerprint: string) {
+  async apply(expectedFingerprint: string, files?: { en?: unknown; fr?: unknown }) {
     if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
       throw new BadRequestException('Aperçu manquant : affichez l’aperçu avant d’appliquer.');
     }
-    const { substances, version, fingerprint } = await this.loadOfficial();
+    const { substances, version, fingerprint } = await this.loadOfficial(files);
     if (fingerprint !== expectedFingerprint) {
       throw new ConflictException('La liste officielle a changé depuis l’aperçu : affichez un nouvel aperçu.');
     }
@@ -175,4 +204,10 @@ export class RueReferenceService {
     ]);
     return { total, active, version: latest?.regulatoryVersion ?? null, appliedAt: latest?.updatedAt ?? null };
   }
+}
+
+function checkedXml(text: string): string {
+  if (text.length > 5_000_000) throw new BadRequestException('Fichier officiel inattendu (trop volumineux)');
+  if (!text.trimStart().startsWith('<')) throw new BadRequestException('Le fichier reçu n’est pas du XML');
+  return text;
 }

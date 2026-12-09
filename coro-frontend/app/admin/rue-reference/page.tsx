@@ -53,6 +53,17 @@ export default function RueReferencePage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  // Plan B : fichiers XML téléchargés par le fondateur si Justice Canada bloque le serveur.
+  const [files, setFiles] = useState<{ en?: string; fr?: string }>({});
+  const manual = !!(files.en && files.fr);
+
+  const readFile = async (lang: 'en' | 'fr', file: File | undefined) => {
+    setPreview(null);
+    setFiles((prev) => ({ ...prev, [lang]: undefined }));
+    if (!file) return;
+    const text = await file.text();
+    setFiles((prev) => ({ ...prev, [lang]: text }));
+  };
 
   useEffect(() => {
     void initAuth();
@@ -80,7 +91,7 @@ export default function RueReferencePage() {
     setMessage('');
     setConfirmed(false);
     try {
-      setPreview((await api.post('/admin/v1/rue-reference/preview')).data);
+      setPreview((await api.post('/admin/v1/rue-reference/preview', manual ? files : {})).data);
     } catch (err) {
       setError(apiError(err, 'Le fichier officiel n’a pas pu être lu.'));
     } finally {
@@ -93,7 +104,7 @@ export default function RueReferencePage() {
     setBusy(true);
     setError('');
     try {
-      const res = await api.post('/admin/v1/rue-reference/apply', { fingerprint: preview.fingerprint });
+      const res = await api.post('/admin/v1/rue-reference/apply', { fingerprint: preview.fingerprint, ...(manual ? files : {}) });
       setMessage(`${res.data.applied} substances appliquées${res.data.version ? ` (règlement consolidé au ${res.data.version})` : ''}.`);
       setPreview(null);
       setStatus((await api.get('/admin/v1/rue-reference/status')).data);
@@ -120,8 +131,26 @@ export default function RueReferencePage() {
             {status?.appliedAt ? ` · appliquée le ${new Date(status.appliedAt).toLocaleDateString('fr-CA')}` : ''}
           </p>
           <button type="button" onClick={() => void loadPreview()} disabled={busy} style={{ ...button('#2C3E50'), marginTop: 12 }}>
-            {busy && !preview ? 'Lecture de Justice Canada…' : 'Afficher l’aperçu depuis Justice Canada'}
+            {busy && !preview ? 'Lecture…' : manual ? 'Afficher l’aperçu des fichiers déposés' : 'Afficher l’aperçu depuis Justice Canada'}
           </button>
+        </div>
+
+        <div style={card}>
+          <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 800, color: '#2C3E50' }}>Si Justice Canada refuse le serveur : déposer les fichiers</p>
+          <p style={{ margin: '0 0 10px', fontSize: 12, color: '#6C757D' }}>
+            Ouvrez ces deux liens dans votre navigateur, enregistrez chaque page (Ctrl+S, format XML), puis déposez les fichiers ci-dessous.
+            Le contrôle reste le même : aperçu, échantillon, confirmation.
+          </p>
+          <p style={{ margin: '0 0 10px', fontSize: 12 }}>
+            <a href="https://laws-lois.justice.gc.ca/eng/XML/SOR-2019-51.xml" target="_blank" rel="noreferrer">SOR-2019-51.xml (anglais)</a>
+            {' · '}
+            <a href="https://laws-lois.justice.gc.ca/fra/XML/DORS-2019-51.xml" target="_blank" rel="noreferrer">DORS-2019-51.xml (français)</a>
+          </p>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, color: '#2C3E50' }}>
+            <label>Anglais (SOR) <input type="file" accept=".xml,text/xml,application/xml" onChange={(e) => void readFile('en', e.target.files?.[0])} /></label>
+            <label>Français (DORS) <input type="file" accept=".xml,text/xml,application/xml" onChange={(e) => void readFile('fr', e.target.files?.[0])} /></label>
+          </div>
+          {manual ? <p style={{ margin: '8px 0 0', fontSize: 12, color: '#1E8449', fontWeight: 700 }}>Deux fichiers prêts : l’aperçu les utilisera.</p> : null}
         </div>
 
         {error ? <p role="alert" style={{ color: '#C0392B', fontWeight: 700, fontSize: 14 }}>{error}</p> : null}

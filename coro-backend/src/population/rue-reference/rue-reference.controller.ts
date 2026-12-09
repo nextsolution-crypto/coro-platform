@@ -17,12 +17,12 @@ export class RueReferenceController {
   }
 
   @Post('preview')
-  preview() {
-    return this.reference.preview();
+  preview(@Body() body: { en?: unknown; fr?: unknown }) {
+    return this.reference.preview(body);
   }
 
   @Post('apply')
-  apply(@Body() body: { fingerprint?: string }) {
-    return this.reference.apply(body?.fingerprint ?? '');
+  apply(@Body() body: { fingerprint?: string; en?: unknown; fr?: unknown }) {
+    return this.reference.apply(body?.fingerprint ?? '', { en: body?.en, fr: body?.fr });
   }
 }
