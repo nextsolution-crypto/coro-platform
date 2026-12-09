@@ -7,6 +7,7 @@ import PortalLayout from '../../../../components/PortalLayout';
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, getUser } from '../../../../store/auth';
 import { confirmText } from '../../../../store/confirm-dialog';
 import RueEntityEditor, { button, inputStyle } from './RueEntityEditor';
+import RueImportCard from './RueImportCard';
 import {
   ASSESSMENT, ASSET_FIELDS, ASSET_TYPES, AUTHORITY_FIELDS, AUTHORITY_TYPES, CONTACT_FIELDS, CONTAINER_FIELDS,
   DISPERSION_FIELDS, FieldDef, label, MEASURE_FIELDS, PROFILE_FIELDS, PROTECTIVE, SCENARIO_FIELDS, SUBSTANCE_FIELDS, ZONE_FIELDS,
@@ -162,6 +163,8 @@ export default function RueConfigurationPage() {
             <div style={{ ...muted, marginTop: 8 }}>L’approbation d’une zone pour l’alerte se fait ensuite sur la page Sentinelle Population (double contrôle).</div>
           </section>
         ) : null}
+
+        <RueImportCard base={base} canPrepare={canPrepare} onApplied={load} />
 
         {/* 1. Profil */}
         <section style={{ ...card, marginTop: readiness ? 0 : 14 }}>

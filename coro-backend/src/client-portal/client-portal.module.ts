@@ -1,5 +1,5 @@
 import { ClientRueConfigurationController } from './client-rue-configuration.controller';
-import { RueConfigurationService } from '../population/rue-configuration/rue-configuration.service';
+import { RueImportModule } from '../population/rue-import/rue-import.module';
 import { DisplayTechnicianModule } from '../display-technician/display-technician.module';
 import { DisplayContentModule } from '../display-content/display-content.module';
 import { TrainingQuestionnairesModule } from '../training-questionnaires/training-questionnaires.module';
@@ -48,6 +48,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
 
 @Module({
   imports: [
+    RueImportModule,
     PrismaModule,
     DisplayContentModule,
     DisplayTechnicianModule,
@@ -86,7 +87,6 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
   providers: [
     { provide: APP_INTERCEPTOR, useClass: CapabilityEnforcementInterceptor },
     ClientPortalService,
-    RueConfigurationService,
     ClientAuthService,
     ClientPilotPolicyService,
     EmailService,

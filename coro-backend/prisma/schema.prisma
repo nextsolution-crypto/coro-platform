@@ -3233,6 +3233,7 @@ model Building {
   // Cette relation reste optionnelle : un bâtiment standard n'a pas
   // automatiquement de profil RUE.
   rueFacilityProfile              RueFacilityProfile?
+  rueDocumentImports              RueDocumentImport[]
   populationEvidenceRecords       PopulationEvidenceRecord[]
   populationEvidenceManifests     PopulationEvidenceManifest[]
   populationEvidenceReports       PopulationEvidenceReport[]
@@ -5517,6 +5518,7 @@ model ProjectFile {
   knowledgeIngestions              ProjectFileKnowledgeIngestion[]
   knowledgeCitations               ProjectFileKnowledgeCitation[]
   dispersionScenarioSources        RueEmergencyScenario[]          @relation("DispersionStudySource")
+  rueDocumentImports               RueDocumentImport[]
   displayPlanPublications          DisplayPlanPublication[]
 
   @@unique([id, organizationId, buildingId])
@@ -12119,4 +12121,40 @@ model SsoLoginState {
   createdAt      DateTime  @default(now())
 
   @@index([expiresAt])
+}
+
+enum RueDocumentImportStatus {
+  WAITING_SCAN
+  EXTRACTING
+  READY
+  FAILED
+  DISCARDED
+}
+
+/// Import d'un document du client (PUE, analyse de dispersion) dans le
+/// configurateur RUE : CORO AI propose des éléments, le client choisit ce
+/// qu'il garde ; rien n'est appliqué sans lui (Sentinelle Population, déc. 2026).
+model RueDocumentImport {
+  id             String                  @id @default(uuid())
+  organizationId String
+  buildingId     String
+  building       Building                @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  projectFileId  String
+  projectFile    ProjectFile             @relation(fields: [projectFileId], references: [id], onDelete: Restrict)
+  documentKind   String                  @default("PUE")
+  status         RueDocumentImportStatus @default(WAITING_SCAN)
+  proposal       Json?
+  pageCount      Int?
+  truncated      Boolean                 @default(false)
+  model          String?
+  error          String?
+  appliedItemIds String[]                @default([])
+  lastAppliedAt  DateTime?
+  createdByType  CoroActorType
+  createdById    String
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([buildingId, createdAt])
+  @@index([status, updatedAt])
 }
