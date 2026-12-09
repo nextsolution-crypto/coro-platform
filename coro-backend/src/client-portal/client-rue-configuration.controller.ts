@@ -10,8 +10,12 @@ import {
   Put,
   Query,
   Request,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { PopulationPermission } from '@prisma/client';
 import { ClientJwtGuard } from './client-jwt.guard';
 import { ClientPortalService } from './client-portal.service';
@@ -20,6 +24,7 @@ import {
   RueConfigurationService,
   RueEntityKind,
 } from '../population/rue-configuration/rue-configuration.service';
+import { RueImportService } from '../population/rue-import/rue-import.service';
 
 // Configurateur RUE autonome du portail client (Sentinelle Population).
 // Chemin sous « buildings/:id/population » : soumis au droit contractuel
@@ -33,6 +38,7 @@ export class ClientRueConfigurationController {
   constructor(
     private readonly portal: ClientPortalService,
     private readonly rue: RueConfigurationService,
+    private readonly imports: RueImportService,
   ) {}
 
   private async canRead(buildingId: string, req: any) {
@@ -166,6 +172,37 @@ export class ClientRueConfigurationController {
   async removeContact(@Param('buildingId') b: string, @Param('kind') kind: string, @Param('id') id: string, @Request() req: any) {
     const { organizationId } = await this.canPrepare(b, req);
     return this.rue.removeContact(b, organizationId, contactKind(kind), id);
+  }
+
+  // Import d'un PUE ou d'une analyse de dispersion par CORO AI
+  @Get('imports')
+  async listImports(@Param('buildingId') b: string, @Request() req: any) {
+    return this.imports.list(b, await this.canRead(b, req));
+  }
+
+  @Post('imports')
+  @Throttle({ long: { ttl: 3_600_000, limit: 10 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
+  async uploadImport(@Param('buildingId') b: string, @UploadedFile() file: any, @Body('documentKind') kind: string, @Request() req: any) {
+    const { organizationId, actor } = await this.canPrepare(b, req);
+    return this.imports.upload(b, organizationId, file, kind, actor);
+  }
+
+  @Get('imports/:id')
+  async getImport(@Param('buildingId') b: string, @Param('id') id: string, @Request() req: any) {
+    return this.imports.get(b, await this.canRead(b, req), id);
+  }
+
+  @Post('imports/:id/apply')
+  async applyImport(@Param('buildingId') b: string, @Param('id') id: string, @Body('itemIds') itemIds: unknown, @Request() req: any) {
+    const { organizationId, actor } = await this.canPrepare(b, req);
+    return this.imports.apply(b, organizationId, id, itemIds, actor);
+  }
+
+  @Post('imports/:id/discard')
+  async discardImport(@Param('buildingId') b: string, @Param('id') id: string, @Request() req: any) {
+    const { organizationId } = await this.canPrepare(b, req);
+    return this.imports.discard(b, organizationId, id);
   }
 
   // Validation et retrait (génériques : déclarés après les routes précises)

@@ -103,7 +103,8 @@ export function normalizeDemoSmsRecipient(value: string | undefined): string | n
  * Exceptions validées par le fondateur (3 déc. 2026) : dans une démo active en mode SIMULATE,
  * ces opérations passent réellement par le fournisseur d'IA pour pouvoir être montrées :
  * - l'analyse des photos de la visite terrain ;
- * - la transcription des notes vocales et le pré-remplissage des rapports d'exercice.
+ * - la transcription des notes vocales et le pré-remplissage des rapports d'exercice ;
+ * - l'analyse d'un PUE ou d'une étude de dispersion importé dans Sentinelle Population (9 déc. 2026).
  * Aucune autre opération IA n'est concernée.
  */
 export const DEMO_LIVE_AI_OPERATIONS = [
@@ -111,6 +112,7 @@ export const DEMO_LIVE_AI_OPERATIONS = [
   'EXERCISE_VOICE_TRANSCRIPTION',
   'EXERCISE_REPORT_PREFILL',
   'ANNUAL_REVIEW_DRAFT',
+  'RUE_DOCUMENT_EXTRACTION',
 ] as const;
 
 export function isFieldVisitAiDemoCandidate(request: { channel: unknown; operation: string }) {
