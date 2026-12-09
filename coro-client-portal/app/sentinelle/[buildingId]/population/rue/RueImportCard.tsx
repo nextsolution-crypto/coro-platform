@@ -18,6 +18,7 @@ type Proposal = {
 type Import = {
   id: string; fileName: string; documentKind: string; status: string; error: string | null;
   pageCount: number | null; truncated: boolean; appliedItemIds: string[]; createdAt: string; proposal?: Proposal | null;
+  duplicates?: Record<string, { existing: string }>;
 };
 
 const STATUS: Record<string, string> = {
@@ -87,7 +88,8 @@ export default function RueImportCard({ base, canPrepare, onApplied }: { base: s
     const p = d.proposal;
     if (p) for (const [group] of GROUPS) {
       const items = group === 'assessment' ? (p.assessment ? [p.assessment] : []) : (p[group] as Item[]);
-      for (const it of items) if (!d.appliedItemIds.includes(it.id)) all.add(it.id);
+      // Déjà sur le site (autre document, saisie) : décoché d'office.
+      for (const it of items) if (!d.appliedItemIds.includes(it.id) && !d.duplicates?.[it.id]) all.add(it.id);
     }
     setSelected(all);
   };
@@ -203,6 +205,7 @@ export default function RueImportCard({ base, canPrepare, onApplied }: { base: s
                 {items.map((it) => {
                   const applied = detail.appliedItemIds.includes(it.id);
                   const result = results?.find((r) => r.id === it.id);
+                  const duplicate = detail.duplicates?.[it.id];
                   return (
                     <label key={it.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '5px 0', fontSize: 13, opacity: applied ? 0.6 : 1 }}>
                       <input type="checkbox" disabled={applied || !canPrepare} checked={!applied && selected.has(it.id)} onChange={() => toggle(it.id)} style={{ marginTop: 3 }} />
@@ -210,6 +213,11 @@ export default function RueImportCard({ base, canPrepare, onApplied }: { base: s
                         {describe(group, it)}
                         <span style={{ color: '#ADB5BD' }}> · p. {it.pages.length ? it.pages.join(', ') : '?'}</span>
                         {applied ? <span style={{ color: '#1E8449', fontWeight: 700 }}> · appliqué</span> : null}
+                        {!applied && duplicate ? (
+                          <span style={{ marginLeft: 6, background: '#FEF5E7', color: '#B9770E', borderRadius: 10, padding: '1px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Déjà sur le site : {duplicate.existing}
+                          </span>
+                        ) : null}
                         {result?.status === 'SKIPPED' ? <span style={{ color: '#C0392B' }}> · non appliqué : {result.reason}</span> : null}
                         {it.quote ? <span style={{ display: 'block', color: '#6C757D', fontStyle: 'italic', fontSize: 12 }}>« {it.quote} »</span> : null}
                       </span>
@@ -224,7 +232,9 @@ export default function RueImportCard({ base, canPrepare, onApplied }: { base: s
               <button type="button" disabled={busy || !selected.size} onClick={apply} style={button('#C0392B')}>
                 {busy ? 'Application…' : `Appliquer ${selected.size} élément(s)`}
               </button>
-              <span style={{ fontSize: 11, color: '#6C757D' }}>Zones et mesures exigent leur scénario. Les éléments appliqués restent « à valider ».</span>
+              <span style={{ fontSize: 11, color: '#6C757D' }}>
+                Les éléments déjà présents sur le site sont décochés. Une zone ou une mesure dont le scénario existe déjà s’y rattache. Tout reste « à valider ».
+              </span>
             </div>
           ) : null}
         </div>

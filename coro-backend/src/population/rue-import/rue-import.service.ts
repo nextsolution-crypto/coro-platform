@@ -27,6 +27,7 @@ import {
   sanitizeRueProposal,
   sourceReference,
 } from './rue-import-extraction';
+import { findDuplicates, matchScenario, SiteSnapshot } from './rue-import-duplicates';
 
 // Import d'un PUE ou d'une analyse de dispersion du client (Sentinelle
 // Population, déc. 2026).
@@ -118,7 +119,54 @@ export class RueImportService {
 
   async get(buildingId: string, organizationId: string, id: string) {
     const row = await this.find(buildingId, organizationId, id);
-    return this.present(row, row.projectFile.name);
+    const duplicates = row.proposal
+      ? findDuplicates(row.proposal as unknown as RueProposal, await this.siteSnapshot(buildingId))
+      : {};
+    return { ...this.present(row, row.projectFile.name), duplicates };
+  }
+
+  /** Ce que le site contient déjà (éléments actifs), pour repérer les doublons. */
+  async siteSnapshot(buildingId: string): Promise<SiteSnapshot> {
+    const profile = await this.prisma.rueFacilityProfile.findUnique({
+      where: { buildingId },
+      select: {
+        assessmentStatus: true,
+        substances: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            regulatedSubstance: { select: { casNumber: true, nameFR: true } },
+            containerSystems: { where: { isActive: true }, select: { name: true, code: true } },
+          },
+        },
+        emergencyScenarios: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            nameFR: true,
+            impactDistanceKm: true,
+            impactZones: { where: { isActive: true }, select: { code: true, nameFR: true, maxDistanceKm: true } },
+            emergencyMeasures: { where: { isActive: true }, select: { titleFR: true } },
+          },
+        },
+        surroundingAssets: { where: { isActive: true }, select: { name: true } },
+        localAuthorities: { where: { isActive: true }, select: { name: true, publicPhone: true } },
+      },
+    });
+    const p = profile as any;
+    return {
+      assessmentStatus: p?.assessmentStatus ?? null,
+      substances: (p?.substances ?? []).map((x: any) => ({
+        id: x.id, cas: x.regulatedSubstance.casNumber, name: x.regulatedSubstance.nameFR, containers: x.containerSystems,
+      })),
+      scenarios: (p?.emergencyScenarios ?? []).map((x: any) => ({
+        id: x.id, name: x.nameFR, impactDistanceKm: x.impactDistanceKm,
+        zones: x.impactZones.map((z: any) => ({ code: z.code, name: z.nameFR, maxDistanceKm: z.maxDistanceKm })),
+        measures: x.emergencyMeasures.map((m: any) => ({ title: m.titleFR })),
+      })),
+      assets: p?.surroundingAssets ?? [],
+      authorities: (p?.localAuthorities ?? []).map((x: any) => ({ name: x.name, phone: x.publicPhone })),
+    };
   }
 
   async discard(buildingId: string, organizationId: string, id: string) {
@@ -363,21 +411,19 @@ export class RueImportService {
         }
       });
     }
-    // Zones et mesures d'un scénario appliqué lors d'un passage précédent.
-    for (const [key, itemId] of proposal.scenarios.map((s) => [s.key as string, s.id] as const)) {
-      if (!scenarioIds.has(key) && already.has(itemId)) {
-        const previous = await this.prisma.rueEmergencyScenario.findFirst({
-          where: { facilityProfile: { buildingId }, isActive: true, source: 'IMPORT', sourceReference: { startsWith: fileName.slice(0, 180) },
-            nameFR: proposal.scenarios.find((s) => s.id === itemId)?.nameFR as string },
-          select: { id: true },
-          orderBy: { createdAt: 'desc' },
-        });
-        if (previous) scenarioIds.set(key, previous.id);
+    // Scénario non créé ici mais déjà présent sur le site (autre document,
+    // passage précédent, saisie manuelle) : zones et mesures s'y rattachent.
+    if (proposal.scenarios.some((sc) => !scenarioIds.has(sc.key as string))) {
+      const site = await this.siteSnapshot(buildingId);
+      for (const sc of proposal.scenarios) {
+        if (scenarioIds.has(sc.key as string)) continue;
+        const existing = matchScenario(sc, site);
+        if (existing) scenarioIds.set(sc.key as string, existing.id);
       }
     }
     const scenarioFor = (item: ProposalItem) => {
       const scenarioId = scenarioIds.get(item.scenarioKey as string);
-      if (!scenarioId) throw new Error('Scénario non appliqué : cochez aussi le scénario');
+      if (!scenarioId) throw new Error('Scénario absent du site : cochez aussi le scénario');
       return scenarioId;
     };
     for (const z of proposal.zones.filter(wanted)) {
