@@ -69,6 +69,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { AdminAuditModule } from './admin-audit/admin-audit.module';
 import { PlatformAuthorizationModule } from './auth/platform-authorization.module';
+import { RueReferenceModule } from './population/rue-reference/rue-reference.module';
 import { Organization360Module } from './organization-360/organization-360.module';
 import { CommercialCatalogModule } from './commercial-catalog/commercial-catalog.module';
 import { OrganizationContractsModule } from './organization-contracts/organization-contracts.module';
@@ -114,6 +115,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     PrismaModule,
     AdminAuditModule,
     PlatformAuthorizationModule,
+    RueReferenceModule,
     Organization360Module,
     CommercialCatalogModule,
     OrganizationContractsModule,

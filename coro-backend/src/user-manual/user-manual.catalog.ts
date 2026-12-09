@@ -2991,6 +2991,30 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
   ),
   article(
+    'liste-officielle-rue',
+    'Charger la liste officielle des substances RUE (annexe 1)',
+    'Plateforme',
+    internal,
+    '/admin/rue-reference',
+    ['rue', 'annexe', 'substances', 'réglementées', 'règlement', 'urgences', 'environnementales', 'cas', 'seuil', 'justice', 'e2'],
+    'Charger ou mettre à jour, depuis Justice Canada, la liste des substances de l’annexe 1 du Règlement sur les urgences environnementales (2019) dans laquelle les clients choisissent leurs substances.',
+    [
+      'Ouvrez Liste officielle RUE (menu Plateforme). La page indique combien de substances officielles sont actives et la version du règlement chargée.',
+      'Cliquez sur « Afficher l’aperçu depuis Justice Canada ». CORO télécharge le règlement DORS/2019-51 en français et en anglais, lit les parties 1 et 2 de l’annexe 1 et vérifie que les deux langues concordent (numéro CAS, concentration, seuil).',
+      'Lisez le résumé (nombre de substances par partie, nouvelles, modifiées, retirées du règlement) et comparez l’échantillon avec l’annexe 1 du règlement.',
+      'Cochez « J’ai comparé l’échantillon… » puis cliquez sur « Appliquer la liste officielle ». Si le règlement a changé entre l’aperçu et l’application, rien n’est appliqué : affichez un nouvel aperçu.',
+    ],
+    'Les clients choisissent leurs substances dans la liste officielle à jour, versionnée par la date de consolidation du règlement.',
+    [
+      'coro-frontend/app/admin/rue-reference/page.tsx',
+      'coro-backend/src/population/rue-reference/rue-reference.service.ts',
+    ],
+    ['Rôle super administrateur CORO.'],
+    [
+      'Une substance retirée du règlement est désactivée, jamais supprimée : les sites qui la déclaraient gardent leur historique.',
+    ],
+  ),
+  article(
     'centre-aide',
     'Ouvrir une demande au Centre d’aide',
     'Aide',
@@ -3095,6 +3119,7 @@ export const MANUAL_NAVIGATION_COVERAGE: Readonly<
     '/admin/commercial/sms-billing': 'outils-plateforme',
     '/admin/privacy-incidents': 'outils-plateforme',
     '/admin/purge': 'purge-donnees',
+    '/admin/rue-reference': 'liste-officielle-rue',
     '/admin/sso': 'connexion-unique',
     '/admin/mesure-temps': 'mesure-pilote',
     '/admin/display-content': 'display-approbation-coro',

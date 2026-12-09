@@ -21,20 +21,16 @@ import { PopulationSmsSuppressionService } from './population-sms-suppression.se
 import { PopulationContactChangeService } from './population-contact-change.service';
 import { PopulationControlledLiveTestService } from './population-controlled-live-test.service';
 import { PopulationDeliveryWorkerService } from './population-delivery-worker.service';
-import { RueReferenceController } from './rue-reference/rue-reference.controller';
-import { RueReferenceService } from './rue-reference/rue-reference.service';
 
 @Module({
   imports: [GeocodingModule, StorageModule],
   controllers: [
-    RueReferenceController,
     PopulationPublicController,
     PopulationReadinessController,
     PopulationBrevoWebhookController,
     PopulationBrevoSmsWebhookController,
   ],
   providers: [
-    RueReferenceService,
     PopulationService,
     PhoneNumberService,
     PopulationGeospatialService,
