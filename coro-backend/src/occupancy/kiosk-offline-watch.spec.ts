@@ -23,6 +23,7 @@ describe('Surveillance des bornes Sentinelle', () => {
     building: {
       name: 'Tour A',
       organizationId: 'org-a',
+      clientId: 'client-a',
       responsableEmail: 'resp@example.com',
       responsableFirstName: 'Julie',
       responsableLastName: 'Roy',
@@ -59,6 +60,13 @@ describe('Surveillance des bornes Sentinelle', () => {
       const sent = email.sendSentinelleKioskStatus.mock.calls.map((c: any[]) => c[0].toEmail);
       expect(sent).toEqual(['resp@example.com', 'agent@example.com']);
       expect(email.sendSentinelleKioskStatus.mock.calls[0][0].kind).toBe('ALERT');
+      const who = prisma.clientUser.findMany.mock.calls[0][0].where;
+      expect(who).toEqual(expect.objectContaining({ organizationId: 'org-a', isActive: true }));
+      expect(who.OR).toEqual([
+        { securityRole: { not: null }, buildingIds: { has: 'building-a' } },
+        { securityRole: null, role: 'CLIENT_MANAGER', buildingIds: { has: 'building-a' } },
+        { securityRole: null, role: 'CLIENT_CORPORATE', clientId: 'client-a' },
+      ]);
       expect(notifications.createForOrganization).toHaveBeenCalledWith(
         expect.objectContaining({ organizationId: 'org-a', type: 'SENTINELLE_KIOSK_OFFLINE' }),
       );
@@ -70,11 +78,19 @@ describe('Surveillance des bornes Sentinelle', () => {
       );
     });
 
-    it('cherche les bornes muettes depuis plus de 10 minutes, retirées exclues', async () => {
+    it('cherche les bornes muettes depuis plus de 10 minutes, pas celles déjà muettes depuis un jour', async () => {
       await service.alertOfflineKiosks(now);
       const where = prisma.buildingKioskToken.findMany.mock.calls[0][0].where;
       expect(where.lastSeenAt.lt.toISOString()).toBe('2026-12-09T14:50:00.000Z');
-      expect(where.lastSeenAt.gt.getTime()).toBe(now.getTime() - 7 * 24 * 60 * 60_000);
+      expect(where.lastSeenAt.gt.getTime()).toBe(now.getTime() - 24 * 60 * 60_000);
+    });
+
+    it('sans fiche client, pas de recherche du responsable corporatif', async () => {
+      prisma.buildingKioskToken.findMany.mockResolvedValue([
+        kiosk({ building: { ...kiosk().building, clientId: null } }),
+      ]);
+      await service.alertOfflineKiosks(now);
+      expect(prisma.clientUser.findMany.mock.calls[0][0].where.OR).toHaveLength(2);
     });
 
     it('une seule alerte par coupure, réarmée après un nouveau signal', async () => {
@@ -116,6 +132,7 @@ describe('Surveillance des bornes Sentinelle', () => {
       const sent = email.sendSentinelleKioskStatus.mock.calls[0][0];
       expect(sent.kind).toBe('OK');
       expect(sent.messageFr).toMatch(/redémarré/);
+      expect(sent.messageFr).toMatch(/environ 58 min/);
       expect(sent.messageEn).toMatch(/restarted/);
       expect(prisma.sentinelleKioskEvent.create.mock.calls[0][0].data).toEqual(
         expect.objectContaining({ type: 'RECOVERED', details: expect.objectContaining({ cause: 'RESTARTED' }) }),

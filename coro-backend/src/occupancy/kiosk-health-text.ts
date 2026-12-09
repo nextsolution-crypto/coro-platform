@@ -53,6 +53,33 @@ export const clock = (date: Date | string | null | undefined) =>
 export const minutesBetween = (from: Date, to: Date) =>
   Math.max(1, Math.round((to.getTime() - from.getTime()) / 60_000));
 
+/** « 12 min », « 3 h 05 », « 4 j 19 h » — durée lisible d'une coupure. */
+export function formatDuration(minutes: number, lang: 'fr' | 'en' = 'fr'): string {
+  const total = Math.max(1, Math.round(minutes));
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const mins = total % 60;
+  if (days > 0) return lang === 'fr' ? `${days} j ${hours} h` : `${days} d ${hours} h`;
+  if (hours > 0) return `${hours} h ${String(mins).padStart(2, '0')}`;
+  return `${mins} min`;
+}
+
+/** Heure seule le jour même, date et heure sinon. */
+export const moment = (date: Date, reference: Date) => {
+  const sameDay =
+    new Date(date).toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' }) ===
+    new Date(reference).toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' });
+  return sameDay
+    ? clock(date)
+    : new Date(date).toLocaleString('fr-CA', {
+        timeZone: 'America/Toronto',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+};
+
 type JournalEvent = { type: string; occurredAt: Date; details?: any };
 
 /**
