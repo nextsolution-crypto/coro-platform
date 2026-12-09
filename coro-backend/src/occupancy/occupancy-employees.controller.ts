@@ -51,6 +51,20 @@ export class OccupancyEmployeesController {
     );
   }
 
+  // Panne totale : liste gardée par la borne et pointages employés transmis
+  // au retour du réseau (mode dégradé Sentinelle).
+  @Throttle({ short: { ttl: 60_000, limit: 10 } })
+  @Get('kiosk/:kioskToken/offline-roster')
+  getKioskOfflineRoster(@Param('kioskToken') kioskToken: string) {
+    return this.presenceFlow.offlineRoster(kioskToken);
+  }
+
+  @Throttle({ short: { ttl: 60_000, limit: 60 } })
+  @Post('kiosk/offline-presence')
+  recordKioskOfflinePresence(@Body() body: any) {
+    return this.presenceFlow.recordOfflineKioskPresence(body);
+  }
+
   // NIP : 10 essais par minute et par adresse, en plus de la limite par
   // bâtiment appliquée dans PresenceFlowService (audit M5-02).
   @Throttle({ short: { ttl: 60_000, limit: 10 } })

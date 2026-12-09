@@ -10,6 +10,7 @@
 const MATERIAL_PREFIX = 'coro_presence_offline_v1:';
 const QUEUE_PREFIX = 'coro_kiosk_queue_v1:';
 const BUILDING_PREFIX = 'coro_kiosk_building_v1:';
+const ROSTER_PREFIX = 'coro_kiosk_roster_v1:';
 /** Au-delà, un pointage en attente est abandonné (le serveur refuserait son heure). */
 const QUEUE_MAX_AGE_MS = 72 * 60 * 60_000;
 
@@ -23,7 +24,7 @@ export type OfflineMaterial = {
 
 export type QueuedEvent = {
   clientEventId: string;
-  kind: 'CHECKIN' | 'CHECKOUT';
+  kind: 'CHECKIN' | 'CHECKOUT' | 'EMPLOYEE';
   occurredAt: string;
   body: Record<string, unknown>;
   attempts: number;
@@ -138,9 +139,10 @@ export function enqueueEvent(
   kioskToken: string,
   kind: QueuedEvent['kind'],
   body: Record<string, unknown>,
+  clientEventId: string = randomId(),
 ): QueuedEvent {
   const event: QueuedEvent = {
-    clientEventId: randomId(),
+    clientEventId,
     kind,
     occurredAt: new Date().toISOString(),
     body,
@@ -170,7 +172,8 @@ export async function flushQueue(apiUrl: string, kioskToken: string): Promise<nu
     );
     while (pending.length) {
       const [event, ...rest] = pending;
-      const path = event.kind === 'CHECKIN' ? 'checkin' : 'checkout';
+      const path =
+        event.kind === 'CHECKIN' ? 'checkin' : event.kind === 'CHECKOUT' ? 'checkout' : 'kiosk/offline-presence';
       let response: Response;
       try {
         response = await fetch(`${apiUrl}/occupancy/${path}`, {
@@ -202,3 +205,96 @@ export async function flushQueue(apiUrl: string, kioskToken: string): Promise<nu
     flushing = false;
   }
 }
+
+// ── Panne totale : liste des employés et NIP scellé ────────────────────────
+
+export type RosterEntry = { ref: string; label: string; floor: string | null };
+export type OfflineRoster = { generatedAt: string; sealKey: string | null; employees: RosterEntry[] };
+
+/** Rafraîchit la liste gardée par la borne (prénom, initiale, étage). */
+export async function refreshRoster(apiUrl: string, kioskToken: string): Promise<OfflineRoster | null> {
+  try {
+    const response = await fetch(`${apiUrl}/occupancy/kiosk/${encodeURIComponent(kioskToken)}/offline-roster`, {
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const roster = (await response.json()) as OfflineRoster;
+    if (!Array.isArray(roster?.employees)) return null;
+    writeJson(ROSTER_PREFIX + kioskToken, roster);
+    return roster;
+  } catch {
+    return null;
+  }
+}
+
+export function cachedRoster(kioskToken: string): OfflineRoster | null {
+  const roster = readJson<OfflineRoster | null>(ROSTER_PREFIX + kioskToken, null);
+  return roster && Array.isArray(roster.employees) ? roster : null;
+}
+
+export function searchRoster(roster: OfflineRoster | null, query: string): RosterEntry[] {
+  const normalize = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const q = normalize(query.trim());
+  if (!roster || q.length < 2) return [];
+  return roster.employees.filter((e) => normalize(e.label).includes(q)).slice(0, 8);
+}
+
+export type SealedPin = { v: 1; e: string; i: string; c: string };
+
+/**
+ * Scelle le NIP pour le serveur seul (ECDH P-256 + AES-256-GCM). Le NIP en
+ * clair n'est jamais écrit sur la borne ; l'enveloppe est liée au pointage.
+ */
+export async function sealPin(pin: string, boundTo: string, sealKey: string): Promise<SealedPin> {
+  const encoder = new TextEncoder();
+  const serverKey = await crypto.subtle.importKey(
+    'raw',
+    fromBase64Url(sealKey) as BufferSource,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    [],
+  );
+  const ephemeral = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const shared = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'ECDH', public: serverKey }, ephemeral.privateKey, 256),
+  );
+  const label = encoder.encode('kiosk-pin-seal:v1');
+  const material = new Uint8Array(label.length + shared.length);
+  material.set(label, 0);
+  material.set(shared, label.length);
+  const aes = await crypto.subtle.importKey(
+    'raw',
+    await crypto.subtle.digest('SHA-256', material),
+    'AES-GCM',
+    false,
+    ['encrypt'],
+  );
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const cipher = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: encoder.encode(boundTo) },
+    aes,
+    encoder.encode(pin),
+  );
+  const publicRaw = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
+  return { v: 1, e: toBase64Url(publicRaw), i: toBase64Url(iv), c: toBase64Url(new Uint8Array(cipher)) };
+}
+
+/** Pointage employé pris sans réseau : seul le NIP scellé est gardé. */
+export async function enqueueEmployeePresence(
+  kioskToken: string,
+  roster: OfflineRoster,
+  employeeRef: string,
+  action: 'CHECK_IN' | 'CHECK_OUT',
+  pin: string,
+): Promise<QueuedEvent> {
+  if (!roster.sealKey) throw new Error('Clé de la borne absente');
+  const clientEventId = randomId();
+  const sealedPin = await sealPin(pin, clientEventId, roster.sealKey);
+  return enqueueEvent(kioskToken, 'EMPLOYEE', { employeeRef, action, sealedPin }, clientEventId);
+}
+

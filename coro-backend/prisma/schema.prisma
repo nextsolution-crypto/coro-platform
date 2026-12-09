@@ -7738,6 +7738,9 @@ model OccupancyRecord {
   clientEventId  String?         @unique
   /// Pointage pris par la borne hors ligne puis transmis au retour du réseau.
   recordedOffline Boolean        @default(false)
+  /// Pointage de borne hors ligne dont le NIP n'a pas pu être confirmé :
+  /// la personne reste comptée présente, à confirmer par l'équipe.
+  identityUnverified Boolean     @default(false)
 
   evacuationCheckins EvacuationCheckIn[]
   employee           BuildingEmployee?   @relation("EmployeeRecords", fields: [employeeId], references: [id])

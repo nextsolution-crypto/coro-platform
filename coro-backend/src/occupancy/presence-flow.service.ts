@@ -15,8 +15,10 @@ import {
   isOfflineSignatureValid,
   isWithinOfflineWindow,
   offlineDisplayKey,
+  offlineEventFields,
   parseOfflineChallenge,
 } from './presence-offline';
+import { kioskPinSealPublicKey, openSealedPin } from './kiosk-pin-seal';
 
 const CHALLENGE_TTL_MS = 45_000;
 const TRANSACTION_TTL_MS = 5 * 60_000;
@@ -386,6 +388,169 @@ export class PresenceFlowService {
       return completed;
     });
     return this.completedResponse(result, deviceToken);
+  }
+
+  // ── Panne totale : pointage employé sur la borne ─────────────────────────
+  //
+  // Sans aucun réseau, l'employé choisit son nom sur la borne, indique
+  // entrée ou sortie et tape son NIP (scellé sur la borne). Le pointage est
+  // vérifié ici au retour du réseau. NIP faux : l'entrée reste au registre,
+  // marquée « non vérifiée » (mieux vaut compter une personne de trop) ; une
+  // sortie non vérifiée n'est pas appliquée.
+
+  private async resolveKiosk(kioskToken: unknown) {
+    if (typeof kioskToken !== 'string' || !kioskToken) throw new NotFoundException('Borne invalide');
+    const kiosk = await this.prisma.buildingKioskToken.findFirst({
+      where: { token: kioskToken, isActive: true },
+      include: { building: { select: { organizationId: true } } },
+    });
+    if (!kiosk) throw new NotFoundException('Borne invalide');
+    return kiosk;
+  }
+
+  /** Liste gardée par la borne pour la panne totale : prénom, initiale, étage. */
+  async offlineRoster(kioskToken: string) {
+    const kiosk = await this.resolveKiosk(kioskToken);
+    const employees = await this.prisma.buildingEmployee.findMany({
+      where: { buildingId: kiosk.buildingId, isActive: true },
+      select: { id: true, firstName: true, lastName: true, floor: true },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      take: 3000,
+    });
+    return {
+      generatedAt: new Date().toISOString(),
+      sealKey: kioskPinSealPublicKey(),
+      employees: employees.map((e: any) => ({
+        ref: e.id,
+        label: `${e.firstName} ${String(e.lastName || '').charAt(0).toUpperCase()}.`,
+        floor: e.floor || null,
+      })),
+    };
+  }
+
+  async recordOfflineKioskPresence(body: any) {
+    const clientEventId = typeof body?.clientEventId === 'string' ? body.clientEventId : '';
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(clientEventId)) throw new BadRequestException('Pointage invalide');
+    const action = body?.action;
+    if (action !== 'CHECK_IN' && action !== 'CHECK_OUT') throw new BadRequestException('Action invalide');
+    if (typeof body?.employeeRef !== 'string' || !/^[0-9a-f-]{36}$/.test(body.employeeRef)) {
+      throw new BadRequestException('Personne invalide');
+    }
+    const kiosk = await this.resolveKiosk(body?.kioskToken);
+
+    const prior = await this.prisma.presenceSession.findFirst({
+      where: { idempotencyKey: clientEventId },
+      select: { buildingId: true, status: true, intendedAction: true },
+    });
+    if (prior) {
+      if (prior.buildingId !== kiosk.buildingId) throw new ConflictException('Pointage déjà transmis');
+      return { verified: prior.status === 'COMPLETED', action: prior.intendedAction, duplicate: true };
+    }
+
+    const employee = await this.prisma.buildingEmployee.findFirst({
+      where: {
+        id: body.employeeRef,
+        buildingId: kiosk.buildingId,
+        organizationId: kiosk.building.organizationId,
+        isActive: true,
+      },
+    });
+    if (!employee) throw new NotFoundException('Personne introuvable');
+
+    const now = new Date();
+    const { occurredAt } = offlineEventFields(body, now);
+    let locked = false;
+    try {
+      await this.assertBuildingPinNotLocked(kiosk.buildingId, now);
+    } catch {
+      locked = true;
+    }
+    const pin = openSealedPin(body?.sealedPin, clientEventId);
+    let verified = false;
+    if (!locked && pin && isValidPinFormat(pin)) {
+      const expected = pinDigest(kiosk.buildingId, pin);
+      verified = employee.pinHash
+        ? !!expected && employee.pinHash === expected
+        : !!employee.pin && employee.pin === pin;
+    }
+
+    const displayRef = `legacy:${kiosk.id}`;
+    try {
+      const outcome = await this.prisma.$transaction(async (tx: any) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${employee.id}))`;
+        const open = await tx.occupancyRecord.findFirst({
+          where: { employeeId: employee.id, status: 'IN' },
+          orderBy: { checkedInAt: 'desc' },
+        });
+        let occupancyRecordId: string | null = open?.id ?? null;
+        let applied = false;
+        if (action === 'CHECK_IN' && !open) {
+          const created = await tx.occupancyRecord.create({
+            data: {
+              buildingId: kiosk.buildingId,
+              organizationId: kiosk.building.organizationId,
+              type: 'EMPLOYE',
+              status: 'IN',
+              firstName: employee.firstName,
+              lastName: employee.lastName,
+              floor: employee.floor ?? undefined,
+              company: employee.company ?? undefined,
+              employeeId: employee.id,
+              checkedInAt: occurredAt,
+              clientEventId,
+              recordedOffline: true,
+              identityUnverified: !verified,
+            },
+          });
+          occupancyRecordId = created.id;
+          applied = true;
+        } else if (action === 'CHECK_OUT' && open && verified) {
+          await tx.occupancyRecord.update({
+            where: { id: open.id },
+            data: {
+              status: 'OUT',
+              checkedOutAt:
+                occurredAt.getTime() < new Date(open.checkedInAt).getTime() ? new Date(open.checkedInAt) : occurredAt,
+              checkoutSource: 'KIOSK_OFFLINE',
+            },
+          });
+          applied = true;
+        }
+        await tx.presenceSession.create({
+          data: {
+            buildingId: kiosk.buildingId,
+            organizationId: kiosk.building.organizationId,
+            kioskTokenId: displayRef,
+            entryLabel: 'Borne (panne réseau)',
+            challengeHash: digest(`offline-kiosk:${clientEventId}`),
+            challengeExpiresAt: now,
+            transactionExpiresAt: now,
+            startedAt: now,
+            identifiedAt: verified ? now : null,
+            completedAt: verified ? now : null,
+            status: verified ? 'COMPLETED' : 'EXPIRED',
+            employeeId: employee.id,
+            intendedAction: action,
+            idempotencyKey: clientEventId,
+            occupancyRecordId,
+            failedAttempts: verified ? 0 : 1,
+            issuedOffline: true,
+          },
+        });
+        return { applied };
+      });
+      if (!verified) {
+        this.logger.warn(
+          `[SENTINELLE] Pointage de borne hors ligne non vérifié (bâtiment ${kiosk.buildingId}, ${action}).`,
+        );
+      }
+      return { verified, action, applied: outcome.applied, duplicate: false };
+    } catch (error: any) {
+      if (error?.code === 'P2002') {
+        return { verified: false, action, applied: false, duplicate: true };
+      }
+      throw error;
+    }
   }
 
   async forgetDevice(deviceToken?: string) {

@@ -1,6 +1,8 @@
 import { HttpException, UnauthorizedException } from '@nestjs/common';
 import { PresenceFlowService } from './presence-flow.service';
 import { buildOfflineChallenge, offlineDisplayKey } from './presence-offline';
+import { kioskPinSealPublicKey, sealPinForTest } from './kiosk-pin-seal';
+import { pinDigest } from './sentinelle-pin';
 
 describe('PresenceFlowService', () => {
   const future = new Date(Date.now() + 60_000);
@@ -256,6 +258,96 @@ describe('PresenceFlowService', () => {
       prisma.presenceKioskDisplay.findFirst.mockResolvedValue(null);
       await expect(service.startOffline(signed())).rejects.toBeInstanceOf(UnauthorizedException);
       expect(prisma.presenceSession.create).not.toHaveBeenCalled();
+    });
+  });
+  describe('Pointage employé sur la borne en panne totale', () => {
+    const EMPLOYEE = '99999999-8888-7777-6666-555555555555';
+    const EVENT = 'evt_abcdefghijklmnop';
+    let tx: any;
+
+    beforeEach(() => {
+      prisma.buildingKioskToken.findFirst.mockResolvedValue({
+        id: 'kiosk-a',
+        buildingId: 'building-a',
+        building: { organizationId: 'org-a' },
+      });
+      prisma.buildingEmployee.findFirst.mockResolvedValue({
+        id: EMPLOYEE,
+        firstName: 'Marie',
+        lastName: 'Tremblay',
+        floor: '3',
+        pinHash: pinDigest('building-a', '482913'),
+        pin: null,
+      });
+      prisma.buildingEmployee.findMany = jest.fn().mockResolvedValue([
+        { id: EMPLOYEE, firstName: 'Marie', lastName: 'Tremblay', floor: '3' },
+      ]);
+      tx = {
+        $executeRaw: jest.fn(),
+        occupancyRecord: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'record-a' }),
+          update: jest.fn(),
+        },
+        presenceSession: { create: jest.fn() },
+      };
+      prisma.$transaction.mockImplementation((fn: any) => fn(tx));
+    });
+
+    const sealed = (pin: string) => sealPinForTest(pin, EVENT, kioskPinSealPublicKey()!);
+    const send = (pin: string, action = 'CHECK_IN') =>
+      service.recordOfflineKioskPresence({
+        kioskToken: 'kiosk-token',
+        clientEventId: EVENT,
+        occurredAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+        employeeRef: EMPLOYEE,
+        action,
+        sealedPin: sealed(pin),
+      });
+
+    it('donne à la borne le prénom, l’initiale et l’étage seulement', async () => {
+      const roster = await service.offlineRoster('kiosk-token');
+      expect(roster.employees).toEqual([{ ref: EMPLOYEE, label: 'Marie T.', floor: '3' }]);
+      expect(roster.sealKey).toBeTruthy();
+      expect(JSON.stringify(roster)).not.toContain('Tremblay');
+    });
+
+    it('enregistre une entrée vérifiée avec son heure réelle', async () => {
+      const result = await send('482913');
+      expect(result).toEqual(expect.objectContaining({ verified: true, applied: true }));
+      const data = tx.occupancyRecord.create.mock.calls[0][0].data;
+      expect(data).toEqual(expect.objectContaining({ identityUnverified: false, recordedOffline: true, clientEventId: EVENT }));
+      expect(Date.now() - data.checkedInAt.getTime()).toBeGreaterThan(19 * 60_000);
+    });
+
+    it('garde une entrée au NIP faux, marquée non vérifiée', async () => {
+      const result = await send('000000');
+      expect(result.verified).toBe(false);
+      expect(tx.occupancyRecord.create.mock.calls[0][0].data.identityUnverified).toBe(true);
+      expect(tx.presenceSession.create.mock.calls[0][0].data).toEqual(
+        expect.objectContaining({ status: 'EXPIRED', failedAttempts: 1 }),
+      );
+    });
+
+    it('n’applique pas une sortie au NIP faux', async () => {
+      tx.occupancyRecord.findFirst.mockResolvedValue({ id: 'open-a', checkedInAt: new Date(Date.now() - 3600_000) });
+      const result = await send('000000', 'CHECK_OUT');
+      expect(result.applied).toBe(false);
+      expect(tx.occupancyRecord.update).not.toHaveBeenCalled();
+    });
+
+    it('applique une sortie vérifiée', async () => {
+      tx.occupancyRecord.findFirst.mockResolvedValue({ id: 'open-a', checkedInAt: new Date(Date.now() - 3600_000) });
+      const result = await send('482913', 'CHECK_OUT');
+      expect(result.applied).toBe(true);
+      expect(tx.occupancyRecord.update.mock.calls[0][0].data.checkoutSource).toBe('KIOSK_OFFLINE');
+    });
+
+    it('ne traite jamais deux fois le même pointage', async () => {
+      prisma.presenceSession.findFirst.mockResolvedValue({ buildingId: 'building-a', status: 'COMPLETED', intendedAction: 'CHECK_IN' });
+      const result = await send('482913');
+      expect(result.duplicate).toBe(true);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 });
