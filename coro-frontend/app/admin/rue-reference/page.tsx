@@ -186,7 +186,7 @@ export default function RueReferencePage() {
                       <td style={cell}>{s.cas}</td>
                       <td style={cell}>{s.nameFR}</td>
                       <td style={cell}>{s.nameEN}</td>
-                      <td style={cell}>{s.concentrationPercent}</td>
+                      <td style={cell}>{Number(s.concentrationPercent) === 0 ? 's.o.' : s.concentrationPercent}</td>
                       <td style={cell}>{s.minimumQuantityTonnes}</td>
                       <td style={cell}>{s.hazardCategory}</td>
                     </tr>

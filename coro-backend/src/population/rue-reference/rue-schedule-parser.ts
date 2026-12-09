@@ -38,6 +38,16 @@ export function parseNumber(value: string): number | null {
   return Number(cleaned);
 }
 
+/**
+ * Concentration : « s.o. » / « n/a » (sans objet) = le critère de
+ * concentration ne s'applique pas ; on garde 0 (seuil applicable quelle que
+ * soit la concentration). Ex. mercure, phosphore, acide sulfurique fumant.
+ */
+export function parseConcentration(value: string): number | null {
+  if (/^(s\.?\s?o\.?|n\/?a|sans objet|not applicable)$/i.test(value.trim())) return 0;
+  return parseNumber(value);
+}
+
 /** Extrait le bloc de l'annexe 1 (premier <Schedule> dont l'étiquette est « SCHEDULE 1 » / « ANNEXE 1 »). */
 function scheduleOneBlock(xml: string): string {
   const schedules = xml.match(/<Schedule[\s>][\s\S]*?<\/Schedule>/g) ?? [];
@@ -50,6 +60,7 @@ export function parseScheduleOne(xml: string): ScheduleRow[] {
   const block = scheduleOneBlock(xml);
   const groups = block.match(/<TableGroup[\s>][\s\S]*?<\/TableGroup>/g) ?? [];
   const rows: ScheduleRow[] = [];
+  const unreadable: string[] = [];
   for (const group of groups) {
     const caption = cellText(group.match(/<Caption[\s\S]*?<\/Caption>/)?.[0] ?? '');
     const partMatch = caption.match(/PART(?:IE)?\s+(\d+)/i);
@@ -58,12 +69,17 @@ export function parseScheduleOne(xml: string): ScheduleRow[] {
     const body = group.match(/<tbody[\s>][\s\S]*?<\/tbody>/)?.[0] ?? '';
     for (const row of body.match(/<row[\s>][\s\S]*?<\/row>/g) ?? []) {
       const cells = (row.match(/<entry[\s\S]*?<\/entry>|<entry[^>]*\/>/g) ?? []).map(cellText);
-      if (cells.length < 6) continue;
-      const [itemText, cas, name, concentrationText, quantityText, hazard] = cells;
-      const item = Number(itemText);
-      const concentration = parseNumber(concentrationText);
-      const quantity = parseNumber(quantityText);
-      if (!Number.isInteger(item) || !CAS.test(cas) || !name || concentration === null || quantity === null) continue;
+      const item = Number(cells[0]);
+      // Ligne sans numéro d'article (en-tête, note) : ignorée.
+      if (!cells[0] || !Number.isInteger(item)) continue;
+      const [, cas, name, concentrationText, quantityText, hazard] = cells;
+      const concentration = parseConcentration(concentrationText ?? '');
+      const quantity = parseNumber(quantityText ?? '');
+      if (cells.length < 6 || !CAS.test(cas) || !name || concentration === null || quantity === null) {
+        // Jamais d'omission silencieuse : une ligne d'article illisible bloque la liste.
+        unreadable.push(`partie ${part} article ${item} (« ${cells.slice(1).join(' | ').slice(0, 120)} »)`);
+        continue;
+      }
       rows.push({
         part,
         item,
@@ -71,11 +87,20 @@ export function parseScheduleOne(xml: string): ScheduleRow[] {
         name,
         concentrationPercent: concentration,
         minimumQuantityTonnes: quantity,
-        hazardCategory: hazard.toUpperCase(),
+        hazardCategory: (hazard ?? '').toUpperCase(),
       });
     }
   }
+  if (unreadable.length) throw new Error(`ANNEXE_1_LIGNE_ILLISIBLE: ${unreadable.slice(0, 5).join(' ; ')}`);
   if (!rows.length) throw new Error('ANNEXE_1_VIDE');
+  // Les articles de chaque partie se suivent sans trou (1, 2, 3…).
+  const byPart = new Map<number, number[]>();
+  for (const r of rows) byPart.set(r.part, [...(byPart.get(r.part) ?? []), r.item]);
+  for (const [part, items] of byPart) {
+    const sorted = [...items].sort((a, b) => a - b);
+    const gap = sorted.findIndex((n, i) => n !== i + 1);
+    if (gap !== -1) throw new Error(`ANNEXE_1_INCOMPLETE: partie ${part}, article ${gap + 1} manquant ou en double`);
+  }
   return rows;
 }
 
