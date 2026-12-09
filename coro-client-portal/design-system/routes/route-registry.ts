@@ -540,6 +540,16 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     ],
   },
   {
+    pattern: "/sentinelle/[buildingId]/population/rue",
+    family: "sentinelle",
+    shell: "none",
+    status: "beta",
+    render: "skin",
+    styling: ["inline-hex"],
+    sensitivity: ["emergency-content"],
+    validation: ["test:skin", "test:sentinelle-auth"],
+  },
+  {
     pattern: "/sentinelle/[buildingId]/population/evidence/[evidenceId]",
     family: "sentinelle",
     shell: "none",
