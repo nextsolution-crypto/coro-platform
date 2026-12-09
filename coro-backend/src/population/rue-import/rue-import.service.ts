@@ -11,6 +11,7 @@ import { Interval } from '@nestjs/schedule';
 import { DemoCommunicationChannel, Prisma } from '@prisma/client';
 import { DemoCommunicationPolicyService } from '../../demo-environment/demo-communication-policy.service';
 import { KnowledgeExtractorService } from '../../knowledge/knowledge-extractor.service';
+import { decodeUploadName } from '../../common/upload-file-name';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectFilesService } from '../../project-files/project-files.service';
 import { StorageService } from '../../storage/storage.service';
@@ -79,7 +80,7 @@ export class RueImportService {
     const stored = await this.files.uploadFile({
       buildingId,
       organizationId,
-      name: file.originalname.slice(0, 200),
+      name: decodeUploadName(file.originalname).slice(0, 200),
       category: 'documents_reference',
       buffer: file.buffer,
       mimeType: file.mimetype,
