@@ -89,6 +89,7 @@ interface CorrectiveActionRequest {
 }
 
 import { KioskHealthService } from '../occupancy/kiosk-health.service';
+import { AssemblyPointService } from '../occupancy/assembly-point.service';
 import { FamilyEntitlementService } from '../capability-entitlements/family-entitlement.service';
 import { capabilityEnforcementMode } from '../capability-entitlements/family-entitlement';
 
@@ -106,6 +107,7 @@ export class ClientPortalController {
     @Optional() private trainingQuestionnaires?: TrainingQuestionnairesService,
     @Optional() private exportService?: ExportService,
     @Optional() private kioskHealth?: KioskHealthService,
+    @Optional() private assemblyPoints?: AssemblyPointService,
   ) {}
 
   /** M11-01 — families in the client's contract, so the portal hides the rest. */
@@ -389,6 +391,16 @@ export class ClientPortalController {
           note: (body as any).note,
           lastKnownLocation: (body as any).lastKnownLocation,
           reportedToFire: (body as any).reportedToFire === true,
+          // Point où le responsable confirme la personne (lot 2).
+          ...((body as any).assemblyPointId && this.assemblyPoints
+            ? {
+                assemblyPointId: await this.assemblyPoints.assertPointOfBuilding(
+                  buildingId,
+                  req.clientUser.organizationId,
+                  (body as any).assemblyPointId,
+                ),
+              }
+            : {}),
         },
         req.clientUser.organizationId,
         actor,
@@ -405,7 +417,7 @@ export class ClientPortalController {
   async declareGroupEvacuated(
     @Param('buildingId') buildingId: string,
     @Param('evacuationId') evacuationId: string,
-    @Body() body: { floor?: string; company?: string | null },
+    @Body() body: { floor?: string; company?: string | null; assemblyPointId?: string | null },
     @Request() req: any,
   ) {
     await this.clientPortalService.assertEvacuationAccess(buildingId, evacuationId, req.clientUser);
@@ -413,12 +425,81 @@ export class ClientPortalController {
       req.clientUser.sub || req.clientUser.id,
       req.clientUser.organizationId,
     );
+    const assemblyPointId = this.assemblyPoints
+      ? await this.assemblyPoints.assertPointOfBuilding(buildingId, req.clientUser.organizationId, body?.assemblyPointId)
+      : null;
     return this.occupancyService.declareGroupEvacuated(
       evacuationId,
       req.clientUser.organizationId,
-      { floor: String(body?.floor ?? ''), company: body?.company ?? null },
+      { floor: String(body?.floor ?? ''), company: body?.company ?? null, assemblyPointId },
       actor,
     );
+  }
+
+  // QR personnel (badge, téléphone, invitation) scanné par le responsable au
+  // point de rassemblement (lot 2).
+  @Post('buildings/:buildingId/sentinelle/evacuations/:evacuationId/scan')
+  async scanAtAssemblyPoint(
+    @Param('buildingId') buildingId: string,
+    @Param('evacuationId') evacuationId: string,
+    @Body() body: { qrToken?: string; assemblyPointId?: string | null },
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertEvacuationAccess(buildingId, evacuationId, req.clientUser);
+    if (!this.assemblyPoints) throw new NotFoundException();
+    const actor = await this.occupancyService.resolveClientActor(
+      req.clientUser.sub || req.clientUser.id,
+      req.clientUser.organizationId,
+    );
+    return this.assemblyPoints.wardenScan(buildingId, evacuationId, req.clientUser.organizationId, body, actor);
+  }
+
+  // Points de rassemblement d'un bâtiment (lot 2).
+  @Get('buildings/:buildingId/sentinelle/assembly-points')
+  async listAssemblyPoints(@Param('buildingId') buildingId: string, @Request() req: any) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    return this.assemblyPoints ? this.assemblyPoints.list(buildingId, req.clientUser.organizationId) : [];
+  }
+
+  @Post('buildings/:buildingId/sentinelle/assembly-points')
+  async createAssemblyPoint(@Param('buildingId') buildingId: string, @Body() body: any, @Request() req: any) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    if (!this.assemblyPoints) throw new NotFoundException();
+    return this.assemblyPoints.create(buildingId, req.clientUser.organizationId, body);
+  }
+
+  @Put('buildings/:buildingId/sentinelle/assembly-points/:pointId')
+  async updateAssemblyPoint(
+    @Param('buildingId') buildingId: string,
+    @Param('pointId') pointId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    if (!this.assemblyPoints) throw new NotFoundException();
+    return this.assemblyPoints.update(buildingId, req.clientUser.organizationId, pointId, body);
+  }
+
+  @Delete('buildings/:buildingId/sentinelle/assembly-points/:pointId')
+  async removeAssemblyPoint(
+    @Param('buildingId') buildingId: string,
+    @Param('pointId') pointId: string,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    if (!this.assemblyPoints) throw new NotFoundException();
+    return this.assemblyPoints.remove(buildingId, req.clientUser.organizationId, pointId);
+  }
+
+  @Post('buildings/:buildingId/sentinelle/assembly-points/:pointId/regenerate')
+  async regenerateAssemblyPoint(
+    @Param('buildingId') buildingId: string,
+    @Param('pointId') pointId: string,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertBuildingAccess(buildingId, req.clientUser);
+    if (!this.assemblyPoints) throw new NotFoundException();
+    return this.assemblyPoints.regenerate(buildingId, req.clientUser.organizationId, pointId);
   }
 
   @Put('buildings/:buildingId/sentinelle/evacuations/:evacuationId/resolve')

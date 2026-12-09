@@ -14,7 +14,7 @@ test('the warden keeps the last known list when the network drops', () => {
 
 test('warden confirmations made offline are queued and sent in order', () => {
   assert.match(evacuation, /queueAction\(\{ path, body \}\)/);
-  assert.match(evacuation, /applyLocally\(current, checkin\.occupantRecordId, status\)/);
+  assert.match(evacuation, /applyLocally\(current, checkin\.occupantRecordId, status, atPoint \?\? null\)/);
   assert.match(evacuation, /if \(pendingRef\.current\.length && !\(await flushPending\(\)\)\)/);
   assert.match(evacuation, /window\.addEventListener\('online', fetchEvacuation\)/);
 });

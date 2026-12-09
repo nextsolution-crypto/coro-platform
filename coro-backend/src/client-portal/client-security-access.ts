@@ -63,6 +63,15 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
     methods: ['POST'],
     roles: SUPERVISION,
   },
+  // Points de rassemblement : réglés par la supervision ; tout agent peut
+  // les consulter, confirmer et scanner pendant une évacuation.
+  {
+    pattern: new RegExp(
+      `^/client-portal/buildings/${ID}/sentinelle/assembly-points(/${ID})?(/regenerate)?$`,
+    ),
+    methods: ['POST', 'PUT', 'DELETE'],
+    roles: SUPERVISION,
+  },
   {
     pattern: new RegExp(`^/client-portal/buildings/${ID}/sentinelle/.+$`),
     methods: 'ANY',

@@ -143,6 +143,7 @@ import { INCIDENT_LABELS } from './incident-labels';
 import { computeAlertFloors, isInAlertZone, isTwoStage } from './fire-alarm-zones';
 import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 import { SmsUsageLedger } from '../sms-billing/sms-usage-ledger';
+import { AssemblyPointService } from './assembly-point.service';
 export { INCIDENT_LABELS };
 
 // Fenêtre de confirmation avant qu'une pré-alerte (panneau d'alarme incendie)
@@ -385,6 +386,7 @@ export class IncidentService {
     private prisma: PrismaService,
     @Optional() private readonly dispatcher?: IncidentNotificationDispatcherService,
     @Optional() private readonly demoCommunicationPolicy?: DemoCommunicationPolicyService,
+    @Optional() private readonly assemblyPoints?: AssemblyPointService,
   ) {}
 
   /**
@@ -1550,9 +1552,74 @@ export class IncidentService {
           isAutomatic: true,
         },
       });
+      // Lot 2 : chaque employé de la liste figée reçoit un lien personnel
+      // « Je suis en sécurité / J'ai besoin d'aide ». Pas en mode exercice
+      // (les occupants n'y sont jamais avisés).
+      if (result.created && !incident.isExercise) {
+        await this.sendSelfConfirmationLinks(incident, result.event.id).catch((error) =>
+          console.error('[IncidentService] Liens personnels non envoyés :', error instanceof Error ? error.message : error),
+        );
+      }
     } catch (error) {
       console.error("[IncidentService] Évacuation non ouverte par l'incident :", error instanceof Error ? error.message : error);
     }
+  }
+
+  private async sendSelfConfirmationLinks(
+    incident: { id: string; buildingId: string; organizationId: string },
+    evacuationEventId: string,
+  ) {
+    if (!this.assemblyPoints || !this.dispatcher) return 0;
+    const links = await this.assemblyPoints.issueSelfLinks(evacuationEventId);
+    if (!links.length) return 0;
+    const [building, employees] = await Promise.all([
+      this.prisma.building.findUnique({ where: { id: incident.buildingId }, select: { name: true } }),
+      this.prisma.buildingEmployee.findMany({
+        where: { id: { in: links.map((link) => link.employeeId) }, isActive: true },
+        select: { id: true, firstName: true, email: true, phone: true, smsConsent: true },
+      }),
+    ]);
+    const portalUrl = (process.env.CLIENT_PORTAL_PUBLIC_URL?.trim() || PORTAL_URL).replace(/\/$/, '');
+    const byId = new Map(employees.map((employee: any) => [employee.id, employee]));
+    const buildingName = building?.name ?? 'Bâtiment';
+    const queue: Parameters<IncidentNotificationDispatcherService['enqueueMany']>[0] = [];
+    for (const link of links) {
+      const employee: any = byId.get(link.employeeId);
+      if (!employee) continue;
+      const url = `${portalUrl}/securite/${link.token}`;
+      if (employee.smsConsent && employee.phone) {
+        queue.push({
+          organizationId: incident.organizationId,
+          incidentEventId: incident.id,
+          channel: 'SMS',
+          purpose: 'OCCUPANT_ALERT',
+          idempotencyKey: `${incident.id}:selflink:${employee.id}:sms`,
+          envelope: {
+            destination: employee.phone,
+            message: `CORO - Evacuation - ${buildingName}\nUne fois dehors, confirmez que vous etes en securite : ${url}\nOnce outside, confirm you are safe.`,
+          },
+        });
+      } else if (employee.email) {
+        const safeName = escapeIncidentNotificationHtml(employee.firstName || '');
+        queue.push({
+          organizationId: incident.organizationId,
+          incidentEventId: incident.id,
+          channel: 'EMAIL',
+          purpose: 'OCCUPANT_ALERT',
+          idempotencyKey: `${incident.id}:selflink:${employee.id}:email`,
+          envelope: {
+            destination: employee.email,
+            subject: `Évacuation — confirmez que vous êtes en sécurité / Evacuation — confirm you are safe · ${buildingName}`,
+            html: `<div style="font-family:-apple-system,sans-serif;max-width:540px;margin:0 auto;"><p style="font-size:16px;font-weight:700;color:#C0392B;">Évacuation — ${escapeIncidentNotificationHtml(buildingName)}</p><p style="font-size:15px;color:#2C3E50;">Bonjour ${safeName}, une fois sorti(e), confirmez en un geste que vous êtes en sécurité, ou demandez de l’aide :</p><p><a href="${url}" style="display:inline-block;background:#27AE60;color:#FFFFFF;padding:14px 22px;border-radius:4px;font-weight:700;text-decoration:none;">Je suis en sécurité / I am safe</a></p><p lang="en" style="font-size:14px;color:#6C757D;">Once outside, confirm in one tap that you are safe, or ask for help.</p></div>`,
+          },
+        });
+      }
+    }
+    if (queue.length) {
+      await this.dispatcher.enqueueMany(queue);
+      this.kickIncidentDispatch(incident.id);
+    }
+    return queue.length;
   }
 
   private kickIncidentDispatch(incidentEventId: string) {

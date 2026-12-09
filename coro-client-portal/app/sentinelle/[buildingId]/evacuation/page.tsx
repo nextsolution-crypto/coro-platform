@@ -5,6 +5,7 @@ import { apiGet, apiPost, apiPut, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
 import BackLink from '../../../components/BackLink';
 import { AlertTriangle, Users, Flame, Info } from 'lucide-react';
+import WardenScanner, { type ScanOutcome } from '../../WardenScanner';
 
 // Dénombrement détaillé (audit M5-04, décision du 21 nov. 2026).
 const TYPE_LABELS: Record<string, { label: string; color: string; bg: string }> = {
@@ -36,11 +37,18 @@ const isNetworkError = (error: unknown) =>
   error instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false);
 const ACCOUNTED: Status[] = ['PRESENT', 'SAFE_ELSEWHERE', 'INJURED', 'FOUND'];
 
-function applyLocally(evacuation: any, occupantRecordId: string, status: Status) {
+function applyLocally(evacuation: any, occupantRecordId: string, status: Status, assemblyPointId: string | null = null) {
   if (!evacuation) return evacuation;
   const checkins = (evacuation.checkins || []).map((c: any) =>
     c.occupantRecordId === occupantRecordId
-      ? { ...c, status, isAccountedFor: ACCOUNTED.includes(status), checkedAt: new Date().toISOString(), pendingSync: true }
+      ? {
+          ...c,
+          status,
+          isAccountedFor: ACCOUNTED.includes(status),
+          checkedAt: new Date().toISOString(),
+          pendingSync: true,
+          assemblyPointId: ACCOUNTED.includes(status) ? assemblyPointId : null,
+        }
       : c,
   );
   const counts: Record<string, number> = { PENDING: 0, PRESENT: 0, SAFE_ELSEWHERE: 0, INJURED: 0, MISSING: 0, FOUND: 0 };
@@ -75,6 +83,33 @@ export default function EvacuationPage() {
   const [floorReporting, setFloorReporting] = useState<Record<string, string>>({});
   const [floorOrder, setFloorOrder] = useState<string[]>([]);
   const [confirmGroup, setConfirmGroup] = useState<string | null>(null);
+  // Points de rassemblement (lot 2) : chaque responsable indique où il est.
+  const [points, setPoints] = useState<{ id: string; name: string }[]>([]);
+  const [myPoint, setMyPoint] = useState('');
+  const [scanning, setScanning] = useState(false);
+  useEffect(() => {
+    apiGet(`/client-portal/buildings/${buildingId}/sentinelle/assembly-points`)
+      .then((list: { id: string; name: string }[]) => {
+        const active = Array.isArray(list) ? list : [];
+        setPoints(active);
+        try {
+          const saved = window.localStorage.getItem(`coro_evac_point:${buildingId}`) || '';
+          if (active.some((p) => p.id === saved)) setMyPoint(saved);
+        } catch {
+          // Stockage indisponible : le choix reste pour cette page.
+        }
+      })
+      .catch(() => undefined);
+  }, [buildingId]);
+  const chooseMyPoint = (id: string) => {
+    setMyPoint(id);
+    try {
+      window.localStorage.setItem(`coro_evac_point:${buildingId}`, id);
+    } catch {
+      // Sans stockage, le choix reste pour cette page.
+    }
+  };
+  const pointName = (id?: string | null) => points.find((p) => p.id === id)?.name ?? null;
   const [stale, setStale] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const pendingRef = useRef<PendingAction[]>([]);
@@ -115,12 +150,12 @@ export default function EvacuationPage() {
     setMessage('');
     const path = `/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/group-evacuated`;
     try {
-      const result: any = await apiPost(path, { floor, company });
+      const result: any = await apiPost(path, { floor, company, assemblyPointId: myPoint || undefined });
       setMessage(`${company ? `${company} — étage ${floor}` : `Étage ${floor}`} déclaré évacué : ${result?.accounted ?? 0} personne(s) localisée(s).`);
       await fetchEvacuation();
     } catch (error) {
       if (isNetworkError(error)) {
-        queueAction({ path, body: { floor, company } });
+        queueAction({ path, body: { floor, company, assemblyPointId: myPoint || undefined } });
         setStale(true);
         setMessage(`Réseau coupé : la déclaration « ${company ? `${company} — étage ${floor}` : `étage ${floor}`} évacué » sera envoyée au retour du réseau.`);
         return;
@@ -171,7 +206,9 @@ export default function EvacuationPage() {
     setBusyId(checkin.id);
     setMessage('');
     const path = `/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/account`;
-    const body = { occupantRecordId: checkin.occupantRecordId, status, ...extra };
+    // Le point du responsable n'est noté que pour une personne vue au point.
+    const atPoint = myPoint && (status === 'PRESENT' || status === 'INJURED' || status === 'FOUND') ? myPoint : undefined;
+    const body = { occupantRecordId: checkin.occupantRecordId, status, ...extra, ...(atPoint ? { assemblyPointId: atPoint } : {}) };
     try {
       if (pendingRef.current.length) throw new TypeError('Confirmations en attente');
       await apiPost(path, body);
@@ -180,7 +217,7 @@ export default function EvacuationPage() {
       if (isNetworkError(error)) {
         // Hors ligne : l'écran se met à jour tout de suite, l'envoi suivra.
         queueAction({ path, body });
-        setEvacuation((current: any) => applyLocally(current, checkin.occupantRecordId, status));
+        setEvacuation((current: any) => applyLocally(current, checkin.occupantRecordId, status, atPoint ?? null));
         setStale(true);
       } else {
         setMessage(error instanceof Error ? error.message : 'Mise à jour non enregistrée. Réessayez.');
@@ -205,6 +242,28 @@ export default function EvacuationPage() {
     setCorrectFor(null);
     setCorrectNote('');
   };
+
+  // QR personnel scanné par le responsable (badge, téléphone, invitation).
+  const scanPersonalQr = useCallback(
+    async (qrToken: string): Promise<ScanOutcome> => {
+      if (!evacuation) return { ok: false, text: 'Aucune évacuation active.' };
+      const result: { recorded?: boolean; name?: string; reason?: string } | null = await apiPost(
+        `/client-portal/buildings/${buildingId}/sentinelle/evacuations/${evacuation.id}/scan`,
+        { qrToken, assemblyPointId: myPoint || undefined },
+      );
+      void fetchEvacuation();
+      if (result?.recorded) return { ok: true, text: `✓ ${result.name} — présent(e)${myPoint ? ` au point ${pointName(myPoint)}` : ''}` };
+      return {
+        ok: false,
+        text:
+          result?.reason === 'NOT_IN_REGISTER'
+            ? 'Personne connue mais absente de la liste figée (pas pointée à l’entrée) : notez-la à part.'
+            : 'Code inconnu pour ce bâtiment.',
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [buildingId, evacuation?.id, myPoint, points],
+  );
 
   const unresolved = evacuation ? (evacuation.counts?.PENDING ?? 0) + (evacuation.counts?.MISSING ?? 0) : 0;
 
@@ -366,6 +425,36 @@ export default function EvacuationPage() {
         </section>
       )}
 
+      {/* ── Points de rassemblement : mon point, décompte, scan ── */}
+      <div style={{ ...card, marginBottom: 16, padding: '14px 18px', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        {points.length ? (
+          <label style={{ fontSize: 13, fontWeight: 700, color: '#2C3E50', display: 'flex', alignItems: 'center', gap: 8 }}>
+            Je suis au point
+            <select
+              value={myPoint}
+              onChange={(e) => chooseMyPoint(e.target.value)}
+              style={{ padding: '7px 10px', borderRadius: 4, border: '1px solid #DEE2E6', fontSize: 13 }}
+            >
+              <option value="">— choisir —</option>
+              {points.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span style={{ fontSize: 12, color: '#ADB5BD' }}>Aucun point de rassemblement défini pour ce bâtiment.</span>
+        )}
+        {points.map((p) => (
+          <span key={p.id} style={{ padding: '4px 8px', borderRadius: 4, backgroundColor: '#EAFAF1', color: '#1E8449', fontSize: 12, fontWeight: 700 }}>
+            {p.name} : {evacuation.byAssemblyPoint?.[p.id] ?? 0}
+          </span>
+        ))}
+        <button type="button" onClick={() => setScanning(true)} style={{ ...smallButton('#1E8449'), marginLeft: 'auto' }}>
+          Scanner un QR personnel
+        </button>
+      </div>
+      {scanning ? <WardenScanner onScan={scanPersonalQr} onClose={() => setScanning(false)} /> : null}
+
       {/* ── Compteurs ── */}
       <div style={{ ...card, marginBottom: 16, padding: '18px 22px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 10 }}>
@@ -495,6 +584,9 @@ export default function EvacuationPage() {
                       <span title="Pointé sur la borne pendant une panne réseau avec un NIP non confirmé." style={{ marginLeft: 6, padding: '2px 6px', borderRadius: 4, backgroundColor: '#FDEDEC', color: '#C0392B', fontSize: 11, fontWeight: 800 }}>
                         Pointage non vérifié
                       </span>
+                    ) : null}
+                    {pointName(c.assemblyPointId) && s !== 'PENDING' ? (
+                      <span style={{ marginLeft: 6, fontSize: 11, color: '#1E8449', fontWeight: 700 }}>· au point {pointName(c.assemblyPointId)}</span>
                     ) : null}
                     {c.pendingSync ? (
                       <span style={{ marginLeft: 6, fontSize: 11, color: '#B9770E', fontWeight: 700 }}>· en attente d’envoi</span>

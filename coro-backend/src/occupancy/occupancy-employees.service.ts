@@ -514,6 +514,9 @@ export class OccupancyEmployeesService {
         company: invitation.company || undefined,
         reason: invitation.reason || undefined,
         hostName: invitation.hostName || undefined,
+        // Permet au responsable de scanner le QR de l'invitation au point de
+        // rassemblement (lot 2).
+        qrToken: invitation.qrToken,
       },
     });
 

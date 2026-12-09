@@ -328,6 +328,8 @@ export class OccupancyService {
       lastKnownLocation?: string | null;
       reportedToFire?: boolean;
       source?: string;
+      /** Point de rassemblement où la personne est confirmée (lot 2). */
+      assemblyPointId?: string | null;
     },
     organizationId: string,
     actor: AccountabilityActor,
@@ -365,6 +367,11 @@ export class OccupancyService {
           note: note ?? (status === checkin.status ? checkin.note : null),
           lastKnownLocation: lastKnownLocation ?? checkin.lastKnownLocation ?? null,
           ...(reportedToFire && !checkin.reportedToFireAt ? { reportedToFireAt: now } : {}),
+          ...(input.assemblyPointId !== undefined
+            ? { assemblyPointId: ACCOUNTED_STATUSES.includes(status) ? input.assemblyPointId : null }
+            : status === 'PENDING' || status === 'MISSING'
+              ? { assemblyPointId: null }
+              : {}),
         },
       }),
       this.prisma.evacuationAccountabilityEvent.create({
@@ -376,7 +383,7 @@ export class OccupancyService {
           actorType: actor.type,
           actorId: actor.id,
           actorName: actor.name,
-          source: input.source === 'SMS_REPLY' || input.source === 'MUSTER_QR' || input.source === 'FLOOR_WARDEN' ? input.source : 'WARDEN',
+          source: ACCOUNTABILITY_SOURCES.includes(input.source as string) ? (input.source as string) : 'WARDEN',
           note,
           lastKnownLocation,
           reportedToFire,
@@ -395,7 +402,7 @@ export class OccupancyService {
   async declareGroupEvacuated(
     evacuationEventId: string,
     organizationId: string,
-    input: { floor: string; company?: string | null },
+    input: { floor: string; company?: string | null; assemblyPointId?: string | null },
     actor: AccountabilityActor,
   ) {
     const floor = cleanText(input.floor, 40);
@@ -414,7 +421,14 @@ export class OccupancyService {
       : `Étage ${floor} déclaré évacué par le responsable d’étage`;
     for (const target of targets) {
       await this.setAccountabilityStatus(
-        { evacuationEventId, occupantRecordId: target.occupantRecordId, status: 'PRESENT', note, source: 'FLOOR_WARDEN' },
+        {
+          evacuationEventId,
+          occupantRecordId: target.occupantRecordId,
+          status: 'PRESENT',
+          note,
+          source: 'FLOOR_WARDEN',
+          ...(input.assemblyPointId ? { assemblyPointId: input.assemblyPointId } : {}),
+        },
         organizationId,
         actor,
       );
@@ -570,7 +584,16 @@ export class OccupancyService {
       orderBy: { createdAt: 'asc' },
     });
 
-    return { ...event, ...summarizeAccountability(event.checkins), durationMinutes: duration, journal };
+    // Points de rassemblement nommés dans le rapport (même retirés depuis).
+    const pointIds = [...new Set(event.checkins.map((c: any) => c.assemblyPointId).filter(Boolean))] as string[];
+    const assemblyPoints = pointIds.length
+      ? await this.prisma.assemblyPoint.findMany({
+          where: { id: { in: pointIds }, organizationId },
+          select: { id: true, name: true },
+        })
+      : [];
+
+    return { ...event, ...summarizeAccountability(event.checkins), durationMinutes: duration, journal, assemblyPoints };
   }
 
   // ── Résilience opérationnelle ─────────────────────────────────────────────
@@ -1052,6 +1075,12 @@ export type AccountabilityActor = { type: string; id: string | null; name: strin
 
 export const ACCOUNTABILITY_STATUSES: AccountabilityStatus[] = ['PENDING', 'PRESENT', 'SAFE_ELSEWHERE', 'INJURED', 'MISSING', 'FOUND'];
 const ACCOUNTED_STATUSES: AccountabilityStatus[] = ['PRESENT', 'SAFE_ELSEWHERE', 'INJURED', 'FOUND'];
+/**
+ * Origine d'une confirmation : responsable (liste), responsable d'étage,
+ * QR du point scanné par la personne, lien personnel reçu par SMS ou courriel,
+ * QR personnel scanné par le responsable.
+ */
+export const ACCOUNTABILITY_SOURCES = ['WARDEN', 'FLOOR_WARDEN', 'MUSTER_QR', 'SELF_LINK', 'WARDEN_SCAN', 'SMS_REPLY'];
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
@@ -1089,7 +1118,15 @@ export function summarizeAccountability(checkins: Array<any>) {
     injured: checkins.filter((c) => c.status === 'INJURED').map(person),
     pending: checkins.filter((c) => (c.status ?? 'PENDING') === 'PENDING' && !c.isAccountedFor).map(person),
   };
-  return { counts, accounted, missing, fireBrief };
+  // Personnes localisées par point de rassemblement (lot 2).
+  const byAssemblyPoint: Record<string, number> = {};
+  for (const c of checkins) {
+    const status = (c.status as AccountabilityStatus) || (c.isAccountedFor ? 'PRESENT' : 'PENDING');
+    if (c.assemblyPointId && ACCOUNTED_STATUSES.includes(status)) {
+      byAssemblyPoint[c.assemblyPointId] = (byAssemblyPoint[c.assemblyPointId] ?? 0) + 1;
+    }
+  }
+  return { counts, accounted, missing, fireBrief, byAssemblyPoint };
 }
 
 /**

@@ -12,6 +12,7 @@ import { PresenceFlowService } from './presence-flow.service';
 import { SentinellePinMigrationService } from './sentinelle-pin-migration.service';
 import { KioskOfflineWatchService } from './kiosk-offline-watch.service';
 import { KioskHealthService } from './kiosk-health.service';
+import { AssemblyPointService } from './assembly-point.service';
 import { EmailService } from '../client-portal/email.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 
@@ -29,6 +30,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     SentinellePinMigrationService,
     KioskOfflineWatchService,
     KioskHealthService,
+    AssemblyPointService,
     EmailService,
     IncidentService,
     IncidentNotificationDispatcherService,
@@ -39,6 +41,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     OccupancyEmployeesService,
     PresenceFlowService,
     KioskHealthService,
+    AssemblyPointService,
     IncidentService,
     IncidentNotificationDispatcherService,
   ],

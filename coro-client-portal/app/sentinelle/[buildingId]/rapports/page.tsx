@@ -139,6 +139,7 @@ export default function RapportsPage() {
           <div class="stat"><div class="stat-value" style="color:#C0392B">${selected.missing}</div><div class="stat-label">Non localisés</div></div>
           <div class="stat"><div class="stat-value">${pct}%</div><div class="stat-label">Taux</div></div>
         </div>
+        ${(selected.assemblyPoints ?? []).length ? `<h2>Par point de rassemblement · By assembly point</h2><table>${(selected.assemblyPoints ?? []).map((p: { id: string; name: string }) => `<tr><th>${esc(p.name)}</th><td>${selected.byAssemblyPoint?.[p.id] ?? 0} personne(s)</td></tr>`).join('')}</table>` : ''}
         <h2>Informations générales</h2>
         <table>
           <tr><th>Bâtiment</th><td>${selected.building?.name} — ${selected.building?.address}, ${selected.building?.city}</td></tr>
@@ -272,6 +273,15 @@ export default function RapportsPage() {
                     </div>
                   ))}
                 </div>
+                {(selected.assemblyPoints ?? []).length ? (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+                    {(selected.assemblyPoints ?? []).map((p: { id: string; name: string }) => (
+                      <span key={p.id} style={{ padding: '4px 10px', borderRadius: 4, backgroundColor: '#EAFAF1', color: '#1E8449', fontSize: 12, fontWeight: 700 }}>
+                        {p.name} : {selected.byAssemblyPoint?.[p.id] ?? 0}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {selected.checkins.map((c: any) => {
                     const r = c.occupantRecord;
