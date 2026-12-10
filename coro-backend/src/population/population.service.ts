@@ -1,4 +1,6 @@
 import { buildHalos } from './emergency-map/halos';
+import { haversineKm } from './emergency-map/weather';
+import { composeAlertSms } from './sms-text';
 import { resolveAssetPosition } from './emergency-map/asset-position';
 import { controlledOtpAllowed } from './population-controlled-otp';
 import {
@@ -123,12 +125,27 @@ const POPULATION_ACCESS_REQUEST_TOKEN_AAD = Buffer.from(
 
 const POPULATION_DELIVERY_MAX_ATTEMPTS = 3;
 const POPULATION_DELIVERY_BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000];
-// Audit M7-02 : 100 envois par alerte et par passage (5 s), envoyés en
-// parallèle — environ 1 200 messages par minute par défaut au lieu de 300.
-export const POPULATION_DELIVERY_DEFAULT_BATCH_SIZE = 100;
-export const POPULATION_DELIVERY_MAX_BATCH_SIZE = 500;
-export const POPULATION_DELIVERY_DEFAULT_CONCURRENCY = 10;
-export const POPULATION_DELIVERY_MAX_CONCURRENCY = 25;
+// Fournisseur saturé (HTTP 429) : rien n'est parti, on réessaie vite et
+// plus longtemps — en urgence, un SMS retardé de 10 s vaut mieux que perdu.
+export const POPULATION_DELIVERY_RATE_LIMIT_BACKOFF_MS = [
+  2_000, 5_000, 10_000, 20_000, 30_000, 60_000, 60_000,
+];
+export const POPULATION_DELIVERY_RATE_LIMIT_MAX_ATTEMPTS = 8;
+// Plafond absolu de tentatives (requêtes et réservations).
+const POPULATION_DELIVERY_MAX_TOTAL_ATTEMPTS =
+  POPULATION_DELIVERY_RATE_LIMIT_MAX_ATTEMPTS;
+// Envoi en urgence (déc. 2026) : lots plus gros, plus d'envois en parallèle,
+// et le passage continue tant qu'il reste des messages (voir
+// POPULATION_DELIVERY_TICK_BUDGET_MS). Le débit réel est borné par le
+// limiteur par canal (delivery-rate-limiter.ts), réglé sous les limites
+// de l'API Brevo.
+export const POPULATION_DELIVERY_DEFAULT_BATCH_SIZE = 500;
+export const POPULATION_DELIVERY_MAX_BATCH_SIZE = 2_000;
+export const POPULATION_DELIVERY_DEFAULT_CONCURRENCY = 40;
+export const POPULATION_DELIVERY_MAX_CONCURRENCY = 80;
+export const POPULATION_DELIVERY_TICK_BUDGET_MS = 50_000;
+// Premier lot traité pendant la requête d'envoi (réponse en ~1 à 2 s).
+export const POPULATION_DELIVERY_FIRST_BATCH_SIZE = 100;
 
 /**
  * Plafond horaire de codes de vérification par programme (audit M7-03) :
@@ -6514,7 +6531,27 @@ export class PopulationService {
       language: PopulationPreferredLanguage;
       messageSnapshot: string;
       destinationSnapshot: string | null;
+      priorityDistanceM?: number | null;
     }> = [];
+
+    // Les plus proches du site reçoivent l'alerte en premier.
+    const distanceFromSiteM = (subscriber: {
+      latitude: number | null;
+      longitude: number | null;
+    }) =>
+      referenceLatitude === null ||
+      referenceLongitude === null ||
+      subscriber.latitude === null ||
+      subscriber.longitude === null
+        ? null
+        : Math.round(
+            haversineKm(
+              referenceLatitude,
+              referenceLongitude,
+              subscriber.latitude,
+              subscriber.longitude,
+            ) * 1000,
+          );
 
     for (const subscriber of targetedSubscribers) {
       const language =
@@ -6527,6 +6564,20 @@ export class PopulationService {
         language === PopulationPreferredLanguage.EN
           ? alert.messageEN!.trim()
           : alert.messageFR.trim();
+      // SMS : titre + consigne, alphabet GSM (1 segment visé) — voir sms-text.ts.
+      const smsSnapshot = composeAlertSms(
+        language === PopulationPreferredLanguage.EN
+          ? {
+              title: alert.titleEN?.trim() || alert.titleFR,
+              instruction: alert.instructionEN?.trim() || alert.instructionFR,
+              message: alert.messageEN,
+            }
+          : {
+              title: alert.titleFR,
+              instruction: alert.instructionFR,
+              message: alert.messageFR,
+            },
+      );
 
       const historicalChannels =
         historicalRoster.get(subscriber.id) ??
@@ -6592,11 +6643,15 @@ export class PopulationService {
               ? randomUUID()
               : null,
           language,
-          messageSnapshot,
+          messageSnapshot:
+            channel === PopulationAlertChannel.SMS
+              ? smsSnapshot
+              : messageSnapshot,
           destinationSnapshot:
             deliveryStatus === PopulationDeliveryStatus.QUEUED
               ? destination
               : null,
+          priorityDistanceM: distanceFromSiteM(subscriber),
         });
       }
     }
@@ -6630,7 +6685,14 @@ export class PopulationService {
           suppressionReason: PopulationDeliverySuppressionReason.SANDBOX_MODE,
           providerIdempotencyKey: null,
           language: PopulationPreferredLanguage.FR,
-          messageSnapshot: alert.messageFR.trim(),
+          messageSnapshot:
+            channel === PopulationAlertChannel.SMS
+              ? composeAlertSms({
+                  title: alert.titleFR,
+                  instruction: alert.instructionFR,
+                  message: alert.messageFR,
+                })
+              : alert.messageFR.trim(),
           destinationSnapshot: null,
         });
       }
@@ -7197,58 +7259,19 @@ export class PopulationService {
     }
 
     /*
-     * Après le claim de l'alerte, seules les deliveries
-     * encore QUEUED sont candidates à la diffusion.
+     * Premier lot servi tout de suite, en parallèle et par proximité : les
+     * inscrits les plus proches du site reçoivent l'alerte pendant la
+     * requête. La suite part aussitôt en arrière-plan (le travailleur
+     * reprend aussi la file toutes les 5 s).
      */
-    const queuedDeliveries = await this.prisma.populationAlertDelivery.findMany(
-      {
-        where: {
-          alertId: alert.id,
-          status: PopulationDeliveryStatus.QUEUED,
-        },
-        select: {
-          id: true,
-        },
-        orderBy: {
-          queuedAt: 'asc',
-        },
-        take: POPULATION_DELIVERY_DEFAULT_BATCH_SIZE,
-      },
+    const firstPass = await this.processSendingAlertBatch(
+      buildingId,
+      alert.id,
+      program.id,
+      POPULATION_DELIVERY_FIRST_BATCH_SIZE,
     );
-
-    /*
-     * Une anomalie sur une livraison ne doit pas empêcher
-     * les autres destinataires d'être traités.
-     */
-    for (const delivery of queuedDeliveries) {
-      try {
-        const claim = await this.claimAlertDelivery(
-          buildingId,
-          alert.id,
-          delivery.id,
-        );
-
-        if (!claim.claimed) {
-          continue;
-        }
-
-        await this.dispatchAlertDelivery(buildingId, alert.id, delivery.id);
-      } catch {
-        /*
-         * dispatchAlertDelivery() matérialise déjà les erreurs
-         * fournisseur en FAILED.
-         *
-         * Les anomalies d'une livraison sont isolées afin
-         * de poursuivre le traitement du roster.
-         */
-      }
-    }
-
-    /*
-     * Le résultat global est déterminé depuis l'état
-     * réellement enregistré en base.
-     */
-    return this.finalizeSendingAlert(buildingId, alert.id, program.id);
+    this.continueSendingInBackground(buildingId, alert.id, program.id);
+    return firstPass;
   }
 
   async getAlertLivePreflight(buildingId: string, alertId: string) {
@@ -7591,7 +7614,16 @@ export class PopulationService {
     alertId: string,
     programId: string,
     requestedBatchSize = POPULATION_DELIVERY_DEFAULT_BATCH_SIZE,
+    options: {
+      /**
+       * Durée pendant laquelle le passage enchaîne les lots tant qu'il reste
+       * des messages (travailleur, envoi en arrière-plan). 0 = un seul lot
+       * (requête HTTP : l'utilisateur n'attend jamais tout l'envoi).
+       */
+      timeBudgetMs?: number;
+    } = {},
   ) {
+    const passDeadline = Date.now() + Math.max(0, options.timeBudgetMs ?? 0);
     const batchSize = Math.min(
       Math.max(Math.trunc(requestedBatchSize), 1),
       POPULATION_DELIVERY_MAX_BATCH_SIZE,
@@ -7627,72 +7659,121 @@ export class PopulationService {
 
     await this.recoverExpiredDeliveryLeases(alertId);
 
-    const now = new Date();
-    const queuedDeliveries = await this.prisma.populationAlertDelivery.findMany(
-      {
-        where: {
-          alertId,
-          status: PopulationDeliveryStatus.QUEUED,
-          attemptCount: { lt: POPULATION_DELIVERY_MAX_ATTEMPTS },
-          OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
-        },
-        select: {
-          id: true,
-          channel: true,
-          destinationSnapshot: true,
-          suppressionReason: true,
-          subscriber: { select: { isSynthetic: true } },
-        },
-        orderBy: { queuedAt: 'asc' },
-        take: batchSize,
-      },
-    );
+    // Lots enchaînés tant qu'il reste des messages et que le budget le permet.
+    for (;;) {
+      const now = new Date();
+      const queuedDeliveries =
+        await this.prisma.populationAlertDelivery.findMany({
+          where: {
+            alertId,
+            status: PopulationDeliveryStatus.QUEUED,
+            attemptCount: { lt: POPULATION_DELIVERY_MAX_TOTAL_ATTEMPTS },
+            OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
+          },
+          select: {
+            id: true,
+            channel: true,
+            destinationSnapshot: true,
+            suppressionReason: true,
+            subscriber: { select: { isSynthetic: true } },
+          },
+          // Urgence : les plus proches du site d'abord, puis l'ordre d'arrivée.
+          orderBy: [
+            { priorityDistanceM: { sort: 'asc', nulls: 'last' } },
+            { queuedAt: 'asc' },
+          ],
+          take: batchSize,
+        });
 
-    // Fail closed before any mutation, notably when an SMS transport is blocked.
-    for (const delivery of queuedDeliveries) {
-      if (
-        !delivery.destinationSnapshot ||
-        delivery.suppressionReason !== null ||
-        delivery.subscriber?.isSynthetic
-      ) {
-        throw new BadRequestException(
-          'Roster de diffusion incoherent ou non admissible',
+      // Fail closed before any mutation, notably when an SMS transport is blocked.
+      for (const delivery of queuedDeliveries) {
+        if (
+          !delivery.destinationSnapshot ||
+          delivery.suppressionReason !== null ||
+          delivery.subscriber?.isSynthetic
+        ) {
+          throw new BadRequestException(
+            'Roster de diffusion incoherent ou non admissible',
+          );
+        }
+        this.assertCampaignChannelReady(
+          delivery.channel,
+          controlledTransport.prepared,
         );
       }
-      this.assertCampaignChannelReady(
-        delivery.channel,
-        controlledTransport.prepared,
+
+      // Envois en parallèle (M7-02) : chaque livraison est réservée de façon
+      // atomique, donc deux travailleurs ne l'envoient jamais deux fois.
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < queuedDeliveries.length) {
+          const delivery = queuedDeliveries[cursor++];
+          try {
+            const claim = await this.claimAlertDelivery(
+              buildingId,
+              alertId,
+              delivery.id,
+            );
+            if (claim.claimed) {
+              await this.dispatchAlertDelivery(
+                buildingId,
+                alertId,
+                delivery.id,
+              );
+            }
+          } catch {
+            // Each delivery materializes its own controlled provider result.
+          }
+        }
+      };
+      await Promise.all(
+        Array.from(
+          {
+            length: Math.min(
+              populationDeliveryConcurrency(),
+              queuedDeliveries.length,
+            ),
+          },
+          worker,
+        ),
       );
+
+      if (queuedDeliveries.length < batchSize || Date.now() >= passDeadline)
+        break;
     }
 
-    // Envois en parallèle (M7-02) : chaque livraison est réservée de façon
-    // atomique, donc deux travailleurs ne l'envoient jamais deux fois.
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < queuedDeliveries.length) {
-        const delivery = queuedDeliveries[cursor++];
-        try {
-          const claim = await this.claimAlertDelivery(
-            buildingId,
-            alertId,
-            delivery.id,
-          );
-          if (claim.claimed) {
-            await this.dispatchAlertDelivery(buildingId, alertId, delivery.id);
-          }
-        } catch {
-          // Each delivery materializes its own controlled provider result.
-        }
-      }
-    };
-    await Promise.all(
-      Array.from(
-        { length: Math.min(populationDeliveryConcurrency(), queuedDeliveries.length) },
-        worker,
-      ),
-    );
-
     return this.finalizeSendingAlert(buildingId, alertId, programId);
+  }
+
+  /**
+   * Après le premier lot servi dans la requête, la suite de l'envoi part
+   * tout de suite en arrière-plan (sans attendre le prochain passage du
+   * travailleur). Les réservations atomiques empêchent tout doublon si le
+   * travailleur traite la même alerte en parallèle.
+   */
+  private continueSendingInBackground(
+    buildingId: string,
+    alertId: string,
+    programId: string,
+  ) {
+    if (
+      process.env.NODE_ENV === 'test' ||
+      process.env.POPULATION_DELIVERY_BACKGROUND === 'false'
+    )
+      return;
+    setImmediate(() => {
+      this.processSendingAlertBatch(
+        buildingId,
+        alertId,
+        programId,
+        POPULATION_DELIVERY_DEFAULT_BATCH_SIZE,
+        {
+          timeBudgetMs: POPULATION_DELIVERY_TICK_BUDGET_MS,
+        },
+      ).catch(() => {
+        // Le travailleur reprend la file au passage suivant.
+      });
+    });
   }
 
   private async resumeSendingAlert(
@@ -7842,7 +7923,7 @@ export class PopulationService {
         id: deliveryId,
         alertId: alert.id,
         status: PopulationDeliveryStatus.QUEUED,
-        attemptCount: { lt: POPULATION_DELIVERY_MAX_ATTEMPTS },
+        attemptCount: { lt: POPULATION_DELIVERY_MAX_TOTAL_ATTEMPTS },
         OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: claimedAt } }],
       },
       data: {
@@ -8105,7 +8186,7 @@ export class PopulationService {
       };
     }
 
-    if (delivery.attemptCount >= POPULATION_DELIVERY_MAX_ATTEMPTS) {
+    if (delivery.attemptCount >= POPULATION_DELIVERY_MAX_TOTAL_ATTEMPTS) {
       await this.prisma.populationAlertDelivery.updateMany({
         where: {
           id: delivery.id,
@@ -8353,9 +8434,13 @@ export class PopulationService {
             );
 
       const failureAt = new Date();
+      const rateLimited = providerError.code === 'BREVO_HTTP_429';
       const retryable =
         providerError.outcome === 'RETRYABLE_CONFIRMED' &&
-        attemptNumber < POPULATION_DELIVERY_MAX_ATTEMPTS &&
+        attemptNumber <
+          (rateLimited
+            ? POPULATION_DELIVERY_RATE_LIMIT_MAX_ATTEMPTS
+            : POPULATION_DELIVERY_MAX_ATTEMPTS) &&
         !controlledTest.prepared;
       const outcomeUnknown = providerError.outcome === 'OUTCOME_UNKNOWN';
       const safeErrorMessage = outcomeUnknown
@@ -8363,15 +8448,18 @@ export class PopulationService {
         : retryable
           ? 'Échec fournisseur temporaire confirmé'
           : 'Échec fournisseur permanent confirmé';
+      const backoffSchedule = rateLimited
+        ? POPULATION_DELIVERY_RATE_LIMIT_BACKOFF_MS
+        : POPULATION_DELIVERY_BACKOFF_MS;
       const nextAttemptAt = retryable
         ? new Date(
             failureAt.getTime() +
-              POPULATION_DELIVERY_BACKOFF_MS[
-                Math.min(
-                  attemptNumber - 1,
-                  POPULATION_DELIVERY_BACKOFF_MS.length - 1,
-                )
-              ],
+              backoffSchedule[
+                Math.min(attemptNumber - 1, backoffSchedule.length - 1)
+              ] +
+              // Étalement : les messages refusés ensemble ne repartent pas
+              // tous à la même milliseconde.
+              (rateLimited ? Math.floor(Math.random() * 1_000) : 0),
           )
         : null;
 

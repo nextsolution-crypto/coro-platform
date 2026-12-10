@@ -4,6 +4,8 @@
 // (coro-backend/src/population/rue-configuration/scenario-messages.ts) :
 // l'aperçu montre mot pour mot ce qui part.
 
+import { composeAlertSms, smsLength, smsSegments } from "./smsText.mjs";
+
 const filled = (v) => typeof v === "string" && v.trim().length > 0;
 
 /** Ce qui manque aux messages d'un scénario, en clair. */
@@ -98,4 +100,14 @@ export function formatDuration(ms) {
   const min = Math.floor(total / 60);
   const sec = total % 60;
   return min ? `${min} min ${sec} s` : `${sec} s`;
+}
+
+/**
+ * SMS réellement envoyé (titre + consigne, alphabet GSM) et son poids pour
+ * l'opérateur : 1 segment = livraison la plus rapide.
+ */
+export function smsPreview(parts) {
+  const text = composeAlertSms(parts);
+  const segments = smsSegments(text);
+  return { text, length: smsLength(text), segments, limit: segments > 1 ? 153 * segments : 160 };
 }

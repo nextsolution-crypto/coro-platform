@@ -43,11 +43,14 @@ describe('PopulationDeliveryWorkerService', () => {
         take: 20,
       }),
     );
+    // Lot demandé (1 000) sous le plafond (2 000) ; le passage continue
+    // tant qu'il reste des messages, dans la limite de son budget.
     expect(population.processSendingAlertBatch).toHaveBeenCalledWith(
       'building-1',
       'alert-1',
       'program-1',
-      500,
+      1000,
+      { timeBudgetMs: 50_000 },
     );
   });
 

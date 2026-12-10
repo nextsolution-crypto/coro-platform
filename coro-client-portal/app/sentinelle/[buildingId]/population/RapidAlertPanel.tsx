@@ -13,6 +13,7 @@ import PopulationOperationalMap, {
   type MapHalo,
 } from "./PopulationOperationalMap";
 import { useLiveWeather, WeatherStudyNotice } from "./EmergencyWeather";
+import SmsPreview from "./SmsPreview";
 
 type MapProps = React.ComponentProps<typeof PopulationOperationalMap>;
 
@@ -233,7 +234,7 @@ export default function RapidAlertPanel({
             textTransform: "uppercase",
           }}
         >
-          Ce que recevront les citoyens
+          Ce que recevront les citoyens (courriel)
         </p>
         <p
           style={{
@@ -267,6 +268,11 @@ export default function RapidAlertPanel({
             {o.instruction}
           </p>
         )}
+        <SmsPreview title={o.title} instruction={o.instruction} message={o.message} />
+        <p style={{ margin: "6px 0 0", fontSize: 12, color: "#6C757D" }}>
+          Par courriel : le titre, le texte et la consigne au complet. Les
+          SMS partent d’abord aux personnes les plus proches du site.
+        </p>
       </div>
     );
   };

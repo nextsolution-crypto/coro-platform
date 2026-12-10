@@ -256,6 +256,32 @@ describe('PopulationDeliveryService', () => {
     });
   });
 
+  it('SMS refusé par saturation (429) : nouvel essai possible, rien n’est parti', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 429,
+      text: jest.fn().mockResolvedValue(JSON.stringify({ message: 'Too many requests' })),
+    });
+
+    await expect(service.sendSms('+15145550101', 'Alerte CORO')).rejects.toMatchObject({
+      code: 'BREVO_HTTP_429',
+      outcome: 'RETRYABLE_CONFIRMED',
+    });
+  });
+
+  it('SMS refusé pour une autre raison : échec définitif', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 400,
+      text: jest.fn().mockResolvedValue(JSON.stringify({ message: 'Invalid number' })),
+    });
+
+    await expect(service.sendSms('+15145550101', 'Alerte CORO')).rejects.toMatchObject({
+      code: 'BREVO_HTTP_400',
+      outcome: 'NON_RETRYABLE',
+    });
+  });
+
   it('distingue une erreur réseau d’une erreur HTTP', async () => {
     (global.fetch as jest.Mock).mockRejectedValue(new Error('ECONNRESET'));
 

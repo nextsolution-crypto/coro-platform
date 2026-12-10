@@ -6332,7 +6332,8 @@ describe('PopulationService', () => {
         data: [
           expect.objectContaining({
             language: PopulationPreferredLanguage.EN,
-            messageSnapshot: 'Shelter in place immediately.',
+            // SMS : titre + consigne (ou message), alphabet GSM.
+            messageSnapshot: 'Ammonia alert. Shelter in place immediately.',
           }),
         ],
         skipDuplicates: true,
@@ -6366,7 +6367,8 @@ describe('PopulationService', () => {
         data: [
           expect.objectContaining({
             language: PopulationPreferredLanguage.FR,
-            messageSnapshot: 'Mettez-vous immédiatement à l’abri.',
+            // SMS : apostrophe typographique remplacée (1 segment GSM).
+            messageSnapshot: "Alerte ammoniac. Mettez-vous immédiatement à l'abri.",
           }),
         ],
         skipDuplicates: true,
@@ -8290,7 +8292,7 @@ describe('PopulationService', () => {
       });
     });
 
-    it('arrête définitivement après la troisième tentative', async () => {
+    it('fournisseur saturé (429) : réessaie vite, jusqu’à la huitième tentative', async () => {
       prisma.populationAlertDelivery.findFirst.mockResolvedValue({
         ...sendingSms,
         channel: PopulationAlertChannel.EMAIL,
@@ -8299,6 +8301,26 @@ describe('PopulationService', () => {
       });
       populationDeliveryService.sendEmail.mockRejectedValue(
         new PopulationProviderError('BREVO_HTTP_429', 'Too many requests'),
+      );
+      const before = Date.now();
+      await service.dispatchAlertDelivery('building-1', 'alert-1', 'delivery-1');
+      const last = prisma.populationAlertDelivery.updateMany.mock.calls.at(-1)[0];
+      expect(last.data.status).toBe(PopulationDeliveryStatus.QUEUED);
+      // Troisième tentative refusée : nouvel essai dans ~10 s, pas 15 min.
+      const delay = last.data.nextAttemptAt.getTime() - before;
+      expect(delay).toBeGreaterThanOrEqual(9_000);
+      expect(delay).toBeLessThan(12_000);
+    });
+
+    it('arrête définitivement après la troisième tentative hors saturation', async () => {
+      prisma.populationAlertDelivery.findFirst.mockResolvedValue({
+        ...sendingSms,
+        channel: PopulationAlertChannel.EMAIL,
+        destinationSnapshot: 'citizen@example.com',
+        attemptCount: 2,
+      });
+      populationDeliveryService.sendEmail.mockRejectedValue(
+        new PopulationProviderError('BREVO_HTTP_503', 'Unavailable', 'RETRYABLE_CONFIRMED'),
       );
       const result = await service.dispatchAlertDelivery(
         'building-1',

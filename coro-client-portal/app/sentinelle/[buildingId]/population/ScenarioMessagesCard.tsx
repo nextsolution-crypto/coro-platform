@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { apiGet, apiPost, apiPut } from "../../../store/auth";
 import { messagesMissing, suggestedMessages } from "./rapidSend.mjs";
+import SmsPreview from "./SmsPreview";
 
 // Messages prévalidés du scénario (envoi rapide, déc. 2026).
 // Rédigés et approuvés pendant la mise en service : pendant l'urgence, il
@@ -347,6 +348,11 @@ export default function ScenarioMessagesCard({
                 </Link>{" "}
                 (il faudra réapprouver les messages).
               </p>
+              <SmsPreview
+                title={form.alertTitleFR}
+                instruction={scenario.publicInstructionFR}
+                message={form.alertMessageFR}
+              />
 
               <h3
                 style={{ margin: "18px 0 0", fontSize: 15, color: "#2C3E50" }}
@@ -357,6 +363,10 @@ export default function ScenarioMessagesCard({
               {line("allClearTitleFR")}
               <label style={label}>Texte</label>
               {area("allClearMessageFR")}
+              <SmsPreview
+                title={form.allClearTitleFR}
+                message={form.allClearMessageFR}
+              />
 
               <button
                 type="button"

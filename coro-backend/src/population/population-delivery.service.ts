@@ -1,3 +1,4 @@
+import { acquireDeliverySlot } from './delivery-rate-limiter';
 import { Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DemoCommunicationChannel } from '@prisma/client';
@@ -238,6 +239,8 @@ export class PopulationDeliveryService {
     });
     let response: Response;
 
+    // Juste sous le plafond de l'API SMS de Brevo (requêtes par seconde).
+    await acquireDeliverySlot('SMS');
     try {
       response = await fetch('https://api.brevo.com/v3/transactionalSMS/send', {
         method: 'POST',
@@ -272,10 +275,15 @@ export class PopulationDeliveryService {
       throw new PopulationProviderError(
         `BREVO_HTTP_${response.status}`,
         this.sanitizeProviderError(String(providerMessage)),
-        operation === POPULATION_CONTROLLED_LIVE_TEST_OPERATION &&
-          response.status >= 500
-          ? 'OUTCOME_UNKNOWN'
-          : 'NON_RETRYABLE',
+        // 429 = Brevo a refusé la requête (trop rapide) : rien n'est parti,
+        // on peut réessayer sans risque de doublon. Auparavant classé
+        // « échec définitif » : un gros envoi perdait des SMS.
+        response.status === 429
+          ? 'RETRYABLE_CONFIRMED'
+          : operation === POPULATION_CONTROLLED_LIVE_TEST_OPERATION &&
+              response.status >= 500
+            ? 'OUTCOME_UNKNOWN'
+            : 'NON_RETRYABLE',
       );
     }
 
@@ -364,6 +372,8 @@ export class PopulationDeliveryService {
       organizationId: data.organizationId,
       controlledPopulationContext: data.controlledPopulationContext,
     });
+    // Juste sous le plafond de l'API courriel de Brevo (requêtes par seconde).
+    await acquireDeliverySlot('EMAIL');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
