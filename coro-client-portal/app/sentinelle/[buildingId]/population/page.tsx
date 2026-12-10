@@ -202,6 +202,47 @@ type PopulationScenarioList = {
   scenarios: PopulationScenario[];
 };
 
+// Vocabulaire affiché : jamais les codes techniques (SANDBOX, READY…).
+function deliveryModeLabel(mode: string | null | undefined) {
+  return mode === "LIVE" ? "Envoi réel" : "Mode test";
+}
+
+function alertTypeLabel(type: string | null | undefined) {
+  const labels: Record<string, string> = {
+    TEST: "Test",
+    EMERGENCY: "Urgence",
+    INITIAL: "Alerte",
+    UPDATE: "Mise à jour",
+    ALL_CLEAR: "Fin d’alerte",
+  };
+  return (type && labels[type]) || "Alerte";
+}
+
+function alertStatusLabel(status: string | null | undefined) {
+  const labels: Record<string, string> = {
+    DRAFT: "Brouillon",
+    READY: "Prête à approuver",
+    APPROVED: "Approuvée",
+    ACTIVE: "Diffusée",
+    ENDED: "Terminée",
+    CANCELLED: "Annulée",
+    FAILED: "En échec",
+  };
+  return (status && labels[status]) || status || "";
+}
+
+function actorLabel(type: string | null | undefined, id: string | null | undefined) {
+  const who =
+    type === "CLIENT_USER"
+      ? "Utilisateur du portail"
+      : type === "USER"
+        ? "Conseiller"
+        : type === "SYSTEM"
+          ? "CORO (automatique)"
+          : "Personne";
+  return id ? `${who} (${id.slice(0, 8)})` : who;
+}
+
 type PopulationPreview = {
   building: {
     id: string;
@@ -1779,7 +1820,7 @@ export default function PopulationPage() {
       setAlertError(
         typeof error?.message === "string"
           ? error.message
-          : "L’alerte n’a pas pu passer à READY.",
+          : "Le contenu de l’alerte n’a pas pu être verrouillé.",
       );
     } finally {
       setAlertWorkflowLoading(false);
@@ -4114,11 +4155,50 @@ export default function PopulationPage() {
               )}
 
               {alertStep === 5 && (
-                <AlertValidationStep
-                  form={alertForm}
-                  scenario={selectedScenario}
-                  preview={preview}
-                />
+                <>
+                  <AlertValidationStep
+                    form={alertForm}
+                    scenario={selectedScenario}
+                    preview={preview}
+                  />
+                  {/* Confirmation du périmètre : ici, dans le parcours, juste
+                      avant de créer le brouillon (elle était seulement près de
+                      la carte, plus haut, et bloquait sans explication). */}
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 10,
+                      marginTop: 14,
+                      padding: "12px 14px",
+                      borderRadius: 6,
+                      border: `1px solid ${targetingConfirmed ? "#A9DFBF" : "#E6B0AA"}`,
+                      backgroundColor: targetingConfirmed ? "#E8F6EF" : "#FDEDEC",
+                      color: "#2C3E50",
+                      fontSize: 13,
+                      lineHeight: 1.5,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={targetingConfirmed}
+                      onChange={(event) =>
+                        setTargetingConfirmed(event.target.checked)
+                      }
+                      style={{ marginTop: 3 }}
+                    />
+                    <span>
+                      <strong>Je confirme la zone et les personnes visées</strong>{" "}
+                      ({preview?.population.uniqueTargetCount ?? 0} personne
+                      {(preview?.population.uniqueTargetCount ?? 0) > 1 ? "s" : ""}
+                      {preview?.directionalPlanning?.targetingMode === "DIRECTIONAL"
+                        ? `, propagation vers ${preview.directionalPlanning.propagationDirection ?? "?"}`
+                        : ", zone entière"}
+                      ). Obligatoire pour créer le brouillon.
+                    </span>
+                  </label>
+                </>
               )}
 
               {alertStep === 6 && createdAlert && (
@@ -4258,6 +4338,11 @@ export default function PopulationPage() {
                     >
                       {alertCreating ? "Création…" : "Créer le brouillon"}
                     </button>
+                  )}
+                  {alertStep === 5 && !targetingConfirmed && !alertCreating && (
+                    <span style={{ fontSize: 12, color: "#922B21", fontWeight: 700 }}>
+                      Cochez « Je confirme la zone et les personnes visées » ci-dessus.
+                    </span>
                   )}
                 </div>
               )}
@@ -5214,10 +5299,10 @@ function LegacyCommunicationNotice({
       <div>
         <strong>ANCIENNE ALERTE ENCORE OUVERTE</strong>
         <p>
-          {alert.titleFR} · Mode :{" "}
+          {alert.titleFR} ·{" "}
           {alert.deliveryModeSnapshot === "LIVE"
-            ? "DIFFUSION RÉELLE"
-            : "MODE TEST"}
+            ? "Envoi réel"
+            : "Mode test"}
           {" · "}Envoi :{" "}
           {alert.delivered > 0
             ? "LIVRÉE"
@@ -5739,7 +5824,7 @@ function IncidentCommunicationEntry({
                   fontWeight: 900,
                 }}
               >
-                {alert.status}
+                {alertStatusLabel(alert.status)}
               </span>
             </div>
 
@@ -5775,7 +5860,7 @@ function IncidentCommunicationEntry({
                   fontWeight: 800,
                 }}
               >
-                MODE {alert.deliveryModeSnapshot} ·{" "}
+                {deliveryModeLabel(alert.deliveryModeSnapshot)} ·{" "}
                 {isSandbox
                   ? "Simulation, aucun transport externe"
                   : "Diffusion réelle"}
@@ -6862,7 +6947,7 @@ function AlertDraftWorkspace({
           lineHeight: 1.5,
         }}
       >
-        <strong>MODE {deliveryMode}</strong>
+        <strong>{deliveryModeLabel(deliveryMode).toUpperCase()}</strong>
         <div>
           {deliveryMode === "LIVE"
             ? "Les alertes sont réellement envoyées aux personnes inscrites dans la zone approuvée."
@@ -6870,7 +6955,7 @@ function AlertDraftWorkspace({
         </div>
       </div>
       <StepTitle
-        eyebrow="06 · Contrôle"
+        eyebrow="Étape 6 · Envoi"
         title={
           alert.status === "ACTIVE"
             ? deliveryMode === "SANDBOX"
@@ -6903,7 +6988,7 @@ function AlertDraftWorkspace({
                     ? "L’approbation humaine est enregistrée. Les destinataires doivent maintenant être figés avant toute diffusion."
                     : isReady
                       ? "Le contenu est verrouillé pour cette étape. Une approbation humaine explicite est maintenant requise."
-                      : "Le brouillon peut encore être corrigé avant de passer à READY."
+                      : "Le brouillon peut encore être corrigé. Étape suivante : « Verrouiller le contenu »."
         }
       />
 
@@ -7001,7 +7086,7 @@ function AlertDraftWorkspace({
             />
 
             <WorkflowButton
-              title="Passer à READY"
+              title="Verrouiller le contenu"
               disabled={
                 loading ||
                 !canPrepare ||
@@ -7023,8 +7108,8 @@ function AlertDraftWorkspace({
               lineHeight: 1.55,
             }}
           >
-            <strong>Passer à READY :</strong> recalcule le ciblage et soumet le
-            contenu à approbation. Aucune communication n’est transmise.
+            <strong>Verrouiller le contenu :</strong> recalcule les personnes
+            visées et envoie le message à l’approbation. Aucune communication n’est transmise.
           </div>
         </div>
       )}
@@ -7154,7 +7239,7 @@ function AlertDraftWorkspace({
                 backgroundColor: "#F8F9FA",
               }}
             >
-              <ValidationRow label="Statut" value="READY" />
+              <ValidationRow label="Statut" value="Prête à approuver" />
 
               <ValidationRow
                 label="Type"
@@ -7458,7 +7543,7 @@ function AlertDraftWorkspace({
               />
 
               <FrozenMetric
-                label="Supprimés / démo"
+                label={deliveryMode === "LIVE" ? "Non envoyés" : "Non envoyés (test)"}
                 value={freezeResult.targeting.suppressedCount}
               />
               {deliveryMode === "LIVE" && livePreflight && (
@@ -7562,8 +7647,8 @@ function AlertDraftWorkspace({
                   fontSize: 9,
                 }}
               >
-                Scénario : {scenarioName} · Type : {alert.type} · Mode :{" "}
-                {deliveryMode}
+                Scénario : {scenarioName} · {alertTypeLabel(alert.type)} ·{" "}
+                {deliveryModeLabel(deliveryMode)}
               </p>
 
               <p
@@ -7826,7 +7911,7 @@ function PopulationDiffusionResult({
       at: alert.createdAt,
     },
     {
-      label: "READY",
+      label: "Verrouillée",
       actorType: alert.readyByType,
       actorId: alert.readyById,
       at: alert.readyAt,
@@ -8052,7 +8137,7 @@ function PopulationDiffusionResult({
                     <span>
                       <strong>{step.label}</strong>
                       {step.actorId
-                        ? ` · ${step.actorType ?? "ACTOR"} ${step.actorId}`
+                        ? ` · ${actorLabel(step.actorType, step.actorId)}`
                         : ""}
                     </span>
                     <time dateTime={step.at ?? undefined}>
@@ -8076,7 +8161,7 @@ function PopulationDiffusionResult({
               fontWeight: 900,
             }}
           >
-            {alert.status}
+            {alertStatusLabel(alert.status)}
           </span>
         </div>
       </div>
@@ -8279,7 +8364,7 @@ function AlertWorkflowBar({
       completed: status !== "DRAFT",
     },
     {
-      label: "READY",
+      label: "Verrouillée",
       active: status === "READY" && !approved,
       completed: approved,
     },
@@ -8318,7 +8403,7 @@ function AlertWorkflowBar({
           fontWeight: 800,
         }}
       >
-        Cycle de diffusion · état serveur
+        Étapes de l’alerte
       </p>
       {stages.map((stage) => (
         <div key={stage.label}>
