@@ -8313,18 +8313,30 @@ export class PopulationService {
          * aucun contenu métier supplémentaire n'est inventé
          * au moment de l'envoi.
          */
-        const escapedMessage = delivery.messageSnapshot
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;')
-          .replace(/\r?\n/g, '<br>');
+        const escapeHtml = (value: string) =>
+          value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;')
+            .replace(/\r?\n/g, '<br>');
+        const escapedMessage = escapeHtml(delivery.messageSnapshot);
+        // La consigne (ce qu'il faut faire) manquait au courriel : elle est
+        // ajoutée en gras sous le message, dans la langue du destinataire.
+        const instruction =
+          delivery.language === PopulationPreferredLanguage.EN
+            ? alert.instructionEN?.trim() || alert.instructionFR?.trim()
+            : alert.instructionFR?.trim();
 
         providerResult = await this.populationDeliveryService.sendEmail({
           destination: delivery.destinationSnapshot,
           subject,
-          html: `<p>${escapedMessage}</p>`,
+          html:
+            `<p>${escapedMessage}</p>` +
+            (instruction
+              ? `<p><strong>${escapeHtml(instruction)}</strong></p>`
+              : ''),
           providerIdempotencyKey: providerIdempotencyKey!,
           organizationId: deliveryBuilding.organizationId,
           operation: controlledTest.enabled
