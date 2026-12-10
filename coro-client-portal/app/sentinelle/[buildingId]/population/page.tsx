@@ -31,6 +31,7 @@ import PublicPortalSharing from "./PublicPortalSharing";
 import PopulationSetupCard, { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
 import RapidAlertPanel from "./RapidAlertPanel";
 import ScenarioMessagesCard from "./ScenarioMessagesCard";
+import SmsPreview from "./SmsPreview";
 import { useLiveWeather, WeatherStudyNotice } from "./EmergencyWeather";
 import type { MapHalo } from "./PopulationOperationalMap";
 import {
@@ -4148,10 +4149,17 @@ export default function PopulationPage() {
               )}
 
               {alertStep === 4 && (
-                <AlertMessageStep
-                  form={alertForm}
-                  onChange={updateAlertField}
-                />
+                <>
+                  <AlertMessageStep
+                    form={alertForm}
+                    onChange={updateAlertField}
+                  />
+                  <SmsPreview
+                    title={alertForm.titleFR}
+                    instruction={alertForm.instructionFR}
+                    message={alertForm.messageFR}
+                  />
+                </>
               )}
 
               {alertStep === 5 && (

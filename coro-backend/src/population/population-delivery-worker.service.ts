@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   POPULATION_DELIVERY_DEFAULT_BATCH_SIZE,
   POPULATION_DELIVERY_MAX_BATCH_SIZE,
+  POPULATION_DELIVERY_TICK_BUDGET_MS,
   PopulationService,
 } from './population.service';
 import { PlatformMonitor } from '../platform-monitor/platform-monitor';
@@ -87,6 +88,8 @@ export class PopulationDeliveryWorkerService {
             alert.id,
             alert.programId,
             batchSize,
+            // Le passage continue tant qu'il reste des messages (urgence).
+            { timeBudgetMs: POPULATION_DELIVERY_TICK_BUDGET_MS },
           );
         } catch (error) {
           // Ne jamais journaliser une destination, un message ou un payload.

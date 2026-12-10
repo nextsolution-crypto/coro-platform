@@ -45,3 +45,12 @@ test("durée lisible", () => {
   assert.equal(formatDuration(38_400), "38 s");
   assert.equal(formatDuration(72_000), "1 min 12 s");
 });
+
+test("SMS envoyé : titre + consigne, 1 segment, caractères compatibles", async () => {
+  const { smsPreview } = await import("./rapidSend.mjs");
+  const sms = smsPreview({ title: "ALERTE – Fuite", instruction: "Restez à l’intérieur." });
+  assert.equal(sms.text, "ALERTE - Fuite. Restez à l'intérieur.");
+  assert.equal(sms.segments, 1);
+  const long = smsPreview({ title: "x".repeat(100), instruction: "y".repeat(100) });
+  assert.equal(long.segments, 2);
+});

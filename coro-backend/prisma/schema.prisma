@@ -6725,6 +6725,10 @@ model PopulationAlertDelivery {
   failedAt    DateTime?
   cancelledAt DateTime?
 
+  // Ordre d'envoi en urgence (déc. 2026) : distance au site en mètres,
+  // les plus proches d'abord ; vide = position inconnue, en dernier.
+  priorityDistanceM Int?
+
   errorCode    String?
   errorMessage String?
 
@@ -6734,6 +6738,7 @@ model PopulationAlertDelivery {
   providerEvents PopulationDeliveryProviderEvent[]
 
   @@index([alertId])
+  @@index([alertId, status, priorityDistanceM])
   @@index([subscriberId])
   @@index([institutionTargetId])
   @@index([status])

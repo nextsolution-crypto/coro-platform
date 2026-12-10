@@ -30,8 +30,8 @@ describe('protection du coût SMS et débit de diffusion (M7-02, M7-03)', () => 
   });
 
   it('borne le parallélisme de diffusion', () => {
-    expect(populationDeliveryConcurrency()).toBe(10);
+    expect(populationDeliveryConcurrency()).toBe(40);
     process.env.POPULATION_DELIVERY_CONCURRENCY = '999';
-    expect(populationDeliveryConcurrency()).toBe(25);
+    expect(populationDeliveryConcurrency()).toBe(80);
   });
 });
