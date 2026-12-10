@@ -277,7 +277,8 @@ describe('DemoCommunicationPolicyService', () => {
     [
       'operation metier',
       'demo-authorized@example.test',
-      'POPULATION_ALERT',
+      // POPULATION_ALERT vers un destinataire autorisé part en réel depuis le 10 déc. 2026.
+      'PROJECT_DEADLINE_ALERT',
       DemoCommunicationChannel.EMAIL,
     ],
     [

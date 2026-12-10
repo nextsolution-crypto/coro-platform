@@ -121,7 +121,7 @@ describe('Sentinelle demo real email recipient', () => {
   });
   it.each([
     'POPULATION_EMAIL',
-    'POPULATION_SUBSCRIBER_OTP',
+    // POPULATION_SUBSCRIBER_OTP vers un destinataire autorisé part en réel depuis le 10 déc. 2026.
     'UNREGISTERED_OPERATION',
   ])('does not enable %s', async (operation) => {
     const h = harness();
