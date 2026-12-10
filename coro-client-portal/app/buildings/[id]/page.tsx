@@ -29,7 +29,11 @@ function BuildingWorkspace() {
   const canReadDisplay = getUser()?.displayPermissions?.includes("DISPLAY_CLIENT_PLAN_READ") === true;
   const [building, setBuilding] = useState<Building | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [section, setSection] = useState<"conformity" | "documentation">("conformity");
+  const [section, setSection] = useState<"conformity" | "documentation">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("espace") === "documentation"
+      ? "documentation"
+      : "conformity",
+  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);

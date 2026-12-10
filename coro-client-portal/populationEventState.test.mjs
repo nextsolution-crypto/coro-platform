@@ -677,3 +677,35 @@ test("cloture administrative sans nouvel envoi limitee aux exercices entierement
   ])
     assert.equal(canClosePopulationTestFromHistory(value, true), false);
 });
+
+test("mode test : la fin d'alerte simulée permet de clore l'exercice", () => {
+  const event = closeEvent({
+    alerts: [
+      {
+        id: "alert-1",
+        type: "ALL_CLEAR",
+        status: "ACTIVE",
+        deliveryModeSnapshot: "SANDBOX",
+        deliveryCounts: { SUPPRESSED: 5 },
+      },
+    ],
+  });
+  const state = derivePopulationCloseState(event, true);
+  assert.equal(state.enabled, true);
+  assert.equal(state.incomplete, false);
+});
+
+test("envoi réel : des communications supprimées seules ne suffisent pas", () => {
+  const event = closeEvent({
+    alerts: [
+      {
+        id: "alert-1",
+        type: "ALL_CLEAR",
+        status: "ACTIVE",
+        deliveryModeSnapshot: "LIVE",
+        deliveryCounts: { SUPPRESSED: 5 },
+      },
+    ],
+  });
+  assert.equal(derivePopulationCloseState(event, true).enabled, false);
+});

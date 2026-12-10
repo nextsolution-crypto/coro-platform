@@ -1372,7 +1372,7 @@ export default function PopulationPage() {
         router.push(`/sentinelle/${buildingId}/population/rue`);
         return;
       case "DOCUMENTS":
-        router.push(`/documents?building=${buildingId}`);
+        router.push(`/buildings/${buildingId}?onglet=documents&espace=documentation`);
         return;
       case "SCENARIO_REVIEW":
         if (step.scenarioId) setSelectedScenarioId(step.scenarioId);

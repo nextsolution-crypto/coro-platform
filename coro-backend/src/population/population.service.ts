@@ -5498,6 +5498,7 @@ export class PopulationService {
         select: {
           id: true,
           status: true,
+          deliveryModeSnapshot: true,
           deliveries: {
             select: { status: true, outcomeUnknownAt: true },
           },
@@ -5536,11 +5537,18 @@ export class PopulationService {
             'La diffusion ALL_CLEAR comporte encore des traitements ou réconciliations en attente',
           );
         }
-        const successful = allClear.deliveries.some(
-          (delivery) =>
-            delivery.status === PopulationDeliveryStatus.SENT ||
-            delivery.status === PopulationDeliveryStatus.DELIVERED,
-        );
+        // Mode test : la diffusion est simulée (communications
+        // « supprimées » par conception), donc aucune livraison réelle
+        // n'est attendue pour clore l'exercice.
+        const sandbox =
+          allClear.deliveryModeSnapshot === PopulationDeliveryMode.SANDBOX;
+        const successful =
+          sandbox ||
+          allClear.deliveries.some(
+            (delivery) =>
+              delivery.status === PopulationDeliveryStatus.SENT ||
+              delivery.status === PopulationDeliveryStatus.DELIVERED,
+          );
         if (!successful) {
           throw new BadRequestException(
             'Le ALL_CLEAR n’a aucune livraison confirmée',
@@ -5551,8 +5559,12 @@ export class PopulationService {
           PopulationDeliveryStatus.SUPPRESSED,
           PopulationDeliveryStatus.CANCELLED,
         ];
-        const incomplete = allClear.deliveries.some((delivery) =>
-          incompleteStatuses.includes(delivery.status),
+        const incomplete = allClear.deliveries.some(
+          (delivery) =>
+            incompleteStatuses.includes(delivery.status) &&
+            !(
+              sandbox && delivery.status === PopulationDeliveryStatus.SUPPRESSED
+            ),
         );
         if (incomplete && (!dto.confirmIncompleteDelivery || !reason)) {
           throw new BadRequestException(

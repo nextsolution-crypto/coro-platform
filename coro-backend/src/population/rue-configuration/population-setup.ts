@@ -141,10 +141,16 @@ export function dispersionMissing(scenario: Scenario, now: Date): string[] {
   return missing;
 }
 
-/** Scénario sur lequel guider le client : le plus avancé (zone approuvée, puis zone d'alerte, puis validé). */
-function leadScenario(scenarios: Scenario[]): Scenario | undefined {
+/**
+ * Scénario sur lequel guider le client : le plus avancé. Une zone approuvée
+ * l'emporte ; ensuite, l'étude la plus complète (données réelles d'un
+ * rapport), puis la présence d'une zone d'alerte, la revue et la validation.
+ */
+export function leadScenario(scenarios: Scenario[], now = new Date()): Scenario | undefined {
+  const fields = DISPERSION_REQUIRED_FIELDS.length;
   const score = (s: Scenario) =>
-    (s.impactZones.some((z) => z.approvedForAlerting && z.purpose !== 'MODELED_IMPACT') ? 8 : 0) +
+    (s.impactZones.some((z) => z.approvedForAlerting && z.purpose !== 'MODELED_IMPACT') ? 100 : 0) +
+    10 * ((fields - dispersionMissing(s, now).length) / fields) +
     (s.impactZones.some(isAlertZoneCandidate) ? 4 : 0) +
     (s.dispersionReviewedAt ? 2 : 0) +
     (s.validatedAt ? 1 : 0);
@@ -155,7 +161,7 @@ export function computeSetup(snap: SetupSnapshot): SetupSummary {
   const now = snap.now ?? new Date();
   const p = snap.profile;
   const scenarios = p?.scenarios ?? [];
-  const lead = leadScenario(scenarios);
+  const lead = leadScenario(scenarios, now);
   const program = snap.program;
   const steps: SetupStep[] = [];
   const push = (s: SetupStep) => steps.push(s);
@@ -168,9 +174,10 @@ export function computeSetup(snap: SetupSnapshot): SetupSummary {
     if (!p?.substances.length) todo.push('Déclarer au moins une substance de l’annexe 1');
     if (!scenarios.length) todo.push('Créer au moins un scénario (ou importer votre PUE / rapport de dispersion)');
     if (!snap.hasGps) todo.push('Ajouter les coordonnées GPS du bâtiment (centre des zones)');
+    if (p && !p.authorities) todo.push('Ajouter au moins une autorité locale (service incendie, municipalité…)');
     push({
       key: 'SITE_DATA', title: 'Données du site', required: true,
-      why: 'Substances, scénarios et coordonnées du site : la base de tout le reste. Le plus simple : importer votre PUE et votre rapport de dispersion.',
+      why: 'Substances, scénarios, autorités et coordonnées du site : la base de tout le reste. Le plus simple : importer votre PUE et votre rapport de dispersion.',
       status: todo.length ? 'TODO' : 'DONE', todo, action: 'SITE_DATA', actionLabel: todo.length ? 'Compléter les données' : 'Revoir les données',
     });
   }
