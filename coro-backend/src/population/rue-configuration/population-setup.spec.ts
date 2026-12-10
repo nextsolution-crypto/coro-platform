@@ -71,3 +71,21 @@ describe('mise en service Sentinelle Population', () => {
     expect(computeSetup(base({ program: { ...base().program!, status: 'SUSPENDED' } })).state).toBe('SUSPENDED');
   });
 });
+
+describe('scénario guidé', () => {
+  it('préfère le scénario à l’étude complète (rapport réel) au scénario fictif sans étude', () => {
+    const empty = Object.fromEntries(Object.keys(fullDispersion).map((k) => [k, null]));
+    const fictif = scenario({ id: 'demo', nameFR: 'Démo', dispersionReviewedAt: null, dispersionSourceFile: null,
+      ...empty, impactZones: [zone({ approvedForAlerting: false })] });
+    const reel = scenario({ id: 'reel', nameFR: 'Scénario 3', validatedAt: null, dispersionReviewedAt: null,
+      impactZones: [zone({ purpose: 'MODELED_IMPACT', approvedForAlerting: false })] });
+    const s = computeSetup(base({ profile: { ...base().profile!, scenarios: [fictif as any, reel as any] } }));
+    expect(s.steps.find((x) => x.key === 'DISPERSION')!.scenarioId).toBe('reel');
+  });
+
+  it('autorité locale exigée, comme sur la page Données RUE', () => {
+    const s = computeSetup(base({ profile: { ...base().profile!, authorities: 0 } }));
+    expect(s.steps[0].todo.join(' ')).toMatch(/autorité locale/);
+    expect(s.state).toBe('IN_PROGRESS');
+  });
+});

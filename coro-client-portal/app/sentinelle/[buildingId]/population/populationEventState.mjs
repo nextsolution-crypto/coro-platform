@@ -228,7 +228,10 @@ export function derivePopulationCloseState(event, canPrepare) {
   );
   const transportComplete =
     queued === 0 && sending === 0 && reconciliation === 0;
-  const hasConfirmedDelivery = sent + delivered > 0;
+  // Mode test : la diffusion est simulée, aucune livraison réelle
+  // n'est attendue pour clore l'exercice.
+  const sandbox = allClear?.deliveryModeSnapshot === "SANDBOX";
+  const hasConfirmedDelivery = sandbox || sent + delivered > 0;
   const eligible = Boolean(
     eventActive &&
     allClearPublished &&
@@ -242,7 +245,7 @@ export function derivePopulationCloseState(event, canPrepare) {
     eligible,
     permitted: Boolean(canPrepare),
     enabled: eligible && Boolean(canPrepare),
-    incomplete: failed + suppressed + cancelled > 0,
+    incomplete: failed + (sandbox ? 0 : suppressed) + cancelled > 0,
     summary: {
       communications: Array.isArray(event?.alerts) ? event.alerts.length : 0,
       delivered: (event?.alerts ?? []).reduce(
