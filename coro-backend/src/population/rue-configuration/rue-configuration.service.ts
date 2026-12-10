@@ -47,7 +47,7 @@ export class RueConfigurationService {
   private async building(buildingId: string, organizationId: string) {
     const building = await this.prisma.building.findFirst({
       where: { id: buildingId, organizationId },
-      select: { id: true, name: true, latitude: true, longitude: true },
+      select: { id: true, name: true, address: true, city: true, latitude: true, longitude: true },
     });
     if (!building) throw new NotFoundException('Bâtiment introuvable');
     return building;
