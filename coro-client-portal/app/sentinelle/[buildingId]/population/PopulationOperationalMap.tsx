@@ -242,6 +242,10 @@ function formatProtectiveAction(action: string | null) {
 export default function PopulationOperationalMap({ building, zones, directionalPlanning, halos = NO_HALOS, weather = null, sensitiveAssets = NO_ASSETS }: Props) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
+  // Cadrage du contenu (site, halos, zones, établissements). Recalculé une
+  // fois la carte à sa taille réelle : calculé dans un conteneur pas encore
+  // dimensionné, il dézoomait jusqu'à toute la région.
+  const contentBoundsRef = useRef<import('leaflet').LatLngBounds | null>(null);
 
   const [mapError, setMapError] = useState<string | null>(null);
 
@@ -277,6 +281,10 @@ export default function PopulationOperationalMap({ building, zones, directionalP
         const map = L.map(mapContainerRef.current, {
           center: sitePosition,
           zoom: 13,
+          // Zoom fractionnaire : la zone remplit le cadre au lieu de sauter
+          // au niveau entier inférieur (marges perdues de chaque côté).
+          zoomSnap: 0.25,
+          zoomDelta: 0.5,
           zoomControl: false,
           attributionControl: false,
         });
@@ -552,12 +560,14 @@ export default function PopulationOperationalMap({ building, zones, directionalP
           displayLayers.push(layer);
         });
 
+        contentBoundsRef.current = null;
         if (displayLayers.length > 1) {
           const featureGroup = L.featureGroup(displayLayers);
           const bounds = featureGroup.getBounds();
 
           if (bounds.isValid()) {
-            map.fitBounds(bounds.pad(0.12), {
+            contentBoundsRef.current = bounds.pad(0.04);
+            map.fitBounds(contentBoundsRef.current, {
               maxZoom: 15,
             });
           }
@@ -566,8 +576,11 @@ export default function PopulationOperationalMap({ building, zones, directionalP
         window.setTimeout(() => {
           if (!cancelled && mapInstanceRef.current) {
             mapInstanceRef.current.invalidateSize();
+            if (contentBoundsRef.current) {
+              mapInstanceRef.current.fitBounds(contentBoundsRef.current, { maxZoom: 15 });
+            }
           }
-        }, 0);
+        }, 60);
       } catch {
         if (!cancelled) {
           setMapError('La carte opérationnelle n’a pas pu être chargée.');
@@ -595,13 +608,23 @@ export default function PopulationOperationalMap({ building, zones, directionalP
     }
 
     let animationFrame: number | null = null;
+    // Largeur à laquelle le cadrage a été fait : s'il a été calculé alors que
+    // la carte n'avait pas encore sa taille, on recadre une fois.
+    let framedWidth = container.clientWidth;
     const observer = new ResizeObserver(() => {
       if (animationFrame !== null) {
         window.cancelAnimationFrame(animationFrame);
       }
 
       animationFrame = window.requestAnimationFrame(() => {
-        mapInstanceRef.current?.invalidateSize({ pan: false });
+        const map = mapInstanceRef.current;
+        if (!map) return;
+        map.invalidateSize({ pan: false });
+        const width = container.clientWidth;
+        if (contentBoundsRef.current && width > 0 && (framedWidth === 0 || Math.abs(width - framedWidth) > 200)) {
+          framedWidth = width;
+          map.fitBounds(contentBoundsRef.current, { maxZoom: 15 });
+        }
       });
     });
 
@@ -719,7 +742,9 @@ export default function PopulationOperationalMap({ building, zones, directionalP
             position: 'relative',
             // Contexte d'empilement propre : la carte ne passe jamais devant le bandeau.
             isolation: 'isolate',
-            height: 430,
+            // Hauteur généreuse : la cible et les établissements se lisent
+            // sans zoomer (environ deux tiers de l'écran).
+            height: 'clamp(460px, 68vh, 760px)',
             backgroundColor: '#1F2D3A',
           }}
         >
