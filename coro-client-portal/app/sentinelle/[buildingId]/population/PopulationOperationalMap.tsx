@@ -281,6 +281,10 @@ export default function PopulationOperationalMap({ building, zones, directionalP
         const map = L.map(mapContainerRef.current, {
           center: sitePosition,
           zoom: 13,
+          // Zoom fractionnaire : la zone remplit le cadre au lieu de sauter
+          // au niveau entier inférieur (marges perdues de chaque côté).
+          zoomSnap: 0.25,
+          zoomDelta: 0.5,
           zoomControl: false,
           attributionControl: false,
         });
@@ -562,7 +566,7 @@ export default function PopulationOperationalMap({ building, zones, directionalP
           const bounds = featureGroup.getBounds();
 
           if (bounds.isValid()) {
-            contentBoundsRef.current = bounds.pad(0.12);
+            contentBoundsRef.current = bounds.pad(0.04);
             map.fitBounds(contentBoundsRef.current, {
               maxZoom: 15,
             });
@@ -738,7 +742,9 @@ export default function PopulationOperationalMap({ building, zones, directionalP
             position: 'relative',
             // Contexte d'empilement propre : la carte ne passe jamais devant le bandeau.
             isolation: 'isolate',
-            height: 430,
+            // Hauteur généreuse : la cible et les établissements se lisent
+            // sans zoomer (environ deux tiers de l'écran).
+            height: 'clamp(460px, 68vh, 760px)',
             backgroundColor: '#1F2D3A',
           }}
         >
