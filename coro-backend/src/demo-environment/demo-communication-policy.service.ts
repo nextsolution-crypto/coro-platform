@@ -92,11 +92,60 @@ const DEMO_SENTINELLE_SMS_OPERATIONS = new Set([
   'INCIDENT_NOTIFICATION',
 ]);
 
-export function normalizeDemoSmsRecipient(value: string | undefined): string | null {
+export function normalizeDemoSmsRecipient(
+  value: string | undefined,
+): string | null {
   const digits = (value || '').replace(/\D/g, '');
   if (digits.length === 10) return `+1${digits}`;
   if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
   return null;
+}
+
+// Test réel de Sentinelle Population dans la démo (10 déc. 2026, décision du
+// fondateur) : les codes de vérification et les alertes Population partent
+// vraiment, mais seulement vers les destinataires déjà autorisés de la démo
+// (empreintes SHA-256 : numéros de DEMO_SENTINELLE_SMS_LIVE_RECIPIENT_SHA256,
+// courriels de DEMO_AUTH_EMAIL_LIVE_RECIPIENT_SHA256_ALLOWLIST, ou
+// DEMO_POPULATION_LIVE_RECIPIENT_SHA256). Tous les autres restent simulés.
+const DEMO_POPULATION_LIVE_OPERATIONS = new Set([
+  'POPULATION_SUBSCRIBER_OTP',
+  'POPULATION_ALERT',
+]);
+
+function hashList(value: string | undefined): string[] {
+  return (value || '')
+    .split(',')
+    .map((v) => v.trim().toLowerCase())
+    .filter((v) => /^[a-f0-9]{64}$/.test(v));
+}
+
+export function isPopulationDemoLiveCandidate(
+  request: Pick<
+    DemoCommunicationRequest,
+    'organizationId' | 'channel' | 'recipient' | 'operation'
+  >,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (request.organizationId !== CORO_DEMO_ORGANIZATION_ID) return false;
+  if (!DEMO_POPULATION_LIVE_OPERATIONS.has(request.operation)) return false;
+  const extra = hashList(env.DEMO_POPULATION_LIVE_RECIPIENT_SHA256);
+  if (request.channel === DemoCommunicationChannel.SMS) {
+    const normalized = normalizeDemoSmsRecipient(request.recipient);
+    if (!normalized) return false;
+    return [
+      ...hashList(env.DEMO_SENTINELLE_SMS_LIVE_RECIPIENT_SHA256),
+      ...extra,
+    ].includes(digest(normalized));
+  }
+  if (request.channel === DemoCommunicationChannel.EMAIL) {
+    const normalized = request.recipient?.trim().toLowerCase();
+    if (!normalized) return false;
+    return [
+      ...hashList(env.DEMO_AUTH_EMAIL_LIVE_RECIPIENT_SHA256_ALLOWLIST),
+      ...extra,
+    ].includes(digest(normalized));
+  }
+  return false;
 }
 
 /**
@@ -115,7 +164,10 @@ export const DEMO_LIVE_AI_OPERATIONS = [
   'RUE_DOCUMENT_EXTRACTION',
 ] as const;
 
-export function isFieldVisitAiDemoCandidate(request: { channel: unknown; operation: string }) {
+export function isFieldVisitAiDemoCandidate(request: {
+  channel: unknown;
+  operation: string;
+}) {
   return (
     (request.channel as string) === 'AI_PROVIDER' &&
     (DEMO_LIVE_AI_OPERATIONS as readonly string[]).includes(request.operation)
@@ -123,7 +175,10 @@ export function isFieldVisitAiDemoCandidate(request: { channel: unknown; operati
 }
 
 export function isSentinelleDemoSmsCandidate(
-  request: Pick<DemoCommunicationRequest, 'organizationId' | 'channel' | 'recipient' | 'operation'>,
+  request: Pick<
+    DemoCommunicationRequest,
+    'organizationId' | 'channel' | 'recipient' | 'operation'
+  >,
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   if (request.organizationId !== CORO_DEMO_ORGANIZATION_ID) return false;
@@ -211,6 +266,10 @@ export class DemoCommunicationPolicyService {
       !foundationBlocked &&
       environment.communicationMode === DemoCommunicationMode.SIMULATE &&
       isSentinelleDemoSmsCandidate(request);
+    const populationDemoException =
+      !foundationBlocked &&
+      environment.communicationMode === DemoCommunicationMode.SIMULATE &&
+      isPopulationDemoLiveCandidate(request);
     const fieldVisitAiException =
       !foundationBlocked &&
       (environment.communicationMode as string) === 'SIMULATE' &&
@@ -218,15 +277,17 @@ export class DemoCommunicationPolicyService {
     // Keep real-demo evidence separate from a previous simulated attempt.
     const auditKey = sentinelleDemoEmailException
       ? `SENTINELLE_DEMO_REAL_EMAIL_V1:${request.idempotencyKey}`
-      : sentinelleDemoSmsException
-        ? `SENTINELLE_DEMO_REAL_SMS_V1:${request.idempotencyKey ?? digest({ recipient: request.recipient, payload: request.payload, at: Date.now() })}`
-      : (request.idempotencyKey ??
-        digest({
-          channel: request.channel,
-          operation: request.operation,
-          recipient: request.recipient,
-          payload: request.payload,
-        }));
+      : populationDemoException
+        ? `POPULATION_DEMO_REAL_V1:${request.idempotencyKey ?? digest({ channel: request.channel, recipient: request.recipient, payload: request.payload, at: Date.now() })}`
+        : sentinelleDemoSmsException
+          ? `SENTINELLE_DEMO_REAL_SMS_V1:${request.idempotencyKey ?? digest({ recipient: request.recipient, payload: request.payload, at: Date.now() })}`
+          : (request.idempotencyKey ??
+            digest({
+              channel: request.channel,
+              operation: request.operation,
+              recipient: request.recipient,
+              payload: request.payload,
+            }));
     // A rejected real-test request is never converted into a simulated success.
     const blocked =
       foundationBlocked ||
@@ -254,6 +315,7 @@ export class DemoCommunicationPolicyService {
           !controlledPopulationLiveException &&
           !sentinelleDemoEmailException &&
           !sentinelleDemoSmsException &&
+          !populationDemoException &&
           !fieldVisitAiException,
         blocked,
       },
@@ -266,6 +328,7 @@ export class DemoCommunicationPolicyService {
       controlledPopulationLiveException ||
       sentinelleDemoEmailException ||
       sentinelleDemoSmsException ||
+      populationDemoException ||
       fieldVisitAiException
     )
       return { disposition: 'LIVE' };
