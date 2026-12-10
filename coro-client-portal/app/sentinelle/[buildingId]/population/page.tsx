@@ -29,6 +29,8 @@ import PopulationScenarioGovernance from "./PopulationScenarioGovernance";
 import PopulationEvidenceEntry from "./evidence/PopulationEvidenceEntry";
 import PublicPortalSharing from "./PublicPortalSharing";
 import PopulationSetupCard, { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
+import RapidAlertPanel from "./RapidAlertPanel";
+import ScenarioMessagesCard from "./ScenarioMessagesCard";
 import {
   ActionButton,
   ConfigurationField,
@@ -1345,6 +1347,8 @@ export default function PopulationPage() {
     }
   };
 
+  const [messagesScenarioId, setMessagesScenarioId] = useState<string | null>(null);
+
   const refreshSetup = async () => {
     try {
       setSetup(
@@ -1388,6 +1392,10 @@ export default function PopulationPage() {
         return;
       case "TEST_ALERT":
         void prepareInitialFromCockpit("TEST");
+        return;
+      case "MESSAGES":
+        if (step.scenarioId) setMessagesScenarioId(step.scenarioId);
+        scrollToId("population-messages");
         return;
     }
   };
@@ -2161,6 +2169,12 @@ export default function PopulationPage() {
     status.populationEnabled && status.programStatus === "ACTIVE";
   const canPrepare =
     status.populationPermissions?.includes("POPULATION_PREPARE") ?? false;
+  // Envoi rapide : les trois permissions du parcours détaillé.
+  const canRapidSend = (
+    ["POPULATION_PREPARE", "POPULATION_APPROVE", "POPULATION_SEND"] as const
+  ).every((permission) =>
+    status.populationPermissions?.includes(permission),
+  );
 
   const canMarkReady = isConfigured && status.programStatus === "CONFIGURING";
 
@@ -2326,6 +2340,34 @@ export default function PopulationPage() {
         {setup ? (
           <PopulationSetupCard setup={setup} onAction={handleSetupAction} />
         ) : null}
+
+        {isActive && program ? (
+          <RapidAlertPanel
+            buildingId={buildingId}
+            deliveryMode={program.deliveryMode}
+            activeEvent={activeEvent}
+            canSend={canRapidSend}
+            onSent={() => {
+              void loadActiveOperationalEvent(true);
+              void refreshSetup();
+            }}
+            onPrepareMessages={() => scrollToId("population-messages")}
+          />
+        ) : null}
+
+        <ScenarioMessagesCard
+          buildingId={buildingId}
+          scenarioId={
+            messagesScenarioId ??
+            setup?.steps.find((step) => step.key === "MESSAGES")?.scenarioId ??
+            null
+          }
+          canPrepare={canPrepare}
+          canApprove={
+            status.populationPermissions?.includes("POPULATION_APPROVE") ?? false
+          }
+          onChanged={() => void refreshSetup()}
+        />
 
         {/* Bandeau de commandement */}
         <section

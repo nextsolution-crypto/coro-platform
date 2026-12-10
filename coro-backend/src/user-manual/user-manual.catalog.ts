@@ -923,6 +923,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ],
     'À appliquer à chaque communication, y compris une mise à jour, une fin d’alerte et un exercice transmis réellement.',
     [
+      'Envoi rapide (recommandé en urgence) : si les messages du scénario ont été rédigés et approuvés à l’avance (carte « Messages prêts à envoyer »), la carte « Alerter la population » permet d’envoyer en une confirmation : touchez le scénario, vérifiez le nombre de personnes, la zone et le message exact, puis confirmez. CORO enchaîne lui-même les étapes ci-dessous (prêt, approbation, liste figée, envoi) et les inscrit toutes dans la preuve. Quand le danger est écarté, la même carte envoie la fin d’alerte; il reste ensuite à clore l’événement. Si vous devez changer le texte, utilisez le parcours détaillé ci-dessous.',
       'Vérifiez l’identité du bâtiment, le scénario choisi, les sources et zones approuvées, l’état du programme et le mode SANDBOX ou LIVE. En cas de suspension ou de blocage, arrêtez-vous et faites vérifier la cause.',
       'S’il existe déjà un événement ou un brouillon, utilisez Reprendre l’alerte initiale ou les actions de cet événement. Ne créez pas une seconde alerte simplement parce qu’une réponse est lente.',
       'Confirmez la situation et la zone dans le parcours guidé. Pour un ciblage directionnel, vérifiez le sens de propagation affiché; ne confondez pas la provenance du vent et la direction du déplacement. Utilisez le périmètre autorisé par la décision opérationnelle.',

@@ -7215,6 +7215,21 @@ model RueEmergencyScenario {
   publicInstructionFR String?
   publicInstructionEN String?
 
+  // Messages prévalidés (envoi rapide, déc. 2026) : rédigés et approuvés
+  // pendant la mise en service pour que l'alerte parte en une confirmation.
+  // Toute modification (messages, consigne, mesure) retire l'approbation.
+  alertTitleFR              String?
+  alertMessageFR            String?
+  alertTitleEN              String?
+  alertMessageEN            String?
+  allClearTitleFR           String?
+  allClearMessageFR         String?
+  allClearTitleEN           String?
+  allClearMessageEN         String?
+  messagesApprovedAt        DateTime?
+  messagesApprovedByType    CoroActorType?
+  messagesApprovedById      String?
+
   // Provenance et validation.
   source          RueDataSource  @default(MANUAL)
   sourceReference String?

@@ -26,6 +26,7 @@ export class PopulationSetupService {
             dispersionStudyDate: true, toxicEndpointName: true, toxicEndpointConcentrationPpm: true,
             toxicEndpointAveragingTimeSeconds: true, windSpeedMetersPerSecond: true, atmosphericStabilityClass: true,
             releaseDurationSeconds: true, receptorHeightMeters: true, dispersionAssumptions: true, dispersionLimitations: true,
+            alertTitleFR: true, alertMessageFR: true, allClearTitleFR: true, allClearMessageFR: true, messagesApprovedAt: true,
             dispersionSourceFile: {
               select: { visibility: true, status: true, lifecycleState: true, revokedAt: true, expiresAt: true, supersededEffectiveAt: true },
             },

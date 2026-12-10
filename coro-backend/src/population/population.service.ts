@@ -6141,6 +6141,14 @@ export class PopulationService {
       type: string;
       id: string;
     },
+    options: {
+      /**
+       * Envoi rapide : messages prévalidés à froid par une autre personne.
+       * En double contrôle, cette approbation préalable tient lieu de
+       * deuxième regard (le texte envoyé est exactement celui approuvé).
+       */
+      prevalidatedBy?: { type: string; id: string } | null;
+    } = {},
   ) {
     const { alert, program } = await this.getPopulationAlertForBuilding(
       buildingId,
@@ -6164,10 +6172,18 @@ export class PopulationService {
       return alert;
     }
 
+    const prevalidatedByOther = Boolean(
+      options.prevalidatedBy &&
+      !(
+        options.prevalidatedBy.type === actor.type &&
+        options.prevalidatedBy.id === actor.id
+      ),
+    );
     if (
       program.governanceMode === PopulationGovernanceMode.DUAL_CONTROL &&
       alert.createdByType === actor.type &&
-      alert.createdById === actor.id
+      alert.createdById === actor.id &&
+      !prevalidatedByOther
     ) {
       throw new BadRequestException(
         'Le createur ne peut pas approuver cette alerte en mode double controle',
