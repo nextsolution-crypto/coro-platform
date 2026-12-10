@@ -1,6 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  assetTypeLabel,
+  assetTypeLetter,
+  classifyPoint,
+  coneHalfAngle,
+  conePolygon,
+  countByHalo,
+  destination,
+  downwind,
+  formatKm,
+} from './emergencyMap.mjs';
 
 type PopulationMapBuilding = {
   id: string;
@@ -27,11 +38,61 @@ type PopulationMapZone = {
   emailTargetCount: number;
 };
 
+export type MapHalo = {
+  level: 'SEVERE' | 'IMPACT' | 'AWARENESS';
+  color: string;
+  labelFR: string;
+  distanceKm: number;
+  endpointName: string | null;
+};
+
+export type MapAsset = {
+  id: string;
+  type: string;
+  name: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  positionApproximate?: boolean;
+  isSensitive: boolean;
+};
+
+export type LiveWeather = {
+  observedAt: string | null;
+  station: { name: string | null; distanceKm: number | null };
+  condition: string | null;
+  temperatureC: number | null;
+  pressureKPa: number | null;
+  wind: {
+    fromDeg: number | null;
+    towardDeg: number | null;
+    fromLabel: string | null;
+    towardLabel: string | null;
+    speedKmh: number | null;
+    speedMs: number | null;
+    gustKmh: number | null;
+    calm: boolean;
+  };
+  isNight: boolean | null;
+  estimatedStability: { classes: string; labelFR: string } | null;
+};
+
 type Props = {
   building: PopulationMapBuilding;
   zones: PopulationMapZone[];
   directionalPlanning?: PopulationDirectionalPlanning | null;
+  /** Halos de l'étude (rouge, orange, vert). */
+  halos?: MapHalo[];
+  /** Météo en direct : oriente les halos sous le vent. */
+  weather?: LiveWeather | null;
+  /** Établissements du milieu environnant à repérer d'un coup d'œil. */
+  sensitiveAssets?: MapAsset[];
 };
+
+const HALO_ORDER: Record<string, number> = { SEVERE: 0, IMPACT: 1, AWARENESS: 2 };
+// Valeurs par défaut stables : un nouveau tableau à chaque rendu
+// reconstruirait la carte en boucle.
+const NO_HALOS: MapHalo[] = [];
+const NO_ASSETS: MapAsset[] = [];
 
 type PopulationDirectionalPlanning = {
   targetingMode: 'GLOBAL' | 'DIRECTIONAL';
@@ -118,6 +179,37 @@ async function loadLeaflet(): Promise<typeof import('leaflet')> {
         box-shadow: 0 2px 8px rgba(0,0,0,0.28);
       }
 
+      .coro-population-asset-marker {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 2px solid #FFFFFF;
+        border-radius: 5px;
+        color: #FFFFFF;
+        font-size: 11px;
+        font-weight: 900;
+        box-shadow: 0 1px 6px rgba(0,0,0,0.45);
+      }
+
+      .coro-population-asset-marker.is-approximate {
+        border-style: dashed;
+      }
+
+      .coro-population-asset-marker.is-outside-plume {
+        opacity: 0.55;
+      }
+
+      .coro-population-wind-arrow {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.92);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      }
+
       .coro-population-direction-label.is-selected {
         border-color: #00D6A3;
         background: #007D67;
@@ -147,7 +239,7 @@ function formatProtectiveAction(action: string | null) {
   return labels[action] || action.replaceAll('_', ' ');
 }
 
-export default function PopulationOperationalMap({ building, zones, directionalPlanning }: Props) {
+export default function PopulationOperationalMap({ building, zones, directionalPlanning, halos = NO_HALOS, weather = null, sensitiveAssets = NO_ASSETS }: Props) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
 
@@ -240,6 +332,101 @@ export default function PopulationOperationalMap({ building, zones, directionalP
         siteMarker.bindPopup(siteDetails);
 
         const displayLayers: any[] = [siteMarker];
+        const site = { latitude: building.latitude, longitude: building.longitude };
+        const oriented = downwind(weather);
+        const halfAngle = coneHalfAngle(weather?.wind.speedMs ?? null);
+
+        // Halos de l'étude, du plus grand au plus petit (le rouge au-dessus).
+        [...halos]
+          .sort((a, b) => b.distanceKm - a.distanceKm)
+          .forEach((halo) => {
+            const label = `${halo.labelFR} · ${halo.endpointName ?? ''} · ${formatKm(halo.distanceKm)}`;
+            if (oriented) {
+              // Cercle de référence (toutes directions), discret.
+              const ring = L.circle(sitePosition, {
+                radius: halo.distanceKm * 1000,
+                color: halo.color,
+                weight: 1,
+                opacity: 0.6,
+                fillOpacity: 0,
+                dashArray: '4 6',
+                interactive: false,
+              }).addTo(map);
+              displayLayers.push(ring);
+              const cone = L.polygon(conePolygon(site, weather!.wind.towardDeg!, halo.distanceKm, halfAngle) as [number, number][], {
+                color: halo.color,
+                weight: 2,
+                opacity: 0.95,
+                fillColor: halo.color,
+                fillOpacity: halo.level === 'SEVERE' ? 0.32 : 0.2,
+              }).addTo(map);
+              cone.bindTooltip(`${label} · sous le vent`, { sticky: true });
+              displayLayers.push(cone);
+            } else {
+              const circle = L.circle(sitePosition, {
+                radius: halo.distanceKm * 1000,
+                color: halo.color,
+                weight: 2,
+                opacity: 0.9,
+                fillColor: halo.color,
+                fillOpacity: halo.level === 'SEVERE' ? 0.22 : 0.1,
+              }).addTo(map);
+              circle.bindTooltip(label, { sticky: true });
+              displayLayers.push(circle);
+            }
+          });
+
+        // Flèche du vent : dans le sens où va le panache.
+        if (oriented) {
+          const largest = Math.max(1, ...halos.map((h) => h.distanceKm));
+          const arrowAt = destination(site.latitude, site.longitude, weather!.wind.towardDeg!, Math.min(largest * 0.45, largest - 0.2));
+          const arrow = L.marker(arrowAt as [number, number], {
+            interactive: false,
+            icon: L.divIcon({
+              className: '',
+              html: `<div class="coro-population-wind-arrow" title="Le panache se déplace vers ${weather!.wind.towardLabel ?? ''}"><svg width="22" height="22" viewBox="0 0 24 24" style="transform: rotate(${weather!.wind.towardDeg}deg)"><path d="M12 2 L19 14 L13.5 12 L13.5 22 L10.5 22 L10.5 12 L5 14 Z" fill="#1F2D3A"/></svg></div>`,
+              iconSize: [34, 34],
+              iconAnchor: [17, 17],
+            }),
+          }).addTo(map);
+          displayLayers.push(arrow);
+        }
+
+        // Établissements : repérés d'un coup d'œil, colorés selon le halo qui les touche.
+        sensitiveAssets.forEach((asset) => {
+          if (typeof asset.latitude !== 'number' || typeof asset.longitude !== 'number') return;
+          const c = classifyPoint({ latitude: asset.latitude, longitude: asset.longitude }, site, halos, weather);
+          const color = c.halo?.color ?? '#7F8C8D';
+          const outside = c.underPlume === false;
+          const marker = L.marker([asset.latitude, asset.longitude], {
+            zIndexOffset: 900,
+            icon: L.divIcon({
+              className: '',
+              html: `<div class="coro-population-asset-marker${asset.positionApproximate ? ' is-approximate' : ''}${outside ? ' is-outside-plume' : ''}" style="background:${color}">${assetTypeLetter(asset.type)}</div>`,
+              iconSize: [22, 22],
+              iconAnchor: [11, 11],
+            }),
+          }).addTo(map);
+          const box = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = asset.name;
+          box.appendChild(title);
+          const lines = [
+            `${assetTypeLabel(asset.type)}${asset.isSensitive ? ' · sensible' : ''}`,
+            `${formatKm(c.distanceKm)} du site · ${c.halo ? c.halo.labelFR : 'hors des halos de l’étude'}`,
+            c.underPlume === true ? 'Sous le panache (vent actuel)' : c.underPlume === false ? 'Hors du panache (vent actuel)' : '',
+            asset.positionApproximate ? 'Position approximative (distance et direction du document)' : '',
+          ].filter(Boolean);
+          lines.forEach((text) => {
+            const line = document.createElement('div');
+            line.textContent = text;
+            line.style.marginTop = '3px';
+            box.appendChild(line);
+          });
+          marker.bindPopup(box);
+          marker.bindTooltip(asset.name, { direction: 'top', offset: [0, -10] });
+          displayLayers.push(marker);
+        });
 
         directionalPlanning?.radialDistancesKm.forEach((distanceKm) => {
           const ring = L.circle(sitePosition, {
@@ -294,11 +481,14 @@ export default function PopulationOperationalMap({ building, zones, directionalP
         });
 
         zones.forEach((zone, index) => {
+          // Zone d'alerte approuvée : contour bleu, pour ne pas confondre
+          // avec les couleurs des halos (rouge, orange, vert).
           const zoneStyle = {
-            color: index % 3 === 0 ? '#C0392B' : index % 3 === 1 ? '#E67E22' : '#2980B9',
-            weight: 2,
+            color: index % 2 === 0 ? '#2E86DE' : '#8E44AD',
+            weight: 2.5,
             opacity: 0.95,
-            fillOpacity: 0.18,
+            fillOpacity: halos.length ? 0.03 : 0.15,
+            dashArray: halos.length ? '8 5' : undefined,
           };
 
           let layer: any = null;
@@ -395,7 +585,7 @@ export default function PopulationOperationalMap({ building, zones, directionalP
         mapInstanceRef.current = null;
       }
     };
-  }, [building, zones, directionalPlanning]);
+  }, [building, zones, directionalPlanning, halos, weather, sensitiveAssets]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -425,6 +615,16 @@ export default function PopulationOperationalMap({ building, zones, directionalP
       }
     };
   }, [mapError]);
+
+  const mapSite =
+    isValidCoordinate(building.latitude) && isValidCoordinate(building.longitude)
+      ? { latitude: building.latitude, longitude: building.longitude }
+      : null;
+  const haloCounts = mapSite ? countByHalo(sensitiveAssets, mapSite, halos, weather) : null;
+  const unplacedAssets = sensitiveAssets.filter((asset) => typeof asset.latitude !== 'number' || typeof asset.longitude !== 'number');
+  const approximateCount = sensitiveAssets.filter((asset) => asset.positionApproximate).length;
+  const oriented = downwind(weather);
+  const legendHalos = [...halos].sort((a, b) => HALO_ORDER[a.level] - HALO_ORDER[b.level]);
 
   const mappedZoneCount = zones.filter((zone) => isSupportedGeometry(zone.geometry) || (zone.geometry === null && typeof zone.maxDistanceKm === 'number' && Number.isFinite(zone.maxDistanceKm) && zone.maxDistanceKm > 0)).length;
 
@@ -533,6 +733,53 @@ export default function PopulationOperationalMap({ building, zones, directionalP
             }}
           />
 
+          {weather && (
+            <div
+              aria-label="Météo en direct au site"
+              style={{
+                position: 'absolute',
+                zIndex: 500,
+                top: 12,
+                left: 12,
+                maxWidth: 250,
+                padding: '9px 11px',
+                border: '1px solid rgba(255,255,255,0.18)',
+                borderRadius: 9,
+                backgroundColor: 'rgba(31,45,58,0.94)',
+                color: '#FFFFFF',
+                pointerEvents: 'none',
+              }}
+            >
+              <strong style={{ display: 'block', fontSize: 11 }}>
+                {weather.wind.calm
+                  ? 'Vent calme'
+                  : `Vent ${weather.wind.fromLabel ?? '?'} · ${weather.wind.speedKmh ?? '?'} km/h`}
+                {weather.wind.gustKmh ? ` (rafales ${weather.wind.gustKmh})` : ''}
+              </strong>
+              {oriented && (
+                <span style={{ display: 'block', marginTop: 2, fontSize: 11, fontWeight: 800, color: '#F5B041' }}>
+                  Panache vers {weather.wind.towardLabel}
+                </span>
+              )}
+              <span style={{ display: 'block', marginTop: 4, color: '#D5DDE3', fontSize: 9, lineHeight: 1.45 }}>
+                {[
+                  weather.temperatureC !== null ? `${weather.temperatureC.toLocaleString('fr-CA')} °C` : null,
+                  weather.condition,
+                  weather.isNight === null ? null : weather.isNight ? 'nuit' : 'jour',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <span style={{ display: 'block', marginTop: 2, color: '#AEB6BF', fontSize: 8, lineHeight: 1.4 }}>
+                {weather.station.name ?? 'Station ECCC'}
+                {weather.station.distanceKm !== null ? ` (${weather.station.distanceKm.toLocaleString('fr-CA')} km)` : ''}
+                {weather.observedAt
+                  ? ` · observé à ${new Date(weather.observedAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}`
+                  : ''}
+              </span>
+            </div>
+          )}
+
           <div
             style={{
               position: 'absolute',
@@ -569,6 +816,58 @@ export default function PopulationOperationalMap({ building, zones, directionalP
               Aucun citoyen ni emplacement individuel n’est affiché.
             </span>
           </div>
+        </div>
+      )}
+
+      {(legendHalos.length > 0 || sensitiveAssets.length > 0) && (
+        <div
+          aria-label="Légende de la carte d’urgence"
+          style={{
+            display: 'grid',
+            gap: 8,
+            padding: '12px 16px',
+            borderTop: '1px solid #E9ECEF',
+            color: '#2C3E50',
+            fontSize: 11,
+          }}
+        >
+          {legendHalos.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+              {legendHalos.map((halo) => (
+                <span key={halo.level} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ width: 12, height: 12, borderRadius: 3, background: halo.color, display: 'inline-block' }} />
+                  <strong>{halo.labelFR}</strong>
+                  <span style={{ color: '#6C757D' }}>
+                    {formatKm(halo.distanceKm)}
+                    {halo.endpointName ? ` · ${halo.endpointName}` : ''}
+                    {haloCounts ? ` · ${haloCounts[halo.level]} établissement${haloCounts[halo.level] > 1 ? 's' : ''}` : ''}
+                  </span>
+                </span>
+              ))}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 12, height: 0, borderTop: '2.5px dashed #2E86DE', display: 'inline-block' }} />
+                <span style={{ color: '#6C757D' }}>Zone d’alerte approuvée</span>
+              </span>
+            </div>
+          )}
+          {sensitiveAssets.length > 0 && (
+            <div style={{ color: '#495057' }}>
+              <strong>Établissements : </strong>
+              É école · G garderie · H hôpital · A résidence pour aînés · carré pointillé = position approximative
+              {oriented && haloCounts ? ` · ${haloCounts.UNDER_PLUME} sous le panache` : ''}
+              {approximateCount > 0 && ` · ${approximateCount} placé${approximateCount > 1 ? 's' : ''} d’après la distance et la direction du document`}
+              {unplacedAssets.length > 0 && (
+                <span style={{ display: 'block', marginTop: 3, color: '#8A5A00' }}>
+                  Non placés (ni coordonnées ni distance + direction) : {unplacedAssets.map((asset) => asset.name).join(', ')}
+                </span>
+              )}
+            </div>
+          )}
+          {legendHalos.length > 0 && (
+            <span style={{ color: '#7C5A10', fontSize: 10, lineHeight: 1.45 }}>
+              Distances de l’étude de dispersion approuvée{oriented ? ', orientées selon le vent observé (cône sous le vent ; cercles pointillés = toutes directions)' : ', en cercles (vent calme ou météo indisponible)'}. CORO ne recalcule pas le panache. Les halos aident à décider : la zone d’alerte approuvée reste la référence pour avertir la population.
+            </span>
+          )}
         </div>
       )}
 

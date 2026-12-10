@@ -83,7 +83,11 @@ export const SCENARIO_FIELDS: FieldDef[] = [
 
 /** Analyse de dispersion : alimente le rayon des zones. */
 export const DISPERSION_FIELDS: FieldDef[] = [
-  { key: 'impactDistanceKm', label: 'Distance d’impact modélisée (km)', type: 'number', hint: 'Distance au seuil toxique retenu.' },
+  { key: 'impactDistanceKm', label: 'Halo orange — distance d’impact (km)', type: 'number', hint: 'Distance au seuil retenu (AEGL-2, ERPG-2). Sert aussi au rayon de la zone d’alerte.' },
+  { key: 'severeDistanceKm', label: 'Halo rouge — effets graves (km)', type: 'number', hint: 'Distance au seuil AEGL-3 / ERPG-3, si l’étude la donne.' },
+  { key: 'severeEndpointName', label: 'Seuil des effets graves (AEGL-3…)' },
+  { key: 'awarenessDistanceKm', label: 'Halo vert — sensibilisation (km)', type: 'number', hint: 'Distance au seuil AEGL-1 / ERPG-1, si l’étude la donne.' },
+  { key: 'awarenessEndpointName', label: 'Seuil de sensibilisation (AEGL-1…)' },
   { key: 'dispersionModelName', label: 'Modèle (ALOHA, RMP*Comp, PHAST…)' },
   { key: 'dispersionModelVersion', label: 'Version' },
   { key: 'dispersionStudyTitle', label: 'Titre de l’étude' },
@@ -92,8 +96,8 @@ export const DISPERSION_FIELDS: FieldDef[] = [
   { key: 'toxicEndpointName', label: 'Seuil retenu (AEGL-2, ERPG-2…)' },
   { key: 'toxicEndpointConcentrationPpm', label: 'Concentration du seuil (ppm)', type: 'number' },
   { key: 'toxicEndpointAveragingTimeSeconds', label: 'Durée d’exposition (s)', type: 'number' },
-  { key: 'windSpeedMetersPerSecond', label: 'Vent (m/s)', type: 'number' },
-  { key: 'atmosphericStabilityClass', label: 'Stabilité (A à F)' },
+  { key: 'windSpeedMetersPerSecond', label: 'Vent de l’étude (m/s)', type: 'number', hint: 'Comparé à la météo en direct pendant une urgence.' },
+  { key: 'atmosphericStabilityClass', label: 'Stabilité de l’étude (A à F)', hint: 'F = nuit calme, la plus défavorable.' },
   { key: 'releaseDurationSeconds', label: 'Durée du rejet (s)', type: 'number' },
   { key: 'receptorHeightMeters', label: 'Hauteur du récepteur (m)', type: 'number' },
   { key: 'impactMethod', label: 'Méthode' },

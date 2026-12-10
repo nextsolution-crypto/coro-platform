@@ -22,6 +22,7 @@ import { PopulationContactChangeService } from './population-contact-change.serv
 import { PopulationControlledLiveTestService } from './population-controlled-live-test.service';
 import { PopulationDeliveryWorkerService } from './population-delivery-worker.service';
 import { PopulationRapidSendService } from './population-rapid-send.service';
+import { PopulationWeatherService } from './emergency-map/population-weather.service';
 
 @Module({
   imports: [GeocodingModule, StorageModule],
@@ -52,6 +53,7 @@ import { PopulationRapidSendService } from './population-rapid-send.service';
     PopulationEvidenceReportService,
     PopulationDeliveryWorkerService,
     PopulationRapidSendService,
+    PopulationWeatherService,
   ],
   exports: [
     PopulationService,
@@ -62,6 +64,7 @@ import { PopulationRapidSendService } from './population-rapid-send.service';
     PopulationEvidenceReportService,
     PopulationDeliveryService,
     PopulationRapidSendService,
+    PopulationWeatherService,
   ],
 })
 export class PopulationModule {}

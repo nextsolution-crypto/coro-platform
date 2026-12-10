@@ -1,3 +1,5 @@
+import { buildHalos } from './emergency-map/halos';
+import { resolveAssetPosition } from './emergency-map/asset-position';
 import { controlledOtpAllowed } from './population-controlled-otp';
 import {
   BadRequestException,
@@ -3371,6 +3373,11 @@ export class PopulationService {
         toxicEndpointConcentrationPpm: true,
         toxicEndpointAveragingTimeSeconds: true,
         windSpeedMetersPerSecond: true,
+        impactDistanceKm: true,
+        severeDistanceKm: true,
+        severeEndpointName: true,
+        awarenessDistanceKm: true,
+        awarenessEndpointName: true,
         atmosphericStabilityClass: true,
         releaseDurationSeconds: true,
         receptorHeightMeters: true,
@@ -3500,8 +3507,10 @@ export class PopulationService {
         id: true,
         type: true,
         name: true,
+        description: true,
         latitude: true,
         longitude: true,
+        positionApproximate: true,
         geometry: true,
         estimatedOccupancy: true,
         isSensitive: true,
@@ -3626,23 +3635,23 @@ export class PopulationService {
       selection.selectedSensitiveAssetIds ?? [],
     );
     const sensitiveAssets = surroundingAssets.map((asset) => {
-      const hasCoordinates =
-        asset.latitude !== null &&
-        asset.longitude !== null &&
-        Number.isFinite(asset.latitude) &&
-        Number.isFinite(asset.longitude) &&
-        asset.latitude >= -90 &&
-        asset.latitude <= 90 &&
-        asset.longitude >= -180 &&
-        asset.longitude <= 180;
+      // Coordonnées saisies, sinon position approximative tirée de la
+      // description (« environ 1,5 km à l'ouest ») : un établissement
+      // approximatif compte dans les zones (prudence) et reste signalé
+      // comme tel partout où il apparaît.
+      const position = resolveAssetPosition(asset, building);
+      const hasCoordinates = position !== null;
+      const positionApproximate = Boolean(
+        position && (position.approximate || asset.positionApproximate),
+      );
       const matchingZoneIds: string[] = [];
 
-      if (hasCoordinates) {
+      if (position) {
         for (const zone of targetingZones) {
           let isInside =
             this.populationGeospatialService.isPointInsideImpactZone({
-              latitude: asset.latitude!,
-              longitude: asset.longitude!,
+              latitude: position.latitude,
+              longitude: position.longitude,
               geometry: zone.geometry,
               maxDistanceKm: zone.maxDistanceKm,
               referenceLatitude: building.latitude,
@@ -3659,8 +3668,8 @@ export class PopulationService {
           ) {
             isInside =
               this.populationGeospatialService.isPointInsideDirectionalSector({
-                latitude: asset.latitude!,
-                longitude: asset.longitude!,
+                latitude: position.latitude,
+                longitude: position.longitude,
                 referenceLatitude: building.latitude,
                 referenceLongitude: building.longitude,
                 maxDistanceKm: zone.maxDistanceKm,
@@ -3693,6 +3702,10 @@ export class PopulationService {
         validatedAt: asset.validatedAt,
         updatedAt: asset.updatedAt,
         hasCoordinates,
+        latitude: position?.latitude ?? null,
+        longitude: position?.longitude ?? null,
+        positionApproximate,
+        description: asset.description,
         hasGeometry: asset.geometry !== null,
         geographicallyConcerned,
         matchingZoneIds,
@@ -3814,6 +3827,13 @@ export class PopulationService {
       selectedSensitiveAssets,
       zones,
       directionalPlanning,
+      // Carte d'urgence : distances de l'étude par niveau d'effet et
+      // hypothèse météo (comparée à la météo en direct).
+      halos: buildHalos(scenario),
+      studyWeather: {
+        windSpeedMetersPerSecond: scenario.windSpeedMetersPerSecond,
+        atmosphericStabilityClass: scenario.atmosphericStabilityClass,
+      },
     };
   }
 
@@ -3950,10 +3970,16 @@ export class PopulationService {
 
       scenario: targeting.scenario,
       population: targeting.population,
+      halos: targeting.halos,
+      studyWeather: targeting.studyWeather,
       sensitiveAssets: targeting.sensitiveAssets.map((asset) => ({
         id: asset.id,
         type: asset.type,
         name: asset.name,
+        description: asset.description,
+        latitude: asset.latitude,
+        longitude: asset.longitude,
+        positionApproximate: asset.positionApproximate,
         estimatedOccupancy: asset.estimatedOccupancy,
         isSensitive: asset.isSensitive,
         isCritical: asset.isCritical,

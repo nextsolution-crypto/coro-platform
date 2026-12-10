@@ -31,6 +31,8 @@ import PublicPortalSharing from "./PublicPortalSharing";
 import PopulationSetupCard, { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
 import RapidAlertPanel from "./RapidAlertPanel";
 import ScenarioMessagesCard from "./ScenarioMessagesCard";
+import { useLiveWeather, WeatherStudyNotice } from "./EmergencyWeather";
+import type { MapHalo } from "./PopulationOperationalMap";
 import {
   ActionButton,
   ConfigurationField,
@@ -234,10 +236,16 @@ type PopulationPreview = {
     selectedGeometry: unknown | null;
     method: "CONSERVATIVE_DIRECTIONAL_SECTOR";
   } | null;
+  /** Carte d'urgence : distances de l'étude par niveau d'effet. */
+  halos?: MapHalo[];
   sensitiveAssets: Array<{
     id: string;
     type: string;
     name: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    positionApproximate?: boolean;
+    description?: string | null;
     estimatedOccupancy: number | null;
     isSensitive: boolean;
     isCritical: boolean;
@@ -1348,6 +1356,8 @@ export default function PopulationPage() {
   };
 
   const [messagesScenarioId, setMessagesScenarioId] = useState<string | null>(null);
+  // Météo en direct (Environnement Canada) pour orienter les halos sous le vent.
+  const liveWeather = useLiveWeather(buildingId, selectedScenarioId, Boolean(preview));
   // Incrémenté quand les messages prévalidés changent : la carte d'envoi
   // rapide recharge alors ses scénarios (sans recharger la page).
   const [messagesVersion, setMessagesVersion] = useState(0);
@@ -3028,7 +3038,26 @@ export default function PopulationPage() {
                   building={preview.building}
                   zones={preview.zones}
                   directionalPlanning={preview.directionalPlanning}
+                  halos={preview.halos}
+                  weather={liveWeather?.weather ?? null}
+                  sensitiveAssets={preview.sensitiveAssets}
                 />
+                <div style={{ padding: "0 16px 14px" }}>
+                  <WeatherStudyNotice
+                    state={liveWeather}
+                    onUseWind={(direction) => {
+                      setTargetingMode("DIRECTIONAL");
+                      setPropagationDirection(direction);
+                      if (selectedScenarioId) {
+                        void loadScenarioPreview(
+                          selectedScenarioId,
+                          "DIRECTIONAL",
+                          direction,
+                        );
+                      }
+                    }}
+                  />
+                </div>
               </div>
             ) : (
               <div
@@ -3862,7 +3891,11 @@ export default function PopulationPage() {
                     building={preview.building}
                     zones={preview.zones}
                     directionalPlanning={preview.directionalPlanning}
+                    halos={preview.halos}
+                    weather={liveWeather?.weather ?? null}
+                    sensitiveAssets={preview.sensitiveAssets}
                   />
+                  <WeatherStudyNotice state={liveWeather} />
                 </div>
 
                 <div

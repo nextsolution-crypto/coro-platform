@@ -1,5 +1,6 @@
 import { ClientRueConfigurationController } from './client-rue-configuration.controller';
 import { ClientPopulationRapidSendController } from './client-population-rapid-send.controller';
+import { ClientPopulationMapController } from './client-population-map.controller';
 import { RueImportModule } from '../population/rue-import/rue-import.module';
 import { DisplayTechnicianModule } from '../display-technician/display-technician.module';
 import { DisplayContentModule } from '../display-content/display-content.module';
@@ -75,6 +76,7 @@ import { CapabilityEnforcementInterceptor } from './capability-enforcement.inter
     ClientPortalController,
     ClientRueConfigurationController,
     ClientPopulationRapidSendController,
+    ClientPopulationMapController,
     ClientAuthController,
     ClientDisplayRequestsController,
     ClientDisplayContentController,

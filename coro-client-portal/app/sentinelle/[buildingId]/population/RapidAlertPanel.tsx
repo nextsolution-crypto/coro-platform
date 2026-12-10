@@ -8,6 +8,13 @@ import {
   messagesReady,
   outgoingPreview,
 } from "./rapidSend.mjs";
+import PopulationOperationalMap, {
+  type MapAsset,
+  type MapHalo,
+} from "./PopulationOperationalMap";
+import { useLiveWeather, WeatherStudyNotice } from "./EmergencyWeather";
+
+type MapProps = React.ComponentProps<typeof PopulationOperationalMap>;
 
 // Envoi rapide Sentinelle Population (déc. 2026).
 // Un seul écran : choisir le scénario, voir qui sera averti et le message
@@ -26,17 +33,16 @@ type Scenario = {
 };
 
 type Preview = {
+  building: MapProps["building"];
   population: {
     uniqueTargetCount: number;
     uniqueSmsTargetCount: number;
     uniqueEmailTargetCount: number;
   };
-  zones: Array<{
-    id: string;
-    code: string;
-    nameFR: string;
-    maxDistanceKm: number | null;
-  }>;
+  zones: MapProps["zones"];
+  directionalPlanning: MapProps["directionalPlanning"];
+  halos?: MapHalo[];
+  sensitiveAssets?: MapAsset[];
 };
 
 type ActiveEvent = {
@@ -131,6 +137,8 @@ export default function RapidAlertPanel({
     [scenarios],
   );
   const selected = scenarios.find((s) => s.id === selectedId) ?? null;
+  // Météo en direct : halos orientés sous le vent et comparaison avec l'étude.
+  const liveWeather = useLiveWeather(buildingId, selectedId, Boolean(selectedId));
 
   const allClearSent = Boolean(
     activeEvent?.alerts.some(
@@ -481,6 +489,33 @@ export default function RapidAlertPanel({
                       )
                       .join(", ") || "—"}
                   </span>
+                </div>
+              )}
+              {preview && (
+                <div style={{ marginTop: 12 }}>
+                  <PopulationOperationalMap
+                    building={preview.building}
+                    zones={preview.zones}
+                    directionalPlanning={preview.directionalPlanning}
+                    halos={preview.halos}
+                    weather={liveWeather?.weather ?? null}
+                    sensitiveAssets={preview.sensitiveAssets}
+                  />
+                  <WeatherStudyNotice state={liveWeather} />
+                  {liveWeather?.comparison?.verdict === "LESS_FAVORABLE" && (
+                    <p
+                      style={{
+                        margin: "8px 0 0",
+                        fontSize: 13,
+                        color: "#922B21",
+                        fontWeight: 700,
+                      }}
+                    >
+                      L’envoi rapide avertit la zone d’alerte approuvée. Pour
+                      élargir, utilisez le parcours détaillé ou faites approuver
+                      une zone plus grande.
+                    </p>
+                  )}
                 </div>
               )}
               {outgoing(selected, "ALERT")}
