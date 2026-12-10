@@ -14,6 +14,7 @@ import PopulationOperationalMap, {
 } from "./PopulationOperationalMap";
 import { useLiveWeather, WeatherStudyNotice } from "./EmergencyWeather";
 import SmsPreview from "./SmsPreview";
+import DeliveryProgress from "./DeliveryProgress";
 
 type MapProps = React.ComponentProps<typeof PopulationOperationalMap>;
 
@@ -50,10 +51,11 @@ type ActiveEvent = {
   id: string;
   emergencyScenarioId: string;
   emergencyScenario?: { nameFR: string } | null;
-  alerts: Array<{ type: string; status: string }>;
+  alerts: Array<{ id?: string; type: string; status: string; cycleSequence?: number | null }>;
 } | null;
 
 type Result = {
+  alertId: string;
   kind: "ALERT" | "ALL_CLEAR";
   deliveryMode: "SANDBOX" | "LIVE";
   steps: { key: string; label: string; at: string }[];
@@ -368,6 +370,19 @@ export default function RapidAlertPanel({
     </div>
   );
 
+  // Suivi en direct : la dernière alerte envoyée (celle qui vient de partir,
+  // ou celle de l'événement en cours après un rechargement de la page).
+  const trackedAlertId =
+    result?.alertId ??
+    [...(activeEvent?.alerts ?? [])]
+      .filter((a) => a.id && ["SENDING", "ACTIVE", "ENDED", "FAILED"].includes(a.status))
+      .sort((a, b) => (b.cycleSequence ?? 0) - (a.cycleSequence ?? 0))[0]?.id ??
+    null;
+  const trackedKind =
+    result?.kind ??
+    activeEvent?.alerts.find((a) => a.id === trackedAlertId)?.type ??
+    null;
+
   return (
     <section id="population-rapid-send" style={card}>
       <p
@@ -612,6 +627,18 @@ export default function RapidAlertPanel({
         </p>
       )}
       {resultBox}
+      {trackedAlertId && (
+        <DeliveryProgress
+          key={trackedAlertId}
+          buildingId={buildingId}
+          alertId={trackedAlertId}
+          title={
+            trackedKind === "ALL_CLEAR"
+              ? "Suivi de la fin d’alerte en direct"
+              : "Suivi de l’alerte en direct"
+          }
+        />
+      )}
     </section>
   );
 }
