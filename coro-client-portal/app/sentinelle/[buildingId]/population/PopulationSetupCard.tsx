@@ -12,7 +12,7 @@ export type SetupStep = {
   status: 'DONE' | 'TODO' | 'BLOCKED';
   required: boolean;
   todo: string[];
-  action: 'SITE_DATA' | 'SCENARIO_REVIEW' | 'PROGRAM_SETTINGS' | 'SHARE_REGISTRATION' | 'TEST_ALERT' | 'DOCUMENTS';
+  action: 'SITE_DATA' | 'SCENARIO_REVIEW' | 'PROGRAM_SETTINGS' | 'SHARE_REGISTRATION' | 'TEST_ALERT' | 'DOCUMENTS' | 'MESSAGES';
   actionLabel: string;
   scenarioId?: string;
 };

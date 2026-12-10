@@ -65,6 +65,21 @@ export class ClientRueConfigurationController {
     return this.setup.get(b, await this.canRead(b, req));
   }
 
+  // Messages prévalidés du scénario (envoi rapide)
+  @Put('scenarios/:id/messages')
+  async saveMessages(@Param('buildingId') b: string, @Param('id') id: string, @Body() body: any, @Request() req: any) {
+    const { organizationId } = await this.canPrepare(b, req);
+    return this.rue.saveScenarioMessages(b, organizationId, id, body);
+  }
+
+  /** Approbation à froid : permission « Approuver » de Population. */
+  @Post('scenarios/:id/messages/approve')
+  async approveMessages(@Param('buildingId') b: string, @Param('id') id: string, @Request() req: any) {
+    const organizationId = await this.canRead(b, req);
+    await this.portal.assertPopulationPermission(req.clientUser, PopulationPermission.POPULATION_APPROVE);
+    return this.rue.approveScenarioMessages(b, organizationId, id, { type: 'CLIENT_USER', id: req.clientUser.sub });
+  }
+
   @Get('regulated-substances')
   async search(@Param('buildingId') buildingId: string, @Query('q') q: string, @Request() req: any) {
     await this.canRead(buildingId, req);

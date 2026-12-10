@@ -12,7 +12,8 @@ const zone = (over: Record<string, unknown> = {}) => ({
 });
 const scenario = (over: Record<string, unknown> = {}) => ({
   id: 'sc', nameFR: 'Rejet HPR', validatedAt: new Date(), defaultProtectiveAction: 'SHELTER_IN_PLACE', publicInstructionFR: 'Restez à l’intérieur',
-  dispersionReviewedAt: new Date(), dispersionSourceFile: approvedDoc, ...fullDispersion, impactZones: [zone()], ...over,
+  dispersionReviewedAt: new Date(), dispersionSourceFile: approvedDoc, ...fullDispersion, impactZones: [zone()],
+  alertTitleFR: 'Alerte', alertMessageFR: 'Fuite', allClearTitleFR: 'Fin', allClearMessageFR: 'Terminé', messagesApprovedAt: new Date(), ...over,
 });
 const base = (over: Partial<SetupSnapshot> = {}): SetupSnapshot => ({
   hasGps: true,
@@ -38,7 +39,7 @@ describe('mise en service Sentinelle Population', () => {
     const s = computeSetup(base({ profile: null, program: null, activeSubscribers: 0, testAlertsSent: 0 }));
     expect(s.state).toBe('NOT_STARTED');
     expect(s.nextStepKey).toBe('SITE_DATA');
-    expect(s.steps.map((x) => x.key)).toEqual(['SITE_DATA', 'DISPERSION', 'ALERT_ZONE', 'VALIDATION', 'ZONE_APPROVAL', 'PROGRAM', 'SUBSCRIBERS', 'TEST']);
+    expect(s.steps.map((x) => x.key)).toEqual(['SITE_DATA', 'DISPERSION', 'ALERT_ZONE', 'VALIDATION', 'ZONE_APPROVAL', 'MESSAGES', 'PROGRAM', 'SUBSCRIBERS', 'TEST']);
   });
 
   it('une zone « impact modélisé » ne compte pas comme zone d’alerte, et le dit', () => {
@@ -87,5 +88,20 @@ describe('scénario guidé', () => {
     const s = computeSetup(base({ profile: { ...base().profile!, authorities: 0 } }));
     expect(s.steps[0].todo.join(' ')).toMatch(/autorité locale/);
     expect(s.state).toBe('IN_PROGRESS');
+  });
+});
+
+describe('messages prêts à envoyer', () => {
+  it('messages absents : étape à faire, rien n’est « prêt »', () => {
+    const s = computeSetup(base({ profile: { ...base().profile!, scenarios: [scenario({ alertMessageFR: null, messagesApprovedAt: null }) as any] } }));
+    const step = s.steps.find((x) => x.key === 'MESSAGES')!;
+    expect(step.status).toBe('TODO');
+    expect(step.todo[0]).toContain('message d’alerte');
+    expect(s.state).toBe('IN_PROGRESS');
+  });
+
+  it('messages rédigés mais non approuvés : demande l’approbation', () => {
+    const s = computeSetup(base({ profile: { ...base().profile!, scenarios: [scenario({ messagesApprovedAt: null }) as any] } }));
+    expect(s.steps.find((x) => x.key === 'MESSAGES')!.todo[0]).toContain('approuver');
   });
 });

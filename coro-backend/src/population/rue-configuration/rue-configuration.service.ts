@@ -12,6 +12,12 @@ import {
   substanceFields,
   zoneFields,
 } from './rue-configuration.fields';
+import {
+  MESSAGE_DEPENDENT_SCENARIO_FIELDS,
+  MESSAGES_UNAPPROVED,
+  messageFields,
+  messagesMissing,
+} from './scenario-messages';
 
 // Configurateur RUE autonome (Sentinelle Population, déc. 2026).
 //
@@ -204,6 +210,9 @@ export class RueConfigurationService {
     const data = scenarioFields(body);
     const facilitySubstanceId = await this.assertSubstanceOfProfile(profile.id, body?.facilitySubstanceId);
     const dispersionChanged = DISPERSION_FIELDS.some((field) => data[field] !== undefined);
+    // La consigne et la mesure font partie du message envoyé : les changer
+    // oblige à relire et réapprouver les messages prévalidés.
+    const messagesChanged = MESSAGE_DEPENDENT_SCENARIO_FIELDS.some((field) => data[field] !== undefined);
     return this.prisma.rueEmergencyScenario.update({
       where: { id },
       data: {
@@ -211,7 +220,38 @@ export class RueConfigurationService {
         ...(facilitySubstanceId !== undefined ? { facilitySubstanceId } : {}),
         ...UNVALIDATED,
         ...(dispersionChanged ? { dispersionReviewedAt: null, dispersionReviewedByType: null, dispersionReviewedById: null } : {}),
+        ...(messagesChanged ? MESSAGES_UNAPPROVED : {}),
       },
+    });
+  }
+
+  // ── Messages prévalidés (envoi rapide) ───────────────────────────────────
+
+  /** Enregistre les messages d'un scénario. Toute modification retire leur approbation. */
+  async saveScenarioMessages(buildingId: string, organizationId: string, id: string, body: any) {
+    const profile = await this.profile(buildingId, organizationId);
+    await this.owned('rueEmergencyScenario', id, { facilityProfileId: profile.id });
+    const data = messageFields(body);
+    if (!Object.keys(data).length) throw new BadRequestException('Aucun message transmis');
+    return this.prisma.rueEmergencyScenario.update({
+      where: { id },
+      data: { ...data, ...MESSAGES_UNAPPROVED },
+    });
+  }
+
+  /**
+   * Approbation à froid des messages (permission « Approuver ») : c'est elle
+   * qui permet l'envoi en une confirmation pendant l'urgence.
+   */
+  async approveScenarioMessages(buildingId: string, organizationId: string, id: string, actor: RueActor) {
+    const profile = await this.profile(buildingId, organizationId);
+    await this.owned('rueEmergencyScenario', id, { facilityProfileId: profile.id });
+    const scenario = await this.prisma.rueEmergencyScenario.findUniqueOrThrow({ where: { id } });
+    const missing = messagesMissing(scenario);
+    if (missing.length) throw new BadRequestException(`À compléter avant l’approbation : ${missing.join(', ')}`);
+    return this.prisma.rueEmergencyScenario.update({
+      where: { id },
+      data: { messagesApprovedAt: new Date(), messagesApprovedByType: actor.type, messagesApprovedById: actor.id },
     });
   }
 

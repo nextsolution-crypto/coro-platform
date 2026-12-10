@@ -1,4 +1,5 @@
 import { DISPERSION_REQUIRED_FIELDS } from '../population.service';
+import { messagesMissing } from './scenario-messages';
 
 // Mise en service de Sentinelle Population (déc. 2026) : une seule liste,
 // dans l'ordre, qui dit au client où il en est et quoi faire ensuite.
@@ -13,7 +14,8 @@ export type StepAction =
   | 'PROGRAM_SETTINGS' // configuration du programme
   | 'SHARE_REGISTRATION' // lien et QR d'inscription
   | 'TEST_ALERT' // préparer une alerte de test
-  | 'DOCUMENTS'; // dossier du bâtiment (approbation du document source)
+  | 'DOCUMENTS' // dossier du bâtiment (approbation du document source)
+  | 'MESSAGES'; // messages prévalidés du scénario (envoi rapide)
 
 export type SetupStep = {
   key: string;
@@ -56,6 +58,7 @@ type Scenario = Record<string, any> & {
   defaultProtectiveAction: string | null;
   publicInstructionFR: string | null;
   dispersionReviewedAt: Date | null;
+  messagesApprovedAt?: Date | null;
   dispersionSourceFile: null | {
     visibility: string;
     status: string;
@@ -256,7 +259,23 @@ export function computeSetup(snap: SetupSnapshot): SetupSummary {
     });
   }
 
-  // 6. Programme et inscription des citoyens
+  // 6. Messages prévalidés (envoi rapide en une confirmation)
+  {
+    const todo: string[] = [];
+    if (lead) {
+      const missing = messagesMissing(lead);
+      if (missing.length) todo.push(`Rédiger pour « ${lead.nameFR} » : ${missing.join(', ')}`);
+      else if (!lead.messagesApprovedAt) todo.push('Faire approuver les messages (permission « Approuver ») : ils partiront tels quels pendant l’urgence');
+    }
+    push({
+      key: 'MESSAGES', title: 'Messages prêts à envoyer', required: true,
+      why: 'Le message d’alerte et celui de fin d’alerte sont rédigés et approuvés à l’avance. Pendant l’urgence, il ne reste qu’à confirmer : l’alerte part en moins d’une minute.',
+      status: !lead ? 'BLOCKED' : todo.length ? 'TODO' : 'DONE', todo,
+      action: 'MESSAGES', actionLabel: todo.length ? 'Rédiger et approuver les messages' : 'Revoir les messages', scenarioId: lead?.id,
+    });
+  }
+
+  // 7. Programme et inscription des citoyens
   {
     const todo: string[] = [];
     if (!program) todo.push('Créer le programme (nom public, textes de confidentialité et de consentement)');
@@ -275,7 +294,7 @@ export function computeSetup(snap: SetupSnapshot): SetupSummary {
     });
   }
 
-  // 7. Inscrits (recommandé)
+  // 8. Inscrits (recommandé)
   push({
     key: 'SUBSCRIBERS', title: 'Faire connaître l’inscription', required: false,
     why: 'Sans inscrits, une alerte ne joint personne. Diffusez le lien et le QR (municipalité, voisins, affiche).',
@@ -284,7 +303,7 @@ export function computeSetup(snap: SetupSnapshot): SetupSummary {
     action: 'SHARE_REGISTRATION', actionLabel: 'Obtenir le lien et le QR',
   });
 
-  // 8. Test (recommandé)
+  // 9. Test (recommandé)
   push({
     key: 'TEST', title: 'Alerte de test', required: false,
     why: 'Une alerte de type « Test » vérifie toute la chaîne sans alarmer : préparation, validation, envoi, preuve.',

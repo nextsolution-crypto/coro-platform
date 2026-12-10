@@ -21,6 +21,7 @@ import { PopulationSmsSuppressionService } from './population-sms-suppression.se
 import { PopulationContactChangeService } from './population-contact-change.service';
 import { PopulationControlledLiveTestService } from './population-controlled-live-test.service';
 import { PopulationDeliveryWorkerService } from './population-delivery-worker.service';
+import { PopulationRapidSendService } from './population-rapid-send.service';
 
 @Module({
   imports: [GeocodingModule, StorageModule],
@@ -50,6 +51,7 @@ import { PopulationDeliveryWorkerService } from './population-delivery-worker.se
     PopulationEvidenceService,
     PopulationEvidenceReportService,
     PopulationDeliveryWorkerService,
+    PopulationRapidSendService,
   ],
   exports: [
     PopulationService,
@@ -59,6 +61,7 @@ import { PopulationDeliveryWorkerService } from './population-delivery-worker.se
     PopulationEvidenceService,
     PopulationEvidenceReportService,
     PopulationDeliveryService,
+    PopulationRapidSendService,
   ],
 })
 export class PopulationModule {}
