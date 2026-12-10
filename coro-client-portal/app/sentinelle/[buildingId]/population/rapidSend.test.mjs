@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatDuration, messagesMissing, messagesReady, outgoingPreview, suggestedMessages } from "./rapidSend.mjs";
+import { formatDuration, messagesMissing, messagesReady, outgoingPreview, placePhrase, suggestedMessages } from "./rapidSend.mjs";
 
 const full = {
   alertTitleFR: "Fuite",
@@ -29,10 +29,16 @@ test("aperçu en envoi réel : texte exact, consigne du scénario", () => {
   assert.equal(outgoingPreview(full, "ALL_CLEAR", false).instruction, null);
 });
 
-test("textes proposés : nomment le site, complets", () => {
-  const s = suggestedMessages("Entrepôt Montarville");
-  assert.match(s.alertMessageFR, /Entrepôt Montarville/);
+test("textes proposés : nomment le lieu en mots simples, complets", () => {
+  const s = suggestedMessages({ name: "Entrepôt", address: "1500, boul. de Montarville", city: "Boucherville" });
+  assert.match(s.alertMessageFR, /s’est produit au 1500, boul\. de Montarville, à Boucherville\./);
   assert.equal(messagesMissing({ ...s, publicInstructionFR: "x" }).length, 0);
+});
+
+test("lieu : adresse, sinon nom du site entre guillemets", () => {
+  assert.equal(placePhrase({ address: "Rue Principale", city: "Lévis" }), "à l’adresse Rue Principale, à Lévis");
+  assert.equal(placePhrase({ name: "Usine Nord" }), "sur le site « Usine Nord »");
+  assert.equal(placePhrase({}), "sur notre site");
 });
 
 test("durée lisible", () => {

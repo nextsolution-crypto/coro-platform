@@ -38,7 +38,9 @@ type Field = (typeof FIELDS)[number];
 type Form = Record<Field, string>;
 
 const emptyForm = (s?: Scenario | null): Form =>
-  Object.fromEntries(FIELDS.map((f) => [f, (s?.[f] as string | null) ?? ""])) as Form;
+  Object.fromEntries(
+    FIELDS.map((f) => [f, (s?.[f] as string | null) ?? ""]),
+  ) as Form;
 
 const box: React.CSSProperties = {
   marginBottom: 18,
@@ -47,7 +49,13 @@ const box: React.CSSProperties = {
   borderRadius: 6,
   background: "#FFFFFF",
 };
-const label: React.CSSProperties = { display: "block", margin: "10px 0 4px", fontSize: 12, fontWeight: 700, color: "#2C3E50" };
+const label: React.CSSProperties = {
+  display: "block",
+  margin: "10px 0 4px",
+  fontSize: 12,
+  fontWeight: 700,
+  color: "#2C3E50",
+};
 const input: React.CSSProperties = {
   width: "100%",
   padding: "8px 10px",
@@ -82,8 +90,16 @@ export default function ScenarioMessagesCard({
   onChanged: () => void;
 }) {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
-  const [siteName, setSiteName] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(scenarioId ?? null);
+  const [site, setSite] = useState<{
+    name?: string;
+    address?: string | null;
+    city?: string | null;
+  }>({});
+  // Repliée d'office une fois les messages approuvés : une ligne suffit.
+  const [expanded, setExpanded] = useState<boolean | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    scenarioId ?? null,
+  );
   const [form, setForm] = useState<Form>(emptyForm());
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -91,33 +107,45 @@ export default function ScenarioMessagesCard({
   const [notice, setNotice] = useState<string | null>(null);
   const [showEnglish, setShowEnglish] = useState(false);
 
-  type Site = { building: { name: string }; profile: { emergencyScenarios: Scenario[] } | null };
+  type Site = {
+    building: { name: string; address?: string | null; city?: string | null };
+    profile: { emergencyScenarios: Scenario[] } | null;
+  };
 
   const fetchSite = async () =>
-    (await apiGet(`/client-portal/buildings/${buildingId}/population/rue`)) as Site;
+    (await apiGet(
+      `/client-portal/buildings/${buildingId}/population/rue`,
+    )) as Site;
 
   const apply = (site: Site, keepId?: string | null) => {
     const list = site.profile?.emergencyScenarios ?? [];
     setScenarios(list);
-    setSiteName(site.building?.name ?? "");
+    setSite(site.building ?? {});
     const id = keepId ?? selectedId ?? scenarioId ?? list[0]?.id ?? null;
     setSelectedId(id);
     setForm(emptyForm(list.find((s) => s.id === id)));
     setDirty(false);
   };
 
-  const load = async (keepId?: string | null) => apply(await fetchSite(), keepId);
+  const load = async (keepId?: string | null) =>
+    apply(await fetchSite(), keepId);
 
   useEffect(() => {
     fetchSite()
       .then((site) => apply(site, scenarioId))
-      .catch((e) => setError(e instanceof Error ? e.message : "Chargement impossible"));
+      .catch((e) =>
+        setError(e instanceof Error ? e.message : "Chargement impossible"),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildingId, scenarioId]);
 
-  const scenario = useMemo(() => scenarios.find((s) => s.id === selectedId) ?? null, [scenarios, selectedId]);
+  const scenario = useMemo(
+    () => scenarios.find((s) => s.id === selectedId) ?? null,
+    [scenarios, selectedId],
+  );
   const missing = scenario ? messagesMissing({ ...scenario, ...form }) : [];
   const approved = Boolean(scenario?.messagesApprovedAt) && !dirty;
+  const open = expanded ?? !approved;
 
   const set = (field: Field, value: string) => {
     setForm((f) => ({ ...f, [field]: value }));
@@ -126,7 +154,7 @@ export default function ScenarioMessagesCard({
   };
 
   const fillSuggestion = () => {
-    const suggestion = suggestedMessages(siteName) as Form;
+    const suggestion = suggestedMessages(site) as Form;
     setForm((f) => {
       const next = { ...f };
       for (const k of FIELDS) if (!next[k].trim()) next[k] = suggestion[k];
@@ -134,7 +162,9 @@ export default function ScenarioMessagesCard({
     });
     setShowEnglish(true);
     setDirty(true);
-    setNotice("Textes proposés dans les cases vides : relisez-les et adaptez-les, puis enregistrez.");
+    setNotice(
+      "Textes proposés dans les cases vides : relisez-les et adaptez-les, puis enregistrez.",
+    );
   };
 
   const save = async () => {
@@ -142,7 +172,10 @@ export default function ScenarioMessagesCard({
     setBusy(true);
     setError(null);
     try {
-      await apiPut(`/client-portal/buildings/${buildingId}/population/rue/scenarios/${scenario.id}/messages`, form);
+      await apiPut(
+        `/client-portal/buildings/${buildingId}/population/rue/scenarios/${scenario.id}/messages`,
+        form,
+      );
       await load(scenario.id);
       setNotice("Messages enregistrés. Il reste à les faire approuver.");
       onChanged();
@@ -158,9 +191,15 @@ export default function ScenarioMessagesCard({
     setBusy(true);
     setError(null);
     try {
-      await apiPost(`/client-portal/buildings/${buildingId}/population/rue/scenarios/${scenario.id}/messages/approve`, {});
+      await apiPost(
+        `/client-portal/buildings/${buildingId}/population/rue/scenarios/${scenario.id}/messages/approve`,
+        {},
+      );
       await load(scenario.id);
-      setNotice("Messages approuvés : l’envoi rapide est disponible pour ce scénario.");
+      setNotice(
+        "Messages approuvés : l’envoi rapide est disponible pour ce scénario.",
+      );
+      setExpanded(false);
       onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Approbation impossible");
@@ -179,18 +218,35 @@ export default function ScenarioMessagesCard({
     />
   );
   const line = (field: Field) => (
-    <input style={input} value={form[field]} disabled={!canPrepare || busy} onChange={(e) => set(field, e.target.value)} />
+    <input
+      style={input}
+      value={form[field]}
+      disabled={!canPrepare || busy}
+      onChange={(e) => set(field, e.target.value)}
+    />
   );
 
   return (
     <section id="population-messages" style={box}>
-      <p style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", color: "#C0392B", textTransform: "uppercase" }}>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: "0.06em",
+          color: "#C0392B",
+          textTransform: "uppercase",
+        }}
+      >
         Préparer à l’avance
       </p>
-      <h2 style={{ margin: "4px 0 6px", fontSize: 20, color: "#2C3E50" }}>Messages prêts à envoyer</h2>
+      <h2 style={{ margin: "4px 0 6px", fontSize: 20, color: "#2C3E50" }}>
+        Messages prêts à envoyer
+      </h2>
       <p style={{ margin: 0, fontSize: 14, color: "#6C757D", lineHeight: 1.5 }}>
-        On rédige et on approuve maintenant, au calme, ce que recevront les citoyens. Pendant une urgence, il ne restera qu’à
-        confirmer : l’alerte part en moins d’une minute.
+        On rédige et on approuve maintenant, au calme, ce que recevront les
+        citoyens. Pendant une urgence, il ne restera qu’à confirmer : l’alerte
+        part en moins d’une minute.
       </p>
 
       {scenarios.length > 1 && (
@@ -205,6 +261,7 @@ export default function ScenarioMessagesCard({
               setForm(emptyForm(s));
               setDirty(false);
               setNotice(null);
+              setExpanded(null);
             }}
           >
             {scenarios.map((s) => (
@@ -218,7 +275,9 @@ export default function ScenarioMessagesCard({
       )}
 
       {!scenario ? (
-        <p style={{ marginTop: 12, fontSize: 14, color: "#6C757D" }}>Créez d’abord un scénario dans les données du site.</p>
+        <p style={{ marginTop: 12, fontSize: 14, color: "#6C757D" }}>
+          Créez d’abord un scénario dans les données du site.
+        </p>
       ) : (
         <>
           <div
@@ -241,79 +300,178 @@ export default function ScenarioMessagesCard({
                   : "Rédigés, en attente d’approbation."}
           </div>
 
-          <h3 style={{ margin: "16px 0 0", fontSize: 15, color: "#2C3E50" }}>1. Message d’alerte</h3>
-          <label style={label}>Titre (court, il s’affiche en premier)</label>
-          {line("alertTitleFR")}
-          <label style={label}>Texte : ce qui se passe, en mots simples</label>
-          {area("alertMessageFR")}
-          <label style={label}>Consigne (envoyée avec le message)</label>
-          <div style={{ ...input, background: "#F8F9FA", minHeight: 38 }}>
-            {scenario.publicInstructionFR || <em style={{ color: "#ADB5BD" }}>Aucune consigne : à ajouter dans les données du site</em>}
-          </div>
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#6C757D" }}>
-            La consigne vient du scénario.{" "}
-            <Link href={`/sentinelle/${buildingId}/population/rue`} style={{ color: "#C0392B" }}>
-              La modifier dans les données du site
-            </Link>{" "}
-            (il faudra réapprouver les messages).
-          </p>
-
-          <h3 style={{ margin: "18px 0 0", fontSize: 15, color: "#2C3E50" }}>2. Message de fin d’alerte</h3>
-          <label style={label}>Titre</label>
-          {line("allClearTitleFR")}
-          <label style={label}>Texte</label>
-          {area("allClearMessageFR")}
-
-          <button
-            type="button"
-            onClick={() => setShowEnglish((v) => !v)}
-            style={{ ...button(false), marginTop: 14 }}
-          >
-            {showEnglish ? "Masquer la version anglaise" : "Version anglaise (facultative)"}
-          </button>
-          {showEnglish && (
-            <div style={{ marginTop: 6 }}>
-              <label style={label}>Alert title (EN)</label>
-              {line("alertTitleEN")}
-              <label style={label}>Alert message (EN)</label>
-              {area("alertMessageEN")}
-              <label style={label}>All clear title (EN)</label>
-              {line("allClearTitleEN")}
-              <label style={label}>All clear message (EN)</label>
-              {area("allClearMessageEN")}
-            </div>
-          )}
-
-          {error && <p style={{ margin: "12px 0 0", color: "#C0392B", fontSize: 13, fontWeight: 700 }}>{error}</p>}
-          {notice && <p style={{ margin: "12px 0 0", color: "#1E7E4F", fontSize: 13, fontWeight: 700 }}>{notice}</p>}
-
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
-            {canPrepare && (
-              <button type="button" style={button(false, busy)} disabled={busy} onClick={fillSuggestion}>
-                Proposer un texte simple
-              </button>
-            )}
-            {canPrepare && (
-              <button type="button" style={button(!approved && dirty, busy || !dirty)} disabled={busy || !dirty} onClick={save}>
-                Enregistrer
-              </button>
-            )}
-            {canApprove && (
+          {!open ? (
+            <div style={{ marginTop: 10 }}>
+              <p style={{ margin: 0, fontSize: 14, color: "#2C3E50" }}>
+                <strong>Alerte :</strong> {scenario.alertTitleFR} ·{" "}
+                <strong>Fin d’alerte :</strong> {scenario.allClearTitleFR}
+              </p>
               <button
                 type="button"
-                style={button(true, busy || dirty || approved || missing.length > 0)}
-                disabled={busy || dirty || approved || missing.length > 0}
-                onClick={approve}
-                title={dirty ? "Enregistrez d’abord" : missing.length ? "Messages incomplets" : undefined}
+                style={{ ...button(false), marginTop: 10 }}
+                onClick={() => setExpanded(true)}
               >
-                Approuver les messages
+                Revoir ou modifier les messages
               </button>
-            )}
-          </div>
-          {!canApprove && (
-            <p style={{ margin: "8px 0 0", fontSize: 12, color: "#6C757D" }}>
-              L’approbation demande la permission « Approuver » de Population.
-            </p>
+            </div>
+          ) : (
+            <>
+              <h3
+                style={{ margin: "16px 0 0", fontSize: 15, color: "#2C3E50" }}
+              >
+                1. Message d’alerte
+              </h3>
+              <label style={label}>
+                Titre (court, il s’affiche en premier)
+              </label>
+              {line("alertTitleFR")}
+              <label style={label}>
+                Texte : ce qui se passe, en mots simples
+              </label>
+              {area("alertMessageFR")}
+              <label style={label}>Consigne (envoyée avec le message)</label>
+              <div style={{ ...input, background: "#F8F9FA", minHeight: 38 }}>
+                {scenario.publicInstructionFR || (
+                  <em style={{ color: "#ADB5BD" }}>
+                    Aucune consigne : à ajouter dans les données du site
+                  </em>
+                )}
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#6C757D" }}>
+                La consigne vient du scénario.{" "}
+                <Link
+                  href={`/sentinelle/${buildingId}/population/rue`}
+                  style={{ color: "#C0392B" }}
+                >
+                  La modifier dans les données du site
+                </Link>{" "}
+                (il faudra réapprouver les messages).
+              </p>
+
+              <h3
+                style={{ margin: "18px 0 0", fontSize: 15, color: "#2C3E50" }}
+              >
+                2. Message de fin d’alerte
+              </h3>
+              <label style={label}>Titre</label>
+              {line("allClearTitleFR")}
+              <label style={label}>Texte</label>
+              {area("allClearMessageFR")}
+
+              <button
+                type="button"
+                onClick={() => setShowEnglish((v) => !v)}
+                style={{ ...button(false), marginTop: 14 }}
+              >
+                {showEnglish
+                  ? "Masquer la version anglaise"
+                  : "Version anglaise (facultative)"}
+              </button>
+              {showEnglish && (
+                <div style={{ marginTop: 6 }}>
+                  <label style={label}>Alert title (EN)</label>
+                  {line("alertTitleEN")}
+                  <label style={label}>Alert message (EN)</label>
+                  {area("alertMessageEN")}
+                  <label style={label}>All clear title (EN)</label>
+                  {line("allClearTitleEN")}
+                  <label style={label}>All clear message (EN)</label>
+                  {area("allClearMessageEN")}
+                </div>
+              )}
+
+              {error && (
+                <p
+                  style={{
+                    margin: "12px 0 0",
+                    color: "#C0392B",
+                    fontSize: 13,
+                    fontWeight: 700,
+                  }}
+                >
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p
+                  style={{
+                    margin: "12px 0 0",
+                    color: "#1E7E4F",
+                    fontSize: 13,
+                    fontWeight: 700,
+                  }}
+                >
+                  {notice}
+                </p>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  flexWrap: "wrap",
+                  marginTop: 16,
+                }}
+              >
+                {canPrepare && (
+                  <button
+                    type="button"
+                    style={button(false, busy)}
+                    disabled={busy}
+                    onClick={fillSuggestion}
+                  >
+                    Proposer un texte simple
+                  </button>
+                )}
+                {canPrepare && (
+                  <button
+                    type="button"
+                    style={button(!approved && dirty, busy || !dirty)}
+                    disabled={busy || !dirty}
+                    onClick={save}
+                  >
+                    Enregistrer
+                  </button>
+                )}
+                {canApprove && (
+                  <button
+                    type="button"
+                    style={button(
+                      true,
+                      busy || dirty || approved || missing.length > 0,
+                    )}
+                    disabled={busy || dirty || approved || missing.length > 0}
+                    onClick={approve}
+                    title={
+                      dirty
+                        ? "Enregistrez d’abord"
+                        : missing.length
+                          ? "Messages incomplets"
+                          : undefined
+                    }
+                  >
+                    Approuver les messages
+                  </button>
+                )}
+              </div>
+              {!canApprove && (
+                <p
+                  style={{ margin: "8px 0 0", fontSize: 12, color: "#6C757D" }}
+                >
+                  L’approbation demande la permission « Approuver » de
+                  Population.
+                </p>
+              )}
+              {approved && (
+                <button
+                  type="button"
+                  style={{ ...button(false), marginTop: 10 }}
+                  onClick={() => setExpanded(false)}
+                >
+                  Replier
+                </button>
+              )}
+            </>
           )}
         </>
       )}

@@ -53,18 +53,42 @@ export function outgoingPreview(scenario, kind, sandbox) {
   };
 }
 
+/**
+ * Lieu en mots simples, pour un citoyen : l'adresse du site si elle est
+ * connue (« au 1500, boul. de Montarville, à Boucherville »), sinon son nom.
+ */
+export function placePhrase(site = {}) {
+  const address = String(site.address ?? "").trim();
+  const city = String(site.city ?? "").trim();
+  const name = String(site.name ?? "").trim();
+  if (address) {
+    const where = /^\d/.test(address) ? `au ${address}` : `à l’adresse ${address}`;
+    return city ? `${where}, à ${city}` : where;
+  }
+  return name ? `sur le site « ${name} »` : "sur notre site";
+}
+
+function placePhraseEN(site = {}) {
+  const address = String(site.address ?? "").trim();
+  const city = String(site.city ?? "").trim();
+  const name = String(site.name ?? "").trim();
+  if (address) return city ? `at ${address}, ${city}` : `at ${address}`;
+  return name ? `at the “${name}” site` : "at our site";
+}
+
 /** Textes de départ, simples et lisibles par tous (à relire et adapter). */
-export function suggestedMessages(siteName) {
-  const site = String(siteName ?? "").trim() || "notre site";
+export function suggestedMessages(site = {}) {
+  const where = placePhrase(site);
+  const whereEN = placePhraseEN(site);
   return {
     alertTitleFR: `ALERTE – Fuite de produit chimique près de chez vous`,
-    alertMessageFR: `Un rejet de produit chimique s’est produit à ${site}. Votre secteur est touché. Suivez la consigne ci-dessous jusqu’à la fin de l’alerte.`,
+    alertMessageFR: `Un rejet de produit chimique s’est produit ${where}. Votre secteur est touché. Suivez la consigne ci-dessous jusqu’à la fin de l’alerte.`,
     alertTitleEN: `ALERT – Chemical release near you`,
-    alertMessageEN: `A chemical release has occurred at ${site}. Your area is affected. Follow the instruction below until the all clear.`,
+    alertMessageEN: `A chemical release has occurred ${whereEN}. Your area is affected. Follow the instruction below until the all clear.`,
     allClearTitleFR: `FIN D’ALERTE – Le danger est écarté`,
-    allClearMessageFR: `L’alerte liée à ${site} est terminée. Vous pouvez reprendre vos activités et aérer votre logement. Merci de votre collaboration.`,
+    allClearMessageFR: `L’alerte pour le rejet survenu ${where} est terminée. Vous pouvez reprendre vos activités et aérer votre logement. Merci de votre collaboration.`,
     allClearTitleEN: `ALL CLEAR – The danger is over`,
-    allClearMessageEN: `The alert related to ${site} is over. You may resume your activities and air out your home. Thank you for your cooperation.`,
+    allClearMessageEN: `The alert for the release ${whereEN} is over. You may resume your activities and air out your home. Thank you for your cooperation.`,
   };
 }
 

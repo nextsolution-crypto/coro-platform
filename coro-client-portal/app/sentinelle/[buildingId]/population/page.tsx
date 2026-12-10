@@ -1348,6 +1348,9 @@ export default function PopulationPage() {
   };
 
   const [messagesScenarioId, setMessagesScenarioId] = useState<string | null>(null);
+  // Incrémenté quand les messages prévalidés changent : la carte d'envoi
+  // rapide recharge alors ses scénarios (sans recharger la page).
+  const [messagesVersion, setMessagesVersion] = useState(0);
 
   const refreshSetup = async () => {
     try {
@@ -2352,6 +2355,7 @@ export default function PopulationPage() {
               void refreshSetup();
             }}
             onPrepareMessages={() => scrollToId("population-messages")}
+            refreshKey={messagesVersion}
           />
         ) : null}
 
@@ -2366,7 +2370,10 @@ export default function PopulationPage() {
           canApprove={
             status.populationPermissions?.includes("POPULATION_APPROVE") ?? false
           }
-          onChanged={() => void refreshSetup()}
+          onChanged={() => {
+            setMessagesVersion((version) => version + 1);
+            void refreshSetup();
+          }}
         />
 
         {/* Bandeau de commandement */}
@@ -5135,19 +5142,21 @@ function EventCockpit({
       ) : (
         <>
           <button
-            className={styles.primaryEventAction}
+            className={styles.secondaryEventAction}
             disabled={!canPrepare}
             onClick={onPrepareInitial}
           >
             {mode === "LIVE"
-              ? "ALERTER LA POPULATION"
-              : "ALERTER LA POPULATION — MODE TEST"}
+              ? "PARCOURS DÉTAILLÉ — MESSAGE À RÉDIGER"
+              : "PARCOURS DÉTAILLÉ — MESSAGE À RÉDIGER (MODE TEST)"}
           </button>
           <p style={{ margin: "8px 0 0", fontSize: 12, color: "#6C757D" }}>
-            1. Choisir le scénario · 2. Vérifier la zone et les personnes
-            touchées · 3. Relire le message · 4. Faire valider et envoyer
+            En urgence, utilisez l’envoi rapide en haut de la page : le
+            message est déjà approuvé. Le parcours détaillé sert à envoyer un
+            message différent (rédiger, faire approuver, figer la liste,
+            envoyer)
             {mode === "LIVE"
-              ? ""
+              ? "."
               : " — en mode test, rien n’est envoyé aux citoyens."}
           </p>
         </>
