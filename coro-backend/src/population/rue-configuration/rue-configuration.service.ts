@@ -18,6 +18,7 @@ import {
   messageFields,
   messagesMissing,
 } from './scenario-messages';
+import { resolveAssetPosition } from '../emergency-map/asset-position';
 
 // Configurateur RUE autonome (Sentinelle Population, déc. 2026).
 //
@@ -93,7 +94,22 @@ export class RueConfigurationService {
         },
       },
     });
-    return { building, profile, readiness: profile ? readiness(profile, building) : null };
+    // Établissements saisis avant la carte d'urgence : sans coordonnées mais
+    // avec « distance + direction » dans la description, ils sont affichés
+    // à leur position approximative (comme sur la carte), sans rien écrire.
+    const shown = profile
+      ? {
+          ...profile,
+          surroundingAssets: profile.surroundingAssets.map((asset) => {
+            if (asset.latitude !== null && asset.longitude !== null) return asset;
+            const position = resolveAssetPosition(asset, building);
+            return position
+              ? { ...asset, latitude: position.latitude, longitude: position.longitude, positionApproximate: true }
+              : asset;
+          }),
+        }
+      : null;
+    return { building, profile: shown, readiness: profile ? readiness(profile, building) : null };
   }
 
   async searchRegulatedSubstances(query: string) {
@@ -350,15 +366,60 @@ export class RueConfigurationService {
 
   async addAsset(buildingId: string, organizationId: string, body: any, provenance: Provenance = {}) {
     const profile = await this.profile(buildingId, organizationId);
+    const data = assetFields(body, true) as any;
     return this.prisma.rueSurroundingAsset.create({
-      data: { facilityProfileId: profile.id, ...(assetFields(body, true) as any), ...provenanceData(provenance) },
+      data: {
+        facilityProfileId: profile.id,
+        ...data,
+        ...(await this.positionFor(buildingId, organizationId, data)),
+        ...provenanceData(provenance),
+      },
     });
   }
 
   async updateAsset(buildingId: string, organizationId: string, id: string, body: any) {
     const profile = await this.profile(buildingId, organizationId);
     await this.owned('rueSurroundingAsset', id, { facilityProfileId: profile.id });
-    return this.prisma.rueSurroundingAsset.update({ where: { id }, data: { ...assetFields(body), ...UNVALIDATED } });
+    const data = assetFields(body) as any;
+    const current = await this.prisma.rueSurroundingAsset.findUniqueOrThrow({
+      where: { id },
+      select: { latitude: true, longitude: true, description: true, name: true, positionApproximate: true },
+    });
+    // Coordonnées saisies : elles font foi. Sinon, une position déjà
+    // approximative suit la description modifiée.
+    const merged = {
+      latitude: data.latitude !== undefined ? data.latitude : current.positionApproximate ? null : current.latitude,
+      longitude: data.longitude !== undefined ? data.longitude : current.positionApproximate ? null : current.longitude,
+      description: data.description !== undefined ? data.description : current.description,
+      name: data.name !== undefined ? data.name : current.name,
+    };
+    const position =
+      data.latitude !== undefined || data.longitude !== undefined || data.description !== undefined || data.name !== undefined
+        ? await this.positionFor(buildingId, organizationId, merged)
+        : {};
+    return this.prisma.rueSurroundingAsset.update({ where: { id }, data: { ...data, ...position, ...UNVALIDATED } });
+  }
+
+  /**
+   * Sans coordonnées, l'établissement est placé d'après « distance +
+   * direction » de sa description (« environ 1,5 km à l'ouest du site »),
+   * toujours marqué comme position approximative.
+   */
+  private async positionFor(
+    buildingId: string,
+    organizationId: string,
+    asset: { latitude?: number | null; longitude?: number | null; description?: string | null; name?: string | null },
+  ) {
+    const hasCoordinates = typeof asset.latitude === 'number' && typeof asset.longitude === 'number';
+    if (hasCoordinates) return { latitude: asset.latitude, longitude: asset.longitude, positionApproximate: false };
+    const site = await this.building(buildingId, organizationId);
+    const resolved = resolveAssetPosition(
+      { latitude: null, longitude: null, description: asset.description ?? null, name: asset.name ?? null },
+      site,
+    );
+    return resolved
+      ? { latitude: resolved.latitude, longitude: resolved.longitude, positionApproximate: true }
+      : { latitude: null, longitude: null, positionApproximate: false };
   }
 
   async addAuthority(buildingId: string, organizationId: string, body: any, provenance: Provenance = {}) {

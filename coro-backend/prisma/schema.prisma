@@ -7198,6 +7198,13 @@ model RueEmergencyScenario {
   toxicEndpointAveragingTimeSeconds Int?
   windSpeedMetersPerSecond          Float?
   atmosphericStabilityClass         String?
+  // Halos de la carte d'urgence (déc. 2026) : distances de l'étude aux
+  // seuils d'effets graves (rouge, AEGL-3/ERPG-3) et de sensibilisation
+  // (vert, AEGL-1/ERPG-1). L'orange est impactDistanceKm (seuil retenu).
+  severeDistanceKm                  Float?
+  severeEndpointName                String?
+  awarenessDistanceKm               Float?
+  awarenessEndpointName             String?
   releaseDurationSeconds            Int?
   receptorHeightMeters              Float?
   dispersionAssumptions             String?
@@ -7387,6 +7394,9 @@ model RueSurroundingAsset {
 
   latitude  Float?
   longitude Float?
+  // Position déduite de « distance + direction » dans la description (carte
+  // d'urgence, déc. 2026) : toujours affichée comme approximative.
+  positionApproximate Boolean @default(false)
 
   // Géométrie facultative pour les éléments qui ne sont pas de simples points :
   // forêt, parc, plan d'eau, infrastructure, grand complexe, etc.

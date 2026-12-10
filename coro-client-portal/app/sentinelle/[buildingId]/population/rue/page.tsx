@@ -336,7 +336,11 @@ export default function RueConfigurationPage() {
                     <span>
                       <strong>{a.name}</strong> · {label(ASSET_TYPES, a.type)}{a.description ? ` · ${a.description}` : ''}{a.city ? ` · ${a.city}` : ''}
                       {a.isSensitive ? <span style={{ color: '#C0392B', fontWeight: 700 }}> · sensible</span> : null}
-                      {a.latitude === null ? <span style={{ color: '#B9770E' }}> · sans GPS</span> : null}{' '}
+                      {a.latitude === null ? (
+                        <span style={{ color: '#B9770E' }}> · sans GPS : ajoutez l’adresse, les coordonnées ou « 1,5 km à l’ouest » dans la description pour le voir sur la carte</span>
+                      ) : a.positionApproximate ? (
+                        <span style={{ color: '#B9770E' }}> · position approximative (distance et direction)</span>
+                      ) : null}{' '}
                       <Badges row={a} />
                     </span>
                     {tools('assets', a, a.name)}

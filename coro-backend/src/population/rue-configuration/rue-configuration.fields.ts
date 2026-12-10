@@ -128,6 +128,10 @@ export function scenarioFields(b: any, creating = false): Out {
     toxicEndpointAveragingTimeSeconds: int(b?.toxicEndpointAveragingTimeSeconds, 'Durée d’exposition', 0, 86_400 * 30),
     windSpeedMetersPerSecond: num(b?.windSpeedMetersPerSecond, 'Vitesse du vent', 0, 100),
     atmosphericStabilityClass: str(b?.atmosphericStabilityClass, 10, 'Classe de stabilité'),
+    severeDistanceKm: num(b?.severeDistanceKm, 'Distance des effets graves', 0, 500),
+    severeEndpointName: str(b?.severeEndpointName, 120, 'Seuil des effets graves'),
+    awarenessDistanceKm: num(b?.awarenessDistanceKm, 'Distance de sensibilisation', 0, 500),
+    awarenessEndpointName: str(b?.awarenessEndpointName, 120, 'Seuil de sensibilisation'),
     releaseDurationSeconds: int(b?.releaseDurationSeconds, 'Durée du rejet', 0, 86_400 * 30),
     receptorHeightMeters: num(b?.receptorHeightMeters, 'Hauteur du récepteur', 0, 1000),
     dispersionAssumptions: str(b?.dispersionAssumptions, 4000, 'Hypothèses'),
@@ -143,6 +147,7 @@ export const DISPERSION_FIELDS = [
   'impactDistanceKm', 'impactMethod', 'dispersionModelName', 'dispersionModelVersion', 'dispersionStudyTitle',
   'dispersionStudyReference', 'dispersionStudyDate', 'toxicEndpointName', 'toxicEndpointConcentrationPpm',
   'toxicEndpointAveragingTimeSeconds', 'windSpeedMetersPerSecond', 'atmosphericStabilityClass',
+  'severeDistanceKm', 'severeEndpointName', 'awarenessDistanceKm', 'awarenessEndpointName',
   'releaseDurationSeconds', 'receptorHeightMeters', 'dispersionAssumptions', 'dispersionLimitations',
 ];
 
