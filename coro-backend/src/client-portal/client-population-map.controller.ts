@@ -3,7 +3,7 @@ import { ClientJwtGuard } from './client-jwt.guard';
 import { ClientPortalService } from './client-portal.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PopulationWeatherService } from '../population/emergency-map/population-weather.service';
-import { compareWithStudy, sector8, sector8LabelFR } from '../population/emergency-map/weather';
+import { compareWithStudy, sector8, sector8LabelFR, type StudyComparison } from '../population/emergency-map/weather';
 
 // Carte d'urgence Sentinelle Population : météo en direct au site
 // (Environnement Canada) et comparaison avec l'hypothèse météo de l'étude.
@@ -32,7 +32,7 @@ export class ClientPopulationMapController {
 
     const { weather, error } = await this.weather.current(building.latitude, building.longitude);
 
-    let comparison = null;
+    let comparison: StudyComparison | null = null;
     if (scenarioId) {
       const scenario = await this.prisma.rueEmergencyScenario.findFirst({
         where: { id: scenarioId, facilityProfile: { buildingId }, isActive: true },
