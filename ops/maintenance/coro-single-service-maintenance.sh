@@ -62,14 +62,15 @@ const containers=Object.fromEntries(names.map(n=>{const c=inspect(n);return[n,{i
 const b=inspect('coro_backend'); const env=Object.fromEntries((b.Config.Env||[]).map(v=>{const i=v.indexOf('=');return [v.slice(0,i),v.slice(i+1)]}));
 const mount=(b.Mounts||[]).find(m=>m.Destination==='/var/lib/coro/sms-validation');
 if(!env.BREVO_SMS_SENDER || !/^\+1\d{10}$/.test(env.BREVO_SMS_SENDER)) throw Error('SMS_SENDER_INVALID');
-if(env.POPULATION_SMS_PRODUCTION_VALIDATED!=='false') throw Error('GLOBAL_SMS_GATE_OPEN');
+// SMS ouverts en production le 10 déc. 2026 (décision du fondateur, après validation d'un SMS contrôlé). L'état doit être explicite ; la maintenance le conserve tel quel (comparé avant/après).
+if(!['true','false'].includes(env.POPULATION_SMS_PRODUCTION_VALIDATED)) throw Error('GLOBAL_SMS_GATE_UNDEFINED');
 if(!env.POPULATION_BREVO_SMS_WEBHOOK_SECRET) throw Error('SMS_WEBHOOK_SECRET_MISSING');
 if(!mount || mount.Type!=='bind' || !mount.Source) throw Error('SMS_EVIDENCE_MOUNT_INVALID');
 const files=fs.readdirSync(mount.Source,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.json')).map(e=>e.name).sort();
 const records=files.map(name=>{const p=`${mount.Source}/${name}`;const raw=fs.readFileSync(p);const j=JSON.parse(raw);if(j.maskedDestination && !j.maskedDestination.includes('*'))throw Error('EVIDENCE_DESTINATION_NOT_MASKED');return{name,sha256:crypto.createHash('sha256').update(raw).digest('hex'),mode:j.mode||null,outcome:j.outcome||null,providerMessageIdPresent:j.providerMessageIdPresent===true};});
 if(!records.some(r=>r.mode==='DRY_RUN')) throw Error('DRY_RUN_EVIDENCE_MISSING');
 if(!records.some(r=>r.mode==='LIVE'&&r.providerMessageIdPresent)) throw Error('LIVE_EVIDENCE_CORRELATION_MISSING');
-const result={schemaVersion:1,phase:process.env.PHASE,releaseCommit:JSON.parse(fs.readFileSync(process.env.RELEASE_MANIFEST)).gitCommit,containers,sms:{senderApproved:true,globalGateClosed:true,webhookSecretPresent:true,evidenceMount:{type:mount.Type,destination:mount.Destination},environmentNames:Object.keys(env).filter(k=>/^(BREVO_SMS_SENDER|POPULATION_BREVO_SMS_WEBHOOK_SECRET|POPULATION_SMS_PRODUCTION_VALIDATED|POPULATION_SMS_LIVE_VALIDATION_EVIDENCE_DIR)$/.test(k)).sort(),evidence:records}};
+const result={schemaVersion:1,phase:process.env.PHASE,releaseCommit:JSON.parse(fs.readFileSync(process.env.RELEASE_MANIFEST)).gitCommit,containers,sms:{senderApproved:true,globalGateOpen:env.POPULATION_SMS_PRODUCTION_VALIDATED==='true',webhookSecretPresent:true,evidenceMount:{type:mount.Type,destination:mount.Destination},environmentNames:Object.keys(env).filter(k=>/^(BREVO_SMS_SENDER|POPULATION_BREVO_SMS_WEBHOOK_SECRET|POPULATION_SMS_PRODUCTION_VALIDATED|POPULATION_SMS_LIVE_VALIDATION_EVIDENCE_DIR)$/.test(k)).sort(),evidence:records}};
 fs.writeFileSync(out,JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'w'});
 NODE
 }
