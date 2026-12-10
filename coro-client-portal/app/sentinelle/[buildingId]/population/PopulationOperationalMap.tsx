@@ -285,11 +285,16 @@ export default function PopulationOperationalMap({ building, zones, directionalP
           // au niveau entier inférieur (marges perdues de chaque côté).
           zoomSnap: 0.25,
           zoomDelta: 0.5,
+          // La molette fait défiler la page tant qu'on n'a pas cliqué sur la
+          // carte : sinon, en descendant la page, la carte se dézoome seule.
+          scrollWheelZoom: false,
           zoomControl: false,
           attributionControl: false,
         });
 
         mapInstanceRef.current = map;
+        map.on('click', () => map.scrollWheelZoom.enable());
+        map.on('mouseout', () => map.scrollWheelZoom.disable());
 
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '© OpenStreetMap contributors',
@@ -757,6 +762,32 @@ export default function PopulationOperationalMap({ building, zones, directionalP
               height: '100%',
             }}
           />
+
+          <button
+            type="button"
+            onClick={() => {
+              if (mapInstanceRef.current && contentBoundsRef.current) {
+                mapInstanceRef.current.fitBounds(contentBoundsRef.current, { maxZoom: 15 });
+              }
+            }}
+            style={{
+              position: 'absolute',
+              zIndex: 500,
+              bottom: 12,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              padding: '7px 14px',
+              border: '1px solid rgba(255,255,255,0.3)',
+              borderRadius: 4,
+              backgroundColor: 'rgba(31,45,58,0.92)',
+              color: '#FFFFFF',
+              fontSize: 12,
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            Recentrer sur le site
+          </button>
 
           {weather && (
             <div
