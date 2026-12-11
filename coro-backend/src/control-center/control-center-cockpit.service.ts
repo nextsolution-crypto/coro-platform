@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_JOBS } from '../platform-monitor/platform-monitor';
-import { PlatformProbesService } from './platform-probes.service';
+import {
+  CERTIFICATE_CRITICAL_DAYS,
+  CERTIFICATE_WARN_DAYS,
+  PlatformProbesService,
+} from './platform-probes.service';
 
 /**
  * Centre de contrôle du fondateur : une seule lecture qui répond aux six
@@ -871,6 +875,7 @@ export class ControlCenterCockpitService {
       series30d.reduce((s, d) => s + Number(d[k] ?? 0), 0);
     return {
       release: this.probes.release(),
+      certificates: this.probes.certificates(now),
       database,
       storage,
       backups,
@@ -1216,6 +1221,24 @@ export class ControlCenterCockpitService {
         category: 'PLATEFORME',
         title: 'Aucune sauvegarde de la base depuis plus de 26 h',
       });
+    for (const cert of platform.certificates ?? []) {
+      if (!cert.available || cert.daysLeft > CERTIFICATE_WARN_DAYS) continue;
+      const when = new Date(cert.notAfter).toLocaleDateString('fr-CA', {
+        timeZone: 'America/Toronto',
+        dateStyle: 'long',
+      });
+      push({
+        key: `platform.certificate.${cert.key}`,
+        severity: cert.daysLeft <= CERTIFICATE_CRITICAL_DAYS ? 'CRITICAL' : 'HIGH',
+        category: 'PLATEFORME',
+        title:
+          cert.daysLeft < 0
+            ? `${cert.label} expiré depuis le ${when}`
+            : `${cert.label} expire dans ${cert.daysLeft} jour(s) (${when})`,
+        detail:
+          'CORO AI (import du PUE, recherche sourcée) s’arrêtera à l’expiration. Signer un nouveau certificat avec la clé de l’autorité et le déposer dans /etc/coro-ai/pki.',
+      });
+    }
     if (platform.ai.failures30d > 10)
       push({
         key: 'platform.ai',
