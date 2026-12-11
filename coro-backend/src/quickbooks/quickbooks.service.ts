@@ -117,8 +117,8 @@ export class QuickBooksService {
     const invoiceIds = records.filter((r) => r.entityType === 'INVOICE' || r.entityType === 'VOID').map((r) => r.coroId);
     const orgIds = records.map((r) => r.organizationId).filter((id): id is string => !!id);
     const [invoices, orgs] = await Promise.all([
-      invoiceIds.length ? this.prisma.commercialInvoice.findMany({ where: { id: { in: invoiceIds } }, select: { id: true, number: true } }) : [],
-      orgIds.length ? this.prisma.organization.findMany({ where: { id: { in: Array.from(new Set(orgIds)) } }, select: { id: true, name: true } }) : [],
+      this.prisma.commercialInvoice.findMany({ where: { id: { in: invoiceIds } }, select: { id: true, number: true } }),
+      this.prisma.organization.findMany({ where: { id: { in: Array.from(new Set(orgIds)) } }, select: { id: true, name: true } }),
     ]);
     return {
       redirectUri: redirectUri(),
