@@ -1461,14 +1461,39 @@ export default function PopulationPage() {
   };
 
   // Défile vers une section une fois la vue affichée (après la transition).
-  const scrollToId = (id: string) =>
-    window.setTimeout(
-      () =>
-        document
-          .getElementById(id)
-          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      350,
+  // Les sections d'une vue qui réapparaît chargent leurs données à ce moment
+  // et la page s'allonge pendant le défilement : on recale la cible tant
+  // qu'elle n'est pas au bon endroit (jusqu'à ~2,5 s).
+  const scrollToId = (id: string) => {
+    const align = (behavior: ScrollBehavior) => {
+      const target = document.getElementById(id);
+      if (!target) return false;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const offset = target.getBoundingClientRect().top - margin;
+      if (Math.abs(offset) <= 24) return true;
+      target.scrollIntoView({ behavior, block: "start" });
+      return false;
+    };
+    // La personne reprend la main (molette, toucher, clavier) : on arrête.
+    let userMoved = false;
+    const stop = () => {
+      userMoved = true;
+    };
+    const events = ["wheel", "touchstart", "keydown"] as const;
+    events.forEach((name) =>
+      window.addEventListener(name, stop, { once: true, passive: true }),
     );
+    window.setTimeout(() => align("smooth"), 350);
+    for (const delay of [1100, 1700, 2500]) {
+      window.setTimeout(() => {
+        if (!userMoved) align("auto");
+      }, delay);
+    }
+    window.setTimeout(
+      () => events.forEach((name) => window.removeEventListener(name, stop)),
+      2600,
+    );
+  };
 
   const handleSetupAction = (step: SetupStep) => {
     switch (step.action) {
