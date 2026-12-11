@@ -7953,6 +7953,9 @@ model BuildingAlarmToken {
   building   Building @relation(fields: [buildingId], references: [id])
   token      String   @unique @default(uuid())
   isActive   Boolean  @default(true)
+  /// Dernier signal reçu du panneau (ALERT, ALARM, RESET, TEST) : preuve du branchement.
+  lastSignal   String?
+  lastSignalAt DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }

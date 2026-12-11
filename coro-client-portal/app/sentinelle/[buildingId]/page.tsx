@@ -38,10 +38,11 @@ export default function SentinelleDashboard() {
   const [occupancy, setOccupancy] = useState<any>(null);
   const [kioskToken, setKioskToken] = useState<string | null>(null);
   const [alarmToken, setAlarmToken] = useState<string | null>(null);
+  const [alarmLastSignal, setAlarmLastSignal] = useState<{ signal: string; at: string } | null>(null);
+  const [alarmCopiedKey, setAlarmCopiedKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [alarmCopied, setAlarmCopied] = useState(false);
   const [regeneratingAlarm, setRegeneratingAlarm] = useState(false);
   const [showAlarmToken, setShowAlarmToken] = useState(false);
   const [activeEvacuation, setActiveEvacuation] = useState<any>(null);
@@ -105,6 +106,7 @@ export default function SentinelleDashboard() {
     try {
       const res = await apiGet(`/client-portal/buildings/${buildingId}/sentinelle/alarm-token`);
       setAlarmToken(res.token);
+      setAlarmLastSignal(res.lastSignal && res.lastSignalAt ? { signal: res.lastSignal, at: res.lastSignalAt } : null);
     } catch (err) { console.error(err); }
   };
 
@@ -117,11 +119,12 @@ export default function SentinelleDashboard() {
     }
   };
 
-  const handleCopyAlarmUrl = () => {
+  const alarmUrl = (signal: string) => `${API_URL}/occupancy/alarm-trigger/${alarmToken}?signal=${signal}`;
+  const handleCopyAlarmUrl = (signal: string) => {
     if (!alarmToken) return;
-    navigator.clipboard.writeText(`${API_URL}/occupancy/alarm-trigger/${alarmToken}`);
-    setAlarmCopied(true);
-    setTimeout(() => setAlarmCopied(false), 2000);
+    navigator.clipboard.writeText(alarmUrl(signal));
+    setAlarmCopiedKey(signal);
+    setTimeout(() => setAlarmCopiedKey(null), 2000);
   };
 
   const handleRegenerateAlarmToken = async () => {
@@ -570,7 +573,7 @@ export default function SentinelleDashboard() {
               Liaison avec le panneau d&apos;alarme incendie
             </p>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6C757D' }}>
-              Adresse à configurer dans le module relié au panneau d’alarme : un signal du panneau déclenche une pré-alerte automatique.
+              Adresses à configurer dans le boîtier relié au panneau : alerte (1re étape) et alarme générale déclenchent CORO automatiquement.
             </p>
           </div>
           <button
@@ -588,28 +591,48 @@ export default function SentinelleDashboard() {
 
         {showAlarmToken && alarmToken && (
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #F1F3F5' }}>
-            <p style={{
-              margin: '0 0 10px', fontSize: 12, color: '#2C3E50',
-              fontFamily: 'monospace', backgroundColor: '#F8F9FA',
-              padding: '10px 12px', borderRadius: 6, wordBreak: 'break-all',
-            }}>
-              POST {API_URL}/occupancy/alarm-trigger/{alarmToken}
+            <p style={{ margin: '0 0 10px', fontSize: 12, color: '#2C3E50', lineHeight: 1.55 }}>
+              Le boîtier relié aux relais du panneau appelle une adresse par signal (requête GET ou POST). Chaque signal déclenche une pré-alerte de 45 secondes (annulable en cas de fausse alarme), puis tout CORO s’active seul : équipe, tâches, occupants, évacuation, fiche pompiers.
+            </p>
+            <div style={{ fontSize: 12, color: alarmLastSignal ? '#27AE60' : '#6C757D', marginBottom: 10, fontWeight: 600 }} aria-live="polite">
+              {alarmLastSignal
+                ? `Dernier signal reçu : ${({ ALERT: 'Alerte', ALARM: 'Alarme générale', RESET: 'Réinitialisation', TEST: 'Essai' } as Record<string, string>)[alarmLastSignal.signal] || alarmLastSignal.signal} · ${new Date(alarmLastSignal.at).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })}`
+                : 'Aucun signal reçu pour l’instant : faites un essai avec l’adresse « Essai ».'}
+            </div>
+            {[
+              { signal: 'ALERT', label: 'Alerte (1re étape)', help: 'Relais d’alerte d’un panneau à double étape : seule la zone d’alerte est avisée, pas d’évacuation générale. Sur un bâtiment à une étape, traité comme une alarme.' },
+              { signal: 'ALARM', label: 'Alarme générale', help: 'Relais d’alarme générale : évacuation complète. Pendant une alerte en cours, passe immédiatement en alarme générale.' },
+              { signal: 'RESET', label: 'Réinitialisation', help: 'Facultatif : le panneau est revenu au calme. Noté au journal ; la fin de l’incident reste confirmée par une personne.' },
+              { signal: 'TEST', label: 'Essai', help: 'Vérifie le branchement sans déclencher d’incident.' },
+            ].map((row) => (
+              <div key={row.signal} style={{ marginBottom: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: 12, color: '#2C3E50', minWidth: 150 }}>{row.label}</strong>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAlarmUrl(row.signal)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 5,
+                      padding: '5px 10px', borderRadius: 6,
+                      border: '1px solid #E9ECEF', backgroundColor: alarmCopiedKey === row.signal ? '#EAFAF1' : '#F8F9FA',
+                      cursor: 'pointer', fontSize: 12, fontWeight: 600,
+                      color: alarmCopiedKey === row.signal ? '#27AE60' : '#6C757D',
+                    }}
+                  >
+                    <Copy size={12} />
+                    {alarmCopiedKey === row.signal ? 'Copiée !' : 'Copier l’adresse'}
+                  </button>
+                </div>
+                <p style={{ margin: '4px 0', fontSize: 11.5, color: '#6C757D', lineHeight: 1.5 }}>{row.help}</p>
+                <p style={{ margin: 0, fontSize: 11, color: '#2C3E50', fontFamily: 'monospace', backgroundColor: '#F8F9FA', padding: '6px 10px', borderRadius: 6, wordBreak: 'break-all' }}>
+                  {alarmUrl(row.signal)}
+                </p>
+              </div>
+            ))}
+            <p style={{ margin: '4px 0 10px', fontSize: 11.5, color: '#7D6608', backgroundColor: '#FEF9E7', border: '1px solid #FAD7A0', borderRadius: 6, padding: '8px 10px', lineHeight: 1.5 }}>
+              Gardez ces adresses confidentielles. Le raccordement aux relais du panneau est fait par l’entrepreneur en alarme incendie, sans modifier la surveillance existante : CORO s’ajoute à la centrale de surveillance, il ne la remplace pas.
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={handleCopyAlarmUrl}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 5,
-                  padding: '7px 12px', borderRadius: 6,
-                  border: '1px solid #E9ECEF', backgroundColor: alarmCopied ? '#EAFAF1' : '#F8F9FA',
-                  cursor: 'pointer', fontSize: 12, fontWeight: 600,
-                  color: alarmCopied ? '#27AE60' : '#6C757D',
-                }}
-              >
-                <Copy size={12} />
-                {alarmCopied ? 'Copié !' : 'Copier'}
-              </button>
               <button
                 type="button"
                 onClick={handleRegenerateAlarmToken}
@@ -623,7 +646,14 @@ export default function SentinelleDashboard() {
                 }}
               >
                 <RefreshCw size={12} className={regeneratingAlarm ? 'animate-spin' : ''} />
-                {regeneratingAlarm ? 'Régénération…' : 'Régénérer'}
+                {regeneratingAlarm ? 'Régénération…' : 'Régénérer les adresses'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void fetchAlarmToken()}
+                style={{ padding: '7px 12px', borderRadius: 6, border: '1px solid #E9ECEF', backgroundColor: '#F8F9FA', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#6C757D' }}
+              >
+                Actualiser le dernier signal
               </button>
             </div>
           </div>

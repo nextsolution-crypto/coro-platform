@@ -1,6 +1,6 @@
 import {
   Headers,
-  Controller, Get, Post, Body, Param, UseGuards, Request, Put, Query
+  BadRequestException, Controller, Get, Post, Body, Param, UseGuards, Request, Put, Query
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
@@ -148,9 +148,31 @@ export class OccupancyController {
 
   // Pont panneau d'alarme incendie (PAI) — appelé par le dispositif IoT du
   // bâtiment, authentifié par le jeton dans l'URL (aucun compte utilisateur).
+  // Signal : ALERT (1re étape), ALARM (alarme générale), RESET ou TEST, en
+  // paramètre ?signal= ou dans le corps { "signal": … } ; sans signal = ALARM
+  // (anciens branchements). ?floor= : étage d'origine si le boîtier le connaît.
   @Post('alarm-trigger/:token')
-  triggerFromAlarmPanel(@Param('token') token: string) {
-    return this.incidentService.triggerFromAlarmPanel(token);
+  triggerFromAlarmPanel(
+    @Param('token') token: string,
+    @Query('signal') querySignal?: string,
+    @Query('floor') queryFloor?: string,
+    @Body() body?: { signal?: string; floor?: string },
+  ) {
+    const signal = querySignal ?? body?.signal;
+    if (!signal) return this.incidentService.triggerFromAlarmPanel(token);
+    return this.incidentService.receivePanelSignal(token, signal, queryFloor ?? body?.floor);
+  }
+
+  // Boîtiers relais simples (ex. entrée sèche à webhook) qui n'envoient que
+  // des requêtes GET : le signal doit alors être explicite.
+  @Get('alarm-trigger/:token')
+  triggerFromAlarmPanelGet(
+    @Param('token') token: string,
+    @Query('signal') signal?: string,
+    @Query('floor') floor?: string,
+  ) {
+    if (!signal) throw new BadRequestException('Paramètre signal requis (ALERT, ALARM, RESET ou TEST)');
+    return this.incidentService.receivePanelSignal(token, signal, floor);
   }
 
   @UseGuards(AuthGuard('jwt'))
