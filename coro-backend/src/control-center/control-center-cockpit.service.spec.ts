@@ -168,6 +168,31 @@ describe('centre de contrôle — calculs', () => {
     },
   });
 
+  it('signale le certificat CORO AI à 60 jours puis en critique à 14 jours', () => {
+    const service = new ControlCenterCockpitService({} as any, {} as any);
+    const at = (daysLeft: number) => {
+      const input: any = baseInput();
+      input.platform.certificates = [
+        {
+          key: 'coro-ai-server',
+          label: 'Certificat du serveur CORO AI',
+          available: true,
+          subject: 'coro-production',
+          issuer: 'CORO AI Production CA',
+          notAfter: new Date(Date.now() + daysLeft * 86_400_000).toISOString(),
+          daysLeft,
+        },
+      ];
+      return service
+        .buildTodos(input)
+        .filter((t) => t.key === 'platform.certificate.coro-ai-server');
+    };
+    expect(at(90)).toHaveLength(0);
+    expect(at(60)).toEqual([expect.objectContaining({ severity: 'HIGH' })]);
+    expect(at(14)).toEqual([expect.objectContaining({ severity: 'CRITICAL' })]);
+    expect(at(-1)[0].title).toContain('expiré');
+  });
+
   it('ne signale rien quand tout va bien', () => {
     const service = new ControlCenterCockpitService({} as any, {} as any);
     expect(service.buildTodos(baseInput() as any)).toEqual([]);

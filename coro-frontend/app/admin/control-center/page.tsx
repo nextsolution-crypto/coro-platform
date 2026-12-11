@@ -50,6 +50,10 @@ type Cockpit = {
   support: { open: number; overdueFirstResponse: number; waitingOnUs24h: number; newFeedback: number; series30d: Array<{ day: string; opened: number }> };
   platform: {
     release: { commit: string | null; shortCommit: string | null; builtAt: string | null; processStartedAt: string; uptimeSeconds: number; node: string; memoryRssBytes: number };
+    certificates?: Array<
+      | { key: string; label: string; available: true; subject: string; issuer: string; notAfter: string; daysLeft: number }
+      | { key: string; label: string; available: false; reason: string }
+    >;
     database: Probe<{ sizeBytes: number }>;
     storage: Probe<{ usedBytes: number; limitBytes: number; objectCount: number; partial: boolean }>;
     backups: Probe<{ lastBackupAt: string | null; lastBackupBytes: number | null; backupCount: number }>;
@@ -667,6 +671,18 @@ export default function ControlCenterPage() {
                 </div>
                 <Row label="Dernière sauvegarde de la base" value={data.platform.backups.available ? `${ago(data.platform.backups.lastBackupAt)} · ${data.platform.backups.backupCount} conservée(s)` : <Unavailable reason={data.platform.backups.reason} />} />
                 <Row label="Crédit Brevo (SMS · courriels)" value={data.platform.brevo.available ? `${data.platform.brevo.smsCredits ?? "—"} · ${data.platform.brevo.emailCredits ?? "—"}` : <Unavailable reason={data.platform.brevo.reason} />} />
+                {(data.platform.certificates ?? []).map((cert) => (
+                  <Row
+                    key={cert.key}
+                    label={cert.label}
+                    value={
+                      cert.available
+                        ? `${cert.daysLeft < 0 ? "expiré" : `expire dans ${cert.daysLeft} j`} · ${new Date(cert.notAfter).toLocaleDateString("fr-CA", { dateStyle: "long" })}`
+                        : <Unavailable reason={cert.reason} />
+                    }
+                    tone={cert.available ? (cert.daysLeft <= 14 ? "critical" : cert.daysLeft <= 60 ? "warning" : undefined) : undefined}
+                  />
+                ))}
                 <Row label="IA : appels (30 j) · CORO AI / Sophie" value={`${data.platform.ai.calls30d} · ${data.platform.ai.coroCalls30d} / ${data.platform.ai.webCalls30d}`} />
                 <Row label="IA : jetons consommés (30 j) · échecs" value={`${data.platform.ai.tokens30d.toLocaleString("fr-CA")} · ${data.platform.ai.failures30d}`} tone={data.platform.ai.failures30d > 10 ? "warning" : undefined} />
                 <div style={{ marginTop: 10 }}>

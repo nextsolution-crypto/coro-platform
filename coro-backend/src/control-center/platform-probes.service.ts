@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
+import * as fs from 'fs';
 import * as https from 'https';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -20,6 +21,61 @@ export const STORAGE_LIMIT_BYTES = 250 * 1024 ** 3;
 const BACKUP_DEFAULT_PREFIX = 'database-backups/production/';
 
 type Cached = { at: number; value: unknown };
+
+export type CertificateStatus =
+  | {
+      key: string;
+      label: string;
+      available: true;
+      subject: string;
+      issuer: string;
+      notAfter: string;
+      daysLeft: number;
+    }
+  | { key: string; label: string; available: false; reason: string };
+
+const CERTIFICATE_FILES = [
+  { key: 'coro-ai-server', label: 'Certificat du serveur CORO AI', file: 'coro-production.pem' },
+  { key: 'coro-ai-ca', label: 'Autorité de certification CORO AI', file: 'ca.pem' },
+] as const;
+
+const DAY_MS = 86_400_000;
+
+export function inspectCertificate(
+  key: string,
+  label: string,
+  path: string,
+  now = new Date(),
+  read: (path: string) => Buffer = (p) => fs.readFileSync(p),
+): CertificateStatus {
+  let pem: Buffer;
+  try {
+    pem = read(path);
+  } catch {
+    return { key, label, available: false, reason: 'Certificat non installé sur ce serveur' };
+  }
+  try {
+    const cert = new crypto.X509Certificate(pem);
+    const notAfter = new Date(cert.validTo);
+    if (Number.isNaN(notAfter.getTime())) throw new Error('date');
+    const cn = (dn: string) => /CN=([^\n,]+)/.exec(dn)?.[1]?.trim() ?? dn.split('\n')[0];
+    return {
+      key,
+      label,
+      available: true,
+      subject: cn(cert.subject),
+      issuer: cn(cert.issuer),
+      notAfter: notAfter.toISOString(),
+      daysLeft: Math.floor((notAfter.getTime() - now.getTime()) / DAY_MS),
+    };
+  } catch {
+    return { key, label, available: false, reason: 'Certificat illisible' };
+  }
+}
+
+/** Seuils d'alerte : 60 jours (important), 14 jours (critique, SMS). */
+export const CERTIFICATE_WARN_DAYS = 60;
+export const CERTIFICATE_CRITICAL_DAYS = 14;
 
 @Injectable()
 export class PlatformProbesService {
@@ -47,6 +103,18 @@ export class PlatformProbesService {
       reason,
       measuredAt: new Date().toISOString(),
     };
+  }
+
+  /**
+   * Certificats CORO AI (IAM Roles Anywhere) montés en lecture seule depuis
+   * l'hôte (/etc/coro-ai/pki). Lecture locale, sans appel externe ; seuls le
+   * nom, l'émetteur et les dates sont exposés (jamais le contenu).
+   */
+  certificates(now = new Date()): CertificateStatus[] {
+    const base = (process.env.CORO_AI_PKI_DIR?.trim() || '/etc/coro-ai/pki').replace(/\/$/, '');
+    return CERTIFICATE_FILES.map(({ key, label, file }) =>
+      inspectCertificate(key, label, `${base}/${file}`, now),
+    );
   }
 
   release() {

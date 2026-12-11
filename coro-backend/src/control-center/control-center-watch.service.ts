@@ -11,7 +11,10 @@ import {
   jobStatus,
   TodoItem,
 } from './control-center-cockpit.service';
-import { PlatformProbesService } from './platform-probes.service';
+import {
+  CERTIFICATE_CRITICAL_DAYS,
+  PlatformProbesService,
+} from './platform-probes.service';
 
 /**
  * Rend le centre de contrôle actif :
@@ -24,7 +27,9 @@ const TIME_ZONE = 'America/Toronto';
 const SMS_WINDOW_MS = 6 * 3_600_000;
 const APP_URL = 'https://app.getcoro.io/admin/control-center';
 
-export type CriticalCondition = { key: string; message: string };
+/** windowMs : un SMS au plus par fenêtre (6 h par défaut). */
+export type CriticalCondition = { key: string; message: string; windowMs?: number };
+const DAY_WINDOW_MS = 24 * 3_600_000;
 
 export function localParts(now: Date, timeZone = TIME_ZONE) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -122,7 +127,7 @@ export function renderDigestHtml(
 ${section('Argent', row('Revenu mensuel récurrent', money(m.mrrMinor)) + row('Revenu annuel récurrent', money(m.arrMinor)) + row('Factures en retard', `${m.invoices.overdueCount} (${money(m.invoices.overdueMinor)})`) + row('Offres en cours', `${m.pipeline.openProposals} (${money(m.pipeline.firstYearMinor)} la 1re année)`))}
 ${section('Clients', row('Conseillers actifs (7 j / 30 j)', `${clients.activeAdvisors7d} / ${clients.activeAdvisors30d}`) + row('Consultations de documents par les clients (30 j)', String(clients.documentViews30d)) + row('Organisations qui décrochent', String(clients.byStatus['DÉCROCHE'] ?? 0)))}
 ${section('Alertes d’urgence', row('Envois réussis (30 j)', alerts.deliveries.successRate30d === null ? 'Aucun envoi' : `${alerts.deliveries.successRate30d} %`) + row('Échecs en incident réel (24 h)', String(alerts.deliveries.realIncidentFailed24h)) + row('Bornes / écrans hors ligne', `${alerts.kiosks.offline} / ${alerts.displays.offline}`) + row('Tâches automatiques en retard', String(late)))}
-${section('Plateforme', row('Version en ligne', platform.release.shortCommit ?? 'inconnue') + row('Stockage', platform.storage.available ? `${gb(platform.storage.usedBytes)} sur ${gb(platform.storage.limitBytes)}` : 'non mesuré') + row('Crédit SMS Brevo', platform.brevo.available && platform.brevo.smsCredits !== null ? String(platform.brevo.smsCredits) : 'non mesuré') + row('Appels à l’IA (30 j)', String(platform.ai.calls30d)))}
+${section('Plateforme', row('Version en ligne', platform.release.shortCommit ?? 'inconnue') + row('Stockage', platform.storage.available ? `${gb(platform.storage.usedBytes)} sur ${gb(platform.storage.limitBytes)}` : 'non mesuré') + row('Crédit SMS Brevo', platform.brevo.available && platform.brevo.smsCredits !== null ? String(platform.brevo.smsCredits) : 'non mesuré') + row('Appels à l’IA (30 j)', String(platform.ai.calls30d)) + (platform.certificates ?? []).filter((c) => c.available && c.key === 'coro-ai-server').map((c) => row('Certificat CORO AI', c.available ? `expire dans ${c.daysLeft} j` : '')).join(''))}
 ${section('Sécurité et support', row('Connexions échouées (24 h)', String(security.loginFailed24h)) + row('Nouveaux appareils de confiance (7 j)', String(security.trustedDevicesNew7d)) + row('Billets de support ouverts', String(support.open)))}
 <p style="margin:24px 0 0"><a href="${APP_URL}" style="display:inline-block;background:#C0392B;color:#FFFFFF;text-decoration:none;padding:10px 16px;border-radius:4px;font-weight:700;font-size:14px">Ouvrir le centre de contrôle</a></p>
 </div>
@@ -336,6 +341,17 @@ export class ControlCenterWatchService {
           message: `Tache critique ${status === 'FAILING' ? 'en echec' : 'arretee'} : ${job.label}.`,
         });
     }
+    for (const cert of this.probes.certificates(now)) {
+      if (!cert.available || cert.daysLeft > CERTIFICATE_CRITICAL_DAYS) continue;
+      conditions.push({
+        key: `certificate-${cert.key}`,
+        windowMs: DAY_WINDOW_MS,
+        message:
+          cert.daysLeft < 0
+            ? `${cert.label} EXPIRE : CORO AI est arrete. Renouveler le certificat.`
+            : `${cert.label} expire dans ${cert.daysLeft} jour(s). Renouveler le certificat.`,
+      });
+    }
     const brevo = await this.probes.brevo();
     if (brevo.available && brevo.smsCredits !== null && brevo.smsCredits < 50)
       conditions.push({
@@ -384,8 +400,10 @@ export class ControlCenterWatchService {
       const conditions = await this.criticalConditions(now);
       if (conditions.length) {
         const recipients = (await this.recipients()).filter((r) => r.phone);
-        const window = Math.floor(now.getTime() / SMS_WINDOW_MS);
         for (const condition of conditions) {
+          const window = Math.floor(
+            now.getTime() / (condition.windowMs ?? SMS_WINDOW_MS),
+          );
           if (
             !(await this.reserve(
               `sms:${condition.key}:${window}`,
