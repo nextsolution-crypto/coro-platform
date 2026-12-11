@@ -1,3 +1,6 @@
+import { applyCustomSections, type OutlineModule } from './custom-sections.export';
+import { customSectionsOf } from '../generator/custom-sections';
+import { withEnglishCustomSections } from './custom-sections.translate';
 import { translateModule2Row } from '../generator/module2.templates';
 import { ExportTranslator } from './export-translator';
 import { englishModule7, prepareEnglishContent, protectedNames, withCurrentReferences } from './english-content';
@@ -150,6 +153,84 @@ export class ExportService {
       certification,
       liveExportDataSource(this.prisma, doc.projectId, doc.project.organizationId),
     );
+  }
+
+  /**
+   * Plan du document tel qu'il sortira dans le PDF (ordre des modules par
+   * défaut) : numéros et titres des sections, sections personnalisées
+   * comprises. Aucun rendu PDF : seulement la structure, pour l'éditeur.
+   */
+  async outline(projectId: string, organizationId: string): Promise<{
+    documentType: string;
+    modules: Array<OutlineModule & { title: string }>;
+  }> {
+    const doc = await this.prisma.document.findFirst({
+      where: { projectId, project: { organizationId } },
+      include: {
+        project: {
+          include: { client: true, building: true, user: true, organization: true },
+        },
+      },
+    });
+    if (!doc) throw new NotFoundException('Document introuvable');
+    // Les plans ne comptent que par leur présence : aucun fichier n'est lu.
+    const plans = await this.prisma.buildingPlan.findMany({
+      where: { projectId },
+      select: { section: true },
+      orderBy: { order: 'asc' },
+    });
+    const outlineDoc = {
+      ...doc,
+      approvedPlans: plans.map((plan) => ({ fileBase64: '', section: plan.section })),
+    };
+    const content = withCurrentReferences(sanitizeDocumentContent(doc.content as any));
+    const data = liveExportDataSource(this.prisma, projectId, organizationId);
+    const probe = createDocumentBuilder(
+      doc.project.documentType,
+      this.prisma,
+      outlineDoc,
+      content,
+      'fr',
+      { selectedModules: [], moduleOrder: [] },
+      data,
+    );
+    const order = probe.getDefaultModules();
+    const builder = createDocumentBuilder(
+      doc.project.documentType,
+      this.prisma,
+      outlineDoc,
+      content,
+      'fr',
+      { selectedModules: order, moduleOrder: order },
+      data,
+    );
+    const segments: PdfSegment[] = [];
+    const chunk = { value: '' };
+    const chunkSeq = { value: 0 };
+    const moduleBySeq: Record<number, number> = {};
+    for (const moduleNum of builder.orderedModules) {
+      const before = builder.currentSequentialNumber;
+      await builder.buildModuleSegments(moduleNum, segments, chunk, chunkSeq);
+      if (builder.currentSequentialNumber !== before)
+        moduleBySeq[builder.currentSequentialNumber] = moduleNum;
+    }
+    if (chunk.value)
+      segments.push({ type: 'html', content: chunk.value, sequentialNumber: chunkSeq.value });
+    const { outline } = applyCustomSections({
+      segments,
+      titles: builder.subsectionTitlesById,
+      customs: customSectionsOf(content),
+      lang: 'fr',
+      moduleBySeq,
+    });
+    // Modules sans séparateur (ex. aucun plan) : absents du PDF, donc du plan.
+    return {
+      documentType: doc.project.documentType,
+      modules: outline.map((entry) => ({
+        ...entry,
+        title: this.findModuleTitleBySeq([entry.module], 1, 'fr', doc.project.documentType),
+      })),
+    };
   }
 
   async generateApprovedSnapshotPdf(
@@ -463,6 +544,17 @@ export class ExportService {
         protectedNames(content, project),
       );
       data = { ...sourceData, module7: async () => module7 };
+      // Sections personnalisées sans version anglaise : traduites pour ce rendu.
+      const customs = customSectionsOf(content);
+      if (customs.length)
+        content = {
+          ...content,
+          customSections: await withEnglishCustomSections(
+            this.translator!,
+            customs,
+            protectedNames(content, project),
+          ),
+        };
     }
     const modules = lang === 'fr' ? content.modules_fr : content.modules_en;
     const isFr = lang === 'fr';
@@ -547,13 +639,17 @@ export class ExportService {
     const currentHtmlChunk = { value: '' };
     const currentHtmlSeqNumber = { value: 0 };
 
+    const moduleBySeq: Record<number, number> = {};
     for (const moduleNum of orderedModules) {
+      const before = builder.currentSequentialNumber;
       await builder.buildModuleSegments(
         moduleNum,
         pdfSegments,
         currentHtmlChunk,
         currentHtmlSeqNumber,
       );
+      if (builder.currentSequentialNumber !== before)
+        moduleBySeq[builder.currentSequentialNumber] = moduleNum;
     }
 
     if (currentHtmlChunk.value) {
@@ -564,7 +660,16 @@ export class ExportService {
       });
     }
 
-    const subsectionTitlesById = builder.subsectionTitlesById;
+    // Sections personnalisées : insérées, numérotées et ajoutées au sommaire.
+    const withCustom = applyCustomSections({
+      segments: pdfSegments,
+      titles: builder.subsectionTitlesById,
+      customs: customSectionsOf(content),
+      lang,
+      moduleBySeq,
+    });
+    pdfSegments.splice(0, pdfSegments.length, ...(withCustom.segments as PdfSegment[]));
+    const subsectionTitlesById = withCustom.titles;
 
     // ── UN SEUL NAVIGATEUR PARTAGÉ pour tous les segments HTML ──
     // Moteur PDF durci (M1-07) : réseau bloqué, JavaScript coupé, rendus

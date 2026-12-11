@@ -1,3 +1,4 @@
+import { customSectionsOf } from '../generator/custom-sections';
 import {
   Injectable,
   NotFoundException,
@@ -297,6 +298,15 @@ export class ProjectsService {
         );
     }
     const nextYear = source.year + 1;
+    // Sections personnalisées du document : reprises à la première génération.
+    const sourceDocument = await this.prisma.document.findFirst({
+      where: { projectId: source.id },
+      select: { content: true },
+    });
+    const carried = customSectionsOf(sourceDocument?.content).map((section) => ({
+      ...section,
+      origin: { type: 'COPY' as const, id: section.id },
+    }));
     return this.prisma.$transaction(async (tx) => {
       const config = configForNextYear(source.configData);
       const created = await tx.project.create({
@@ -308,6 +318,9 @@ export class ProjectsService {
           buildingId: source.buildingId,
           userId: actor.userId,
           organizationId: actor.organizationId,
+          ...(carried.length
+            ? { carriedCustomSections: carried as unknown as Prisma.InputJsonValue }
+            : {}),
           ...(config
             ? {
                 configData: config as Prisma.InputJsonValue,

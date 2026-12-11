@@ -11,6 +11,7 @@ datasource db {
 }
 
 model Organization {
+  customSectionTemplates CustomSectionTemplate[]
   advisorDepartures      AdvisorDeparture[]
   rendementObjectives    RendementObjective[]
   trainingQuestionnaires TrainingQuestionnaire[]
@@ -3913,6 +3914,9 @@ model Project {
   year                             Int
   progress                         Int                               @default(0)
   configData                       Json?
+  /// Sections personnalisées reprises du projet de l'année précédente,
+  /// appliquées à la première génération du document.
+  carriedCustomSections            Json?
   isActive                         Boolean                           @default(true)
   createdAt                        DateTime                          @default(now())
   updatedAt                        DateTime                          @updatedAt
@@ -12190,4 +12194,23 @@ model RueDocumentImport {
 
   @@index([buildingId, createdAt])
   @@index([status, updatedAt])
+}
+
+/// Modèle de section personnalisée de l'organisation (bibliothèque) :
+/// réutilisable dans les PMU, PSI et PCA, en français et en anglais.
+model CustomSectionTemplate {
+  id             String        @id @default(uuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documentType   DocumentType?
+  titleFr        String
+  titleEn        String        @default("")
+  htmlFr         String
+  htmlEn         String        @default("")
+  createdById    String?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, isActive])
 }

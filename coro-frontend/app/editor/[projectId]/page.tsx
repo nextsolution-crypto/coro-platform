@@ -1337,6 +1337,16 @@ export default function EditorPage() {
           </button>
 
           <button
+            type="button"
+            onClick={() => navigateFromEditor(`/editor/${projectId}/sections`)}
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 text-xs sm:text-sm px-3 py-1.5 rounded transition-colors font-medium"
+            style={{ border: "1px solid #C0392B", color: "#C0392B", backgroundColor: "#FFFFFF" }}
+            title="Insérer des sections personnalisées n’importe où dans le document"
+          >
+            + Sections personnalisées
+          </button>
+
+          <button
             onClick={() => setShowVersionHistory(true)}
             className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 text-xs sm:text-sm px-3 py-1.5 rounded transition-colors"
             style={{ border: "1px solid #DEE2E6", color: "#6C757D" }}

@@ -4,6 +4,7 @@ import { GeneratorService } from './generator.service';
 import { ValidationService } from './validation.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { DocumentEditorIntegrityService } from './document-editor-integrity.service';
+import { CustomSectionsService } from './custom-sections.service';
 
 @Module({
   imports: [PrismaModule],
@@ -12,6 +13,7 @@ import { DocumentEditorIntegrityService } from './document-editor-integrity.serv
     GeneratorService,
     ValidationService,
     DocumentEditorIntegrityService,
+    CustomSectionsService,
   ],
   exports: [
     GeneratorService,

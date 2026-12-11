@@ -765,6 +765,8 @@ export class GeneratorService {
           modules_en: mergedEn,
           config: generationConfig,
           generatedAt: new Date(),
+          // Sections personnalisées : jamais touchées par une régénération.
+          customSections: await this.customSectionsToKeep(projectId, existingPcaContent),
         },
         status: 'IN_PROGRESS' as any,
         version: existing ? existing.version + 1 : 1,
@@ -958,6 +960,8 @@ export class GeneratorService {
         module3: previousContent.module3 || undefined,
         module4: previousContent.module4 || undefined,
         module8: previousContent.module8 || undefined,
+        // Sections personnalisées : jamais touchées par une régénération.
+        customSections: await this.customSectionsToKeep(projectId, previousContent),
       },
       status: 'IN_PROGRESS' as any,
       version: existing ? existing.version + 1 : 1,
@@ -1095,6 +1099,24 @@ export class GeneratorService {
       ...document,
       content: this.editorIntegrity.sanitize(document.content),
     };
+  }
+
+  /**
+   * Sections personnalisées à garder lors d'une génération : celles du
+   * document, sinon celles reprises du projet de l'année précédente.
+   */
+  private async customSectionsToKeep(projectId: string, previousContent: any) {
+    if (Array.isArray(previousContent?.customSections)) return previousContent.customSections;
+    try {
+      const project = await this.prisma.project.findUnique({
+        where: { id: projectId },
+        select: { carriedCustomSections: true },
+      });
+      const carried = project?.carriedCustomSections;
+      return Array.isArray(carried) && carried.length ? carried : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   async updateModuleContent(
