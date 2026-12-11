@@ -175,6 +175,7 @@ const NAVIGATION_ALIASES = [
   { path: '/projects', matchPaths: ['/editor', '/configurator'] },
   { path: '/admin/commercial/journey', matchPaths: ['/admin/commercial/configurator'] },
   { path: '/admin/commercial/prospects', matchPaths: ['/admin/commercial/dossier'] },
+  { path: '/admin/commercial/billing', matchPaths: ['/admin/commercial/quickbooks'] },
 ];
 
 interface UpcomingUpdate {

@@ -22,6 +22,8 @@ const destinationsWithAliases = destinations.map((destination) => {
     return { ...destination, matchPaths: ["/admin/commercial/configurator"] };
   if (destination.path === "/admin/commercial/prospects")
     return { ...destination, matchPaths: ["/admin/commercial/dossier"] };
+  if (destination.path === "/admin/commercial/billing")
+    return { ...destination, matchPaths: ["/admin/commercial/quickbooks"] };
   return destination;
 });
 
@@ -46,6 +48,7 @@ for (const [pathname, expected] of [
   ["/admin/commercial/content", "/admin/commercial/content"],
   ["/admin/commercial/legal-issuer", "/admin/commercial/legal-issuer"],
   ["/admin/commercial/billing/org-1", "/admin/commercial/billing"],
+  ["/admin/commercial/quickbooks", "/admin/commercial/billing"],
   ["/admin/commercial/simulator", "/admin/commercial/simulator"],
   ["/admin/web-ai", "/admin/web-ai"],
   ["/settings/task-templates", "/settings/task-templates"],
@@ -89,6 +92,7 @@ test("le rendu applique aria-current seulement au résultat canonique", () => {
   assert.match(layout, /path: '\/projects', matchPaths: \['\/editor', '\/configurator'\]/);
   assert.match(layout, /path: '\/admin\/commercial\/journey', matchPaths: \['\/admin\/commercial\/configurator'\]/);
   assert.match(layout, /path: '\/admin\/commercial\/prospects', matchPaths: \['\/admin\/commercial\/dossier'\]/);
+  assert.match(layout, /path: '\/admin\/commercial\/billing', matchPaths: \['\/admin\/commercial\/quickbooks'\]/);
 });
 
 test("la destination active pilote sa visibilité sans déplacer le contenu principal", () => {
@@ -98,7 +102,7 @@ test("la destination active pilote sa visibilité sans déplacer le contenu prin
   assert.doesNotMatch(layout, /scrollIntoView\(/);
 });
 
-test("les 122 pages applicatives réelles ont au plus une destination active", () => {
+test("les 123 pages applicatives réelles ont au plus une destination active", () => {
   const appRoot = path.resolve(__dirname, "../../app");
   const pages = [];
   const visit = (directory) => {
@@ -109,7 +113,7 @@ test("les 122 pages applicatives réelles ont au plus une destination active", (
     }
   };
   visit(appRoot);
-  assert.equal(pages.length, 122);
+  assert.equal(pages.length, 123);
 
   for (const page of pages) {
     const relative = path.relative(appRoot, path.dirname(page)).replaceAll("\\", "/");

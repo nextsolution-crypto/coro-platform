@@ -12244,3 +12244,60 @@ model CustomSectionTemplate {
 
   @@index([organizationId, isActive])
 }
+
+/// Connexion de CORO Inc. à QuickBooks en ligne (une seule, celle du fondateur).
+/// Les factures partent de CORO ; QuickBooks ne reçoit que la comptabilité.
+model QuickBooksConnection {
+  id                   String    @id @default("platform")
+  /// SANDBOX (entreprise d'essai Intuit) ou PRODUCTION.
+  environment          String    @default("SANDBOX") @db.VarChar(20)
+  /// Identifiants de l'application Intuit (secret chiffré).
+  clientId             String?
+  clientSecretCipher   String?
+  realmId              String?   @db.VarChar(40)
+  companyName          String?
+  accessTokenCipher    String?
+  refreshTokenCipher   String?
+  accessExpiresAt      DateTime?
+  refreshExpiresAt     DateTime?
+  /// Jeton anti-falsification du retour OAuth (empreinte) et son échéance.
+  oauthStateHash       String?   @db.Char(64)
+  oauthStateExpiresAt  DateTime?
+  connectedAt          DateTime?
+  connectedByUserId    String?
+  /// Produit/service QuickBooks utilisé pour les lignes et code de taxe (TPS/TVQ).
+  itemId               String?   @db.VarChar(40)
+  itemName             String?
+  taxCodeId            String?   @db.VarChar(40)
+  taxCodeName          String?
+  /// Synchronisation active ; seules les factures émises depuis `syncFrom` sont envoyées.
+  syncEnabled          Boolean   @default(false)
+  syncFrom             DateTime?
+  lastError            String?
+  updatedByUserId      String?
+  updatedAt            DateTime  @updatedAt
+}
+
+/// Journal des envois vers QuickBooks : un enregistrement par objet CORO.
+model QuickBooksSyncRecord {
+  id             String    @id @default(uuid())
+  /// CUSTOMER (organisation), INVOICE, PAYMENT, VOID (facture annulée).
+  entityType     String    @db.VarChar(20)
+  coroId         String
+  organizationId String?
+  realmId        String    @db.VarChar(40)
+  quickbooksId   String?   @db.VarChar(40)
+  /// PENDING, SYNCED, FAILED (abandonné après plusieurs essais), MISMATCH (envoyé, total différent).
+  status         String    @default("PENDING") @db.VarChar(20)
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  lastError      String?
+  detail         Json?
+  syncedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([realmId, entityType, coroId])
+  @@index([status, nextAttemptAt])
+  @@index([organizationId, entityType])
+}
