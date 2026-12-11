@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
+import { CrowdThrottle } from './crowd-throttle';
 import { OccupancyService } from './occupancy.service';
 import { IncidentService } from './incident.service';
 import { OperationalContinuityAccess } from '../auth/organization-access.decorator';
@@ -42,6 +43,7 @@ export class OccupancyController {
   }
 
   // Incident actif d'un bâtiment — pour affichage du QR sur la borne kiosque (public)
+  @CrowdThrottle()
   @Get('kiosk/:kioskToken/active-incident')
   async getActiveIncidentForKiosk(@Param('kioskToken') kioskToken: string) {
     try {
@@ -56,17 +58,20 @@ export class OccupancyController {
 
   // ── Routes PUBLIQUES (borne kiosque — token dans le body) ─────────────────
 
+  @CrowdThrottle()
   @Post('checkin')
   checkIn(@Body() body: any) {
     return this.occupancyService.checkIn(body);
   }
 
+  @CrowdThrottle()
   @Post('checkout')
   checkOut(@Body() body: any) {
     return this.occupancyService.checkOut(body);
   }
 
     // Résoudre buildingId depuis token (public — borne kiosque)
+  @CrowdThrottle()
   @Get('kiosk/resolve/:token')
   resolveToken(@Param('token') token: string) {
     return this.occupancyService.resolveBuildingFromToken(token);
@@ -75,6 +80,7 @@ export class OccupancyController {
   // Recherche occupants pour checkout (public — jeton de borne en en-tête
   // X-Kiosk-Token ; l'ancien paramètre d'adresse reste accepté pour les
   // bornes pas encore rechargées). Prénom + initiale seulement.
+  @CrowdThrottle()
   @Get('buildings/:buildingId/search')
   searchForCheckout(
     @Param('buildingId') buildingId: string,

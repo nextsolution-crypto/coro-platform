@@ -1,5 +1,5 @@
 import { HttpException, UnauthorizedException } from '@nestjs/common';
-import { PresenceFlowService } from './presence-flow.service';
+import { PresenceFlowService, buildingPinFailureLimit } from './presence-flow.service';
 import { buildOfflineChallenge, offlineDisplayKey } from './presence-offline';
 import { kioskPinSealPublicKey, sealPinForTest } from './kiosk-pin-seal';
 import { pinDigest } from './sentinelle-pin';
@@ -26,7 +26,7 @@ describe('PresenceFlowService', () => {
         update: jest.fn(),
         updateMany: jest.fn(),
       },
-      buildingEmployee: { findFirst: jest.fn() },
+      buildingEmployee: { findFirst: jest.fn(), count: jest.fn().mockResolvedValue(150) },
       occupancyRecord: { findFirst: jest.fn() },
       $transaction: jest.fn(),
     };
@@ -202,6 +202,33 @@ describe('PresenceFlowService', () => {
     expect(where.buildingId).toBe('building-a');
     expect(Date.now() - where.createdAt.gte.getTime()).toBeGreaterThanOrEqual(15 * 60_000 - 1000);
   });
+  it('scales the building PIN lock with headcount for large buildings', async () => {
+    prisma.presenceSession.findFirst.mockResolvedValue({
+      id: 'session-c',
+      buildingId: 'building-a',
+      organizationId: 'org-a',
+      building: { name: 'Tour QA' },
+    });
+    // 2 000 personnes actives : seuil de 40 échecs ; 25 échecs ne bloquent pas.
+    prisma.buildingEmployee.count.mockResolvedValue(2000);
+    prisma.presenceSession.aggregate.mockResolvedValue({ _sum: { failedAttempts: 25 } });
+    prisma.buildingEmployee.findFirst.mockResolvedValue(null);
+    prisma.presenceSession.update.mockResolvedValue({ failedAttempts: 1 });
+    await expect(service.identify('session-c', '1234')).rejects.toMatchObject({ status: 401 });
+    expect(prisma.buildingEmployee.findFirst).toHaveBeenCalled();
+
+    prisma.presenceSession.aggregate.mockResolvedValue({ _sum: { failedAttempts: 40 } });
+    await expect(service.identify('session-c', '1234')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('computes the building PIN failure limit from headcount', () => {
+    expect(buildingPinFailureLimit(0)).toBe(20);
+    expect(buildingPinFailureLimit(500)).toBe(20);
+    expect(buildingPinFailureLimit(1000)).toBe(20);
+    expect(buildingPinFailureLimit(2000)).toBe(40);
+    expect(buildingPinFailureLimit(100000)).toBe(100);
+  });
+
   describe('QR fabriqué par la borne hors ligne', () => {
     const display = {
       id: '11111111-2222-3333-4444-555555555555',
