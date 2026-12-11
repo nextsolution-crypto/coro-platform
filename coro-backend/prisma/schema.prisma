@@ -356,6 +356,9 @@ model DemoEnvironment {
   status                    DemoEnvironmentStatus @default(ACTIVE)
   communicationMode         DemoCommunicationMode @default(SIMULATE)
   externalProvidersDisabled Boolean               @default(true)
+  /// Envoi réel de toute la démo (courriels et SMS) ; les destinataires
+  /// réservés à la fiction restent simulés. Désactivé par défaut.
+  liveCommunications        Boolean               @default(false)
   lockVersion               Int                   @default(0)
   createdAt                 DateTime              @default(now())
   updatedAt                 DateTime              @updatedAt
