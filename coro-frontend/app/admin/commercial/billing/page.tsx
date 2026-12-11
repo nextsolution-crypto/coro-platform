@@ -270,6 +270,8 @@ export default function BillingOverviewPage() {
                   <p style={{ margin: 0, fontSize: 14, color: C.red }}>Non vérifié</p>
                 )}
                 <Link href="/admin/commercial/legal-issuer" style={{ display: "inline-block", marginTop: 8, fontSize: 13, color: C.red }}>Émetteur légal →</Link>
+                <br />
+                <Link href="/admin/commercial/quickbooks" style={{ display: "inline-block", marginTop: 6, fontSize: 13, color: C.red }}>Comptabilité QuickBooks →</Link>
               </section>
             </div>
 

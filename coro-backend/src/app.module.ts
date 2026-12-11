@@ -90,6 +90,7 @@ import { CustomerNetworkModule } from './customer-network/customer-network.modul
 import { QrCodesModule } from './qr-codes/qr-codes.module';
 import { CommercialSubscriptionsModule } from './commercial-subscriptions/commercial-subscriptions.module';
 import { CommercialBillingModule } from './commercial-billing/commercial-billing.module';
+import { QuickBooksModule } from './quickbooks/quickbooks.module';
 import { KnowledgeModule } from './knowledge/knowledge.module';
 import { PartnerMandatesModule } from './partner-mandates/partner-mandates.module';
 import { UserManualModule } from './user-manual/user-manual.module';
@@ -136,6 +137,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     QrCodesModule,
     CommercialSubscriptionsModule,
     CommercialBillingModule,
+    QuickBooksModule,
     KnowledgeModule,
     PartnerMandatesModule,
     UserManualModule,

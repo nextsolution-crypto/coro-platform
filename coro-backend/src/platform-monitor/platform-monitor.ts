@@ -157,6 +157,11 @@ export const PLATFORM_JOBS: PlatformJobDefinition[] = [
     expectedEveryMinutes: 26 * 60,
   },
   {
+    key: 'commercial.quickbooks-sync',
+    label: 'Synchronisation QuickBooks (toutes les 5 minutes)',
+    expectedEveryMinutes: 30,
+  },
+  {
     key: 'sms.billing-monthly',
     label: 'Refacturation des SMS (1er du mois)',
     expectedEveryMinutes: 32 * 24 * 60,
