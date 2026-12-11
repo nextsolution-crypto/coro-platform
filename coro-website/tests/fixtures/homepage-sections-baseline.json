@@ -1,9 +1,14 @@
 {
   "sections": [
-    "home-title", "home-tension", "home-continuum", "home-ecosystem", "home-documents",
-    "home-sentinelle", "home-intervention", "home-resilience", "home-platform",
-    "home-trust", "home-demo", "home-resources", "home-cta"
+    "home-title",
+    "home-audiences",
+    "home-problem",
+    "home-journey",
+    "home-production",
+    "home-security",
+    "home-founder",
+    "home-demo"
   ],
   "legacySectionCount": 19,
-  "targetSectionCount": 13
+  "targetSectionCount": 8
 }

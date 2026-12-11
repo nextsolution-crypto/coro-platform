@@ -34,6 +34,7 @@ export default function DemoForm({ lang, variant = 'demo', diagnosticSummary }: 
     email: '',
     organization: '',
     phone: '',
+    audience: '',
     buildingType: '',
     buildingCount: '',
     requestType: variant === 'diagnostic' ? 'DETAILED_ASSESSMENT' : '',
@@ -50,6 +51,8 @@ export default function DemoForm({ lang, variant = 'demo', diagnosticSummary }: 
       email: 'Courriel professionnel',
       organization: 'Organisation',
       phone: 'Téléphone (optionnel)',
+      audience: 'Vous êtes',
+      audiences: ['Sélectionnez', 'Gestionnaire ou propriétaire de bâtiments', 'Entreprise', 'Firme-conseil en mesures d’urgence', 'Autre'],
       buildingType: 'Type de bâtiment',
       buildingTypes: ['Sélectionnez un type', 'Tour à bureaux', 'Bâtiment commercial', 'Site industriel', 'Établissement de santé', 'Institution d\'enseignement', 'Autre'],
       buildingCount: 'Nombre approximatif de bâtiments (optionnel)',
@@ -72,6 +75,8 @@ privacyLink: 'Politique de confidentialité',
       email: 'Professional email',
       organization: 'Organization',
       phone: 'Phone (optional)',
+      audience: 'You are',
+      audiences: ['Select', 'Building manager or owner', 'Organization', 'Emergency management consulting firm', 'Other'],
       buildingType: 'Building type',
       buildingTypes: ['Select a type', 'Office tower', 'Commercial building', 'Industrial site', 'Healthcare facility', 'Educational institution', 'Other'],
       buildingCount: 'Approximate number of buildings (optional)',
@@ -157,6 +162,7 @@ privacyLink: 'Privacy Policy',
         email: '',
         organization: '',
         phone: '',
+        audience: '',
         buildingType: '',
         buildingCount: '',
         requestType: variant === 'diagnostic' ? 'DETAILED_ASSESSMENT' : '',
@@ -260,6 +266,22 @@ privacyLink: 'Privacy Policy',
           />
         </div>}
       </div>
+
+      {variant === 'demo' && <div style={{ marginBottom: 16 }}>
+        <label htmlFor={`${uid}-10`} style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#495057', marginBottom: 6 }}>
+          {t.audience} *
+        </label>
+        <select
+          id={`${uid}-10`}
+          required
+          value={form.audience}
+          onChange={e => setForm({ ...form, audience: e.target.value })}
+          style={{ ...inputStyle, color: form.audience ? '#2C3E50' : '#ADB5BD' }}>
+          {t.audiences.map((a, i) => (
+            <option key={a} value={i === 0 ? '' : a}>{a}</option>
+          ))}
+        </select>
+      </div>}
 
       {variant === 'demo' ? <div style={{ marginBottom: 16 }}>
         <label htmlFor={`${uid}-5`} style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#495057', marginBottom: 6 }}>
