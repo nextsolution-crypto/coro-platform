@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Activity, useEffect, useRef, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import {
@@ -28,7 +28,16 @@ import DispersionCriticalSummary from "./DispersionCriticalSummary";
 import PopulationScenarioGovernance from "./PopulationScenarioGovernance";
 import PopulationEvidenceEntry from "./evidence/PopulationEvidenceEntry";
 import PublicPortalSharing from "./PublicPortalSharing";
-import PopulationSetupCard, { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
+import { type SetupStep, type SetupSummary } from "./PopulationSetupCard";
+import {
+  PopulationAlertBanner,
+  PopulationHomeHero,
+  PopulationSetupWizard,
+  PopulationViewNav,
+  isPopulationView,
+  withViewTransition,
+  type PopulationView,
+} from "./PopulationModes";
 import RapidAlertPanel from "./RapidAlertPanel";
 import ScenarioMessagesCard from "./ScenarioMessagesCard";
 import SmsPreview from "./SmsPreview";
@@ -652,6 +661,26 @@ export default function PopulationPage() {
   const [configurationOpen, setConfigurationOpen] = useState(false);
   // Mise en service : état « prêt » unique calculé par le serveur.
   const [setup, setSetup] = useState<SetupSummary | null>(null);
+  // Vues de la page (déc. 2026) : Accueil, Préparer, Historique et preuves.
+  // La vue est gardée dans l'adresse (?vue=) pour les liens et le retour.
+  const searchParams = useSearchParams();
+  const [view, setViewState] = useState<PopulationView>(() => {
+    const fromUrl = searchParams.get("vue");
+    return isPopulationView(fromUrl) ? fromUrl : "accueil";
+  });
+  // Événement dont la personne a déjà vu l'accueil (voir plus bas).
+  const [eventViewAck, setEventViewAck] = useState<string | null>(null);
+  const activeEventIdRef = useRef<string | null>(null);
+  const setView = (next: PopulationView) => {
+    withViewTransition(() => {
+      setViewState(next);
+      setEventViewAck(activeEventIdRef.current);
+    });
+    const url = new URL(window.location.href);
+    if (next === "accueil") url.searchParams.delete("vue");
+    else url.searchParams.set("vue", next);
+    window.history.replaceState(window.history.state, "", url);
+  };
   const [configurationSaving, setConfigurationSaving] = useState(false);
   const [configurationMessage, setConfigurationMessage] = useState<
     string | null
@@ -740,6 +769,14 @@ export default function PopulationPage() {
     useState<PopulationOperationalEvent | null>(null);
   const [lastClosedEvent, setLastClosedEvent] =
     useState<PopulationOperationalEvent | null>(null);
+  // Mode « Alerte en cours » : dès qu'un événement s'ouvre, la page revient
+  // à l'accueil, où se trouvent la fin d'alerte et la clôture.
+  const activeEventId = activeEvent?.id ?? null;
+  useEffect(() => {
+    activeEventIdRef.current = activeEventId;
+  }, [activeEventId]);
+  const currentView: PopulationView =
+    activeEventId && eventViewAck !== activeEventId ? "accueil" : view;
   const [eventLoading, setEventLoading] = useState(false);
   const [eventRefreshing, setEventRefreshing] = useState(false);
   const eventStateKnownRef = useRef(false);
@@ -1434,21 +1471,26 @@ export default function PopulationPage() {
         router.push(`/buildings/${buildingId}?onglet=documents&espace=documentation`);
         return;
       case "SCENARIO_REVIEW":
+        setView("preparer");
         if (step.scenarioId) setSelectedScenarioId(step.scenarioId);
         scrollToId("population-scenario-review");
         return;
       case "PROGRAM_SETTINGS":
+        setView("preparer");
         setConfigurationOpen(true);
         scrollToId("population-configuration");
         return;
       case "SHARE_REGISTRATION":
+        setView("preparer");
         setConfigurationOpen(true);
         scrollToId("population-registration-sharing");
         return;
       case "TEST_ALERT":
+        setView("accueil");
         void prepareInitialFromCockpit("TEST");
         return;
       case "MESSAGES":
+        setView("preparer");
         if (step.scenarioId) setMessagesScenarioId(step.scenarioId);
         scrollToId("population-messages");
         return;
@@ -2392,10 +2434,63 @@ export default function PopulationPage() {
           </Link>
         </nav>
 
-        {setup ? (
-          <PopulationSetupCard setup={setup} onAction={handleSetupAction} />
+        {activeEvent ? (
+          <PopulationAlertBanner
+            scenarioName={activeEvent.emergencyScenario?.nameFR ?? "Événement Population"}
+            startedAt={activeEvent.startedAt}
+            live={program?.deliveryMode === "LIVE"}
+            allClearSent={activeEvent.alerts.some(
+              (alert) =>
+                alert.type === "ALL_CLEAR" &&
+                ["ACTIVE", "ENDED"].includes(alert.status),
+            )}
+            onNextStep={() => {
+              const allClearSent = activeEvent.alerts.some(
+                (alert) =>
+                  alert.type === "ALL_CLEAR" &&
+                  ["ACTIVE", "ENDED"].includes(alert.status),
+              );
+              setView("accueil");
+              scrollToId(
+                allClearSent ? "population-event-cockpit" : "population-rapid-alert",
+              );
+            }}
+          />
         ) : null}
 
+        <PopulationViewNav
+          view={currentView}
+          onChange={setView}
+          setup={setup}
+          alertActive={Boolean(activeEvent)}
+        />
+
+        <Activity mode={currentView === "accueil" ? "visible" : "hidden"}>
+          {!activeEvent ? (
+            <PopulationHomeHero
+              setup={setup}
+              isActive={isActive}
+              deliveryMode={program?.deliveryMode ?? null}
+              canSend={canRapidSend}
+              activeSubscriberCount={null}
+              onAlert={() => scrollToId("population-rapid-alert")}
+              onPrepare={() => setView("preparer")}
+            />
+          ) : null}
+        </Activity>
+
+        <Activity mode={currentView === "preparer" ? "visible" : "hidden"}>
+          {setup ? (
+            <PopulationSetupWizard
+              setup={setup}
+              dualControl={status.governanceMode === "DUAL_CONTROL"}
+              onAction={handleSetupAction}
+            />
+          ) : null}
+        </Activity>
+
+        <Activity mode={currentView === "accueil" ? "visible" : "hidden"}>
+        <div id="population-rapid-alert" style={{ scrollMarginTop: 130 }} />
         {isActive && program ? (
           <RapidAlertPanel
             buildingId={buildingId}
@@ -2406,11 +2501,16 @@ export default function PopulationPage() {
               void loadActiveOperationalEvent(true);
               void refreshSetup();
             }}
-            onPrepareMessages={() => scrollToId("population-messages")}
+            onPrepareMessages={() => {
+              setView("preparer");
+              scrollToId("population-messages");
+            }}
             refreshKey={messagesVersion}
           />
         ) : null}
+        </Activity>
 
+        <Activity mode={currentView === "preparer" ? "visible" : "hidden"}>
         <ScenarioMessagesCard
           buildingId={buildingId}
           scenarioId={
@@ -2428,6 +2528,9 @@ export default function PopulationPage() {
           }}
         />
 
+        </Activity>
+
+        <Activity mode={currentView === "historique" ? "visible" : "hidden"}>
         {/* Bandeau de commandement */}
         <section
           className={styles.situation}
@@ -2579,6 +2682,10 @@ export default function PopulationPage() {
           />
         )}
 
+        </Activity>
+
+        <Activity mode={currentView === "accueil" ? "visible" : "hidden"}>
+        <div id="population-event-cockpit" style={{ scrollMarginTop: 130 }} />
         {isActive && (
           <EventCockpit
             event={activeEvent}
@@ -2619,6 +2726,9 @@ export default function PopulationPage() {
           </section>
         )}
 
+        </Activity>
+
+        <Activity mode={currentView === "preparer" ? "visible" : "hidden"}>
         {/* Scénarios RUE */}
         <section
           id="population-scenarios"
@@ -2911,6 +3021,9 @@ export default function PopulationPage() {
           </>
         )}
 
+        </Activity>
+
+        <Activity mode={currentView === "accueil" ? "visible" : "hidden"}>
         {/* Poste de commandement */}
         <section
           className={styles.commandGrid}
@@ -4358,6 +4471,9 @@ export default function PopulationPage() {
           </section>
         )}
 
+        </Activity>
+
+        <Activity mode={currentView === "preparer" ? "visible" : "hidden"}>
         {configurationOpen && (
           <section
             id="population-configuration"
@@ -4660,6 +4776,7 @@ export default function PopulationPage() {
             </div>
           </section>
         )}
+        </Activity>
 
       </div>
     </PortalLayout>

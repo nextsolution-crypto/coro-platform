@@ -1,0 +1,407 @@
+/* Sentinelle Population — vues Accueil / Préparer / Historique (déc. 2026).
+   Couleurs CORO : fond #F8F9FA, cartes #FFFFFF, rouge #C0392B / #A93226,
+   textes #2C3E50 / #5A6570. Requêtes de conteneur : chaque bloc s'adapte à
+   la largeur qu'il occupe, pas à celle de l'écran. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Navigation ---------- */
+.navWrap {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  margin: 0 0 18px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid #DEE2E6;
+  border-radius: 6px;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #2C3E50;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.tab:hover { background: #F1F3F5; }
+.tab:focus-visible { outline: 3px solid #1F5F8B; outline-offset: 2px; }
+.tab[data-selected="true"] { background: #2C3E50; color: #FFFFFF; }
+.tabBadge {
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #C0392B;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+.tabBadgeAlert {
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #C0392B;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.55; } }
+
+/* ---------- Accueil ---------- */
+.hero {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 18px;
+  padding: 26px 28px;
+  background: #FFFFFF;
+  border: 1px solid #DEE2E6;
+  border-radius: 6px;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.heroText {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.heroState {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1E6B3A;
+}
+.hero[data-tone="test"] .heroState { color: #1F5F8B; }
+.hero[data-tone="todo"] .heroState { color: #8A5300; }
+.heroDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.heroTitle {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #2C3E50;
+}
+.heroDetail {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #5A6570;
+  max-width: 62ch;
+}
+.heroMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2C3E50;
+}
+.heroNotice {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #FFF4E0;
+  color: #7A4A00;
+  font-size: 14px;
+}
+.alertButton,
+.prepareButton {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: 24px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+.alertButton {
+  background: #C0392B;
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px -12px rgba(192, 57, 43, 0.65);
+}
+.alertButton:hover:not(:disabled) { background: #A93226; transform: translateY(-1px); }
+.alertButton:disabled { background: #E9ECEF; color: #6C757D; box-shadow: none; cursor: not-allowed; }
+.prepareButton { background: #2C3E50; color: #FFFFFF; }
+.prepareButton:hover { background: #1F2D3A; }
+.alertButton:focus-visible,
+.prepareButton:focus-visible { outline: 3px solid #1F5F8B; outline-offset: 3px; }
+.alertButtonLabel {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.alertButtonSub { font-size: 13px; opacity: 0.92; }
+
+@container (max-width: 560px) {
+  .heroTitle { font-size: 24px; }
+  .alertButton, .prepareButton { min-height: 104px; }
+}
+
+/* ---------- Alerte en cours ---------- */
+.alertBanner {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border-radius: 6px;
+  background: #A93226;
+  color: #FFFFFF;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.alertBanner[data-done="true"] { background: #1E6B3A; }
+.alertBannerText {
+  flex: 999 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.alertBannerKicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.alertBannerTitle { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.alertBannerMeta { margin: 0; font-size: 15px; opacity: 0.92; }
+.alertBannerNext {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.alertBannerNextLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.alertBannerNextText { margin: 0; font-size: 15px; line-height: 1.45; }
+.alertBannerButton {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px;
+  background: #FFFFFF;
+  color: #2C3E50;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.alertBannerButton:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+
+/* ---------- Préparer ---------- */
+.wizard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+.wizardSteps {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  background: #FFFFFF;
+  border: 1px solid #DEE2E6;
+  border-radius: 6px;
+}
+.wizardKicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6C757D;
+}
+.progress {
+  height: 6px;
+  border-radius: 3px;
+  background: #E9ECEF;
+  overflow: hidden;
+}
+.progress > span {
+  display: block;
+  height: 100%;
+  background: #1E8449;
+  transition: width 0.4s ease;
+}
+.stepList {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stepButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #2C3E50;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.stepButton:hover { background: #F1F3F5; }
+.stepButton:focus-visible { outline: 3px solid #1F5F8B; outline-offset: 1px; }
+.stepButton[data-active="true"] { background: #FDEDEC; font-weight: 700; }
+.stepMark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid #ADB5BD;
+  color: #5A6570;
+  font-size: 13px;
+  font-weight: 800;
+  box-sizing: border-box;
+}
+.stepButton[data-status="DONE"] .stepMark { border: 0; color: #1E8449; }
+.stepButton[data-status="TODO"][data-active="true"] .stepMark { border: 0; background: #C0392B; color: #FFFFFF; }
+.stepButton[data-status="BLOCKED"] { color: #6C757D; }
+.stepLabel { min-width: 0; }
+.stepOptional { font-weight: 400; color: #6C757D; font-size: 13px; }
+.dualNotice {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #F8F9FA;
+  color: #5A6570;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.stepPanel {
+  flex: 999 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: #FFFFFF;
+  border: 1px solid #DEE2E6;
+  border-radius: 6px;
+}
+.stepPanelKicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #C0392B;
+}
+.stepPanelTitle { margin: 0; font-size: 26px; font-weight: 800; color: #2C3E50; }
+.stepPanelWhy { margin: 0; font-size: 16px; line-height: 1.55; color: #5A6570; max-width: 70ch; }
+.todoBox {
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: #FFF8E6;
+  border: 1px solid #F3D58A;
+}
+.todoTitle { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: #7A4A00; }
+.todoList { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: #5C3D00; }
+.stepPanelActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.primaryButton,
+.ghostButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.primaryButton { border: 0; background: #C0392B; color: #FFFFFF; }
+.primaryButton:hover:not(:disabled) { background: #A93226; }
+.primaryButton:disabled { background: #E9ECEF; color: #6C757D; cursor: not-allowed; }
+.ghostButton { border: 1px solid #CED4DA; background: #FFFFFF; color: #2C3E50; }
+.ghostButton:hover { background: #F8F9FA; }
+.primaryButton:focus-visible,
+.ghostButton:focus-visible { outline: 3px solid #1F5F8B; outline-offset: 2px; }
+
+/* Apparition douce des blocs (CSS @starting-style). */
+@starting-style {
+  .hero { opacity: 0; transform: translateY(6px); }
+  .alertBanner { opacity: 0; transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabBadgeAlert { animation: none; }
+  .hero, .alertBanner { transition: none; }
+}
