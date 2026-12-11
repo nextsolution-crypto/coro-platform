@@ -84,7 +84,7 @@ const KIOSK_SELECT = {
   },
 } as const;
 
-type KioskStatusMessage = {
+export type KioskStatusMessage = {
   kind: 'ALERT' | 'OK';
   type: string;
   titleFr: string;
@@ -308,7 +308,8 @@ export class KioskOfflineWatchService {
       .catch(() => undefined);
   }
 
-  private async notify(kiosk: any, message: KioskStatusMessage) {
+  /** Avise les responsables du bâtiment (aussi utilisé par la surveillance du boîtier d'alarme). */
+  async notify(kiosk: any, message: KioskStatusMessage) {
     // Équipe de sécurité du bâtiment, gestionnaire du portefeuille et, si le
     // bâtiment est rattaché à une fiche client, son responsable corporatif.
     const securityTeam = await this.prisma.clientUser.findMany({
