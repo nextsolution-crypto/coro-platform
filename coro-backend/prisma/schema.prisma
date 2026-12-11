@@ -2203,6 +2203,14 @@ model CommercialInvoice {
   lockVersion        Int                        @default(0)
   idempotencyKey     String                     @unique
   lifecycleReason    String?
+  /// Origine : SUBSCRIPTION (période d'abonnement), SMS_USAGE, MANUAL.
+  kind               String?                    @db.VarChar(30)
+  /// Émetteur (CORO Inc.) et client figés à l'émission : le PDF est toujours rendu à l'identique.
+  issuerSnapshot     Json?
+  billToSnapshot     Json?
+  /// Avis « nouvelle facture » envoyé à l'organisation.
+  deliveredAt        DateTime?
+  deliveryRecipients Json?
   createdByUserId    String
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
@@ -2217,6 +2225,13 @@ model CommercialInvoice {
   @@unique([id, organizationId])
   @@index([organizationId, status, dueDate])
   @@index([subscriptionId, periodStart, periodEnd])
+}
+
+/// Compteur des numéros de facture par année (CORO-AAAA-NNNN, sans trou).
+model CommercialInvoiceNumberCounter {
+  year       Int      @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
 }
 
 model CommercialInvoiceLine {
@@ -11551,6 +11566,13 @@ model PlatformControlCenterSetting {
   smsMarkupPercent      Int      @default(15)
   /// Utilisateur (fondateur) au nom duquel les brouillons sont créés.
   smsBillingActorUserId String?
+  /// Facturation automatique des abonnements : brouillon à chaque période, approuvé par le fondateur.
+  subscriptionBillingEnabled     Boolean   @default(false)
+  /// Date d'activation : les périodes commencées avant ne sont pas facturées d'office (sauf la période en cours).
+  subscriptionBillingEnabledAt   DateTime?
+  subscriptionBillingActorUserId String?
+  /// Modalités de paiement imprimées sur les factures (virement, dépôt direct…).
+  invoicePaymentInstructions     String?
   updatedByUserId    String?
   updatedAt          DateTime @updatedAt
 }

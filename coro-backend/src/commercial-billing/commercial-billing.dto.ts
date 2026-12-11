@@ -42,6 +42,8 @@ export class CreateInvoiceDto {
   @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => InvoiceLineDto)
   lines!: InvoiceLineDto[];
+  /** Origine de la facture (SUBSCRIPTION, SMS_USAGE, MANUAL). */
+  @IsOptional() @IsString() @MaxLength(30) kind?: string;
   /** Déduire les crédits de recommandation approuvés (par défaut : oui). */
   @IsOptional() @IsBoolean() applyReferralCredits?: boolean;
 }
@@ -52,7 +54,8 @@ export class BillingTransitionDto {
 }
 
 export class IssueInvoiceDto extends BillingTransitionDto {
-  @IsString() @IsNotEmpty() @MaxLength(100) invoiceNumber!: string;
+  /** Facultatif : numéro attribué d'office (CORO-AAAA-NNNN) s'il est absent. */
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) invoiceNumber?: string;
 }
 
 export class RecordPaymentDto {
@@ -74,4 +77,14 @@ export class ApproveCreditNoteDto extends BillingTransitionDto {
 
 export class IssueCreditNoteDto extends BillingTransitionDto {
   @IsString() @IsNotEmpty() @MaxLength(100) creditNoteNumber!: string;
+}
+
+export class BillingSettingsDto {
+  @IsBoolean() subscriptionBillingEnabled!: boolean;
+  @IsOptional() @IsString() @MaxLength(1000) invoicePaymentInstructions?: string;
+  @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+}
+
+export class QuebecTaxDto {
+  @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }

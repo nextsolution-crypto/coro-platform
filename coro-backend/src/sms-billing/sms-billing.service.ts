@@ -335,6 +335,7 @@ export class SmsBillingService implements OnModuleInit, OnModuleDestroy {
         periodStart: startDate,
         periodEnd: isoDate(new Date(Date.UTC(year, month, 0))),
         idempotencyKey: `sms-usage:${base.organizationId}:${base.period}`,
+        kind: 'SMS_USAGE',
         reason: `Refacturation automatique des SMS de ${monthLabel}.`,
         lines: await this.buildingLines(events, monthLabel, settings),
       },

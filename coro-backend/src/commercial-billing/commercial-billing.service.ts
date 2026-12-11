@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { CommercialInvoiceStatus, Prisma } from '@prisma/client';
 import { AdminAuditService } from '../admin-audit/admin-audit.service';
+import { billToSnapshotFrom, issuerSnapshotFrom } from './invoice-document';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ApproveCreditNoteDto,
@@ -122,8 +123,18 @@ export class CommercialBillingService {
       if (!subscription) throw new BadRequestException('BILLABLE_SUBSCRIPTION_REQUIRED');
       if (!tax) throw new BadRequestException('APPROVED_TAX_CONFIGURATION_REQUIRED');
       const subscriptionSourceLines = new Set(subscription.items.map((item) => item.contractSnapshotLineId));
-      if (dto.lines.some((line) => line.sourceSnapshotLineId && !subscriptionSourceLines.has(line.sourceSnapshotLineId)))
-        throw new BadRequestException('INVOICE_LINE_SOURCE_OUT_OF_SUBSCRIPTION');
+      const outside = dto.lines.filter((line) => line.sourceSnapshotLineId && !subscriptionSourceLines.has(line.sourceSnapshotLineId));
+      if (outside.length) {
+        // Lignes du contrat signé sans fonction rattachée (frais uniques,
+        // exclusivité, composante sur mesure) : permises si elles viennent
+        // de la même révision de contrat que l'abonnement.
+        const contractLines = await tx.contractPriceSnapshotLine.findMany({
+          where: { contractRevisionId: subscription.contractRevisionId, id: { in: outside.map((line) => line.sourceSnapshotLineId!) } },
+          select: { id: true },
+        });
+        if (contractLines.length !== new Set(outside.map((line) => line.sourceSnapshotLineId)).size)
+          throw new BadRequestException('INVOICE_LINE_SOURCE_OUT_OF_SUBSCRIPTION');
+      }
       const seen = new Set(dto.lines.map((line) => line.displayOrder));
       if (seen.size !== dto.lines.length) throw new BadRequestException('INVOICE_LINE_ORDER_DUPLICATE');
       const lines = dto.lines.map((line) => {
@@ -175,6 +186,7 @@ export class CommercialBillingService {
         periodStart: start, periodEnd: end, currency: 'CAD', subtotalMinor: subtotal,
         federalTaxMinor: federal, provincialTaxMinor: provincial, totalMinor: subtotal + federal + provincial,
         idempotencyKey: dto.idempotencyKey, lifecycleReason: reason, createdByUserId: actor.userId,
+        kind: dto.kind ?? 'MANUAL',
         lines: { create: lines.map((line) => ({ description: line.description, sourceSnapshotLineId: line.sourceSnapshotLineId, quantity: line.quantity, unitAmountMinor: line.unitAmountMinor, subtotalMinor: line.subtotalMinor, adjustmentMinor: line.adjustmentMinor, taxable: line.taxable, displayOrder: line.displayOrder })) },
       }, include: invoiceInclude });
       if (appliedCreditIds.length) {
@@ -200,14 +212,20 @@ export class CommercialBillingService {
       const before = await tx.commercialInvoice.findFirst({ where: { id, organizationId } });
       if (!before) throw new NotFoundException('Facture introuvable.');
       if (!rule.from.includes(before.status)) throw new BadRequestException('INVOICE_TRANSITION_INVALID');
-      const number = action === 'issue' ? (dto as IssueInvoiceDto).invoiceNumber : undefined;
-      if (action === 'issue' && !number) throw new BadRequestException('INVOICE_NUMBER_REQUIRED');
       const now = new Date();
+      let number: string | undefined;
+      let snapshots: { issuerSnapshot: Prisma.InputJsonValue; billToSnapshot: Prisma.InputJsonValue; dueDate: Date } | undefined;
+      if (action === 'issue') {
+        snapshots = await this.issueSnapshots(tx, organizationId, before.subscriptionId, now);
+        number = (dto as IssueInvoiceDto).invoiceNumber?.trim() || (await this.nextInvoiceNumber(tx, now));
+      }
       const result = await tx.commercialInvoice.updateMany({ where: { id, organizationId, status: before.status, lockVersion: dto.lockVersion }, data: {
         status: rule.to, number, lifecycleReason: reason, lockVersion: { increment: 1 },
         approvedAt: action === 'approve' ? now : undefined,
         issuedAt: action === 'issue' ? now : undefined,
-        dueDate: action === 'issue' ? new Date(now.getTime() + 30 * 86400000) : undefined,
+        dueDate: snapshots?.dueDate,
+        issuerSnapshot: snapshots?.issuerSnapshot,
+        billToSnapshot: snapshots?.billToSnapshot,
         pastDueAt: action === 'past-due' ? now : undefined,
         cancelledAt: action === 'cancel' ? now : undefined,
       } });
@@ -283,6 +301,51 @@ export class CommercialBillingService {
       await this.audit.record(tx, { actorUserId: actor.userId, action: `COMMERCIAL_CREDIT_NOTE_${after.status}`, targetType: 'CommercialCreditNote', targetId: id, targetLabel: after.number, organizationId, reason, beforeData: this.json({ status: before.status }), afterData: this.json({ status: after.status }) });
       return this.serialize(after);
     });
+  }
+
+  /**
+   * Instantanés figés à l'émission : émetteur (CORO, version vérifiée la plus
+   * récente + modalités de paiement), client facturé, échéance selon le
+   * délai de paiement du contrat.
+   */
+  private async issueSnapshots(tx: Prisma.TransactionClient, organizationId: string, subscriptionId: string, now: Date) {
+    const [issuer, organization, subscription, settings] = await Promise.all([
+      tx.commercialLegalIssuer.findUnique({
+        where: { code: 'CORO' },
+        include: { versions: { where: { status: 'VERIFIED' }, orderBy: { versionNumber: 'desc' }, take: 1 } },
+      }),
+      tx.organization.findUnique({
+        where: { id: organizationId },
+        select: { name: true, companyName: true, companyAddress: true, companyEmail: true, companyPhone: true },
+      }),
+      tx.commercialSubscription.findFirst({ where: { id: subscriptionId, organizationId }, select: { paymentTermsDays: true } }),
+      tx.platformControlCenterSetting.findUnique({ where: { id: 'platform' }, select: { invoicePaymentInstructions: true } }),
+    ]);
+    const version = issuer?.versions[0];
+    if (!version) throw new BadRequestException('LEGAL_ISSUER_REQUIRED');
+    if (!organization) throw new NotFoundException('Organisation introuvable.');
+    const termsDays = subscription?.paymentTermsDays ?? 30;
+    return {
+      issuerSnapshot: this.json({ ...issuerSnapshotFrom(version), paymentInstructions: settings?.invoicePaymentInstructions?.trim() || null }),
+      billToSnapshot: this.json(billToSnapshotFrom(organization)),
+      dueDate: new Date(now.getTime() + termsDays * 86_400_000),
+    };
+  }
+
+  /** Numéro suivant CORO-AAAA-NNNN (compteur annuel, numéros déjà pris sautés). */
+  private async nextInvoiceNumber(tx: Prisma.TransactionClient, now: Date) {
+    const year = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric' }).format(now));
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`commercial-invoice-number:${year}`}, 0))`;
+    const counter = await tx.commercialInvoiceNumberCounter.upsert({ where: { year }, create: { year, lastNumber: 0 }, update: {} });
+    let next = counter.lastNumber;
+    let candidate = '';
+    for (let i = 0; i < 1000; i++) {
+      next += 1;
+      candidate = `CORO-${year}-${String(next).padStart(4, '0')}`;
+      if (!(await tx.commercialInvoice.findUnique({ where: { number: candidate }, select: { id: true } }))) break;
+    }
+    await tx.commercialInvoiceNumberCounter.update({ where: { year }, data: { lastNumber: next } });
+    return candidate;
   }
 
   private tax(subtotal: bigint, ratePartsPerMillion: number) {

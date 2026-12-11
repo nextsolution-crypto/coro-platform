@@ -21,8 +21,10 @@ const { ROUTE_REGISTRY } = require('../../design-system/routes/route-registry.ts
 // (session en cookie httpOnly, sessionMarker()).
 // Revue 28 nov. 2026 : libellé « Modèle Module 1 » renommé « Modèle d’introduction »
 // (l’introduction n’est plus le module 1 dans l’ordre opérationnel CORO).
-const LEGACY_PAGE_SHA256 = '1888fe0ae7ebdbd919e11c77b4b37aa81ff2d6940cfadd995bbe03e740e7599a';
-const LEGACY_HEX_COUNT = 18;
+// Revue 11 déc. 2026 : entrée « Facturation » (factures CORO déposées à
+// l’organisation, administrateurs seulement).
+const LEGACY_PAGE_SHA256 = '1824f48ad7645acc419d81bd95dbd716b1b2f2a97cac3f78f7f366058337c069';
+const LEGACY_HEX_COUNT = 19;
 
 function withoutGlassBlocks(src) {
   const kept = []; let skipping = false;
@@ -76,7 +78,7 @@ test('vue Glass : composants du Design System uniquement (kit, classes cg-*), ac
 
 test('vue Glass : chaque destination Legacy a une teinte (aucune route oubliée)', () => {
   const legacyPaths = [...page.matchAll(/path: '(\/settings\/[a-z0-9-]+)'/g)].map((m) => m[1]);
-  assert.equal(legacyPaths.length, 8);
+  assert.equal(legacyPaths.length, 9);
   for (const p of legacyPaths) assert.ok(view.includes(`'${p}':`), 'teinte manquante pour ' + p);
 });
 

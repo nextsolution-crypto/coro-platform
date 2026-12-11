@@ -18,6 +18,7 @@ import {
   Clock,
   MessageSquare,
   ChevronRight,
+  Receipt,
 } from 'lucide-react';
 
 
@@ -114,6 +115,13 @@ export default function SettingsPage() {
                 desc: 'Catalogue, apparence, durée et ordre des activités',
                 path: '/settings/activity-types',
                 color: '#7D3C98',
+              },
+              {
+                icon: <Receipt size={20} />,
+                label: 'Facturation',
+                desc: 'Factures CORO, soldes et PDF à télécharger',
+                path: '/settings/billing',
+                color: '#2C3E50',
               },
             ],
           },

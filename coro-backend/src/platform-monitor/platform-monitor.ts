@@ -152,6 +152,11 @@ export const PLATFORM_JOBS: PlatformJobDefinition[] = [
     expectedEveryMinutes: 26 * 60,
   },
   {
+    key: 'commercial.subscription-billing',
+    label: 'Facturation des abonnements et factures en retard (chaque jour)',
+    expectedEveryMinutes: 26 * 60,
+  },
+  {
     key: 'sms.billing-monthly',
     label: 'Refacturation des SMS (1er du mois)',
     expectedEveryMinutes: 32 * 24 * 60,
