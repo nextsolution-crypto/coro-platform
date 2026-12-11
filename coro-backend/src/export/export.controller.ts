@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Request, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, Post, Request, Res, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import type { Response } from 'express';
 import { OrganizationStatusGuard } from '../auth/organization-status.guard';
@@ -38,6 +38,17 @@ export class ExportController {
     }
     const result = await this.documentPdfExports.request(projectId, options as ExportOptions & { idempotencyKey: string }, req.user);
     return res.status(result.status === 'AVAILABLE' ? 201 : 202).json(result);
+  }
+
+  /** Plan du PDF (numéros et titres), pour placer les sections personnalisées. */
+  @Get('outline')
+  async outline(@Param('projectId') projectId: string, @Request() req: any) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, ...projectReadWhere(req.user) },
+      select: { id: true },
+    });
+    if (!project) throw new NotFoundException('Projet introuvable');
+    return this.exportService.outline(projectId, req.user.organizationId);
   }
 
   @Get('requests/:exportId')

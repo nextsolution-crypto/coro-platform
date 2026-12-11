@@ -1,8 +1,9 @@
-import { Controller, Post, Get, Put, Body, Param, UseGuards, Request, Headers } from '@nestjs/common';
+import { Controller, Post, Get, Put, Delete, Body, Param, Query, UseGuards, Request, Headers } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { GeneratorService } from './generator.service';
 import { OrganizationStatusGuard } from '../auth/organization-status.guard';
 import { ValidationService } from './validation.service';
+import { CustomSectionsService } from './custom-sections.service';
 
 @Controller('generator')
 @UseGuards(AuthGuard('jwt'), OrganizationStatusGuard)
@@ -10,6 +11,7 @@ export class GeneratorController {
   constructor(
     private generatorService: GeneratorService,
     private validationService: ValidationService,
+    private customSections: CustomSectionsService,
   ) {}
 
   @Post('generate/:projectId')
@@ -64,6 +66,68 @@ export class GeneratorController {
       body.expectedLockVersion,
       req.user,
     );
+  }
+
+  // ── Sections personnalisées (insérées n'importe où, FR/EN, dans le PDF) ──
+  // Routes précises déclarées avant les routes à paramètre.
+  @Get('custom-section-templates')
+  listCustomSectionTemplates(@Query('documentType') documentType: string | undefined, @Request() req: any) {
+    return this.customSections.listTemplates(req.user, documentType);
+  }
+
+  @Post('custom-section-templates')
+  saveCustomSectionTemplate(@Body() body: any, @Request() req: any) {
+    return this.customSections.saveTemplate(body ?? {}, req.user);
+  }
+
+  @Delete('custom-section-templates/:templateId')
+  removeCustomSectionTemplate(@Param('templateId') templateId: string, @Request() req: any) {
+    return this.customSections.removeTemplate(templateId, req.user);
+  }
+
+  @Get('custom-sections/sources/:projectId')
+  customSectionSources(@Param('projectId') projectId: string, @Request() req: any) {
+    return this.customSections.copySources(projectId, req.user);
+  }
+
+  @Post('custom-sections/translate/:projectId')
+  translateCustomSection(@Param('projectId') projectId: string, @Body() body: any, @Request() req: any) {
+    return this.customSections.translate(projectId, body ?? {}, req.user);
+  }
+
+  @Post('document/:documentId/custom-sections')
+  createCustomSection(@Param('documentId') documentId: string, @Body() body: any, @Request() req: any) {
+    return this.customSections.create(documentId, body ?? {}, req.user);
+  }
+
+  @Put('document/:documentId/custom-sections/:sectionId/position')
+  moveCustomSection(
+    @Param('documentId') documentId: string,
+    @Param('sectionId') sectionId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
+    return this.customSections.move(documentId, sectionId, body ?? {}, req.user);
+  }
+
+  @Put('document/:documentId/custom-sections/:sectionId')
+  updateCustomSection(
+    @Param('documentId') documentId: string,
+    @Param('sectionId') sectionId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
+    return this.customSections.update(documentId, sectionId, body ?? {}, req.user);
+  }
+
+  @Delete('document/:documentId/custom-sections/:sectionId')
+  removeCustomSection(
+    @Param('documentId') documentId: string,
+    @Param('sectionId') sectionId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
+    return this.customSections.remove(documentId, sectionId, body ?? {}, req.user);
   }
 
   @Get('validate/:projectId')

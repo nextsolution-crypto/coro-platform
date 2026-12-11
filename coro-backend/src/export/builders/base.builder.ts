@@ -41,6 +41,11 @@ type StoredStepOverride = string | LocalizedStepOverride;
 export abstract class BaseDocumentBuilder {
   protected sequentialNumber = 0;
 
+  /** Numéro du dernier module ouvert dans le PDF (sections personnalisées). */
+  get currentSequentialNumber() {
+    return this.sequentialNumber;
+  }
+
   /** Sections du module 8 applicables au bâtiment, selon le document généré. */
   protected module8Applicability(excluded: string[] = []): (id: string) => boolean {
     const generated = this.modules.find((m: any) => m.moduleNumber === 8);
