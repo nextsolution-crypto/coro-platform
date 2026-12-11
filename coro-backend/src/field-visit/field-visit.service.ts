@@ -27,13 +27,35 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const MODEL = 'claude-sonnet-4-6';
 const CATEGORY_KEYS = new Set<string>(FIELD_VISIT_CATEGORIES.map((c) => c.key));
 const SLOT_KEYS = new Set<string>(PMU_PHOTO_SLOTS.map((s) => s.key));
+/** Plans qui ont une section photos (section 7) : PMU et PSI. */
+export const PHOTO_PLAN_TYPES = ['PMU', 'PSI'];
+/** Validation d'office : seulement une photo très sûre, placée dans un emplacement connu, sans personne ni document. */
+export const AUTO_VALIDATE_MIN_CONFIDENCE = 0.85;
+
+export function autoValidatable(result: {
+  slotKey: string | null;
+  confidence: number;
+  containsPeople: boolean;
+  containsDocument: boolean;
+}) {
+  return !!result.slotKey && result.confidence >= AUTO_VALIDATE_MIN_CONFIDENCE && !result.containsPeople && !result.containsDocument;
+}
 
 export interface FieldVisitUploadInput {
+  /** Placer d'office la photo si CORO AI est très sûr (emplacement libre seulement). */
+  autoValidate?: boolean;
   fileBase64?: string;
   fileName?: string;
   capturedAt?: string;
   width?: number;
   height?: number;
+}
+
+export interface FieldVisitReuseInput {
+  title?: string;
+  slotKey?: string | null;
+  newSlot?: boolean;
+  replaceExisting?: boolean;
 }
 
 export interface FieldVisitValidateInput {
@@ -90,6 +112,7 @@ export class FieldVisitService {
         organizationId: true,
         name: true,
         documentType: true,
+        buildingId: true,
       },
     });
     if (!project) throw new NotFoundException('Projet introuvable');
@@ -99,7 +122,7 @@ export class FieldVisitService {
   private async writableProject(projectId: string, actor: AdviserActor) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, ...projectAccessWhere(actor) },
-      select: { id: true, organizationId: true },
+      select: { id: true, organizationId: true, buildingId: true, documentType: true },
     });
     if (!project)
       throw new NotFoundException('Projet introuvable ou non modifiable.');
@@ -113,7 +136,7 @@ export class FieldVisitService {
 
   async list(projectId: string, actor: AdviserActor) {
     const project = await this.readableProject(projectId, actor);
-    const [photos, module7] = await Promise.all([
+    const [photos, module7, buildingPhotos] = await Promise.all([
       this.prisma.fieldVisitPhoto.findMany({
         where: {
           projectId,
@@ -127,6 +150,7 @@ export class FieldVisitService {
         where: { projectId },
         select: { photosData: true },
       }),
+      this.buildingPhotos(project, actor),
     ]);
     const pmu = (module7?.photosData ?? {}) as Record<
       string,
@@ -141,7 +165,39 @@ export class FieldVisitService {
         filled: Boolean(pmu[s.key]?.base64),
       })),
       photos: photos.map((p) => this.view(p)),
+      buildingPhotos,
+      hasPhotoSlots: PHOTO_PLAN_TYPES.includes(project.documentType),
     };
+  }
+
+  /**
+   * Photos validées lors des visites précédentes du même bâtiment (autres
+   * projets que l'utilisateur peut lire), pour les réutiliser cette année.
+   */
+  private async buildingPhotos(
+    project: { id: string; organizationId: string; buildingId: string | null },
+    actor: AdviserActor,
+  ) {
+    if (!project.buildingId) return [];
+    const rows = await this.prisma.fieldVisitPhoto.findMany({
+      where: {
+        organizationId: project.organizationId,
+        buildingId: project.buildingId,
+        projectId: { not: project.id },
+        status: 'VALIDATED',
+      },
+      orderBy: { validatedAt: 'desc' },
+      take: 200,
+    });
+    if (!rows.length) return [];
+    const readable = await this.prisma.project.findMany({
+      where: { id: { in: Array.from(new Set(rows.map((r) => r.projectId))) }, ...projectReadWhere(actor) },
+      select: { id: true, name: true },
+    });
+    const names = new Map(readable.map((p) => [p.id, p.name]));
+    return rows
+      .filter((r) => names.has(r.projectId))
+      .map((r) => ({ ...this.view(r), projectName: names.get(r.projectId) ?? '' }));
   }
 
   async upload(
@@ -179,10 +235,12 @@ export class FieldVisitService {
         capturedAt:
           capturedAt && !isNaN(capturedAt.getTime()) ? capturedAt : null,
         uploadedById: actor.userId,
+        buildingId: project.buildingId,
+        autoValidate: input.autoValidate === true,
       },
     });
     // Analyse en arrière-plan : la prise de vue n'attend jamais l'IA.
-    void this.analyze(row.id, bytes).catch(() => undefined);
+    void this.analyze(row.id, bytes, input.autoValidate === true ? actor : undefined).catch(() => undefined);
     return this.view(row);
   }
 
@@ -199,7 +257,7 @@ export class FieldVisitService {
       where: { id: row.id },
       data: { status: 'PENDING', aiError: null },
     });
-    await this.analyze(row.id, bytes);
+    await this.analyze(row.id, bytes, row.autoValidate ? actor : undefined);
     return this.view(
       await this.prisma.fieldVisitPhoto.findUniqueOrThrow({
         where: { id: row.id },
@@ -208,7 +266,7 @@ export class FieldVisitService {
   }
 
   /** Demande à l'IA titre, catégorie et emplacement ; l'humain valide toujours ensuite. */
-  private async analyze(photoId: string, bytes: Buffer) {
+  private async analyze(photoId: string, bytes: Buffer, autoActor?: AdviserActor) {
     const row = await this.prisma.fieldVisitPhoto.findUnique({
       where: { id: photoId },
     });
@@ -271,6 +329,10 @@ export class FieldVisitService {
           aiError: null,
         },
       });
+      if (autoActor && row.autoValidate && autoValidatable(result))
+        await this.autoValidate(row.projectId, photoId, autoActor, result).catch((error: unknown) =>
+          this.logger.log(`Photo ${photoId} laissée à valider : ${error instanceof Error ? error.message.slice(0, 120) : 'refus'}`),
+        );
     } catch (error) {
       const code = error instanceof Error ? error.message : 'AI_ERROR';
       const message =
@@ -296,11 +358,86 @@ export class FieldVisitService {
     }
   }
 
+  /**
+   * Validation d'office d'une photo sûre : même chemin que la validation
+   * manuelle, sans jamais remplacer une photo déjà en place. En cas de refus
+   * (emplacement occupé, plan verrouillé), la photo reste « à classer ».
+   */
+  private async autoValidate(
+    projectId: string,
+    photoId: string,
+    actor: AdviserActor,
+    result: { title: string; category: string; slotKey: string | null },
+  ) {
+    await this.validate(projectId, photoId, actor, {
+      title: result.title,
+      category: result.category,
+      slotKey: result.slotKey,
+      replaceExisting: false,
+    });
+    await this.prisma.fieldVisitPhoto.update({ where: { id: photoId }, data: { autoValidatedAt: new Date() } });
+  }
+
+  /** Reprend une photo d'une visite précédente du bâtiment dans la section photos de ce plan. */
+  async reuse(projectId: string, photoId: string, actor: AdviserActor, input: FieldVisitReuseInput) {
+    const project = await this.writableProject(projectId, actor);
+    if (!PHOTO_PLAN_TYPES.includes(project.documentType))
+      throw new BadRequestException('Les emplacements photo existent seulement dans un PMU ou un PSI.');
+    if (!project.buildingId) throw new BadRequestException('Projet sans bâtiment.');
+    const source = await this.prisma.fieldVisitPhoto.findFirst({
+      where: { id: photoId, organizationId: project.organizationId, buildingId: project.buildingId, status: 'VALIDATED' },
+    });
+    if (!source) throw new NotFoundException('Photo du bâtiment introuvable.');
+    const readable = await this.prisma.project.findFirst({ where: { id: source.projectId, ...projectReadWhere(actor) }, select: { id: true } });
+    if (!readable) throw new NotFoundException('Photo du bâtiment introuvable.');
+    const title = (input.title ?? source.title ?? '').trim().slice(0, 120);
+    if (title.length < 2) throw new BadRequestException('Titre requis.');
+    const slotKey = input.slotKey ? String(input.slotKey) : null;
+    if (slotKey && !SLOT_KEYS.has(slotKey)) throw new BadRequestException('Emplacement du plan invalide.');
+    if (!slotKey && !input.newSlot) throw new BadRequestException('Choisissez un emplacement.');
+    const pmuKey = slotKey ?? `visite_${source.id.slice(0, 8)}`;
+    const bytes = await this.storage.downloadPrivate(source.storageKey);
+    await this.placeInPlan(projectId, actor, pmuKey, {
+      base64: bytes.toString('base64'),
+      fileName: source.fileName ?? `${pmuKey}.jpg`,
+      label: slotKey ? PMU_PHOTO_SLOTS.find((x) => x.key === slotKey)!.label : title,
+    }, input.replaceExisting === true);
+    return { ok: true, slotKey: pmuKey };
+  }
+
+  /** Écrit une photo dans la section photos (section 7) du plan, sous verrou du plan modifiable. */
+  private async placeInPlan(
+    projectId: string,
+    actor: AdviserActor,
+    key: string,
+    photo: { base64: string; fileName: string; label: string },
+    replaceExisting: boolean,
+  ) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockEditableProject(tx, projectId, actor);
+      const existing = await tx.module7Data.findUnique({ where: { projectId } });
+      const photosData = { ...((existing?.photosData ?? {}) as Record<string, { base64?: string; fileName?: string; label?: string }>) };
+      if (photosData[key]?.base64 && !replaceExisting)
+        throw new ConflictException('Cet emplacement du plan a déjà une photo : confirmez le remplacement.');
+      photosData[key] = photo;
+      if (existing) await tx.module7Data.update({ where: { projectId }, data: { photosData: photosData as never } });
+      else await tx.module7Data.create({ data: { projectId, quartsData: {}, photosData: photosData as never, extraData: {} } });
+    });
+  }
+
   async file(projectId: string, photoId: string, actor: AdviserActor) {
     const project = await this.readableProject(projectId, actor);
-    const row = await this.prisma.fieldVisitPhoto.findFirst({
+    let row = await this.prisma.fieldVisitPhoto.findFirst({
       where: { id: photoId, projectId, organizationId: project.organizationId },
     });
+    // Photo d'une visite précédente du même bâtiment, sur un projet lisible.
+    if (!row && project.buildingId) {
+      const other = await this.prisma.fieldVisitPhoto.findFirst({
+        where: { id: photoId, organizationId: project.organizationId, buildingId: project.buildingId, status: 'VALIDATED' },
+      });
+      if (other && (await this.prisma.project.findFirst({ where: { id: other.projectId, ...projectReadWhere(actor) }, select: { id: true } })))
+        row = other;
+    }
     if (!row) throw new NotFoundException('Photo introuvable.');
     const bytes = await this.storage.downloadPrivate(row.storageKey);
     return { bytes, mimeType: row.mimeType };
@@ -330,16 +467,8 @@ export class FieldVisitService {
       throw new BadRequestException('Emplacement du PMU invalide.');
     const note = (input.note ?? '').trim().slice(0, 500) || null;
     const toPmu = Boolean(slotKey || input.newSlot);
-    if (toPmu) {
-      const type = await this.prisma.project.findUnique({
-        where: { id: projectId },
-        select: { documentType: true },
-      });
-      if (type?.documentType !== 'PMU')
-        throw new BadRequestException(
-          'Les emplacements photo existent seulement dans un PMU.',
-        );
-    }
+    if (toPmu && !PHOTO_PLAN_TYPES.includes(project.documentType))
+      throw new BadRequestException('Les emplacements photo existent seulement dans un PMU ou un PSI.');
 
     if (!toPmu) {
       const updated = await this.prisma.fieldVisitPhoto.update({
@@ -372,7 +501,7 @@ export class FieldVisitService {
       };
       if (photosData[pmuKey]?.base64 && !input.replaceExisting)
         throw new ConflictException(
-          'Cet emplacement du PMU a déjà une photo : confirmez le remplacement.',
+          'Cet emplacement du plan a déjà une photo : confirmez le remplacement.',
         );
       photosData[pmuKey] = {
         base64: bytes.toString('base64'),

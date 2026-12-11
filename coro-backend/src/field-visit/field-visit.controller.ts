@@ -14,6 +14,7 @@ import type { AdviserActor } from '../auth/project-access';
 import { OrganizationStatusGuard } from '../auth/organization-status.guard';
 import { FieldVisitService } from './field-visit.service';
 import type {
+  FieldVisitReuseInput,
   FieldVisitUploadInput,
   FieldVisitValidateInput,
 } from './field-visit.service';
@@ -72,6 +73,17 @@ export class FieldVisitController {
     @Request() req: { user: AdviserActor },
   ) {
     return this.service.validate(projectId, photoId, req.user, body);
+  }
+
+  /** Photo d'une visite précédente du bâtiment, reprise dans la section photos de ce plan. */
+  @Post('photos/:photoId/reuse')
+  reuse(
+    @Param('projectId') projectId: string,
+    @Param('photoId') photoId: string,
+    @Body() body: FieldVisitReuseInput,
+    @Request() req: { user: AdviserActor },
+  ) {
+    return this.service.reuse(projectId, photoId, req.user, body);
   }
 
   @Post('photos/:photoId/discard')

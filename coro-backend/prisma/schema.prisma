@@ -11808,6 +11808,8 @@ model FieldVisitPhoto {
   id                 String                @id @default(uuid())
   organizationId     String
   projectId          String
+  /// Bâtiment du projet : les photos validées restent utilisables d'une année à l'autre.
+  buildingId         String?
   storageKey         String                @unique
   sha256             String                @db.Char(64)
   mimeType           String
@@ -11835,11 +11837,15 @@ model FieldVisitPhoto {
   validatedById      String?
   validatedAt        DateTime?
   sentToPmuAt        DateTime?
+  /// Validation d'office demandée à la prise (photos sûres seulement) et date où elle a eu lieu.
+  autoValidate       Boolean               @default(false)
+  autoValidatedAt    DateTime?
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
   @@index([projectId, createdAt])
   @@index([organizationId, status])
+  @@index([buildingId, status])
 }
 
 /// Visite terrain : notes vocales (ou dictées/tapées) du relevé technique, transcrites.
