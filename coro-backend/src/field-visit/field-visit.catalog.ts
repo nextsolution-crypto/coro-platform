@@ -16,7 +16,7 @@ export const FIELD_VISIT_CATEGORIES = [
 export type FieldVisitCategory = (typeof FIELD_VISIT_CATEGORIES)[number]['key'];
 
 /**
- * Emplacements photo du PMU (section 7). Même liste et mêmes clés que l'éditeur
+ * Emplacements photo de la section 7 (PMU et PSI, même gabarit). Même liste et mêmes clés que l'éditeur
  * (coro-frontend/components/editor/Module7Section.tsx, PHOTO_SLOTS).
  */
 export const PMU_PHOTO_SLOTS = [

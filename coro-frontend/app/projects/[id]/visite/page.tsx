@@ -28,8 +28,12 @@ type Photo = {
   category: string | null;
   slotKey: string | null;
   sentToPmuAt: string | null;
+  autoValidatedAt?: string | null;
+  validatedAt?: string | null;
+  projectName?: string;
 };
-type Workspace = { projectName: string; documentType: string; categories: Category[]; slots: Slot[]; photos: Photo[] };
+type Workspace = { projectName: string; documentType: string; hasPhotoSlots?: boolean; categories: Category[]; slots: Slot[]; photos: Photo[]; buildingPhotos?: Photo[] };
+const AUTO_KEY = 'coro_field_visit_auto_validate';
 type Draft = { title: string; category: string; slotKey: string; replace: boolean };
 type Filter = 'todo' | 'done' | string;
 
@@ -78,6 +82,14 @@ export default function FieldVisitPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
+  const [autoValidate, setAutoValidate] = useState(() => {
+    try { return typeof window !== 'undefined' && window.localStorage.getItem(AUTO_KEY) === '1'; } catch { return false; }
+  });
+  const [reuseSlot, setReuseSlot] = useState<Record<string, string>>({});
+  const toggleAuto = (value: boolean) => {
+    setAutoValidate(value);
+    try { window.localStorage.setItem(AUTO_KEY, value ? '1' : '0'); } catch { /* stockage indisponible */ }
+  };
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
   const loading = useRef(new Set<string>());
@@ -110,7 +122,7 @@ export default function FieldVisitPage() {
 
   // Miniatures authentifiées.
   useEffect(() => {
-    for (const p of workspace?.photos ?? []) {
+    for (const p of [...(workspace?.photos ?? []), ...(workspace?.buildingPhotos ?? [])]) {
       if (thumbs[p.id] || loading.current.has(p.id)) continue;
       loading.current.add(p.id);
       api.get(`/projects/${projectId}/field-visit/photos/${p.id}/file`, { responseType: 'blob' })
@@ -141,6 +153,7 @@ export default function FieldVisitPage() {
       try {
         const { base64, width, height } = await compress(file);
         await api.post(`/projects/${projectId}/field-visit/photos`, {
+          autoValidate,
           fileBase64: base64,
           fileName: file.name,
           capturedAt: new Date(file.lastModified || Date.now()).toISOString(),
@@ -181,7 +194,18 @@ export default function FieldVisitPage() {
   const categories = workspace?.categories ?? [];
   const catLabel = (key: string | null) => categories.find((c) => c.key === key)?.label ?? 'Autre';
   const slotLabel = (key: string | null) => workspace?.slots.find((s) => s.key === key)?.label ?? (key?.startsWith('visite_') ? 'Nouvel emplacement du PMU' : key);
-  const isPmu = workspace?.documentType === 'PMU';
+  const isPmu = workspace?.hasPhotoSlots ?? workspace?.documentType === 'PMU';
+  const planLabel = workspace?.documentType ?? 'plan';
+  const reuse = (p: Photo, slot: string) => {
+    if (!slot) return;
+    const filled = slot !== '__new' && workspace?.slots.find((s) => s.key === slot)?.filled;
+    void act(`reuse-${p.id}`, () => api.post(`/projects/${projectId}/field-visit/photos/${p.id}/reuse`, {
+      title: p.title,
+      slotKey: slot !== '__new' ? slot : null,
+      newSlot: slot === '__new',
+      replaceExisting: Boolean(filled),
+    }));
+  };
 
   const photos = useMemo(() => {
     const all = workspace?.photos ?? [];
@@ -204,7 +228,7 @@ export default function FieldVisitPage() {
           <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#C0392B', letterSpacing: '0.06em' }}>VISITE TERRAIN</p>
           <h1 style={{ margin: 0, fontSize: 24, color: '#2C3E50' }}>{workspace?.projectName ?? 'Relevé photo'}</h1>
           <p style={{ margin: 0, fontSize: 15, color: '#6C757D' }}>
-            Prenez vos photos et dictez vos notes en marchant. Pour chaque photo, CORO propose un titre, une catégorie{isPmu ? ' et l’emplacement du PMU' : ''} ; vous confirmez d’un geste.
+            Prenez vos photos et dictez vos notes en marchant. Pour chaque photo, CORO propose un titre, une catégorie{isPmu ? ` et l’emplacement dans le ${planLabel}` : ''} ; vous confirmez d’un geste.
           </p>
         </header>
 
@@ -215,6 +239,12 @@ export default function FieldVisitPage() {
           <button type="button" style={{ ...ghost, minHeight: 64, flex: '1 1 200px' }} onClick={() => libraryRef.current?.click()}>
             🖼️ Importer de la photothèque
           </button>
+          {isPmu && (
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 15, color: '#2C3E50', flexBasis: '100%' }}>
+              <input type="checkbox" style={{ width: 22, height: 22 }} checked={autoValidate} onChange={(e) => toggleAuto(e.target.checked)} />
+              Placer d’office les photos sûres (emplacement reconnu à 85 % et plus, emplacement libre, sans personne ni document lisible)
+            </label>
+          )}
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void upload(e.target.files)} />
           <input ref={libraryRef} type="file" accept="image/*" multiple hidden onChange={(e) => void upload(e.target.files)} />
         </section>
@@ -258,7 +288,8 @@ export default function FieldVisitPage() {
                     <>
                       <strong style={{ fontSize: 16, color: '#2C3E50' }}>{p.title}</strong>
                       <span style={{ fontSize: 14, color: '#6C757D' }}>{catLabel(p.category)}</span>
-                      {p.sentToPmuAt && <span style={{ fontSize: 14, color: '#1E7B4F', fontWeight: 600 }}>✓ Dans le PMU : {slotLabel(p.slotKey)}</span>}
+                      {p.sentToPmuAt && <span style={{ fontSize: 14, color: '#1E7B4F', fontWeight: 600 }}>✓ Dans le {planLabel} : {slotLabel(p.slotKey)}</span>}
+                      {p.autoValidatedAt && <span style={{ fontSize: 13, color: '#8A6D1A' }}>Placée d’office par CORO AI — jetez-y un coup d’œil.</span>}
                     </>
                   )}
 
@@ -287,9 +318,9 @@ export default function FieldVisitPage() {
                         </select>
                       </label>
                       {isPmu && (
-                        <label style={{ display: 'grid', gap: 4, fontSize: 13, color: '#6C757D' }}>Emplacement dans le PMU
+                        <label style={{ display: 'grid', gap: 4, fontSize: 13, color: '#6C757D' }}>Emplacement dans le {planLabel}
                           <select style={field} value={d.slotKey} onChange={(e) => setDrafts({ ...drafts, [p.id]: { ...d, slotKey: e.target.value, replace: false } })}>
-                            <option value="">Ne pas mettre dans le PMU</option>
+                            <option value="">Ne pas mettre dans le {planLabel}</option>
                             {workspace?.slots.map((s) => <option key={s.key} value={s.key}>{s.label}{s.filled ? ' (déjà une photo)' : ''}</option>)}
                             <option value="__new">Nouvel emplacement (avec ce titre)</option>
                           </select>
@@ -318,6 +349,40 @@ export default function FieldVisitPage() {
             );
           })}
         </section>
+
+        {isPmu && (workspace?.buildingPhotos?.length ?? 0) > 0 && (
+          <section style={{ display: 'grid', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 20, color: '#2C3E50' }}>Photos des visites précédentes du bâtiment</h2>
+            <p style={{ margin: 0, fontSize: 15, color: '#6C757D' }}>Reprenez une photo toujours valable dans ce {planLabel} plutôt que de la reprendre.</p>
+            <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+              {workspace!.buildingPhotos!.map((p) => {
+                const slot = reuseSlot[p.id] ?? (p.slotKey && !p.slotKey.startsWith('visite_') ? p.slotKey : '');
+                const filled = slot && slot !== '__new' && workspace?.slots.find((s) => s.key === slot)?.filled;
+                return (
+                  <article key={p.id} style={{ background: '#FFFFFF', border: '1px solid #E9ECEF', borderRadius: 8, overflow: 'hidden', display: 'grid' }}>
+                    <button type="button" onClick={() => setZoom(thumbs[p.id] ?? null)} style={{ border: 0, padding: 0, background: '#F1F3F5', cursor: 'zoom-in' }} aria-label="Agrandir la photo">
+                      {thumbs[p.id] ? <img src={thumbs[p.id]} alt={p.title ?? 'Photo du bâtiment'} style={{ display: 'block', width: '100%', height: 160, objectFit: 'cover' }} /> : <div style={{ height: 160 }} />}
+                    </button>
+                    <div style={{ padding: 12, display: 'grid', gap: 8 }}>
+                      <strong style={{ fontSize: 15, color: '#2C3E50' }}>{p.title}</strong>
+                      <span style={{ fontSize: 13, color: '#6C757D' }}>{p.projectName}{p.validatedAt ? ` · ${new Date(p.validatedAt).toLocaleDateString('fr-CA')}` : ''}</span>
+                      <select style={field} value={slot} onChange={(e) => setReuseSlot({ ...reuseSlot, [p.id]: e.target.value })}>
+                        <option value="">Choisir l’emplacement…</option>
+                        {workspace?.slots.map((s) => <option key={s.key} value={s.key}>{s.label}{s.filled ? ' (déjà une photo)' : ''}</option>)}
+                        <option value="__new">Nouvel emplacement (avec ce titre)</option>
+                      </select>
+                      {filled && <span style={{ fontSize: 13, color: '#8A6D1A' }}>Remplacera la photo déjà dans cet emplacement.</span>}
+                      <button type="button" style={{ ...primary, opacity: !slot || busy === `reuse-${p.id}` ? 0.6 : 1 }} disabled={!slot || busy !== null}
+                        onClick={() => reuse(p, slot)}>
+                        Utiliser dans ce {planLabel}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {zoom && (
           <div role="dialog" aria-label="Photo agrandie" onClick={() => setZoom(null)}
