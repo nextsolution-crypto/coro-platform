@@ -34,6 +34,7 @@ const TONE_BY_PATH: Record<string, Tone> = {
   '/settings/module1-template': 'purple',
   '/settings/users': 'success',
   '/settings/activity-types': 'purple',
+  '/settings/billing': 'neutral',
   '/settings/timelog-categories': 'warning',
   '/settings/task-templates': 'info',
   '/settings/feedback': 'neutral',

@@ -8,7 +8,7 @@ import {
   Files, FolderKanban, FolderTree, Gauge, Gem, Gift, Globe, HeartPulse, History, Landmark, LayoutDashboard,
   Inbox, KeyRound, Library, LifeBuoy, ListChecks, Map as MapIcon, Menu, MessageSquare, Package, PenLine, Pilcrow, Radar, Route, Scale,
   QrCode, Search, Settings, Shapes, Sparkles, ShieldCheck, SlidersHorizontal, Tags, Target, Timer, TrendingUp, UserCog, Users, X,
-  FlaskConical,
+  FlaskConical, Receipt,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -47,6 +47,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/settings/activity-types': Shapes,
   '/settings/training-questionnaires': QrCode,
   '/settings/timelog-categories': Tags,
+  '/settings/billing': Receipt,
   '/settings/feedback': MessageSquare,
   '/support': LifeBuoy,
   '/support/console': Inbox,
@@ -59,6 +60,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin/commercial/journey': Route,
   '/admin/commercial/prospects': Target,
   '/admin/commercial/contracts': FileSignature,
+  '/admin/commercial/billing': Receipt,
   '/admin/commercial/sms-billing': MessageSquare,
   '/admin/organizations': Landmark,
   '/admin/capability-coverage': ListChecks,

@@ -1090,7 +1090,7 @@ export class ControlCenterCockpitService {
         category: 'ARGENT',
         title: `${money.invoices.overdueCount} facture(s) en retard`,
         detail: `${(money.invoices.overdueMinor / 100).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' })} à recevoir`,
-        href: '/admin/commercial',
+        href: '/admin/commercial/billing',
         count: money.invoices.overdueCount,
       });
     if (money.pastDueSubscriptions)
@@ -1117,7 +1117,7 @@ export class ControlCenterCockpitService {
         severity: 'MEDIUM',
         category: 'ARGENT',
         title: `${money.invoices.toIssueCount} facture(s) à émettre`,
-        href: '/admin/commercial',
+        href: '/admin/commercial/billing',
         count: money.invoices.toIssueCount,
       });
     for (const p of money.pipeline.expiringSoon)
