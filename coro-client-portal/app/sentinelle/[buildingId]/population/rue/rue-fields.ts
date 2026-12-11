@@ -10,6 +10,12 @@ export type FieldDef = {
   required?: boolean;
   hint?: string;
   wide?: boolean;
+  /** Exemple affiché dans le champ vide. */
+  placeholder?: string;
+  /** Champ d'ingénieur ou facultatif : replié sous « Détails ». */
+  advanced?: boolean;
+  /** Pastille de couleur devant le libellé (halos de l'étude). */
+  dot?: string;
 };
 
 export const PROTECTIVE: [string, string][] = [
@@ -69,55 +75,55 @@ export const CONTAINER_FIELDS: FieldDef[] = [
 ];
 
 export const SCENARIO_FIELDS: FieldDef[] = [
-  { key: 'nameFR', label: 'Nom du scénario', required: true },
-  { key: 'nameEN', label: 'Name (EN)' },
-  { key: 'type', label: 'Type', type: 'select', options: [['WORST_CASE', 'Pire scénario'], ['ALTERNATIVE', 'Scénario alternatif'], ['OTHER', 'Autre']] },
+  { key: 'nameFR', label: 'Nom du scénario', required: true, placeholder: 'Ex. : Fuite d’ammoniac — réservoir R-2' },
   { key: 'facilitySubstanceId', label: 'Substance en cause', type: 'select', options: [] },
-  { key: 'eventType', label: 'Type d’événement (fuite, incendie…)' },
-  { key: 'releaseDescription', label: 'Description du rejet', type: 'textarea', wide: true },
-  { key: 'potentialEffects', label: 'Effets possibles', type: 'textarea', wide: true },
-  { key: 'defaultProtectiveAction', label: 'Mesure de protection par défaut', type: 'select', options: PROTECTIVE },
-  { key: 'publicInstructionFR', label: 'Consigne au public (FR)', type: 'textarea', wide: true, hint: 'Texte envoyé à la population.' },
-  { key: 'publicInstructionEN', label: 'Public instruction (EN)', type: 'textarea', wide: true },
+  { key: 'defaultProtectiveAction', label: 'Que doivent faire les citoyens ?', type: 'select', options: PROTECTIVE },
+  { key: 'publicInstructionFR', label: 'Consigne au public', type: 'textarea', wide: true, hint: 'Texte envoyé aux citoyens : court, une action claire.', placeholder: 'Ex. : Entrez, fermez portes et fenêtres, arrêtez la ventilation. Restez à l’écoute.' },
+  { key: 'eventType', label: 'Type d’événement', placeholder: 'Ex. : fuite, incendie, explosion', advanced: true },
+  { key: 'type', label: 'Catégorie réglementaire', type: 'select', options: [['WORST_CASE', 'Pire scénario'], ['ALTERNATIVE', 'Scénario alternatif'], ['OTHER', 'Autre']], advanced: true },
+  { key: 'releaseDescription', label: 'Description du rejet', type: 'textarea', wide: true, advanced: true },
+  { key: 'potentialEffects', label: 'Effets possibles', type: 'textarea', wide: true, advanced: true },
+  { key: 'nameEN', label: 'Nom en anglais', advanced: true },
+  { key: 'publicInstructionEN', label: 'Consigne au public en anglais', type: 'textarea', wide: true, advanced: true, hint: 'Envoyée aux inscrits qui ont choisi l’anglais.' },
 ];
 
 /** Analyse de dispersion : alimente le rayon des zones. */
 export const DISPERSION_FIELDS: FieldDef[] = [
-  { key: 'impactDistanceKm', label: 'Halo orange — distance d’impact (km)', type: 'number', hint: 'Distance au seuil retenu (AEGL-2, ERPG-2). Sert aussi au rayon de la zone d’alerte.' },
-  { key: 'severeDistanceKm', label: 'Halo rouge — effets graves (km)', type: 'number', hint: 'Distance au seuil AEGL-3 / ERPG-3, si l’étude la donne.' },
-  { key: 'severeEndpointName', label: 'Seuil des effets graves (AEGL-3…)' },
-  { key: 'awarenessDistanceKm', label: 'Halo vert — sensibilisation (km)', type: 'number', hint: 'Distance au seuil AEGL-1 / ERPG-1, si l’étude la donne.' },
-  { key: 'awarenessEndpointName', label: 'Seuil de sensibilisation (AEGL-1…)' },
-  { key: 'dispersionModelName', label: 'Modèle (ALOHA, RMP*Comp, PHAST…)' },
-  { key: 'dispersionModelVersion', label: 'Version' },
-  { key: 'dispersionStudyTitle', label: 'Titre de l’étude' },
-  { key: 'dispersionStudyReference', label: 'Référence / auteur' },
-  { key: 'dispersionStudyDate', label: 'Date de l’étude', type: 'date' },
-  { key: 'toxicEndpointName', label: 'Seuil retenu (AEGL-2, ERPG-2…)' },
-  { key: 'toxicEndpointConcentrationPpm', label: 'Concentration du seuil (ppm)', type: 'number' },
-  { key: 'toxicEndpointAveragingTimeSeconds', label: 'Durée d’exposition (s)', type: 'number' },
-  { key: 'windSpeedMetersPerSecond', label: 'Vent de l’étude (m/s)', type: 'number', hint: 'Comparé à la météo en direct pendant une urgence.' },
-  { key: 'atmosphericStabilityClass', label: 'Stabilité de l’étude (A à F)', hint: 'F = nuit calme, la plus défavorable.' },
-  { key: 'releaseDurationSeconds', label: 'Durée du rejet (s)', type: 'number' },
-  { key: 'receptorHeightMeters', label: 'Hauteur du récepteur (m)', type: 'number' },
-  { key: 'impactMethod', label: 'Méthode' },
-  { key: 'dispersionAssumptions', label: 'Hypothèses', type: 'textarea', wide: true },
-  { key: 'dispersionLimitations', label: 'Limites', type: 'textarea', wide: true },
+  { key: 'severeDistanceKm', label: 'Effets graves (km)', type: 'number', dot: '#C0392B', placeholder: 'Ex. : 0,45', hint: 'Seuil AEGL-3 / ERPG-3 de l’étude, si elle le donne.' },
+  { key: 'impactDistanceKm', label: 'Zone d’alerte (km)', type: 'number', dot: '#E67E22', placeholder: 'Ex. : 1,2', hint: 'Seuil AEGL-2 / ERPG-2. Sert au rayon de la zone d’alerte.' },
+  { key: 'awarenessDistanceKm', label: 'Odeur perceptible (km)', type: 'number', dot: '#27AE60', placeholder: 'Ex. : 3', hint: 'Seuil AEGL-1 / ERPG-1, si l’étude le donne.' },
+  { key: 'dispersionStudyTitle', label: 'Titre de l’étude', placeholder: 'Ex. : Analyse de dispersion — ammoniac' },
+  { key: 'dispersionStudyReference', label: 'Référence / auteur', advanced: true },
+  { key: 'dispersionStudyDate', label: 'Date de l’étude', type: 'date', advanced: true },
+  { key: 'severeEndpointName', label: 'Seuil des effets graves (AEGL-3…)', advanced: true },
+  { key: 'awarenessEndpointName', label: 'Seuil de sensibilisation (AEGL-1…)', advanced: true },
+  { key: 'dispersionModelName', label: 'Modèle (ALOHA, RMP*Comp, PHAST…)', advanced: true },
+  { key: 'dispersionModelVersion', label: 'Version', advanced: true },
+  { key: 'toxicEndpointName', label: 'Seuil retenu (AEGL-2, ERPG-2…)', advanced: true },
+  { key: 'toxicEndpointConcentrationPpm', label: 'Concentration du seuil (ppm)', type: 'number', advanced: true },
+  { key: 'toxicEndpointAveragingTimeSeconds', label: 'Durée d’exposition (s)', type: 'number', advanced: true },
+  { key: 'windSpeedMetersPerSecond', label: 'Vent de l’étude (m/s)', type: 'number', advanced: true, hint: 'Comparé à la météo en direct pendant une urgence.' },
+  { key: 'atmosphericStabilityClass', label: 'Stabilité de l’étude (A à F)', advanced: true, hint: 'F = nuit calme, la plus défavorable.' },
+  { key: 'releaseDurationSeconds', label: 'Durée du rejet (s)', type: 'number', advanced: true },
+  { key: 'receptorHeightMeters', label: 'Hauteur du récepteur (m)', type: 'number', advanced: true },
+  { key: 'impactMethod', label: 'Méthode', advanced: true },
+  { key: 'dispersionAssumptions', label: 'Hypothèses', type: 'textarea', wide: true, advanced: true },
+  { key: 'dispersionLimitations', label: 'Limites', type: 'textarea', wide: true, advanced: true },
 ];
 
 export const ZONE_FIELDS: FieldDef[] = [
-  { key: 'code', label: 'Code (ex. Z1)', required: true },
-  { key: 'nameFR', label: 'Nom de la zone', required: true },
+  { key: 'nameFR', label: 'Nom de la zone', required: true, placeholder: 'Ex. : Zone d’alerte 1,2 km' },
+  { key: 'code', label: 'Code court', required: true, placeholder: 'Ex. : Z1' },
   { key: 'maxDistanceKm', label: 'Rayon autour du site (km)', type: 'number', required: true, hint: 'Cercle centré sur le bâtiment.' },
-  { key: 'purpose', label: 'Usage', type: 'select', options: [
+  { key: 'purpose', label: 'Usage de la zone', type: 'select', hint: 'Choisissez « Avis au public », « Confinement » ou « Évacuation » pour une zone qui reçoit l’alerte.', options: [
     ['MODELED_IMPACT', 'Impact modélisé'], ['PUBLIC_NOTIFICATION', 'Avis au public'], ['SHELTER_IN_PLACE', 'Confinement'],
     ['EVACUATION', 'Évacuation'], ['EXCLUSION', 'Périmètre d’exclusion'], ['RESPONDER_STAGING', 'Rassemblement des intervenants'], ['OTHER', 'Autre'],
   ] },
   { key: 'protectiveAction', label: 'Mesure de protection', type: 'select', options: PROTECTIVE },
-  { key: 'nameEN', label: 'Name (EN)' },
-  { key: 'instructionFR', label: 'Consigne propre à la zone (FR)', type: 'textarea', wide: true },
-  { key: 'instructionEN', label: 'Zone instruction (EN)', type: 'textarea', wide: true },
-  { key: 'determinationMethod', label: 'Comment le rayon a été établi', wide: true },
+  { key: 'instructionFR', label: 'Consigne propre à la zone', type: 'textarea', wide: true, hint: 'Facultatif : remplace la consigne du scénario pour cette zone.' },
+  { key: 'nameEN', label: 'Nom en anglais', advanced: true },
+  { key: 'instructionEN', label: 'Consigne de la zone en anglais', type: 'textarea', wide: true, advanced: true },
+  { key: 'determinationMethod', label: 'Comment le rayon a été établi', wide: true, advanced: true },
 ];
 
 export const MEASURE_FIELDS: FieldDef[] = [

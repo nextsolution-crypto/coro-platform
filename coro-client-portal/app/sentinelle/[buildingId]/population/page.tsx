@@ -39,6 +39,7 @@ import {
   type PopulationView,
 } from "./PopulationModes";
 import RapidAlertPanel from "./RapidAlertPanel";
+import RueConfigurator from "./rue/RueConfigurator";
 import ScenarioMessagesCard from "./ScenarioMessagesCard";
 import SmsPreview from "./SmsPreview";
 import { useLiveWeather, WeatherStudyNotice } from "./EmergencyWeather";
@@ -97,6 +98,8 @@ type PopulationStatus = {
     | "ARCHIVED";
   deliveryMode: "SANDBOX" | "LIVE";
   governanceMode: "STANDARD" | "DUAL_CONTROL";
+  /** Citoyens inscrits et actifs (absent sur un ancien serveur). */
+  activeSubscriberCount?: number;
   populationPermissions: Array<
     "POPULATION_PREPARE" | "POPULATION_APPROVE" | "POPULATION_SEND"
   >;
@@ -1465,7 +1468,8 @@ export default function PopulationPage() {
   const handleSetupAction = (step: SetupStep) => {
     switch (step.action) {
       case "SITE_DATA":
-        router.push(`/sentinelle/${buildingId}/population/rue`);
+        setView("preparer");
+        scrollToId("population-rue-data");
         return;
       case "DOCUMENTS":
         router.push(`/buildings/${buildingId}?onglet=documents&espace=documentation`);
@@ -2472,7 +2476,7 @@ export default function PopulationPage() {
               isActive={isActive}
               deliveryMode={program?.deliveryMode ?? null}
               canSend={canRapidSend}
-              activeSubscriberCount={null}
+              activeSubscriberCount={status.activeSubscriberCount ?? null}
               onAlert={() => scrollToId("population-rapid-alert")}
               onPrepare={() => setView("preparer")}
             />
@@ -2487,6 +2491,16 @@ export default function PopulationPage() {
               onAction={handleSetupAction}
             />
           ) : null}
+          <section
+            aria-label="Données du site"
+            style={{ marginBottom: 18 }}
+          >
+            <RueConfigurator
+              buildingId={buildingId}
+              embedded
+              onChanged={() => void refreshSetup()}
+            />
+          </section>
         </Activity>
 
         <Activity mode={currentView === "accueil" ? "visible" : "hidden"}>
@@ -2635,16 +2649,18 @@ export default function PopulationPage() {
 
           <StatusCard
             icon={<Users size={18} />}
-            label="Population ciblée"
+            label={preview ? "Population ciblée" : "Citoyens inscrits"}
             value={
               preview
                 ? preview.population.uniqueTargetCount.toLocaleString("fr-CA")
-                : "—"
+                : status.activeSubscriberCount != null
+                  ? status.activeSubscriberCount.toLocaleString("fr-CA")
+                  : "—"
             }
             detail={
               preview
                 ? `${preview.population.uniqueSmsTargetCount} SMS · ${preview.population.uniqueEmailTargetCount} courriels`
-                : "Calculée selon la zone d’impact"
+                : "Personnes ciblées calculées au choix du scénario"
             }
           />
 
