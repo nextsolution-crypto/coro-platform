@@ -88,13 +88,12 @@ test('internal links target valid, already-migrated V2 routes', () => {
   }
 });
 
-test('PGC/PRA/PUE (and CMP/DRP/EEP) are never presented as available today', () => {
+// Décision du 11 déc. 2026 : la page d'accueil ne montre QUE ce qui est livré.
+test('homepage never mentions undelivered plans (PGC/PRA/PUE, CMP/DRP/EEP) or a "coming soon" promise', () => {
   const content = read('app/home/content.ts');
-  assert.match(content, /phase: 2/);
-  // Every Phase-2 document code must appear only inside an item carrying `phase: 2`, never with a bare "available now" claim.
-  const items = [...content.matchAll(/\{ code: '(PGC|PRA|PUE|CMP|DRP|EEP)'[^}]*\}/g)];
-  assert.ok(items.length === 6, `expected 6 Phase-2 document entries, found ${items.length}`);
-  for (const [entry] of items) assert.match(entry, /phase: 2/);
+  const strings = [...content.matchAll(/'([^'\\]|\\.)*'/g)].map((m) => m[0]).join('\n');
+  assert.doesNotMatch(strings, /\b(PGC|PRA|PUE|CMP|DRP|EEP)\b/);
+  assert.doesNotMatch(strings, /à venir|bientôt|phase 2|coming soon/i);
 });
 
 // CORO Network is delivered (Dec 2026) and has its own page; Ops, Campus and Building Bridge are still future.

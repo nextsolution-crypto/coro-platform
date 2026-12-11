@@ -1,8 +1,23 @@
 {
   "validInternalTargets": [
-    "/gestion-documentaire", "/gestion-de-projets", "/performance-objectifs", "/portail-client",
-    "/resilience-operationnelle", "/sentinelle", "/sentinelle-population", "/coro-incident", "/security", "/pricing",
-    "/guides", "/blog", "/contact", "/diagnostic",
-    "/documents/plan-mesures-urgence-pmu", "/documents/plan-securite-incendie-psi", "/documents/plan-continuite-activites-pca"
+    "/gestion-documentaire",
+    "/gestion-de-projets",
+    "/performance-objectifs",
+    "/portail-client",
+    "/resilience-operationnelle",
+    "/sentinelle",
+    "/sentinelle-population",
+    "/coro-incident",
+    "/security",
+    "/pricing",
+    "/guides",
+    "/blog",
+    "/contact",
+    "/diagnostic",
+    "/documents/plan-mesures-urgence-pmu",
+    "/documents/plan-securite-incendie-psi",
+    "/documents/plan-continuite-activites-pca",
+    "/qr-intervention",
+    "/coro-network"
   ]
 }

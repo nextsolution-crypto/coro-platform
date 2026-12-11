@@ -3,7 +3,7 @@ import styles from './page.module.css';
 
 /** soft: cool architectural neutral, no grid (default accent surface). paper: the graph-paper surface, contextual to technical / documentary pages only. */
 export type SectionTone = 'white' | 'soft' | 'paper' | 'navy' | 'ecosystem';
-export type SectionDensity = 'compact' | 'standard' | 'immersive';
+export type SectionDensity = 'tight' | 'compact' | 'standard' | 'immersive';
 
 /**
  * Surface primitive for page composition: white, architectural paper or deep navy, plus a rhythm density.
