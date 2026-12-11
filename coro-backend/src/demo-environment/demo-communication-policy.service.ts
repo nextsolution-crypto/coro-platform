@@ -59,6 +59,49 @@ const AUTHENTICATION_LIVE_OPERATIONS = new Set([
 ]);
 const CORO_DEMO_ORGANIZATION_ID = '916f54ec-af22-45e0-99db-a369d9630002';
 
+// Envoi réel de toute la démo (10 déc. 2026, décision du fondateur) : quand
+// DemoEnvironment.liveCommunications est vrai, tous les courriels et SMS de
+// l'organisation de démonstration partent vraiment, quel que soit le module
+// (Sentinelle, Incident, Population, documents…). Seuls les destinataires
+// réservés à la fiction restent simulés, pour ne jamais écrire à un inconnu
+// ni abîmer la réputation du compte d'envoi.
+const DEMO_LIVE_CHANNELS = new Set<DemoCommunicationChannel>([
+  DemoCommunicationChannel.EMAIL,
+  DemoCommunicationChannel.SMS,
+]);
+const RESERVED_EMAIL_DOMAINS = ['example.com', 'example.net', 'example.org'];
+const RESERVED_EMAIL_TLDS = ['invalid', 'test', 'example', 'localhost'];
+
+export function isReservedTestRecipient(
+  channel: DemoCommunicationChannel,
+  recipient: string | undefined,
+): boolean {
+  const value = (recipient || '').trim().toLowerCase();
+  if (!value) return true;
+  if (channel === DemoCommunicationChannel.EMAIL) {
+    const domain = value.split('@')[1];
+    if (!domain || !domain.includes('.')) return true;
+    if (RESERVED_EMAIL_TLDS.includes(domain.split('.').pop()!)) return true;
+    return RESERVED_EMAIL_DOMAINS.some(
+      (reserved) => domain === reserved || domain.endsWith(`.${reserved}`),
+    );
+  }
+  if (channel === DemoCommunicationChannel.SMS) {
+    const normalized = normalizeDemoSmsRecipient(value);
+    if (!normalized) return true;
+    const area = normalized.slice(2, 5);
+    const exchange = normalized.slice(5, 8);
+    const line = Number(normalized.slice(8));
+    // Plan de numérotation nord-américain : indicatif ou central commençant
+    // par 0 ou 1 = invalide ; indicatif 555 et numéros 555-0100 à 555-0199
+    // = réservés à la fiction.
+    if (/^[01]/.test(area) || /^[01]/.test(exchange)) return true;
+    if (area === '555') return true;
+    return exchange === '555' && line >= 100 && line <= 199;
+  }
+  return false;
+}
+
 const DEMO_SENTINELLE_EMAIL_RECIPIENT = 'demo-client@getcoro.io';
 const DEMO_SENTINELLE_EMAIL_OPERATIONS = new Set([
   'COORDINATOR_ALERT',
@@ -228,6 +271,7 @@ export class DemoCommunicationPolicyService {
         status: true,
         communicationMode: true,
         externalProvidersDisabled: true,
+        liveCommunications: true,
       },
     });
     if (!environment) {
@@ -276,8 +320,19 @@ export class DemoCommunicationPolicyService {
       !foundationBlocked &&
       (environment.communicationMode as string) === 'SIMULATE' &&
       isFieldVisitAiDemoCandidate(request);
+    // Envoi réel de toute la démo : courriels et SMS seulement, jamais le
+    // test contrôlé Population (qui garde ses propres verrous), jamais un
+    // destinataire réservé à la fiction.
+    const demoLiveCommunication =
+      !foundationBlocked &&
+      environment.liveCommunications === true &&
+      DEMO_LIVE_CHANNELS.has(request.channel) &&
+      request.operation !== 'POPULATION_CONTROLLED_LIVE_TEST' &&
+      !isReservedTestRecipient(request.channel, request.recipient);
     // Keep real-demo evidence separate from a previous simulated attempt.
-    const auditKey = sentinelleDemoEmailException
+    const auditKey = demoLiveCommunication
+      ? `DEMO_LIVE_V1:${request.idempotencyKey ?? digest({ channel: request.channel, operation: request.operation, recipient: request.recipient, payload: request.payload, at: Date.now() })}`
+      : sentinelleDemoEmailException
       ? `SENTINELLE_DEMO_REAL_EMAIL_V1:${request.idempotencyKey}`
       : populationDemoException
         ? `POPULATION_DEMO_REAL_V1:${request.idempotencyKey ?? digest({ channel: request.channel, recipient: request.recipient, payload: request.payload, at: Date.now() })}`
@@ -313,6 +368,7 @@ export class DemoCommunicationPolicyService {
         idempotencyKey: auditKey,
         simulated:
           !blocked &&
+          !demoLiveCommunication &&
           !authenticationLiveException &&
           !controlledPopulationLiveException &&
           !sentinelleDemoEmailException &&
@@ -326,6 +382,7 @@ export class DemoCommunicationPolicyService {
     });
     if (blocked) return { disposition: 'BLOCKED', eventId: event.id };
     if (
+      demoLiveCommunication ||
       authenticationLiveException ||
       controlledPopulationLiveException ||
       sentinelleDemoEmailException ||
