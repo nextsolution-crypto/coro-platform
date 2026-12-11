@@ -11,7 +11,12 @@ const env = {
 
 describe('isPopulationDemoLiveCandidate', () => {
   it('laisse partir un code ou une alerte Population vers un numéro autorisé', () => {
-    for (const operation of ['POPULATION_SUBSCRIBER_OTP', 'POPULATION_ALERT']) {
+    for (const operation of [
+      'POPULATION_SUBSCRIBER_OTP',
+      'POPULATION_ACCESS_REQUEST',
+      'POPULATION_CONTACT_CHANGE_OTP',
+      'POPULATION_ALERT',
+    ]) {
       expect(
         isPopulationDemoLiveCandidate(
           {
