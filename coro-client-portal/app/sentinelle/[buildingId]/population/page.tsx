@@ -2498,7 +2498,19 @@ export default function PopulationPage() {
             <RueConfigurator
               buildingId={buildingId}
               embedded
-              onChanged={() => void refreshSetup()}
+              onChanged={async () => {
+                void refreshSetup();
+                // La synthèse et la revue des scénarios suivent les données du site.
+                try {
+                  const response = (await apiGet(
+                    `/client-portal/buildings/${buildingId}/population/scenarios`,
+                  )) as PopulationScenarioList;
+                  scenariosRef.current = response.scenarios;
+                  setScenarios(response.scenarios);
+                } catch {
+                  // Rafraîchissement d'appoint : la page reste utilisable.
+                }
+              }}
             />
           </section>
         </Activity>
@@ -3005,9 +3017,8 @@ export default function PopulationPage() {
               Ici : revue de l’étude, document source et approbation des zones.
               Pour modifier les données du scénario (substance, distances,
               zones, consignes) :{" "}
-              <Link href={`/sentinelle/${buildingId}/population/rue`}>
-                Données RUE du site
-              </Link>
+              <a href="#population-rue-data">Données du site</a>, plus haut dans
+              cet onglet
               .
             </p>
             <DispersionCriticalSummary scenario={selectedScenario} />

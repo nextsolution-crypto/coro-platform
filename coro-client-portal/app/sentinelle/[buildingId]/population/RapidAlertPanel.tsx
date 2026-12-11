@@ -506,7 +506,7 @@ export default function RapidAlertPanel({
                     {preview.zones
                       .map(
                         (z) =>
-                          `${z.code}${z.maxDistanceKm ? ` (${z.maxDistanceKm} km)` : ""}`,
+                          `${z.nameFR || z.code}${z.maxDistanceKm ? ` (${z.maxDistanceKm} km)` : ""}`,
                       )
                       .join(", ") || "—"}
                   </span>

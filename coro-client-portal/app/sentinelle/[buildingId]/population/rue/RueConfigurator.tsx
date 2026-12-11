@@ -270,7 +270,7 @@ export default function RueConfigurator({
                 <div key={sc.id} style={{ borderTop: '1px solid #F1F3F5', paddingTop: 10, marginTop: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                     <div>
-                      <strong>{sc.nameFR}</strong> <span style={muted}>{sc.type === 'WORST_CASE' ? 'Pire scénario' : sc.type === 'ALTERNATIVE' ? 'Scénario alternatif' : ''}{sc.defaultProtectiveAction ? ` · ${label(PROTECTIVE, sc.defaultProtectiveAction)}` : ''}</span>
+                      <strong>{sc.nameFR}</strong> <span style={muted}>{substances.find((s) => s.id === sc.facilitySubstanceId)?.regulatedSubstance?.nameFR ? `${substances.find((s) => s.id === sc.facilitySubstanceId)?.regulatedSubstance?.nameFR} · ` : ''}{sc.type === 'WORST_CASE' ? 'Pire scénario' : sc.type === 'ALTERNATIVE' ? 'Scénario alternatif' : ''}{sc.defaultProtectiveAction ? ` · ${label(PROTECTIVE, sc.defaultProtectiveAction)}` : ''}</span>
                       <div style={{ fontSize: 13 }}>
                         Dispersion : {sc.impactDistanceKm !== null ? `${sc.impactDistanceKm} km` : 'distance non indiquée'}
                         {sc.toxicEndpointName ? ` · ${sc.toxicEndpointName}${sc.toxicEndpointConcentrationPpm !== null ? ` (${sc.toxicEndpointConcentrationPpm} ppm)` : ''}` : ''}
@@ -287,8 +287,7 @@ export default function RueConfigurator({
                   {editor(`edit:scenarios:${sc.id}`, scenarioFields, `scenarios/${sc.id}`, 'patch', 'Enregistrer', sc)}
                   {open === `dispersion:${sc.id}` ? (
                     <div style={{ ...muted, marginTop: 6 }}>
-                      Le choix du document source et la revue de l’étude se font ensuite dans la fiche du scénario, sur la page{' '}
-                      <Link href={`/sentinelle/${buildingId}/population`}>Sentinelle Population</Link>. Une modification ici annule la revue.
+                      Le choix du document source et la revue de l’étude se font ensuite dans la synthèse du scénario{embedded ? ', plus bas dans cet onglet' : <>, sur la page <Link href={`/sentinelle/${buildingId}/population?vue=preparer`}>Sentinelle Population</Link></>}. Une modification ici annule la revue.
                     </div>
                   ) : null}
                   {editor(`dispersion:${sc.id}`, DISPERSION_FIELDS, `scenarios/${sc.id}`, 'patch', 'Enregistrer l’analyse', sc)}
