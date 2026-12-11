@@ -11842,6 +11842,52 @@ model FieldVisitPhoto {
   @@index([organizationId, status])
 }
 
+/// Visite terrain : notes vocales (ou dictées/tapées) du relevé technique, transcrites.
+/// kind : AUDIO | TEXT ; status : PROCESSING | READY | FAILED | DISCARDED.
+model FieldVisitNote {
+  id               String    @id @default(uuid())
+  organizationId   String
+  projectId        String
+  kind             String    @db.VarChar(10)
+  status           String    @default("PROCESSING") @db.VarChar(12)
+  storageKey       String?   @unique
+  sha256           String?   @db.Char(64)
+  mimeType         String?
+  durationSeconds  Int?
+  recordedAt       DateTime?
+  transcript       String?
+  transcriptModel  String?
+  error            String?
+  usedForPrefillAt DateTime?
+  createdById      String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([projectId, createdAt])
+}
+
+/// Proposition de CORO AI pour le configurateur à partir des notes et photos du relevé.
+/// status : PROCESSING | READY | FAILED ; appliedItems : éléments retenus par le conseiller.
+model FieldVisitPrefillRun {
+  id             String    @id @default(uuid())
+  organizationId String
+  projectId      String
+  status         String    @default("PROCESSING") @db.VarChar(12)
+  noteIds        String[]
+  photoIds       String[]
+  model          String
+  proposal       Json?
+  error          String?
+  createdById    String
+  appliedAt      DateTime?
+  appliedById    String?
+  appliedItems   Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([projectId, createdAt])
+}
+
 /// Notes vocales, transcriptions importées (PDF de Wave, texte) et pré-remplissage IA d'un rapport d'exercice.
 /// kind : AUDIO | PDF | TEXT ; status : PROCESSING | READY | FAILED ; tag : NOTE | INPUT | RESPONSE | POSITIVE | GAP.
 model ExerciseVoiceNote {

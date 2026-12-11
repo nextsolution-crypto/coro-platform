@@ -198,7 +198,9 @@ export function isPopulationDemoLiveCandidate(
  * ces opérations passent réellement par le fournisseur d'IA pour pouvoir être montrées :
  * - l'analyse des photos de la visite terrain ;
  * - la transcription des notes vocales et le pré-remplissage des rapports d'exercice ;
- * - l'analyse d'un PUE ou d'une étude de dispersion importé dans Sentinelle Population (9 déc. 2026).
+ * - l'analyse d'un PUE ou d'une étude de dispersion importé dans Sentinelle Population (9 déc. 2026) ;
+ * - la transcription des notes vocales du relevé et le pré-remplissage du configurateur
+ *   (11 déc. 2026, même nature que la visite terrain et les notes d'exercice).
  * Aucune autre opération IA n'est concernée.
  */
 export const DEMO_LIVE_AI_OPERATIONS = [
@@ -207,6 +209,8 @@ export const DEMO_LIVE_AI_OPERATIONS = [
   'EXERCISE_REPORT_PREFILL',
   'ANNUAL_REVIEW_DRAFT',
   'RUE_DOCUMENT_EXTRACTION',
+  'FIELD_VISIT_VOICE_TRANSCRIPTION',
+  'FIELD_VISIT_CONFIGURATOR_PREFILL',
 ] as const;
 
 export function isFieldVisitAiDemoCandidate(request: {

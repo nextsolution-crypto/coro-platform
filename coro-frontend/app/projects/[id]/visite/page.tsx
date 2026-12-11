@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import api from '@/lib/api';
 import AppLayout from '@/components/layout/AppLayout';
+import SurveyNotesPanel from './SurveyNotesPanel';
 
 type Category = { key: string; label: string };
 type Slot = { key: string; label: string; filled: boolean };
@@ -203,7 +204,7 @@ export default function FieldVisitPage() {
           <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#C0392B', letterSpacing: '0.06em' }}>VISITE TERRAIN</p>
           <h1 style={{ margin: 0, fontSize: 24, color: '#2C3E50' }}>{workspace?.projectName ?? 'Relevé photo'}</h1>
           <p style={{ margin: 0, fontSize: 15, color: '#6C757D' }}>
-            Prenez vos photos en marchant. CORO propose un titre, une catégorie{isPmu ? ' et l’emplacement du PMU' : ''} ; vous confirmez d’un geste.
+            Prenez vos photos et dictez vos notes en marchant. Pour chaque photo, CORO propose un titre, une catégorie{isPmu ? ' et l’emplacement du PMU' : ''} ; vous confirmez d’un geste.
           </p>
         </header>
 
@@ -217,6 +218,8 @@ export default function FieldVisitPage() {
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void upload(e.target.files)} />
           <input ref={libraryRef} type="file" accept="image/*" multiple hidden onChange={(e) => void upload(e.target.files)} />
         </section>
+
+        <SurveyNotesPanel projectId={projectId} />
 
         {queue && (
           <p role="status" style={{ margin: 0, fontSize: 15, color: '#2471A3' }}>
