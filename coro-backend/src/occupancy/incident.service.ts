@@ -149,6 +149,8 @@ export { INCIDENT_LABELS };
 // Fenêtre de confirmation avant qu'une pré-alerte (panneau d'alarme incendie)
 // n'escalade automatiquement en incident actif avec notifications envoyées.
 const ALARM_ESCALATION_WINDOW_MS = 45_000;
+type PanelSignal = 'ALERT' | 'ALARM' | 'RESET' | 'TEST';
+const PANEL_SIGNALS = new Set<string>(['ALERT', 'ALARM', 'RESET', 'TEST']);
 const PUBLIC_CAPABILITY_TTL_MS = 15 * 60 * 1000;
 /**
  * Fiche d'intervention (QR pompiers) : valide tant que l'incident est actif,
@@ -1761,40 +1763,130 @@ export class IncidentService {
 
   // ── Pont panneau d'alarme incendie (PAI) — déclenchement sans authentification,
   // sécurisé par le jeton dédié au bâtiment ─────────────────────────────────
+  /** Ancien appel (sans type de signal) : alarme générale. */
   async triggerFromAlarmPanel(token: string) {
+    return this.receivePanelSignal(token, 'ALARM');
+  }
+
+  /**
+   * Signal du panneau d'alarme incendie, reçu par le boîtier relié à ses
+   * relais (un relais « Alerte », un relais « Alarme générale »).
+   *  - ALERT : 1re étape d'un panneau à double étape → pré-alerte « alerte
+   *    incendie » (zone d'alerte seulement, pas d'évacuation générale) ;
+   *    sur un panneau à une étape, traité comme une alarme.
+   *  - ALARM : alarme générale → pré-alerte « alarme incendie », ou passage
+   *    immédiat en alarme générale d'une alerte déjà en cours.
+   *  - RESET : panneau réinitialisé → noté au journal (la clôture reste humaine).
+   *  - TEST  : essai du branchement → aucun incident, seulement la preuve de réception.
+   * La pré-alerte laisse 45 s pour annuler une fausse alarme, puis l'escalade
+   * est automatique (personne n'a besoin d'agir pour que tout se déclenche).
+   */
+  async receivePanelSignal(token: string, rawSignal: unknown, rawFloor?: unknown) {
+    const signal = PANEL_SIGNALS.has(String(rawSignal ?? '').toUpperCase())
+      ? (String(rawSignal).toUpperCase() as PanelSignal)
+      : null;
+    if (!signal) throw new BadRequestException('Signal inconnu : ALERT, ALARM, RESET ou TEST');
+    const floor = typeof rawFloor === 'string' && /^[\p{L}\p{N} ._-]{1,20}$/u.test(rawFloor.trim()) ? rawFloor.trim() : undefined;
+
     const alarmToken = await this.prisma.buildingAlarmToken.findUnique({ where: { token } });
     if (!alarmToken || !alarmToken.isActive) throw new NotFoundException('Jeton invalide ou désactivé');
 
     const building = await this.prisma.building.findUnique({ where: { id: alarmToken.buildingId } });
     if (!building) throw new NotFoundException('Bâtiment introuvable');
 
-    // Anti-rebond : un signal qui se répète pendant qu'une pré-alerte/incident
-    // est déjà en cours (ex. contact du PAI maintenu fermé) ne recrée pas un
-    // nouvel incident — il est simplement journalisé sur celui déjà ouvert.
-    const existing = await this.prisma.incidentEvent.findFirst({
-      where: { buildingId: building.id, isActive: true, status: { in: ['PRE_ALERT', 'ACTIVE', 'CONTAINED'] } },
-    });
-    if (existing) {
-      await this.prisma.incidentLog.create({
-        data: { incidentEventId: existing.id, action: "Nouveau signal reçu du panneau d'alarme (incident déjà en cours)", isAutomatic: true },
-      });
-      return { deduplicated: true, incidentId: existing.id, status: existing.status };
+    await this.prisma.buildingAlarmToken
+      .update({ where: { id: alarmToken.id }, data: { lastSignal: signal, lastSignalAt: new Date() } })
+      .catch(() => undefined);
+
+    if (signal === 'TEST') {
+      return { received: true, signal, building: building.name, incident: null };
     }
 
+    const audit: IncidentAuditContext = {
+      actorType: 'SYSTEM',
+      actorId: `alarm-panel:${building.id}`,
+      reason: `Verified building alarm signal (${signal})`,
+    };
+    const fireAlarmConfig = await this.prisma.buildingFireAlarmConfig.findUnique({ where: { buildingId: building.id } });
+    const twoStage = isTwoStage(fireAlarmConfig);
+
+    // Un incident incendie déjà ouvert : le signal le fait évoluer ou est
+    // noté (contact du PAI maintenu, répétitions). Un autre type d'incident
+    // en cours (malaise, panne…) n'empêche pas l'incendie d'être déclenché.
+    const existing = await this.prisma.incidentEvent.findFirst({
+      where: {
+        buildingId: building.id,
+        isActive: true,
+        isExercise: false,
+        type: { in: ['FIRE_ALERT', 'FIRE_ALARM'] },
+        status: { in: ['PRE_ALERT', 'ACTIVE', 'CONTAINED'] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (signal === 'RESET') {
+      if (existing)
+        await this.prisma.incidentLog.create({
+          data: {
+            incidentEventId: existing.id,
+            action: "Panneau d'alarme réinitialisé (retour au calme)",
+            details: "Le signal du panneau est retombé. La fin de l'incident reste à confirmer par le responsable.",
+            isAutomatic: true,
+          },
+        });
+      return { received: true, signal, incidentId: existing?.id ?? null };
+    }
+
+    if (existing) {
+      const inAlertStage = existing.alarmStage === 'ALERT';
+      if (signal === 'ALARM' && inAlertStage) {
+        // Alerte → alarme générale : confirmée sans attendre, puis évacuation complète.
+        if (existing.status === 'PRE_ALERT') await this.resolvePreAlert(existing.id, 'CONFIRMED', audit);
+        await this.prisma.incidentLog.create({
+          data: { incidentEventId: existing.id, action: "Alarme générale reçue du panneau d'alarme", isAutomatic: true },
+        });
+        const escalated = await this.escalateToGeneralAlarm(
+          existing.id,
+          building.organizationId,
+          "Panneau d'alarme incendie (automatique)",
+          audit,
+        );
+        return { received: true, signal, escalated: true, incidentId: escalated.id, status: escalated.status };
+      }
+      await this.prisma.incidentLog.create({
+        data: {
+          incidentEventId: existing.id,
+          action: `Nouveau signal « ${signal === 'ALERT' ? 'alerte' : 'alarme'} » reçu du panneau d'alarme (incident déjà en cours)`,
+          isAutomatic: true,
+        },
+      });
+      return { received: true, signal, deduplicated: true, incidentId: existing.id, status: existing.status };
+    }
+
+    const asAlert = signal === 'ALERT' && twoStage;
     const result = await this.triggerIncident(
       {
-        buildingId:  building.id,
-        type:        'FIRE_ALARM',
+        buildingId: building.id,
+        type: asAlert ? 'FIRE_ALERT' : 'FIRE_ALARM',
         triggeredBy: "Panneau d'alarme incendie (automatique)",
-        isExercise:  false,
+        isExercise: false,
+        ...(floor ? { originFloor: floor } : {}),
       },
       building.organizationId,
       { status: 'PRE_ALERT', deferNotifications: true },
-      { actorType: 'SYSTEM', actorId: `alarm-panel:${building.id}`, reason: 'Verified building alarm signal' },
+      audit,
     );
+    if (signal === 'ALERT' && !twoStage)
+      await this.prisma.incidentLog.create({
+        data: {
+          incidentEventId: result.incident.id,
+          action: "Signal d'alerte reçu : bâtiment configuré à une seule étape, traité comme une alarme",
+          isAutomatic: true,
+        },
+      });
 
     this.scheduleAutoEscalation(result.incident.id);
-    return result;
+    return { received: true, signal, ...result };
   }
 
   private scheduleAutoEscalation(incidentId: string) {
@@ -1813,7 +1905,9 @@ export class IncidentService {
     const resolved = await this.resolvePreAlertInTransaction(incidentId, outcome, audit);
     if (resolved.claimed && outcome !== 'CANCELLED') {
       this.kickIncidentDispatch(incidentId);
-      if ((resolved as any).incident) await this.openEvacuationForIncident((resolved as any).incident);
+      // Une alerte (1re étape) ne vise que la zone d'alerte : pas d'évacuation générale.
+      if ((resolved as any).incident && (resolved as any).incident.alarmStage !== 'ALERT')
+        await this.openEvacuationForIncident((resolved as any).incident);
     }
     return resolved;
   }
