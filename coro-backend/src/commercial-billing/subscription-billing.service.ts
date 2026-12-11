@@ -362,7 +362,7 @@ export class SubscriptionBillingService {
               lines,
             },
             { userId: actorUserId },
-          )) as { id: string; totalMinor: string };
+          )) as unknown as { id: string; totalMinor: string };
           outcomes.push({ ...base, status: 'INVOICE_DRAFTED', invoiceId: invoice.id, totalMinor: invoice.totalMinor });
         } catch (error) {
           const detail = error instanceof Error ? error.message : 'erreur';
