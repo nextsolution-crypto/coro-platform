@@ -240,8 +240,12 @@ export default function DispersionCriticalSummary({ scenario }: { scenario: Disp
           {
             icon: <ShieldAlert size={17} />,
             label: 'Substance et danger',
-            value: scenario.substance ? `${scenario.substance.nameFR} · CAS ${scenario.substance.casNumber}` : 'À confirmer',
-            detail: scenario.substance?.maximumQuantityTonnes ? `${scenario.substance.maximumQuantityTonnes.toLocaleString('fr-CA')} t max. sur le site` : scenario.substance?.hazardCategory || 'Quantité à confirmer',
+            value: scenario.substance ? `${scenario.substance.nameFR} · CAS ${scenario.substance.casNumber}` : 'Aucune substance liée',
+            detail: scenario.substance
+              ? scenario.substance.maximumQuantityTonnes
+                ? `${scenario.substance.maximumQuantityTonnes.toLocaleString('fr-CA')} t max. sur le site`
+                : scenario.substance.hazardCategory || 'Quantité à confirmer'
+              : 'Choisissez la « Substance en cause » du scénario dans Données du site.',
           },
           {
             icon: <Gauge size={17} />,

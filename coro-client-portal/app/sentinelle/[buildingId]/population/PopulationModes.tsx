@@ -352,7 +352,10 @@ export function PopulationSetupWizard({
     <section className={css.wizard} aria-labelledby="population-wizard-title">
       <nav className={css.wizardSteps} aria-label="Étapes de mise en service">
         <p className={css.wizardKicker}>
-          Mise en service · {setup.done} / {setup.total}
+          Obligatoires : {setup.done} / {setup.total}
+          {setup.steps.length > setup.total
+            ? ` · ${setup.steps.length - setup.total} recommandée${setup.steps.length - setup.total > 1 ? "s" : ""}`
+            : ""}
         </p>
         <div
           className={css.progress}

@@ -521,6 +521,10 @@ export class ClientPortalService {
             status: true,
             deliveryMode: true,
             governanceMode: true,
+            // Nombre de citoyens inscrits et actifs, affiché à l'accueil.
+            _count: {
+              select: { subscribers: { where: { status: 'ACTIVE' } } },
+            },
           },
         },
       },
@@ -534,6 +538,7 @@ export class ClientPortalService {
         programStatus: 'NOT_CONFIGURED' as const,
         deliveryMode: 'SANDBOX' as const,
         governanceMode: 'STANDARD' as const,
+        activeSubscriberCount: 0,
         populationPermissions: [],
       };
     }
@@ -550,6 +555,8 @@ export class ClientPortalService {
         profile.populationProgram?.deliveryMode ?? ('SANDBOX' as const),
       governanceMode:
         profile.populationProgram?.governanceMode ?? ('STANDARD' as const),
+      activeSubscriberCount:
+        profile.populationProgram?._count?.subscribers ?? 0,
       populationPermissions: actor.sub
         ? ((
             await this.prisma.clientUser.findUnique({

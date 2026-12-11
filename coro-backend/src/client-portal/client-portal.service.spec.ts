@@ -423,6 +423,7 @@ describe('ClientPortalService - Sentinelle Population', () => {
         programStatus: 'NOT_CONFIGURED',
         deliveryMode: 'SANDBOX',
         governanceMode: 'STANDARD',
+        activeSubscriberCount: 0,
         populationPermissions: [],
       });
     });
@@ -443,6 +444,7 @@ describe('ClientPortalService - Sentinelle Population', () => {
         programStatus: 'NOT_CONFIGURED',
         deliveryMode: 'SANDBOX',
         governanceMode: 'STANDARD',
+        activeSubscriberCount: 0,
         populationPermissions: [],
       });
     });
@@ -465,8 +467,28 @@ describe('ClientPortalService - Sentinelle Population', () => {
         programStatus: 'ACTIVE',
         deliveryMode: 'SANDBOX',
         governanceMode: 'STANDARD',
+        activeSubscriberCount: 0,
         populationPermissions: [],
       });
+    });
+
+    it('compte les citoyens inscrits actifs du programme', async () => {
+      prisma.rueFacilityProfile.findUnique.mockResolvedValue({
+        assessmentStatus: 'CONFIRMED_SUBJECT',
+        populationEnabled: true,
+        populationProgram: {
+          status: 'ACTIVE',
+          deliveryMode: 'LIVE',
+          governanceMode: 'DUAL_CONTROL',
+          _count: { subscribers: 312 },
+        },
+      });
+
+      await expect(
+        service.getPopulationStatus('building-1', actor),
+      ).resolves.toEqual(
+        expect.objectContaining({ activeSubscriberCount: 312 }),
+      );
     });
 
     it('expose les permissions Population relues depuis ClientUser', async () => {
