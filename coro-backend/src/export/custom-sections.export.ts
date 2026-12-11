@@ -39,6 +39,9 @@ const CUSTOM_SECTION_STYLES = `
   .cs-body table { margin: 10px 0 14px; page-break-inside: auto; }
   .cs-body tr { page-break-inside: avoid; }
   .cs-body td p, .cs-body th p { margin: 0; }
+  .cs-body td p { color: #495057; }
+  /* En-têtes : texte blanc sur fond rouge, jamais le gris des paragraphes. */
+  .cs-body th, .cs-body th p, .cs-body th strong, .cs-body th em, .cs-body th u, .cs-body th a, .cs-body th li { color: #FFFFFF; }
   .cs-body a { color: #C0392B; }
 </style>`;
 
