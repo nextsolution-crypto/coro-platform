@@ -27,7 +27,7 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 - LanguageTool 6.6 (correcteur orthographique) : à lancer manuellement chaque session sur le port 8081 (Java 17 requis) — voir v4 pour la commande.
 - Design system : fond `#F8F9FA`, cards `#FFFFFF`, rouge primaire `#C0392B`/hover `#A93226`, textes `#2C3E50`/`#6C757D`/`#ADB5BD`. Inline CSS préféré à Tailwind pour la précision des couleurs. `rounded-md` (6px) cards/modals, `rounded` (4px) boutons/inputs.
 - PowerShell + dossiers `[id]`/`[projectId]` : toujours utiliser `-LiteralPath`.
-- Rate limiting global actif (`@nestjs/throttler` : 120 req/min, 2000 req/h par IP).
+- Rate limiting global actif (`@nestjs/throttler` : 120 req/min, 2000 req/h par IP et par route, `common/global-throttlers.ts`). Routes publiques Sentinelle utilisées par une foule (pointage, borne, point de rassemblement, lien personnel) : `@CrowdThrottle()` / `@CrowdPinThrottle()` (`occupancy/crowd-throttle.ts`), dimensionnées pour 2 000+ personnes derrière une même adresse (Wi-Fi d'entreprise) ; test de charge `crowd-throttle.spec.ts`. Verrou NIP par bâtiment proportionnel à l'effectif (2 %, 20 à 100).
 - **Dépôt GitHub public** : aucun mot de passe, jeton, clé ni adresse IP de serveur dans un fichier versionné.
 - **Déploiement** (workflow `deploy.yml`) : toujours `incident_report_file_security_mode=CLAMAV_ON_DEMAND` (ClamAV démarré seulement quand une pièce jointe attend son analyse ; `DISABLED` retire le minuteur et coupe les pièces jointes).
 - Prod : `app.getcoro.io` / `api.getcoro.io` / `client.getcoro.io` / `getcoro.io` — VPS DigitalOcean Toronto, déploiement auto CI/CD sur push `main`, Prisma épinglé à `6.19.3` (v7 casse le schema).

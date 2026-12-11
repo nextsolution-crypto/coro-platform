@@ -24,6 +24,7 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 
 /** Lien personnel valable au plus 12 h, et seulement pendant l'évacuation. */
 export const SELF_LINK_TTL_MS = 12 * 60 * 60_000;
+const SELF_LINK_ISSUE_PARALLELISM = 25;
 const MAX_POINTS_PER_BUILDING = 20;
 
 export type SelfStatus = 'SAFE' | 'HELP';
@@ -237,15 +238,23 @@ export class AssemblyPointService {
       select: { id: true, occupantRecord: { select: { employeeId: true } } },
     });
     const links: { employeeId: string; token: string }[] = [];
-    for (const checkin of checkins) {
-      const token = randomBytes(24).toString('base64url');
-      const claimed = await this.prisma.evacuationCheckIn.updateMany({
-        where: { id: checkin.id, selfTokenHash: null },
-        data: { selfTokenHash: digest(token) },
-      });
-      if (claimed.count === 1 && checkin.occupantRecord.employeeId) {
-        links.push({ employeeId: checkin.occupantRecord.employeeId, token });
-      }
+    // Grands bâtiments : par paquets en parallèle (2 000 liens en moins d'une
+    // seconde) plutôt qu'une requête après l'autre avant le premier SMS.
+    for (let i = 0; i < checkins.length; i += SELF_LINK_ISSUE_PARALLELISM) {
+      const batch = checkins.slice(i, i + SELF_LINK_ISSUE_PARALLELISM);
+      const issued = await Promise.all(
+        batch.map(async (checkin) => {
+          const token = randomBytes(24).toString('base64url');
+          const claimed = await this.prisma.evacuationCheckIn.updateMany({
+            where: { id: checkin.id, selfTokenHash: null },
+            data: { selfTokenHash: digest(token) },
+          });
+          return claimed.count === 1 && checkin.occupantRecord.employeeId
+            ? { employeeId: checkin.occupantRecord.employeeId, token }
+            : null;
+        }),
+      );
+      for (const link of issued) if (link) links.push(link);
     }
     return links;
   }

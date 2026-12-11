@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
+import { CrowdPinThrottle, CrowdThrottle } from './crowd-throttle';
 import type { Response } from 'express';
 import { OccupancyEmployeesService } from './occupancy-employees.service';
 import { PresenceFlowService } from './presence-flow.service';
@@ -31,11 +32,13 @@ export class OccupancyEmployeesController {
     private readonly assemblyPoints: AssemblyPointService,
   ) {}
 
+  @CrowdThrottle()
   @Get('presence/challenge/:displayToken')
   issuePresenceChallenge(@Param('displayToken') displayToken: string) {
     return this.presenceFlow.issueChallenge(displayToken);
   }
 
+  @CrowdThrottle()
   @Post('presence/session/start')
   startPresenceSession(@Body() body: any, @Request() req: any) {
     return this.presenceFlow.start(
@@ -46,7 +49,7 @@ export class OccupancyEmployeesController {
   }
 
   // QR fabriqué par la borne hors ligne (mode dégradé Sentinelle).
-  @Throttle({ short: { ttl: 60_000, limit: 20 } })
+  @CrowdThrottle()
   @Post('presence/session/start-offline')
   startOfflinePresenceSession(@Body() body: any, @Request() req: any) {
     return this.presenceFlow.startOffline(
@@ -57,7 +60,8 @@ export class OccupancyEmployeesController {
 
   // Signe de vie de la borne : état (batterie, alimentation, pointages en
   // attente) et journal noté par la borne (démarrage, réseau, alimentation).
-  @Throttle({ short: { ttl: 60_000, limit: 12 } })
+  // Plusieurs bornes d'un même bâtiment partagent souvent une adresse.
+  @Throttle({ short: { ttl: 60_000, limit: 300 }, long: { ttl: 3_600_000, limit: 12_000 } })
   @Post('kiosk/heartbeat')
   recordKioskHeartbeat(@Body() body: any) {
     return this.kioskHealth.recordHeartbeat(body);
@@ -65,13 +69,13 @@ export class OccupancyEmployeesController {
 
   // Panne totale : liste gardée par la borne et pointages employés transmis
   // au retour du réseau (mode dégradé Sentinelle).
-  @Throttle({ short: { ttl: 60_000, limit: 10 } })
+  @Throttle({ short: { ttl: 60_000, limit: 60 } })
   @Get('kiosk/:kioskToken/offline-roster')
   getKioskOfflineRoster(@Param('kioskToken') kioskToken: string) {
     return this.presenceFlow.offlineRoster(kioskToken);
   }
 
-  @Throttle({ short: { ttl: 60_000, limit: 60 } })
+  @CrowdThrottle()
   @Post('kiosk/offline-presence')
   recordKioskOfflinePresence(@Body() body: any) {
     return this.presenceFlow.recordOfflineKioskPresence(body);
@@ -79,39 +83,41 @@ export class OccupancyEmployeesController {
 
   // Point de rassemblement (lot 2) : le QR affiché au point est scanné par
   // chacun. Sous /presence pour recevoir le cookie du téléphone reconnu.
-  @Throttle({ short: { ttl: 60_000, limit: 30 } })
+  @CrowdThrottle()
   @Get('presence/assembly/:token')
   getAssemblyPoint(@Param('token') token: string, @Request() req: any) {
     return this.assemblyPoints.publicPointInfo(token, this.readCookie(req, 'coro_presence_device'));
   }
 
-  @Throttle({ short: { ttl: 60_000, limit: 10 } })
+  @CrowdThrottle()
   @Post('presence/assembly/:token/confirm')
   confirmAtAssemblyPoint(@Param('token') token: string, @Body() body: any, @Request() req: any) {
     return this.assemblyPoints.confirmAtPoint(token, body, this.readCookie(req, 'coro_presence_device'));
   }
 
   // Lien personnel reçu par SMS ou courriel pendant une évacuation.
-  @Throttle({ short: { ttl: 60_000, limit: 30 } })
+  @CrowdThrottle()
   @Get('evacuation-self/:token')
   getEvacuationSelfLink(@Param('token') token: string) {
     return this.assemblyPoints.selfLinkInfo(token);
   }
 
-  @Throttle({ short: { ttl: 60_000, limit: 20 } })
+  @CrowdThrottle()
   @Post('evacuation-self/:token')
   confirmEvacuationSelfLink(@Param('token') token: string, @Body() body: any) {
     return this.assemblyPoints.confirmSelfLink(token, body);
   }
 
-  // NIP : 10 essais par minute et par adresse, en plus de la limite par
-  // bâtiment appliquée dans PresenceFlowService (audit M5-02).
-  @Throttle({ short: { ttl: 60_000, limit: 10 } })
+  // NIP : 5 essais par transaction et verrou par bâtiment dans
+  // PresenceFlowService (audit M5-02) ; limite par adresse adaptée aux
+  // bâtiments où tout le monde partage le Wi-Fi (crowd-throttle.ts).
+  @CrowdPinThrottle()
   @Post('presence/session/identify')
   identifyPresenceSession(@Body() body: any) {
     return this.presenceFlow.identify(body.sessionId, body.pin);
   }
 
+  @CrowdThrottle()
   @Post('presence/session/confirm')
   async confirmPresenceSession(
     @Body() body: any,
@@ -136,6 +142,7 @@ export class OccupancyEmployeesController {
     return safeResult;
   }
 
+  @CrowdThrottle()
   @Post('presence/device/forget')
   async forgetPresenceDevice(
     @Request() req: any,
@@ -152,16 +159,19 @@ export class OccupancyEmployeesController {
 
   // ── Routes publiques (borne kiosque) ─────────────────────────────────────
 
+  @CrowdThrottle()
   @Post('qr/employee')
   checkinByEmployeeQr(@Body() body: any) {
     return this.service.checkinByQrToken(body.qrToken, body.kioskToken);
   }
 
+  @CrowdThrottle()
   @Post('qr/invitation')
   checkinByInvitationQr(@Body() body: any) {
     return this.service.checkinByInvitationToken(body.qrToken, body.kioskToken);
   }
 
+  @CrowdThrottle()
   @Post('qr/checkout')
   checkoutByQr(@Body() body: any) {
     return this.service.checkoutByQrToken(body.qrToken, body.kioskToken);
@@ -243,6 +253,7 @@ export class OccupancyEmployeesController {
     );
   }
 
+  @CrowdThrottle()
   @Get('qr/info/:token')
   resolveQrInfo(@Param('token') token: string) {
     return this.service.resolveQrInfo(token);

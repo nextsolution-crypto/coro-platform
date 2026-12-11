@@ -29,6 +29,14 @@ const DEVICE_TTL_MS = 30 * 24 * 60 * 60_000;
 // bâtiment (la reconnaissance d'appareil et le QR personnel restent actifs).
 export const BUILDING_PIN_FAILURE_LIMIT = 20;
 export const BUILDING_PIN_FAILURE_WINDOW_MS = 15 * 60_000;
+// Grands bâtiments : à l'heure de pointe, les fautes de frappe honnêtes de
+// centaines de personnes ne doivent pas suspendre le NIP de tout le monde.
+// Le seuil croît avec l'effectif (2 % des personnes actives), plafonné.
+export const BUILDING_PIN_FAILURE_LIMIT_MAX = 100;
+export function buildingPinFailureLimit(activeEmployees: number) {
+  const scaled = Math.ceil(Math.max(0, activeEmployees) * 0.02);
+  return Math.min(BUILDING_PIN_FAILURE_LIMIT_MAX, Math.max(BUILDING_PIN_FAILURE_LIMIT, scaled));
+}
 
 const digest = (value: string) =>
   createHash('sha256').update(value).digest('hex');
@@ -49,7 +57,11 @@ export class PresenceFlowService {
       _sum: { failedAttempts: true },
     });
     const failures = recent._sum.failedAttempts ?? 0;
-    if (failures >= BUILDING_PIN_FAILURE_LIMIT) {
+    if (failures < BUILDING_PIN_FAILURE_LIMIT) return;
+    const activeEmployees = await this.prisma.buildingEmployee.count({
+      where: { buildingId, isActive: true },
+    });
+    if (failures >= buildingPinFailureLimit(activeEmployees)) {
       this.logger.warn(
         `[ALERTE] Saisie NIP suspendue pour le bâtiment ${buildingId} : ${failures} échecs en 15 minutes.`,
       );

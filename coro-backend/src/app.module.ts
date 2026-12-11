@@ -66,6 +66,7 @@ import { ClientPurgeModule } from './client-purge/client-purge.module';
 import { TimeComparisonModule } from './time-comparison/time-comparison.module';
 import { SsoModule } from './sso/sso.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { GLOBAL_THROTTLERS } from './common/global-throttlers';
 import { APP_GUARD } from '@nestjs/core';
 import { AdminAuditModule } from './admin-audit/admin-audit.module';
 import { PlatformAuthorizationModule } from './auth/platform-authorization.module';
@@ -191,23 +192,7 @@ import { PlatformMonitorModule } from './platform-monitor/platform-monitor.modul
     ClientPurgeModule,
     TimeComparisonModule,
     SsoModule,
-    ThrottlerModule.forRoot([
-      {
-        name: 'short',
-        ttl: 60000, // 1 minute
-        limit: 120, // max 120 requêtes par minute par IP
-      },
-      {
-        name: 'long',
-        ttl: 3600000, // 1 heure
-        limit: 2000, // max 2000 requêtes par heure par IP
-      },
-      {
-        name: 'reset',
-        ttl: 900000,
-        limit: 100000,
-      },
-    ]),
+    ThrottlerModule.forRoot(GLOBAL_THROTTLERS),
     ChatModule,
     ScheduleModule.forRoot(),
     RemindersModule,
