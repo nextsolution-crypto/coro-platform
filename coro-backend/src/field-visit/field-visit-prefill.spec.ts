@@ -1,4 +1,4 @@
-import { applyItems, buildPrefillPrompt, coerceValue, matchOption, QuestionSection, sanitizeProposal } from './field-visit-prefill';
+import { quoteFound, applyItems, buildPrefillPrompt, coerceValue, matchOption, QuestionSection, sanitizeProposal } from './field-visit-prefill';
 
 const sections: QuestionSection[] = [
   {
@@ -107,5 +107,30 @@ describe('relevé → configurateur : contrôle des propositions', () => {
     expect(prompt).toContain('### Note 1');
     expect(prompt).toContain('- Photo 1 : Boîte à clés');
     expect(prompt).toContain('N\'invente rien');
+  });
+});
+
+describe('relevé → configurateur : citations vérifiées', () => {
+  it('accepte une citation présente (accents, ponctuation, morceaux) et refuse le reste', () => {
+    const note = "Le panneau d'alarme incendie est dans le hall principal, à droite de l'entrée.";
+    expect(quoteFound("panneau d’alarme incendie est dans le hall principal", note)).toBe(true);
+    expect(quoteFound('Le panneau… à droite de l entree', note)).toBe(true);
+    expect(quoteFound('Note 1 (2026-12-11 22:01 UTC)', note)).toBe(false);
+  });
+
+  it('écarte une proposition dont la citation ne vient pas de la note', () => {
+    const proposal = sanitizeProposal(
+      {
+        items: [
+          { fieldKey: 'dateReleve', value: '2026-12-11', sourceKind: 'NOTE', sourceIndex: 1, quote: 'Note 1 (2026-12-11 22:01 UTC)', confidence: 0.9 },
+          { fieldKey: 'floors', value: 12, sourceKind: 'NOTE', sourceIndex: 1, quote: 'tour à bureaux de 12 étages', confidence: 0.9 },
+        ],
+      },
+      sections,
+      {},
+      { notes: 1, photos: 0 },
+      { notes: ['Le bâtiment est une tour à bureaux de 12 étages.'], photos: [] },
+    );
+    expect(proposal.items.map((i) => i.fieldKey)).toEqual(['floors']);
   });
 });
