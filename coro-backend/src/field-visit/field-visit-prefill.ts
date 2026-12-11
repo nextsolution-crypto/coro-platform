@@ -97,7 +97,7 @@ export function buildPrefillPrompt(input: {
 Ta tâche : proposer des valeurs pour le questionnaire du configurateur, UNIQUEMENT à partir de ce que disent les notes ou les photos. Appelle l'outil "proposer_configuration".
 
 Règles strictes :
-1. N'invente rien. Chaque proposition doit reposer sur une phrase précise d'une note (ou sur le titre/la note d'une photo). Dans "quote", recopie mot pour mot le passage (40 mots au plus). Si ce n'est pas dit, ne propose pas.
+1. N'invente rien. Chaque proposition doit reposer sur une phrase précise d'une note (ou sur le titre/la note d'une photo). Dans "quote", recopie mot pour mot le passage tiré du texte de la note (40 mots au plus), jamais l'en-tête « Note N » ni la date. Si ce n'est pas dit dans le texte, ne propose pas (ne déduis pas la date du relevé ni le type de document de l'en-tête).
 2. "fieldKey" doit être une clé du questionnaire, telle quelle.
 3. Pour un champ [select], la valeur doit être exactement l'un des choix (même orthographe). Si rien ne correspond clairement, ne propose pas ce champ.
 4. [boolean] : true ou false seulement si la note l'affirme clairement (« il y a une génératrice » → true ; « pas de gaz naturel » → false).
@@ -224,12 +224,25 @@ function sameValue(a: unknown, b: unknown) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/**
+ * La citation vient-elle vraiment de la source ? Chaque morceau (séparé par
+ * des points de suspension) doit s'y retrouver, accents et ponctuation
+ * ignorés. Écarte les valeurs déduites d'ailleurs (date, en-tête de note…).
+ */
+export function quoteFound(quote: string, source: string) {
+  const clean = (v: string) => norm(v).replace(/[«»"“”.,;:!?()[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  const haystack = clean(source);
+  const parts = quote.split(/\.\.\.|…/).map(clean).filter((p) => p.length >= 3);
+  return parts.length > 0 && parts.every((p) => haystack.includes(p));
+}
+
 /** Nettoie la réponse de l'IA : rien qui ne corresponde pas au questionnaire ou aux sources. */
 export function sanitizeProposal(
   raw: unknown,
   sections: QuestionSection[],
   config: Record<string, unknown>,
   counts: { notes: number; photos: number },
+  sources?: { notes: string[]; photos: string[] },
 ): Proposal {
   const fields = flattenFields(sections);
   const input = (raw ?? {}) as { items?: unknown; unused?: unknown };
@@ -246,6 +259,7 @@ export function sanitizeProposal(
     if (!Number.isInteger(index) || index < 1 || index > max) continue;
     const quote = typeof e.quote === 'string' ? e.quote.trim().slice(0, 400) : '';
     if (!quote) continue;
+    if (sources && !quoteFound(quote, (kind === 'PHOTO' ? sources.photos : sources.notes)[index - 1] ?? '')) continue;
     const value = coerceValue(field, e.value);
     if (value === undefined) continue;
     const current = config[field.key];

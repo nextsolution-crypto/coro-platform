@@ -371,7 +371,13 @@ export class FieldVisitNotesService {
       });
       const block = response.content.find((b: { type: string }) => b.type === 'tool_use') as { input?: unknown } | undefined;
       if (!block) throw new Error('NO_TOOL_OUTPUT');
-      const proposal = sanitizeProposal(block.input, questions.sections, config, { notes: orderedNotes.length, photos: orderedPhotos.length });
+      const proposal = sanitizeProposal(
+        block.input,
+        questions.sections,
+        config,
+        { notes: orderedNotes.length, photos: orderedPhotos.length },
+        { notes: orderedNotes.map((n) => n.transcript ?? ''), photos: orderedPhotos.map((p) => `${p.title ?? ''} ${p.note ?? ''}`) },
+      );
       await this.prisma.$transaction([
         this.prisma.fieldVisitPrefillRun.update({
           where: { id: runId },
