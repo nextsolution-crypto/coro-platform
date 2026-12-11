@@ -1,10 +1,19 @@
 name: Validate and Release Production
 
+# Économie de minutes Actions : la validation complète tourne uniquement
+# - sur les PR qui touchent le backend, l'ops ou la composition (tests backend uniques à ce workflow);
+# - au moment d'une mise en production (workflow_dispatch), où tout est revalidé sur le commit exact.
+# Le push sur main ne relance plus rien : la release revalide de toute façon le commit déployé,
+# et les PR checks par application (frontend, portail, site) couvrent déjà le reste.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+    paths:
+      - "coro-backend/**"
+      - "ops/**"
+      - "qa/knowledge-master/**"
+      - "docker-compose.yml"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
     inputs:
       release_commit:
@@ -37,6 +46,13 @@ on:
 permissions:
   contents: read
 
+# PR : une nouvelle poussée annule la validation précédente de la même PR.
+# Release manuelle : groupe unique par exécution, donc jamais annulée ici
+# (le verrou de production reste porté par le job production-release).
+concurrency:
+  group: deploy-validation-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
@@ -47,7 +63,9 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        app: [coro-backend, coro-frontend, coro-client-portal, coro-website]
+        # Sur PR, seul le backend est revérifié ici (avec les contrats de composition);
+        # frontend, portail et site ont leurs propres PR checks.
+        app: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["coro-backend","coro-frontend","coro-client-portal","coro-website"]') || fromJSON('["coro-backend"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -176,6 +194,8 @@ jobs:
         run: node dist/scripts/knowledge-runtime-smoke.js
 
   client-portal-build:
+    # Le build du portail est déjà fait par portal-pr-checks sur les PR.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: typecheck
