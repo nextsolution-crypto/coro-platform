@@ -334,6 +334,21 @@ export class ClientPortalController {
     );
   }
 
+  @Post('buildings/:buildingId/sentinelle/alarm-token/stop-supervision')
+  async stopSentinelleAlarmBridgeSupervision(
+    @Param('buildingId') buildingId: string,
+    @Request() req: any,
+  ) {
+    await this.clientPortalService.assertBuildingAccess(
+      buildingId,
+      req.clientUser,
+    );
+    return this.occupancyService.stopAlarmBridgeSupervision(
+      buildingId,
+      req.clientUser.organizationId,
+    );
+  }
+
   @Get('buildings/:buildingId/sentinelle/evacuation/active')
   async getSentinelleActiveEvacuation(
     @Param('buildingId') buildingId: string,

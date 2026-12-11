@@ -39,6 +39,7 @@ export default function SentinelleDashboard() {
   const [kioskToken, setKioskToken] = useState<string | null>(null);
   const [alarmToken, setAlarmToken] = useState<string | null>(null);
   const [alarmLastSignal, setAlarmLastSignal] = useState<{ signal: string; at: string } | null>(null);
+  const [alarmBridge, setAlarmBridge] = useState<{ supervisedSince: string | null; lastHeartbeatAt: string | null; silenceAlertedAt: string | null }>({ supervisedSince: null, lastHeartbeatAt: null, silenceAlertedAt: null });
   const [alarmCopiedKey, setAlarmCopiedKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,6 +108,7 @@ export default function SentinelleDashboard() {
       const res = await apiGet(`/client-portal/buildings/${buildingId}/sentinelle/alarm-token`);
       setAlarmToken(res.token);
       setAlarmLastSignal(res.lastSignal && res.lastSignalAt ? { signal: res.lastSignal, at: res.lastSignalAt } : null);
+      setAlarmBridge({ supervisedSince: res.supervisedSince ?? null, lastHeartbeatAt: res.lastHeartbeatAt ?? null, silenceAlertedAt: res.silenceAlertedAt ?? null });
     } catch (err) { console.error(err); }
   };
 
@@ -125,6 +127,14 @@ export default function SentinelleDashboard() {
     navigator.clipboard.writeText(alarmUrl(signal));
     setAlarmCopiedKey(signal);
     setTimeout(() => setAlarmCopiedKey(null), 2000);
+  };
+
+  const handleStopBridgeSupervision = async () => {
+    if (!await confirmText('Arrêter la surveillance du boîtier ?\n\nÀ faire seulement si le boîtier est retiré ou remplacé. Elle reprendra d’elle-même à son prochain signe de vie.')) return;
+    try {
+      const res = await apiPost(`/client-portal/buildings/${buildingId}/sentinelle/alarm-token/stop-supervision`, {});
+      setAlarmBridge({ supervisedSince: res.supervisedSince ?? null, lastHeartbeatAt: res.lastHeartbeatAt ?? null, silenceAlertedAt: res.silenceAlertedAt ?? null });
+    } catch { toast('La surveillance n’a pas pu être arrêtée.', 'error'); }
   };
 
   const handleRegenerateAlarmToken = async () => {
@@ -599,11 +609,29 @@ export default function SentinelleDashboard() {
                 ? `Dernier signal reçu : ${({ ALERT: 'Alerte', ALARM: 'Alarme générale', RESET: 'Réinitialisation', TEST: 'Essai' } as Record<string, string>)[alarmLastSignal.signal] || alarmLastSignal.signal} · ${new Date(alarmLastSignal.at).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })}`
                 : 'Aucun signal reçu pour l’instant : faites un essai avec l’adresse « Essai ».'}
             </div>
+            <div
+              role="status"
+              style={{
+                fontSize: 12, marginBottom: 12, padding: '8px 10px', borderRadius: 6, lineHeight: 1.5,
+                ...(alarmBridge.supervisedSince
+                  ? alarmBridge.silenceAlertedAt
+                    ? { background: '#FDEDEC', border: '1px solid #F5B7B1', color: '#A93226' }
+                    : { background: '#EAFAF1', border: '1px solid #A9DFBF', color: '#1E8449' }
+                  : { background: '#F8F9FA', border: '1px solid #E9ECEF', color: '#6C757D' }),
+              }}
+            >
+              {alarmBridge.supervisedSince
+                ? alarmBridge.silenceAlertedAt
+                  ? `Boîtier muet : aucun signe de vie depuis ${alarmBridge.lastHeartbeatAt ? new Date(alarmBridge.lastHeartbeatAt).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}. Les responsables ont été avisés ; une alarme ne déclencherait pas CORO automatiquement.`
+                  : `Boîtier sous surveillance · dernier signe de vie : ${alarmBridge.lastHeartbeatAt ? new Date(alarmBridge.lastHeartbeatAt).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}. Les responsables sont avisés s’il se tait plus de 40 minutes.`
+                : 'Boîtier pas encore surveillé : programmez-le pour appeler l’adresse « Signe de vie » toutes les 15 minutes. La surveillance démarre à son premier appel.'}
+            </div>
             {[
               { signal: 'ALERT', label: 'Alerte (1re étape)', help: 'Relais d’alerte d’un panneau à double étape : seule la zone d’alerte est avisée, pas d’évacuation générale. Sur un bâtiment à une étape, traité comme une alarme.' },
               { signal: 'ALARM', label: 'Alarme générale', help: 'Relais d’alarme générale : évacuation complète. Pendant une alerte en cours, passe immédiatement en alarme générale.' },
               { signal: 'RESET', label: 'Réinitialisation', help: 'Facultatif : le panneau est revenu au calme. Noté au journal ; la fin de l’incident reste confirmée par une personne.' },
               { signal: 'TEST', label: 'Essai', help: 'Vérifie le branchement sans déclencher d’incident.' },
+              { signal: 'HEARTBEAT', label: 'Signe de vie', help: 'À programmer dans le boîtier toutes les 15 minutes : CORO avise les responsables si le boîtier se tait (panne de courant, réseau, boîtier débranché).' },
             ].map((row) => (
               <div key={row.signal} style={{ marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -655,6 +683,15 @@ export default function SentinelleDashboard() {
               >
                 Actualiser le dernier signal
               </button>
+              {alarmBridge.supervisedSince && (
+                <button
+                  type="button"
+                  onClick={() => void handleStopBridgeSupervision()}
+                  style={{ padding: '7px 12px', borderRadius: 6, border: '1px solid #E9ECEF', backgroundColor: '#F8F9FA', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#6C757D' }}
+                >
+                  Arrêter la surveillance du boîtier
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -94,6 +94,17 @@ export class OccupancyService {
     });
   }
 
+  /** Retire le boîtier de la surveillance (boîtier enlevé ou remplacé). Il y revient à son prochain signe de vie. */
+  async stopAlarmBridgeSupervision(buildingId: string, organizationId: string) {
+    const building = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId }, select: { id: true } });
+    if (!building) throw new NotFoundException('Bâtiment introuvable');
+    await this.prisma.buildingAlarmToken.updateMany({
+      where: { buildingId },
+      data: { supervisedSince: null, silenceAlertedAt: null },
+    });
+    return this.getOrCreateAlarmToken(buildingId, organizationId);
+  }
+
   // Check-in d'un occupant
   async checkIn(body: any) {
     const buildingId = typeof body?.buildingId === 'string' ? body.buildingId : '';

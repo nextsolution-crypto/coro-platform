@@ -7956,6 +7956,11 @@ model BuildingAlarmToken {
   /// Dernier signal reçu du panneau (ALERT, ALARM, RESET, TEST) : preuve du branchement.
   lastSignal   String?
   lastSignalAt DateTime?
+  /// Surveillance du boîtier relié au panneau : active dès son premier signe
+  /// de vie (HEARTBEAT) ; alerte si le boîtier se tait (silenceAlertedAt).
+  supervisedSince  DateTime?
+  lastHeartbeatAt  DateTime?
+  silenceAlertedAt DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }

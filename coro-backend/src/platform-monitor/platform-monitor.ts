@@ -57,6 +57,11 @@ export const PLATFORM_JOBS: PlatformJobDefinition[] = [
     expectedEveryMinutes: 10,
   },
   {
+    key: 'sentinelle.alarm-bridge-watch',
+    label: 'Surveillance des boîtiers reliés aux panneaux d’alarme',
+    expectedEveryMinutes: 10,
+  },
+  {
     key: 'invitations.users',
     label: 'Invitations des conseillers',
     expectedEveryMinutes: 10,

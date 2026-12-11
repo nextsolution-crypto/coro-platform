@@ -88,6 +88,17 @@ describe("Panneau d'alarme incendie — signaux", () => {
     expect(where.isExercise).toBe(false);
   });
 
+  it('HEARTBEAT : met le boîtier sous surveillance, aucun incident', async () => {
+    const { service, prisma } = setup();
+    const result = await service.receivePanelSignal('tok', 'HEARTBEAT');
+    expect(result).toMatchObject({ received: true, signal: 'HEARTBEAT', incident: null });
+    const data = prisma.buildingAlarmToken.update.mock.calls[0][0].data;
+    expect(data.supervisedSince).toBeInstanceOf(Date);
+    expect(data.lastHeartbeatAt).toBeInstanceOf(Date);
+    expect(data.lastSignal).toBeUndefined();
+    expect(service.triggerIncident).not.toHaveBeenCalled();
+  });
+
   it('refuse un signal inconnu et un jeton désactivé', async () => {
     const { service, prisma } = setup();
     await expect(service.receivePanelSignal('tok', 'BOOM')).rejects.toThrow('Signal inconnu');

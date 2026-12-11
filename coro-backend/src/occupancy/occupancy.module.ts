@@ -11,6 +11,7 @@ import { IncidentNotificationDispatcherService } from './incident-notification-d
 import { PresenceFlowService } from './presence-flow.service';
 import { SentinellePinMigrationService } from './sentinelle-pin-migration.service';
 import { KioskOfflineWatchService } from './kiosk-offline-watch.service';
+import { AlarmBridgeWatchService } from './alarm-bridge-watch.service';
 import { KioskHealthService } from './kiosk-health.service';
 import { AssemblyPointService } from './assembly-point.service';
 import { EmailService } from '../client-portal/email.service';
@@ -29,6 +30,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     PresenceFlowService,
     SentinellePinMigrationService,
     KioskOfflineWatchService,
+    AlarmBridgeWatchService,
     KioskHealthService,
     AssemblyPointService,
     EmailService,

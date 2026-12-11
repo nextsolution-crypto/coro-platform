@@ -58,7 +58,7 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
   },
   {
     pattern: new RegExp(
-      `^/client-portal/buildings/${ID}/sentinelle/alarm-token/regenerate$`,
+      `^/client-portal/buildings/${ID}/sentinelle/alarm-token/(regenerate|stop-supervision)$`,
     ),
     methods: ['POST'],
     roles: SUPERVISION,

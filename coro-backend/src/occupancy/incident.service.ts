@@ -149,8 +149,8 @@ export { INCIDENT_LABELS };
 // Fenêtre de confirmation avant qu'une pré-alerte (panneau d'alarme incendie)
 // n'escalade automatiquement en incident actif avec notifications envoyées.
 const ALARM_ESCALATION_WINDOW_MS = 45_000;
-type PanelSignal = 'ALERT' | 'ALARM' | 'RESET' | 'TEST';
-const PANEL_SIGNALS = new Set<string>(['ALERT', 'ALARM', 'RESET', 'TEST']);
+type PanelSignal = 'ALERT' | 'ALARM' | 'RESET' | 'TEST' | 'HEARTBEAT';
+const PANEL_SIGNALS = new Set<string>(['ALERT', 'ALARM', 'RESET', 'TEST', 'HEARTBEAT']);
 const PUBLIC_CAPABILITY_TTL_MS = 15 * 60 * 1000;
 /**
  * Fiche d'intervention (QR pompiers) : valide tant que l'incident est actif,
@@ -1785,7 +1785,7 @@ export class IncidentService {
     const signal = PANEL_SIGNALS.has(String(rawSignal ?? '').toUpperCase())
       ? (String(rawSignal).toUpperCase() as PanelSignal)
       : null;
-    if (!signal) throw new BadRequestException('Signal inconnu : ALERT, ALARM, RESET ou TEST');
+    if (!signal) throw new BadRequestException('Signal inconnu : ALERT, ALARM, RESET, TEST ou HEARTBEAT');
     const floor = typeof rawFloor === 'string' && /^[\p{L}\p{N} ._-]{1,20}$/u.test(rawFloor.trim()) ? rawFloor.trim() : undefined;
 
     const alarmToken = await this.prisma.buildingAlarmToken.findUnique({ where: { token } });
@@ -1794,11 +1794,21 @@ export class IncidentService {
     const building = await this.prisma.building.findUnique({ where: { id: alarmToken.buildingId } });
     if (!building) throw new NotFoundException('Bâtiment introuvable');
 
+    // Tout signal prouve que le boîtier est en vie ; le premier signe de vie
+    // périodique (HEARTBEAT) met le boîtier sous surveillance.
+    const now = new Date();
     await this.prisma.buildingAlarmToken
-      .update({ where: { id: alarmToken.id }, data: { lastSignal: signal, lastSignalAt: new Date() } })
+      .update({
+        where: { id: alarmToken.id },
+        data: {
+          ...(signal === 'HEARTBEAT' ? {} : { lastSignal: signal, lastSignalAt: now }),
+          lastHeartbeatAt: now,
+          ...(signal === 'HEARTBEAT' && !alarmToken.supervisedSince ? { supervisedSince: now } : {}),
+        },
+      })
       .catch(() => undefined);
 
-    if (signal === 'TEST') {
+    if (signal === 'TEST' || signal === 'HEARTBEAT') {
       return { received: true, signal, building: building.name, incident: null };
     }
 

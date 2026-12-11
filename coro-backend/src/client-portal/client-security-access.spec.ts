@@ -50,6 +50,7 @@ describe('Comptes sécurité du portail client — refus par défaut', () => {
     ['POST', '/api/client-portal/buildings/b1/sentinelle/employees'],
     ['DELETE', '/api/client-portal/buildings/b1/sentinelle/employees/e1'],
     ['POST', '/api/client-portal/buildings/b1/sentinelle/alarm-token/regenerate'],
+    ['POST', '/api/client-portal/buildings/b1/sentinelle/alarm-token/stop-supervision'],
     ['GET', '/api/project-files/p1/files'],
     ['POST', '/api/client-portal/user-manual/feedback'],
   ])('un agent ne peut pas %s %s', (method, url) => {
