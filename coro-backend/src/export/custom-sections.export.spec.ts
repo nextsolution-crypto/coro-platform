@@ -132,6 +132,13 @@ describe('Sections personnalisées — dans le PDF', () => {
     expect(result.titles[`1:${ID_A}`]).toBe('1.1 — Site features');
   });
 
+  it('écrit le texte des en-têtes de tableau en blanc (lisible sur le rouge)', () => {
+    const custom = section(ID_A, 7, null, { htmlFr: '<table><tbody><tr><th><p>Colonne 1</p></th></tr></tbody></table>' });
+    const result = applyCustomSections({ segments: segments(), titles: titles(), customs: [custom], lang: 'fr', moduleBySeq: { 1: 7 } });
+    const rendered = (result.segments.find((s: any) => s.subsectionId === ID_A) as any).content;
+    expect(rendered).toMatch(/\.cs-body th p[^{]*\{ color: #FFFFFF; \}/);
+  });
+
   it('assainit le contenu au rendu', () => {
     const custom = section(ID_A, 7, null, { htmlFr: '<p onclick="x()">Ok</p><script>alert(1)</script>' });
     const result = applyCustomSections({ segments: segments(), titles: titles(), customs: [custom], lang: 'fr', moduleBySeq: { 1: 7 } });
