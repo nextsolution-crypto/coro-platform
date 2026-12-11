@@ -228,7 +228,7 @@ export default function ScenarioMessagesCard({
   );
 
   return (
-    <section id="population-messages" style={box}>
+    <section id="population-messages" style={{ ...box, scrollMarginTop: 130 }}>
       <p
         style={{
           margin: 0,

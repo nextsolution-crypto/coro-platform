@@ -675,10 +675,14 @@ export default function PopulationPage() {
   const [eventViewAck, setEventViewAck] = useState<string | null>(null);
   const activeEventIdRef = useRef<string | null>(null);
   const setView = (next: PopulationView) => {
-    withViewTransition(() => {
+    const apply = () => {
       setViewState(next);
       setEventViewAck(activeEventIdRef.current);
-    });
+    };
+    // Transition seulement quand la vue change : une transition fige la page
+    // un instant et interromprait le défilement vers une section.
+    if (next === view) apply();
+    else withViewTransition(apply);
     const url = new URL(window.location.href);
     if (next === "accueil") url.searchParams.delete("vue");
     else url.searchParams.set("vue", next);
@@ -1456,13 +1460,14 @@ export default function PopulationPage() {
     }
   };
 
+  // Défile vers une section une fois la vue affichée (après la transition).
   const scrollToId = (id: string) =>
     window.setTimeout(
       () =>
         document
           .getElementById(id)
           ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      150,
+      350,
     );
 
   const handleSetupAction = (step: SetupStep) => {
@@ -2762,7 +2767,7 @@ export default function PopulationPage() {
           id="population-scenarios"
           className={styles.scenarios}
           style={{
-            scrollMarginTop: 80,
+            scrollMarginTop: 130,
             marginBottom: 18,
             padding: "18px 20px",
             backgroundColor: "#FFFFFF",
@@ -3012,7 +3017,7 @@ export default function PopulationPage() {
 
         {selectedScenario && (
           <>
-            <div id="population-scenario-review" style={{ scrollMarginTop: 80 }} />
+            <div id="population-scenario-review" style={{ scrollMarginTop: 130 }} />
             <p style={{ margin: "0 0 8px", fontSize: 12, color: "#6C757D" }}>
               Ici : revue de l’étude, document source et approbation des zones.
               Pour modifier les données du scénario (substance, distances,
@@ -3669,7 +3674,16 @@ export default function PopulationPage() {
                   : "Programme non configuré"
               }
               onClick={() => {
-                setConfigurationOpen((current) => !current);
+                // La configuration vit dans l'onglet « Préparer » : depuis
+                // l'accueil, on l'ouvre là-bas plutôt que de la basculer à
+                // l'aveugle dans une vue masquée.
+                if (currentView !== "preparer" || !configurationOpen) {
+                  setView("preparer");
+                  setConfigurationOpen(true);
+                  scrollToId("population-configuration");
+                } else {
+                  setConfigurationOpen(false);
+                }
                 setConfigurationMessage(null);
                 setConfigurationError(null);
               }}
@@ -4505,7 +4519,7 @@ export default function PopulationPage() {
           <section
             id="population-configuration"
             style={{
-              scrollMarginTop: 80,
+              scrollMarginTop: 130,
               marginBottom: 18,
               padding: "22px 24px",
               backgroundColor: "#FFFFFF",
@@ -4672,7 +4686,7 @@ export default function PopulationPage() {
                 }
               />
 
-              <div id="population-registration-sharing" style={{ scrollMarginTop: 80 }} />
+              <div id="population-registration-sharing" style={{ scrollMarginTop: 130 }} />
               <PublicPortalSharing
                 publicSlug={configurationForm.publicSlug}
                 registrationEnabled={configurationForm.registrationEnabled}
