@@ -26,6 +26,8 @@ type Step = {
   kind: "TASK" | "CONDITION" | "WAIT";
   lane: string;
   title: string;
+  titleEN?: string;
+  textEN?: string;
   text?: string;
   origin: { type: "PLAN" | "LIBRARY" | "EDITOR"; procedureCode?: string; roleCode?: string; stepIds?: string[] };
   after: Prereq[];
@@ -35,7 +37,7 @@ type Step = {
   wait?: { mode: "MANUAL" | "DURATION"; seconds?: number; reminderSeconds?: number };
   originFloorFirst?: boolean;
 };
-type Definition = { schema: number; lanes: Array<{ roleCode: string; label: string }>; steps: Step[] };
+type Definition = { schema: number; lanes: Array<{ roleCode: string; label: string; labelEN?: string }>; steps: Step[] };
 
 type Json = unknown;
 type ProtocolRow = {
@@ -44,6 +46,7 @@ type ProtocolRow = {
   active: { versionNumber: number } | null;
   open: { versionNumber: number; status: string } | null;
   planChanged: boolean;
+  missingEnglish?: boolean;
 };
 type Overview = { engine: { clientName: string; enabled: boolean; changedAt: string | null } | null; plan: Json | null; generatable: Array<{ incidentType: string; name: string }>; protocols: ProtocolRow[] };
 type VersionView = { id: string; versionNumber: number; status: string; definition: Definition; editors: Array<{ type: string; id: string }>; lockVersion: number };
@@ -538,7 +541,17 @@ export default function OpsProtocolsWorkspace({
         {(() => {
           // Le plan approuvé a changé depuis la mise en service : les protocoles restent en service tels quels, à revoir.
           const stale = (overview?.protocols ?? []).filter((p) => p.planChanged && p.active);
-          if (stale.length === 0) return null;
+          const noEnglish = (overview?.protocols ?? []).filter((p) => !p.planChanged && p.missingEnglish && p.active);
+          if (stale.length === 0 && noEnglish.length === 0) return null;
+          if (stale.length === 0) return (
+            <div role="status" style={{ ...card, padding: "10px 14px", fontSize: 13, borderColor: "#F9E79F", background: "#FEF9E7", color: "#7D6608" }}>
+              <strong>Version anglaise manquante — {noEnglish.length} protocole{noEnglish.length > 1 ? "s" : ""}</strong>
+              {" : "}{noEnglish.map((p) => p.name).join(", ")}.{" "}
+              {side === "firm"
+                ? "Tirés du plan avant l’ajout de l’anglais : « Régénérer depuis le plan » reprend l’anglais du plan, puis approuvez. D’ici là, les membres reçoivent le français."
+                : "La firme-conseil doit les régénérer pour ajouter l’anglais du plan. D’ici là, les membres reçoivent le français."}
+            </div>
+          );
           return (
             <div role="status" style={{ ...card, padding: "10px 14px", fontSize: 13, borderColor: "#F9E79F", background: "#FEF9E7", color: "#7D6608" }}>
               <strong>Plan modifié depuis la mise en service — {stale.length} protocole{stale.length > 1 ? "s" : ""} à revoir</strong>
@@ -571,7 +584,7 @@ export default function OpsProtocolsWorkspace({
                 {!open && (
                   <button type="button" style={btn("primary")} disabled={busy} onClick={() => run(async () => { await io.post(`${base}/${protocolId}/drafts`); await refresh(); })}>Modifier</button>
                 )}
-                {!open && side === "firm" && overview?.protocols?.find((p) => p.id === protocolId)?.planChanged && (
+                {!open && side === "firm" && (() => { const row = overview?.protocols?.find((p) => p.id === protocolId); return Boolean(row?.planChanged || row?.missingEnglish); })() && (
                   <button type="button" style={btn()} disabled={busy} onClick={() => run(async () => { const r = await io.post(`${base}/${protocolId}/regenerate`); await refresh(); return r; }, "Nouvelle version régénérée à partir du plan, à vérifier puis approuver.")}>Régénérer depuis le plan</button>
                 )}
                 {editing && dirty && <button type="button" style={btn("primary")} disabled={busy} onClick={save}>Enregistrer</button>}
@@ -715,6 +728,15 @@ export default function OpsProtocolsWorkspace({
               onInsert={(kind) => { if (!draft) return; const r = insertAfter(draft, step.id, kind); update(r.def); setSelected(r.id); }}
               onRemove={() => { if (!draft) return; update(removeStep(draft, step.id)); setSelected(null); }}
               onPrereqs={(after) => patchStep(step.id, { after })}
+              onTranslate={async () => {
+                setError("");
+                try {
+                  const r = (await io.post(`${base}/${protocolId}/translate`, { texts: [step.title, step.text || step.title] })) as { translations: string[] };
+                  patchStep(step.id, { titleEN: r.translations[0] || undefined, textEN: r.translations[1] || undefined });
+                } catch (e) {
+                  setError((e as Error)?.message || "Traduction impossible pour le moment.");
+                }
+              }}
             />
           )}
         </aside>
@@ -728,7 +750,7 @@ function Chip({ status, text }: { status: string; text: string }) {
   return <span style={{ fontSize: 12, padding: "3px 9px", borderRadius: 4, background: tone[1], color: tone[2], fontWeight: 600, whiteSpace: "nowrap" }}>{text}</span>;
 }
 
-function StepPanel({ step, def, editing, locked, onPatch, onLane, onInsert, onRemove, onPrereqs }: {
+function StepPanel({ step, def, editing, locked, onPatch, onLane, onInsert, onRemove, onPrereqs, onTranslate }: {
   step: Step;
   def: Definition;
   editing: boolean;
@@ -738,7 +760,9 @@ function StepPanel({ step, def, editing, locked, onPatch, onLane, onInsert, onRe
   onInsert: (kind: Step["kind"]) => void;
   onRemove: () => void;
   onPrereqs: (after: Prereq[]) => void;
+  onTranslate: () => Promise<void>;
 }) {
+  const [translating, setTranslating] = useState(false);
   const kind = step.kind === "CONDITION" ? "Condition" : step.kind === "WAIT" ? "Attente" : "Étape";
   const others = def.steps.filter((s) => s.id !== step.id && !descendants(def, step.id).has(s.id) && !step.after.some((p) => p.stepId === s.id));
   const titleOf = (id: string) => def.steps.find((s) => s.id === id)?.title ?? id;
@@ -764,6 +788,29 @@ function StepPanel({ step, def, editing, locked, onPatch, onLane, onInsert, onRe
             <textarea aria-label="Consigne" style={{ ...input, minHeight: 90, resize: "vertical" }} value={step.text ?? ""} maxLength={2000} onChange={(e) => onPatch({ text: e.target.value })} />
           ) : (
             <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, background: "#F8F9FA", border: "1px solid #E9ECEF", borderRadius: 4, padding: "8px 10px" }}>{step.text || step.title}</p>
+          )}
+        </div>
+      )}
+
+      {step.kind === "TASK" && (
+        <div lang="en" style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <span style={label}>English (avis aux membres)</span>
+            {editing && !locked && (
+              <button type="button" style={{ ...btn(), height: 28, padding: "0 10px", fontSize: 12 }} disabled={translating} onClick={() => { setTranslating(true); void onTranslate().finally(() => setTranslating(false)); }}>
+                {translating ? "Traduction…" : step.titleEN ? "Retraduire" : "Proposer l’anglais"}
+              </button>
+            )}
+          </div>
+          {editing && !locked ? (
+            <>
+              <input aria-label="Title (English)" style={input} value={step.titleEN ?? ""} maxLength={160} placeholder="Title" onChange={(e) => onPatch({ titleEN: e.target.value || undefined })} />
+              <textarea aria-label="Instruction (English)" style={{ ...input, minHeight: 70, resize: "vertical" }} value={step.textEN ?? ""} maxLength={2000} placeholder="Instruction" onChange={(e) => onPatch({ textEN: e.target.value || undefined })} />
+            </>
+          ) : step.titleEN ? (
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, background: "#F8F9FA", border: "1px solid #E9ECEF", borderRadius: 4, padding: "8px 10px" }}><strong>{step.titleEN}</strong>{step.textEN && step.textEN !== step.titleEN ? <><br />{step.textEN}</> : null}</p>
+          ) : (
+            <p style={{ margin: 0, fontSize: 12, color: "#A93226" }}>Pas encore d’anglais : le français sera envoyé aussi en version anglaise.{editing && !locked ? " Utilisez « Proposer l’anglais »." : ""}</p>
           )}
         </div>
       )}

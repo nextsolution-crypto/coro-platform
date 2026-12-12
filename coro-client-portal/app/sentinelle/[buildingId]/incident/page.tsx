@@ -270,6 +270,11 @@ export default function IncidentPage() {
     if (!requireLiveConnection()) return;
     try {
       const isOps = String(incidents.find(inc => inc.id === incidentId)?.tasks?.find((t: any) => t.id === taskId)?.stepId ?? '').startsWith('ops:');
+      if (currentStatus === 'COMPLETED' && isOps) {
+        // Une étape CORO Ops faite ne se décoche pas par erreur : un superviseur la rouvre avec un motif.
+        toast('Étape faite. Pour la rouvrir, un superviseur utilise « Rouvrir » dans Qui fait quoi, avec un motif.', 'info');
+        return;
+      }
       if (currentStatus === 'COMPLETED') {
         await clientFetch(`/client-portal/incidents/tasks/${taskId}/uncomplete`, 'PUT');
       } else if (isOps) {

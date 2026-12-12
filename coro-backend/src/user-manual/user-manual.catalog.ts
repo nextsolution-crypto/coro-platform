@@ -2849,6 +2849,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Ouvrez le bâtiment puis Protocoles d’intervention. Vous pouvez ajouter des étapes, des conditions et des attentes et régler les délais d’accusé et les escalades. Les étapes tirées du plan approuvé se modifient avec votre firme.',
       'Soumettez votre version : une autre personne l’approuve avant qu’elle soit en service.',
       'Pendant un incident, la fiche montre Qui fait quoi : chaque étape, la personne assignée, l’accusé et l’escalade. Les membres reçoivent leur étape par courriel ou SMS et répondent « Je m’en occupe » puis « C’est fait ». « Je ne peux pas » confie l’étape tout de suite au membre présent suivant du même rôle, sinon à la console.',
+      'Tout ce que reçoivent les membres est bilingue : étape, consigne, page « Mon étape », courriel et SMS (français puis anglais). Les étapes tirées du plan reprennent l’anglais du plan ; pour une étape ajoutée, Proposer l’anglais dans l’éditeur.',
+      'Une étape faite ne se décoche pas par erreur : un superviseur la rouvre avec Rouvrir dans Qui fait quoi et un motif. Les étapes suivantes non commencées repassent en attente ; si l’une a déjà été prise en charge, la réouverture est refusée (ajoutez une note au journal).',
       'Un membre sans téléphone pendant une urgence : cochez Relais radio sur sa fiche (Sentinelle, Employés). Ses étapes arrivent à la console, marquées « Par radio » ; quand il rapporte par radio ou de vive voix, le bouton Confirmé par radio de Qui fait quoi (ou un clic dans la liste du poste) les termine en un geste. Un rappel s’affiche après 10 minutes sans nouvelles.',
       'Dans la console du poste, Routines permet de lancer une ronde ou une vérification et de cocher ses étapes.',
     ],

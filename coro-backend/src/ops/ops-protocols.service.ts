@@ -6,6 +6,7 @@ import { AdviserActor, projectAccessWhere, projectReadWhere } from '../auth/proj
 import { IncidentService, PROCEDURE_MAP } from '../occupancy/incident.service';
 import { OpsEngineService } from './ops-engine.service';
 import { getActivePcaProcedures } from '../generator/procedures/pca/index';
+import { ExportTranslator } from '../export/export-translator';
 import { EVENT_TYPES, OpsTriggerError, describeTrigger, normalizeTrigger } from './ops-triggers';
 import {
   OpsDefinition,
@@ -55,6 +56,8 @@ function definitionError(error: unknown): never {
 
 @Injectable()
 export class OpsProtocolsService {
+  private translator: ExportTranslator | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly incidents: IncidentService,
@@ -164,6 +167,8 @@ export class OpsProtocolsService {
           active: active ? { id: active.id, versionNumber: active.versionNumber, decidedAt: active.decidedAt, summary: summarizeDefinition(active.definition as any) } : null,
           open: open ? { id: open.id, versionNumber: open.versionNumber, status: open.status, updatedAt: open.updatedAt } : null,
           // Le plan approuvé a changé depuis la version en service : à régénérer.
+          // Version en service tirée du plan avant l'ajout de l'anglais : à régénérer.
+          missingEnglish: Boolean(active && (active.definition as any)?.steps?.some((st: any) => st.kind === 'TASK' && st.origin?.type === 'PLAN' && !st.titleEN)),
           planChanged: (() => {
             const current = p.key.startsWith('pca:') ? pca?.origin ?? null : origin;
             return Boolean(current && activeOrigin?.plan && (activeOrigin.plan.projectId !== current.projectId || activeOrigin.plan.approvedVersionNumber !== current.approvedVersionNumber));
@@ -373,13 +378,31 @@ export class OpsProtocolsService {
           origin: { plan: planOrigin, procedureCode: procedure.code, procedureTitle: procedure.titleFR ?? null, generatedAt: new Date().toISOString(), regeneratedFrom: base?.id ?? null } as Prisma.InputJsonValue,
           createdByType: actor.type,
           createdById: actor.id,
-          editors: [{ type: actor.type, id: actor.id }] as Prisma.InputJsonValue,
+          // Tirée telle quelle du plan (aucune étape ajoutée à reprendre) : s'approuve directement.
+          editors: (kept.length ? [{ type: actor.type, id: actor.id }] : []) as Prisma.InputJsonValue,
         },
       });
       await this.audit(tx, actor, protocol.id, row.id, 'REGENERATED_FROM_PLAN', { procedureCode: procedure.code, keptEditorSteps: kept.length, droppedEditorSteps: dropped });
       return row;
     });
     return { versionId: version.id, keptEditorSteps: kept.length, droppedEditorSteps: dropped };
+  }
+
+  /**
+   * Version anglaise proposée pour les étapes ajoutées dans l'éditeur (même
+   * moteur et même mémoire que l'export anglais des plans). Rien n'est
+   * enregistré : la personne relit puis enregistre son brouillon.
+   */
+  async translate(actor: OpsActor, buildingId: string, protocolId: string, rawTexts: unknown) {
+    const protocol = await this.prisma.opsProtocol.findFirst({ where: { id: protocolId, organizationId: actor.organizationId, buildingId }, select: { id: true } });
+    if (!protocol) throw new NotFoundException('Protocole introuvable');
+    const texts = (Array.isArray(rawTexts) ? rawTexts : []).slice(0, 4).map((t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000));
+    if (!texts.some(Boolean)) throw new BadRequestException('Rien à traduire');
+    const building = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId: actor.organizationId }, select: { name: true, address: true, city: true } });
+    const protectedTerms = [building?.name, building?.address, building?.city].filter((t): t is string => typeof t === 'string' && t.trim().length >= 3);
+    this.translator = this.translator || new ExportTranslator(this.prisma);
+    const map = await this.translator.translate(texts.filter(Boolean), protectedTerms);
+    return { translations: texts.map((t) => (t ? map.get(t) ?? t : '')) };
   }
 
   // ── Protocoles libres (manuel, horaire, événement) ──────────────────────

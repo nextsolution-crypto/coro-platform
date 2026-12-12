@@ -61,16 +61,33 @@ export function shortName(member: { firstName?: string | null; lastName?: string
  * Titre et consigne d'une tâche selon qui l'exécute. À la console, le rôle
  * est rappelé (sauf pour le coordonnateur) : la liste mélange plusieurs rôles.
  */
-export function taskWording(step: OpsStep, laneLabel: string, mode: AssigneeMode, member: { firstName?: string | null; lastName?: string | null } | null, originFloor?: string | null) {
-  const baseTitle = step.kind === 'WAIT' ? `Attendre : ${step.title}` : step.title;
+export function taskWording(step: OpsStep, laneLabel: string, mode: AssigneeMode, member: { firstName?: string | null; lastName?: string | null } | null, originFloor?: string | null, laneLabelEN?: string) {
+  const who = member ? ` (${shortName(member)})` : '';
+  const laneEN = laneLabelEN || laneLabel;
+  const consoleRole = mode === 'CONSOLE' && step.lane !== 'ROLE-CU' && step.lane !== 'SYSTEM';
   const prefix =
     mode === 'DELEGATED' ? `À déléguer — ${laneLabel} : `
-    : mode === 'RADIO' ? `Par radio — ${laneLabel}${member ? ` (${shortName(member)})` : ''} : `
-    : mode === 'QUIET' ? `Sans avis (menace) — ${laneLabel}${member ? ` (${shortName(member)})` : ''} : `
-    : mode === 'CONSOLE' && step.lane !== 'ROLE-CU' && step.lane !== 'SYSTEM' ? `${laneLabel} : `
+    : mode === 'RADIO' ? `Par radio — ${laneLabel}${who} : `
+    : mode === 'QUIET' ? `Sans avis (menace) — ${laneLabel}${who} : `
+    : consoleRole ? `${laneLabel} : `
     : '';
+  const prefixEN =
+    mode === 'DELEGATED' ? `To delegate — ${laneEN}: `
+    : mode === 'RADIO' ? `By radio — ${laneEN}${who}: `
+    : mode === 'QUIET' ? `No alert (threat) — ${laneEN}${who}: `
+    : consoleRole ? `${laneEN}: `
+    : '';
+  const baseTitle = step.kind === 'WAIT' ? `Attendre : ${step.title}` : step.title;
+  const titleEN0 = step.titleEN || step.title;
+  const baseTitleEN = step.kind === 'WAIT' ? `Wait: ${titleEN0}` : titleEN0;
   const floorHint = step.originFloorFirst && originFloor ? ` Commencez par l’étage d’origine : ${originFloor}.` : '';
-  return { title: `${prefix}${baseTitle}`, text: `${prefix}${step.text || baseTitle}${floorHint}` };
+  const floorHintEN = step.originFloorFirst && originFloor ? ` Start with the floor of origin: ${originFloor}.` : '';
+  return {
+    title: `${prefix}${baseTitle}`,
+    text: `${prefix}${step.text || baseTitle}${floorHint}`,
+    titleEN: `${prefixEN}${baseTitleEN}`,
+    textEN: `${prefixEN}${step.textEN || (step.titleEN ? baseTitleEN : step.text || baseTitleEN)}${floorHintEN}`,
+  };
 }
 
 /** Même phrase (au point final près) : la consigne ne répète pas le titre. */
@@ -196,6 +213,7 @@ export class OpsEngineService {
     const definition = version.definition as OpsDefinition;
     const byId = new Map(definition.steps.map((s) => [s.id, s]));
     const laneLabels = new Map(definition.lanes.map((l) => [l.roleCode, l.label]));
+    const laneLabelsEN = new Map(definition.lanes.map((l) => [l.roleCode, l.labelEN ?? l.label]));
     const rows = new Map<string, any>(run.steps.map((s: any) => [s.stepId, s]));
     const states: Record<string, RunStepState> = {};
     for (const s of run.steps) states[s.stepId] = { status: s.status, outcome: s.outcome };
@@ -234,7 +252,7 @@ export class OpsEngineService {
         }
         states[id] = { status: 'ACTIVE' };
         // Routine (sans incident) : l'étape devient une case à cocher dans CORO.
-        const created = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified, laneLabels.get(step.lane) ?? step.lane) : null;
+        const created = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified, laneLabels.get(step.lane) ?? step.lane, laneLabelsEN.get(step.lane)) : null;
         await tx.opsRunStep.update({
           where: { id: row.id },
           data: {
@@ -295,7 +313,7 @@ export class OpsEngineService {
     return members.filter((m) => m.emergencyRoles.some((r: any) => r.role === role)).sort((a, b) => rank(a) - rank(b));
   }
 
-  private async createTask(tx: Tx, ctx: any, run: any, row: any, step: OpsStep, notified: Set<string>, laneLabel: string): Promise<{ taskId: string; dueAt: Date | null }> {
+  private async createTask(tx: Tx, ctx: any, run: any, row: any, step: OpsStep, notified: Set<string>, laneLabel: string, laneLabelEN?: string): Promise<{ taskId: string; dueAt: Date | null }> {
     const now = new Date();
     const incident = ctx.incident;
     const assignment = step.kind === 'WAIT' ? ({ mode: 'CONSOLE' } as const) : laneAssignment(step.lane);
@@ -332,7 +350,7 @@ export class OpsEngineService {
         }
       : null;
     const mode: AssigneeMode = delegated ? 'DELEGATED' : radio ? 'RADIO' : quiet ? 'QUIET' : employee ? 'MEMBER' : 'CONSOLE';
-    const { title, text } = taskWording(step, laneLabel, mode, employee, incident?.originFloor);
+    const { title, text, titleEN, textEN } = taskWording(step, laneLabel, mode, employee, incident?.originFloor, laneLabelEN);
     const withLink = Boolean(employee) && !atConsole;
     const task = await tx.incidentTask.create({
       data: {
@@ -340,8 +358,10 @@ export class OpsEngineService {
         employeeId: employee?.id ?? null,
         role: (assignment.mode === 'MEMBER' && employee ? assignment.sentinelleRole : 'COORDINATOR') as any,
         title: title.slice(0, 100),
+        titleEN: titleEN.slice(0, 160),
         stepId: `ops:${step.id}`,
         stepText: text.slice(0, 2000),
+        stepTextEN: textEN.slice(0, 2000),
         stepOrder: 0,
         isCoordinatorStep: !withLink,
         viaRadio: radio,
@@ -363,7 +383,7 @@ export class OpsEngineService {
     // Avis au membre : sa première étape, et toute étape qui exige un accusé.
     if (withLink && (ack || !notified.has(employee.id)) && !(incident?.status === 'PRE_ALERT')) {
       notified.add(employee.id);
-      await this.notifyMember(tx, ctx, employee, task, step, text);
+      await this.notifyMember(tx, ctx, employee, task, step, text, textEN, titleEN);
     }
     return { taskId: task.id, dueAt: atConsole ? new Date(now.getTime() + RADIO_SILENCE_MS) : null };
   }
@@ -388,7 +408,8 @@ export class OpsEngineService {
       const definition = version?.definition as OpsDefinition | undefined;
       const step = definition?.steps.find((s) => s.id === row.stepId);
       if (!definition || !step) return { ok: false as const };
-      const laneLabel = definition.lanes.find((l) => l.roleCode === step.lane)?.label ?? step.lane;
+      const laneDef = definition.lanes.find((l) => l.roleCode === step.lane);
+      const laneLabel = laneDef?.label ?? step.lane;
       const ctx = await this.context(tx, task.incidentEventId, task.incidentEvent.buildingId);
       const declined = Array.from(new Set([...(task.declinedByEmployeeIds ?? []), ...(task.employeeId ? [task.employeeId] : [])]));
       const assignment = laneAssignment(step.lane);
@@ -402,7 +423,7 @@ export class OpsEngineService {
       const quiet = Boolean(next) && !radio && isQuietIncident(ctx.incident);
       const atConsole = radio || quiet;
       const mode: AssigneeMode = next ? (radio ? 'RADIO' : quiet ? 'QUIET' : 'MEMBER') : 'DELEGATED';
-      const { title, text } = taskWording(step, laneLabel, mode, next, ctx.incident?.originFloor);
+      const { title, text, titleEN, textEN } = taskWording(step, laneLabel, mode, next, ctx.incident?.originFloor, laneDef?.labelEN);
       const now = new Date();
       const ackMs = next && !atConsole && step.ackSeconds ? step.ackSeconds * 1000 : null;
       const withLink = Boolean(next) && !atConsole;
@@ -412,7 +433,9 @@ export class OpsEngineService {
           employeeId: next?.id ?? null,
           role: (next && assignment.mode === 'MEMBER' ? assignment.sentinelleRole : 'COORDINATOR') as any,
           title: title.slice(0, 100),
+          titleEN: titleEN.slice(0, 160),
           stepText: text.slice(0, 2000),
+          stepTextEN: textEN.slice(0, 2000),
           isCoordinatorStep: !withLink,
           viaRadio: radio,
           status: 'PENDING',
@@ -452,37 +475,106 @@ export class OpsEngineService {
       }
       if (withLink && ctx.incident?.status !== 'PRE_ALERT') {
         const updated = await tx.incidentTask.findUnique({ where: { id: task.id } });
-        await this.notifyMember(tx, ctx, next, updated, step, text);
+        await this.notifyMember(tx, ctx, next, updated, step, text, textEN, titleEN);
       }
       return { ok: true as const, outcome: next ? (atConsole ? 'RADIO' as const : 'MEMBER' as const) : 'CONSOLE' as const, to };
     }, { maxWait: 10_000, timeout: 30_000 });
   }
 
-  private async notifyMember(tx: Tx, ctx: any, member: any, task: any, step: OpsStep, text: string) {
+  private async notifyMember(tx: Tx, ctx: any, member: any, task: any, step: OpsStep, text: string, textEN?: string, titleEN?: string) {
     if (!this.dispatcher) return;
     const incident = ctx.incident;
     const building = ctx.building;
-    const prefix = incident.isExercise ? '[EXERCICE] ' : '';
+    const drill = incident.isExercise;
+    const prefix = drill ? '[EXERCICE / DRILL] ' : '';
     const link = `${PORTAL_URL}/etape/${task.ackToken}`;
-    const ackLine = step.ackSeconds ? `Confirmez la prise en charge dans les ${Math.max(1, Math.round(step.ackSeconds / 60))} min.` : 'Confirmez quand c’est fait.';
-    const subject = `${prefix}CORO — ${step.title} · ${building?.name ?? ''}`.slice(0, 180);
+    const minutes = step.ackSeconds ? Math.max(1, Math.round(step.ackSeconds / 60)) : 0;
+    const ackLine = minutes ? `Confirmez la prise en charge dans les ${minutes} min.` : 'Confirmez quand c’est fait.';
+    const ackLineEN = minutes ? `Confirm you are taking charge within ${minutes} min.` : 'Confirm when it is done.';
+    const tEN = titleEN || step.titleEN || step.title;
+    const xEN = textEN || step.textEN || text;
+    const subject = `${prefix}CORO — ${step.title} / ${tEN} · ${building?.name ?? ''}`.slice(0, 180);
+    const block = (lang: 'fr' | 'en', title: string, body: string, ack: string) => `
+          <div lang="${lang}" style="${lang === 'en' ? 'margin-top:22px;padding-top:18px;border-top:1px solid #E9ECEF;' : ''}">
+            <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.06em;color:#ADB5BD;">${lang === 'fr' ? 'FRANÇAIS' : 'ENGLISH'}</p>
+            <p style="margin:0 0 12px;font-size:19px;font-weight:800;color:#C0392B;">${esc(title)}</p>
+            ${sameText(body, title) ? '' : `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#2C3E50;">${esc(body)}</p>`}
+            <p style="margin:0;font-size:13px;color:#6C757D;">${esc(ack)}</p>
+          </div>`;
     const html = `
       <div style="font-family:-apple-system,sans-serif;max-width:540px;margin:0 auto;">
-        <div style="background:#2C3E50;padding:20px 24px;border-radius:8px 8px 0 0;"><span style="color:#FFFFFF;font-size:24px;font-weight:900;">CO<span style="color:#C0392B;">RO</span></span>${incident.isExercise ? '<span style="background:#E67E22;color:#FFFFFF;font-size:12px;font-weight:800;padding:4px 10px;border-radius:4px;margin-left:12px;">EXERCICE</span>' : ''}</div>
+        <div style="background:#2C3E50;padding:20px 24px;border-radius:8px 8px 0 0;"><span style="color:#FFFFFF;font-size:24px;font-weight:900;">CO<span style="color:#C0392B;">RO</span></span>${drill ? '<span style="background:#E67E22;color:#FFFFFF;font-size:12px;font-weight:800;padding:4px 10px;border-radius:4px;margin-left:12px;">EXERCICE / DRILL</span>' : ''}</div>
         <div style="background:#FFFFFF;padding:28px;border:1px solid #E9ECEF;border-radius:0 0 8px 8px;">
-          <p style="margin:0 0 6px;font-size:13px;color:#6C757D;">${esc(building?.name ?? '')}</p>
-          <p style="margin:0 0 14px;font-size:19px;font-weight:800;color:#C0392B;">${esc(step.title)}</p>
-          ${sameText(text, step.title) ? '' : `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#2C3E50;">${esc(text)}</p>`}
-          <p style="margin:0 0 18px;font-size:13px;color:#6C757D;">${esc(ackLine)}</p>
-          <a href="${link}" style="display:inline-block;background:#27AE60;color:#FFFFFF;padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;">Ouvrir mon étape</a>
+          <p style="margin:0 0 14px;font-size:13px;color:#6C757D;">${esc(building?.name ?? '')}</p>
+          ${block('fr', step.title, text, ackLine)}
+          ${block('en', tEN, xEN, ackLineEN)}
+          <a href="${link}" style="display:inline-block;margin-top:22px;background:#27AE60;color:#FFFFFF;padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;">Ouvrir mon étape · Open my step</a>
         </div>
       </div>`;
     const key = `${incident.id}:ops:${task.id}${task.escalationCycle ? `:c${task.escalationCycle}` : ''}`;
     if (member.email) await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'EMAIL', purpose: 'OPS_STEP', idempotencyKey: `${key}:email`, envelope: { destination: member.email, subject, html } }, tx);
     if (member.smsConsent && member.phone) {
-      const sms = `${prefix}CORO - ${building?.name ?? ''}\n${step.title}\n${ackLine}\n${link}`.slice(0, 600);
+      const sms = `${prefix}CORO - ${building?.name ?? ''}\nFR: ${step.title}\nEN: ${tEN}\n${link}`.slice(0, 600);
       await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'SMS', purpose: 'OPS_STEP', idempotencyKey: `${key}:sms`, envelope: { destination: member.phone, message: sms } }, tx);
     }
+  }
+
+  /**
+   * Un superviseur rouvre une étape faite (avec un motif). Refusé si une étape
+   * qui en dépend a déjà été prise en charge ou faite par quelqu'un ; sinon,
+   * les suites non commencées (y compris conditions évaluées et étapes
+   * écartées) repassent en attente et leurs tâches sont retirées.
+   */
+  async reopenStep(taskId: string, reason: string, actorLabel: string): Promise<{ ok: true; reset: number } | { ok: false; message: string }> {
+    return this.prisma.$transaction(async (tx: Tx) => {
+      const task = await tx.incidentTask.findUnique({ where: { id: taskId }, include: { incidentEvent: { select: { isActive: true } } } });
+      if (!task?.opsRunStepId) return { ok: false as const, message: 'Étape introuvable.' };
+      if (!task.incidentEvent?.isActive) return { ok: false as const, message: 'L’incident est terminé.' };
+      if (task.status !== 'COMPLETED') return { ok: false as const, message: 'Cette étape n’est pas terminée.' };
+      const row = await tx.opsRunStep.findUnique({ where: { id: task.opsRunStepId } });
+      if (!row || row.status !== 'DONE') return { ok: false as const, message: 'Cette étape n’est pas terminée.' };
+      const run = await tx.opsRun.findUnique({ where: { id: row.runId }, include: { steps: true } });
+      if (!run || !['RUNNING', 'COMPLETED'].includes(run.status)) return { ok: false as const, message: 'Le protocole de cet incident est arrêté.' };
+      const version = await tx.opsProtocolVersion.findUnique({ where: { id: run.versionId }, select: { definition: true } });
+      const definition = version?.definition as OpsDefinition | undefined;
+      if (!definition) return { ok: false as const, message: 'Protocole introuvable.' };
+      // Étapes qui dépendent (directement ou non) de celle qu'on rouvre.
+      const below = new Set<string>();
+      const stack = [row.stepId];
+      while (stack.length) {
+        const cur = stack.pop()!;
+        for (const st of definition.steps) if (st.after.some((p) => p.stepId === cur) && !below.has(st.id)) { below.add(st.id); stack.push(st.id); }
+      }
+      const rows = run.steps.filter((r: any) => below.has(r.stepId));
+      const taskIds = rows.map((r: any) => r.incidentTaskId).filter(Boolean);
+      const tasks = taskIds.length ? await tx.incidentTask.findMany({ where: { id: { in: taskIds } }, select: { id: true, status: true, acknowledgedAt: true } }) : [];
+      const touched = tasks.some((t: any) => t.status !== 'PENDING' || t.acknowledgedAt) || rows.some((r: any) => r.status === 'DONE' && r.doneByLabel);
+      if (touched) return { ok: false as const, message: 'Une étape qui suit a déjà été prise en charge ou faite : ajoutez plutôt une note au journal.' };
+      const now = new Date();
+      if (taskIds.length) {
+        await tx.incidentTask.updateMany({ where: { id: { in: taskIds } }, data: { status: 'CANCELLED', ackRevokedAt: now, nextEscalationAt: null, escalationStatus: 'CANCELLED', escalationCancelledAt: now, escalationCancellationReason: 'OPS_STEP_REOPENED' } });
+      }
+      const reset = rows.filter((r: any) => r.status !== 'WAITING');
+      if (reset.length) {
+        await tx.opsRunStep.updateMany({
+          where: { id: { in: reset.map((r: any) => r.id) } },
+          data: { status: 'WAITING', outcome: null, activatedAt: null, finishedAt: null, dueAt: null, incidentTaskId: null, doneByType: null, doneById: null, doneByLabel: null },
+        });
+      }
+      await tx.opsRunStep.update({ where: { id: row.id }, data: { status: 'ACTIVE', finishedAt: null, doneByType: null, doneById: null, doneByLabel: null, lockVersion: { increment: 1 } } });
+      await tx.incidentTask.update({ where: { id: task.id }, data: { status: 'PENDING', completedAt: null, acknowledgedAt: null, lockVersion: { increment: 1 } } });
+      if (run.status === 'COMPLETED') await tx.opsRun.update({ where: { id: run.id }, data: { status: 'RUNNING', completedAt: null } });
+      await tx.incidentLog.create({
+        data: {
+          incidentEventId: task.incidentEventId,
+          action: `Étape rouverte : ${row.title}`,
+          details: `Motif : ${reason}${reset.length ? ` · ${reset.length} étape${reset.length > 1 ? 's' : ''} suivante${reset.length > 1 ? 's' : ''} remise${reset.length > 1 ? 's' : ''} en attente` : ''}`,
+          actor: actorLabel.slice(0, 120),
+          isAutomatic: false,
+        },
+      });
+      return { ok: true as const, reset: reset.length };
+    }, { maxWait: 10_000, timeout: 30_000 });
   }
 
   // ── Attentes (durée et rappels) ─────────────────────────────────────────

@@ -141,7 +141,7 @@ export const PROCEDURE_MAP: Record<string, ProcedureTemplate> = {
   P032: P032_INDISPONIBILITE_PROTECTION_INCENDIE,
 };
 
-import { INCIDENT_LABELS } from './incident-labels';
+import { INCIDENT_LABELS, INCIDENT_LABELS_EN } from './incident-labels';
 import { computeAlertFloors, isInAlertZone, isTwoStage } from './fire-alarm-zones';
 import { PlatformMonitor } from '../platform-monitor/platform-monitor';
 import { SmsUsageLedger } from '../sms-billing/sms-usage-ledger';
@@ -953,8 +953,11 @@ export class IncidentService {
     return {
       title: task.title,
       text: task.stepText,
+      titleEN: task.titleEN ?? null,
+      textEN: task.stepTextEN ?? null,
       buildingName: task.incidentEvent.building?.name ?? '',
       incidentLabel: INCIDENT_LABELS[task.incidentEvent.type] || 'Incident',
+      incidentLabelEN: INCIDENT_LABELS_EN[task.incidentEvent.type] || 'Incident',
       isExercise: task.incidentEvent.isExercise,
       incidentActive: task.incidentEvent.isActive && ['ACTIVE', 'CONTAINED'].includes(task.incidentEvent.status),
       status: task.status,
@@ -2441,9 +2444,27 @@ export class IncidentService {
     return withoutTaskSecret(updated);
   }
 
-  async uncompleteStep(taskId: string, organizationId: string, audit?: IncidentAuditContext) {
+  async uncompleteStep(taskId: string, organizationId: string, audit?: IncidentAuditContext, reopenReason?: string | null) {
     const task = await this.prisma.incidentTask.findFirst({ where: { id: taskId, incidentEvent: { organizationId } }, include: { incidentEvent: { select: { buildingId: true } } } });
     if (!task) throw new NotFoundException('Étape introuvable');
+    // CORO Ops : une étape faite ne se décoche pas par erreur. Un superviseur
+    // la rouvre avec un motif ; les suites non commencées repassent en attente.
+    if (task.opsRunStepId && this.opsEngine) {
+      const reason = String(reopenReason ?? '').replace(/\s+/g, ' ').trim();
+      if (reason.length < 3) throw new BadRequestException('Indiquez le motif de la réouverture.');
+      const account = audit?.actorType === 'CLIENT_USER'
+        ? await this.prisma.clientUser.findFirst({ where: { id: audit.actorId, organizationId }, select: { firstName: true, lastName: true } })
+        : audit?.actorType === 'USER'
+          ? await this.prisma.user.findFirst({ where: { id: audit.actorId, organizationId }, select: { firstName: true, lastName: true } })
+          : null;
+      const label = account ? `${account.firstName} ${account.lastName}`.trim() : 'Superviseur';
+      const result = await this.opsEngine.reopenStep(taskId, reason.slice(0, 300), label);
+      if (!result.ok) throw new ConflictException(result.message);
+      if (audit) await this.appendCriticalAudit(this.prisma as any, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: 'TASK_REOPENED', ...audit, reason: reason.slice(0, 300), previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: task.id, status: 'PENDING', reopenedSteps: result.reset } });
+      this.kickIncidentDispatch(task.incidentEventId);
+      const updated = await this.prisma.incidentTask.findUniqueOrThrow({ where: { id: taskId } });
+      return withoutTaskSecret(updated);
+    }
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.incidentTask.update({ where: { id: taskId }, data: { status: 'PENDING', completedAt: null, acknowledgedAt: null, lockVersion: { increment: 1 } } });
       if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: 'TASK_REOPENED', ...audit, previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: updated.id, status: updated.status, lockVersion: updated.lockVersion } });

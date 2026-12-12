@@ -58,6 +58,8 @@ export default function OpsIncidentBoard({ buildingId, incidentId }: { buildingI
   const [board, setBoard] = useState<Board | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [reopening, setReopening] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const load = useCallback(async () => {
     try {
       setBoard((await apiGet(`/client-portal/buildings/${buildingId}/ops/incidents/${incidentId}/run`)) as Board | null);
@@ -80,6 +82,22 @@ export default function OpsIncidentBoard({ buildingId, incidentId }: { buildingI
       await load();
     } catch (e) {
       setError((e as Error)?.message || "L’étape n’a pas pu être confirmée.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Rouvrir une étape faite (superviseur, avec motif) : la suite non commencée repasse en attente.
+  const reopen = async (taskId: string) => {
+    setBusy(taskId);
+    setError("");
+    try {
+      await apiPut(`/client-portal/incidents/tasks/${taskId}/uncomplete`, { reason: reason.trim() });
+      setReopening(null);
+      setReason("");
+      await load();
+    } catch (e) {
+      setError((e as Error)?.message || "L’étape n’a pas pu être rouverte.");
     } finally {
       setBusy(null);
     }
@@ -120,6 +138,22 @@ export default function OpsIncidentBoard({ buildingId, incidentId }: { buildingI
                           style={{ minHeight: 32, padding: "4px 10px", borderRadius: 4, border: "1px solid #27AE60", background: step.task.viaRadio ? "#27AE60" : "#FFFFFF", color: step.task.viaRadio ? "#FFFFFF" : "#1E6B34", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                           {step.task.viaRadio ? "Confirmé par radio" : "Confirmer"}
                         </button>
+                      )}
+                      {step.status === "DONE" && step.task && board.status !== "CANCELLED" && reopening !== step.task.id && (
+                        <button type="button" onClick={() => { setReopening(step.task!.id); setReason(""); }} aria-label={`Rouvrir l’étape : ${step.title}`}
+                          style={{ minHeight: 28, padding: "2px 8px", borderRadius: 4, border: "1px solid #CED4DA", background: "#FFFFFF", color: "#6C757D", fontSize: 11, cursor: "pointer" }}>
+                          Rouvrir
+                        </button>
+                      )}
+                      {step.task && reopening === step.task.id && (
+                        <form onSubmit={(e) => { e.preventDefault(); void reopen(step.task!.id); }} style={{ flexBasis: "100%", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", padding: "6px 0 4px 72px" }}>
+                          <label htmlFor={`reopen-${step.task.id}`} style={{ fontSize: 12, color: "#6C757D" }}>Motif (superviseur)</label>
+                          <input id={`reopen-${step.task.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Ex. : cochée par erreur"
+                            style={{ flex: "1 1 200px", minHeight: 32, padding: "4px 8px", borderRadius: 4, border: "1px solid #CED4DA", fontSize: 13 }} />
+                          <button type="submit" disabled={busy === step.task.id || reason.trim().length < 3}
+                            style={{ minHeight: 32, padding: "4px 10px", borderRadius: 4, border: 0, background: "#C0392B", color: "#FFFFFF", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Rouvrir l’étape</button>
+                          <button type="button" onClick={() => setReopening(null)} style={{ minHeight: 32, padding: "4px 10px", borderRadius: 4, border: "1px solid #CED4DA", background: "#FFFFFF", fontSize: 12, cursor: "pointer" }}>Annuler</button>
+                        </form>
                       )}
                     </li>
                   );

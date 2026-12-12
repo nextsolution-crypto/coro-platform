@@ -80,6 +80,11 @@ export class OpsProtocolsController {
     return this.service.launch(await this.writer(req, buildingId), buildingId, protocolId);
   }
 
+  @Post(':protocolId/translate')
+  async translate(@Param('buildingId') buildingId: string, @Param('protocolId') protocolId: string, @Body() body: { texts?: unknown }, @Request() req: AdviserReq) {
+    return this.service.translate(await this.writer(req, buildingId), buildingId, protocolId, body?.texts);
+  }
+
   @Post(':protocolId/regenerate')
   async regenerate(@Param('buildingId') buildingId: string, @Param('protocolId') protocolId: string, @Request() req: AdviserReq) {
     return this.service.regenerateFromPlan(await this.writer(req, buildingId), buildingId, protocolId);
@@ -192,6 +197,11 @@ export class ClientOpsProtocolsController {
   @Post(':protocolId/drafts')
   async openDraft(@Param('buildingId') buildingId: string, @Param('protocolId') protocolId: string, @Request() req: any) {
     return this.service.openDraft(await this.actor(req, buildingId, IncidentPermission.INCIDENT_SUPERVISE), buildingId, protocolId);
+  }
+
+  @Post(':protocolId/translate')
+  async translate(@Param('buildingId') buildingId: string, @Param('protocolId') protocolId: string, @Body() body: { texts?: unknown }, @Request() req: any) {
+    return this.service.translate(await this.actor(req, buildingId, IncidentPermission.INCIDENT_SUPERVISE), buildingId, protocolId, body?.texts);
   }
 
   @Put(':protocolId/trigger')

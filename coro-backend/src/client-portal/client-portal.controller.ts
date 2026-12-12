@@ -2064,7 +2064,7 @@ export class ClientPortalController {
   }
 
   @Put('incidents/tasks/:taskId/uncomplete')
-  async uncompleteStep(@Param('taskId') taskId: string, @Request() req: any) {
+  async uncompleteStep(@Param('taskId') taskId: string, @Body('reason') reopenReason: unknown, @Request() req: any) {
     await this.clientPortalService.assertIncidentPermission(
       req.clientUser,
       IncidentPermission.INCIDENT_SUPERVISE,
@@ -2092,6 +2092,7 @@ export class ClientPortalController {
         reason: 'Task reopened',
         requestId: req.id || req.headers?.['x-request-id'],
       },
+      typeof reopenReason === 'string' ? reopenReason : null,
     );
   }
 
