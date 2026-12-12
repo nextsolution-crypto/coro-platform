@@ -16,6 +16,11 @@ CREATE TABLE "OpsRun" (
     "versionId" TEXT NOT NULL,
     "versionNumber" INTEGER NOT NULL,
     "incidentEventId" TEXT,
+    "trigger" TEXT NOT NULL DEFAULT 'INCIDENT',
+    "occurrenceKey" TEXT,
+    "launchedByType" "CoroActorType",
+    "launchedById" TEXT,
+    "launchedByLabel" TEXT,
     "status" "OpsRunStatus" NOT NULL DEFAULT 'PENDING',
     "isExercise" BOOLEAN NOT NULL DEFAULT false,
     "startedAt" TIMESTAMP(3),
@@ -27,6 +32,7 @@ CREATE TABLE "OpsRun" (
     CONSTRAINT "OpsRun_pkey" PRIMARY KEY ("id")
 );
 CREATE UNIQUE INDEX "OpsRun_incidentEventId_key" ON "OpsRun"("incidentEventId");
+CREATE UNIQUE INDEX "OpsRun_protocolId_occurrenceKey_key" ON "OpsRun"("protocolId", "occurrenceKey");
 CREATE INDEX "OpsRun_organizationId_buildingId_status_idx" ON "OpsRun"("organizationId", "buildingId", "status");
 
 CREATE TABLE "OpsRunStep" (
@@ -42,6 +48,9 @@ CREATE TABLE "OpsRunStep" (
     "dueAt" TIMESTAMP(3),
     "activatedAt" TIMESTAMP(3),
     "finishedAt" TIMESTAMP(3),
+    "doneByType" "CoroActorType",
+    "doneById" TEXT,
+    "doneByLabel" TEXT,
     "note" TEXT,
     "lockVersion" INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT "OpsRunStep_pkey" PRIMARY KEY ("id")

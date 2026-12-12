@@ -43,6 +43,21 @@ export const CLIENT_SECURITY_ROUTES: readonly SecurityRoute[] = [
   { pattern: /^\/client-portal\/buildings$/, methods: ['GET'] },
   { pattern: /^\/client-portal\/pilot-policy$/, methods: ['GET'] },
 
+  // CORO Ops : déroulement d'un incident et routines (rondes, vérifications)
+  {
+    pattern: new RegExp(`^/client-portal/buildings/${ID}/ops/(routines(/available)?|incidents/${ID}/run)$`),
+    methods: ['GET'],
+  },
+  {
+    pattern: new RegExp(`^/client-portal/buildings/${ID}/ops/routines/(launch/${ID}|${ID}/steps/${ID}/complete)$`),
+    methods: ['POST'],
+  },
+  {
+    pattern: new RegExp(`^/client-portal/buildings/${ID}/ops/routines/${ID}/cancel$`),
+    methods: ['POST'],
+    roles: SUPERVISION,
+  },
+
   // Registre d'occupation, évacuation, alarme incendie, urgence
   {
     pattern: new RegExp(

@@ -923,6 +923,86 @@ export class IncidentService {
   }
 
   // ── Bouton panique ────────────────────────────────────────────────────────
+  // ── CORO Ops : étape reçue par lien (page publique /etape/:token du portail) ──
+  // Le lien n'est pas consommé à l'ouverture (les antivirus de courriel ouvrent
+  // les liens) : « Je m'en occupe » et « C'est fait » sont des actions explicites.
+  private async opsStepTask(token: string) {
+    const task = await this.prisma.incidentTask.findUnique({
+      where: { ackToken: token },
+      include: { incidentEvent: { select: { id: true, organizationId: true, buildingId: true, type: true, isExercise: true, isActive: true, status: true, building: { select: { name: true } } } } },
+    });
+    const now = new Date();
+    if (!task || !task.opsRunStepId || task.ackRevokedAt || !task.ackExpiresAt || task.ackExpiresAt <= now) throw new NotFoundException('Lien invalide ou expiré');
+    return task;
+  }
+
+  async getOpsStepByToken(token: string) {
+    const task = await this.opsStepTask(token);
+    return {
+      title: task.title,
+      text: task.stepText,
+      buildingName: task.incidentEvent.building?.name ?? '',
+      incidentLabel: INCIDENT_LABELS[task.incidentEvent.type] || 'Incident',
+      isExercise: task.incidentEvent.isExercise,
+      incidentActive: task.incidentEvent.isActive && ['ACTIVE', 'CONTAINED'].includes(task.incidentEvent.status),
+      status: task.status,
+      ackDeadlineAt: task.ackDeadlineAt,
+      acknowledgedAt: task.acknowledgedAt,
+      completedAt: task.completedAt,
+    };
+  }
+
+  async acknowledgeOpsStepByToken(token: string) {
+    const task = await this.opsStepTask(token);
+    if (task.status !== 'PENDING') return this.getOpsStepByToken(token);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.incidentTask.updateMany({
+        where: { id: task.id, status: 'PENDING', lockVersion: task.lockVersion },
+        data: { status: 'ACKNOWLEDGED', acknowledgedAt: now, escalationStatus: 'ACKNOWLEDGED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'ACKNOWLEDGED_BY_CAPABILITY', lockVersion: { increment: 1 } },
+      });
+      if (claimed.count !== 1) return;
+      await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Étape prise en charge', details: task.title, isAutomatic: false } });
+      await this.appendCriticalAudit(tx, {
+        organizationId: task.incidentEvent.organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId,
+        operation: 'TASK_ACKNOWLEDGED_BY_CAPABILITY', actorType: 'SYSTEM', actorId: `public-task-capability:${task.id}`, reason: 'Ops step taken in charge by link',
+        previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: task.id, status: 'ACKNOWLEDGED', lockVersion: task.lockVersion + 1 },
+      });
+    });
+    return this.getOpsStepByToken(token);
+  }
+
+  async completeOpsStepByToken(token: string) {
+    const task = await this.opsStepTask(token);
+    if (task.status === 'COMPLETED') return this.getOpsStepByToken(token);
+    if (!['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(task.status)) throw new ConflictException('Cette étape ne peut plus être confirmée.');
+    if (!task.incidentEvent.isActive) throw new ConflictException('L’incident est terminé.');
+    const now = new Date();
+    const done = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.incidentTask.updateMany({
+        where: { id: task.id, status: { in: ['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'] }, lockVersion: task.lockVersion },
+        data: { status: 'COMPLETED', acknowledgedAt: task.acknowledgedAt ?? now, completedAt: now, escalationStatus: 'CANCELLED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'TASK_COMPLETED', lockVersion: { increment: 1 } },
+      });
+      if (claimed.count !== 1) return false;
+      await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Étape complétée', details: task.title, isAutomatic: false } });
+      await this.appendCriticalAudit(tx, {
+        organizationId: task.incidentEvent.organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId,
+        operation: 'TASK_COMPLETED', actorType: 'SYSTEM', actorId: `public-task-capability:${task.id}`, reason: 'Ops step completed by link',
+        previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: task.id, status: 'COMPLETED', lockVersion: task.lockVersion + 1 },
+      });
+      return true;
+    });
+    if (done && this.opsEngine) {
+      try {
+        const result = await this.opsEngine.onTaskCompleted(task.id);
+        if (result.advanced) this.kickIncidentDispatch(task.incidentEventId);
+      } catch (error) {
+        console.error('[IncidentService] Protocole Ops : suite non démarrée', error);
+      }
+    }
+    return this.getOpsStepByToken(token);
+  }
+
   async triggerPanic(
     buildingId: string,
     body: TriggerIncidentPanicDto,

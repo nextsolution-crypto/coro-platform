@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import PortalLayout from '../components/PortalLayout';
 import { apiGet, getUser } from '../store/auth';
+import OpsRoutinesPanel from '../components/ops/OpsRoutinesPanel';
 import { pickActiveBuilding, writeActiveBuilding } from '../components/active-building';
 import { withOrigin } from '../components/BackLink';
 
@@ -283,6 +284,8 @@ export default function ConsolePage() {
                 </ul>
               </section>
             )}
+
+            {id && <OpsRoutinesPanel buildingId={id} />}
 
             {/* ── Accès directs ── */}
             <section aria-label="Accès directs">

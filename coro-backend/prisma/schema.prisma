@@ -12521,6 +12521,13 @@ model OpsRun {
   versionId       String
   versionNumber   Int
   incidentEventId String?      @unique
+  /// INCIDENT, SCHEDULE, EVENT ou MANUAL.
+  trigger         String       @default("INCIDENT")
+  /// Occurrence (horaire, événement, lancement) : une seule exécution par clé.
+  occurrenceKey   String?
+  launchedByType  CoroActorType?
+  launchedById    String?
+  launchedByLabel String?
   status          OpsRunStatus @default(PENDING)
   isExercise      Boolean      @default(false)
   startedAt       DateTime?
@@ -12532,6 +12539,7 @@ model OpsRun {
 
   steps OpsRunStep[]
 
+  @@unique([protocolId, occurrenceKey])
   @@index([organizationId, buildingId, status])
 }
 
@@ -12551,6 +12559,10 @@ model OpsRunStep {
   dueAt          DateTime?
   activatedAt    DateTime?
   finishedAt     DateTime?
+  /// Routine (sans incident) : qui a coché l'étape.
+  doneByType     CoroActorType?
+  doneById       String?
+  doneByLabel    String?
   note           String?
   lockVersion    Int              @default(0)
 

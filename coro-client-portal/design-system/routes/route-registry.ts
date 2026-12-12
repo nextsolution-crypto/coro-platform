@@ -388,6 +388,16 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     validation: ["test:sentinelle-offline"],
   },
   {
+    pattern: "/etape/[token]",
+    family: "public",
+    shell: "none",
+    status: "beta",
+    render: "skin",
+    styling: ["inline-hex"],
+    sensitivity: ["emergency-content"],
+    validation: ["test:skin"],
+  },
+  {
     pattern: "/securite/[token]",
     family: "public",
     shell: "none",

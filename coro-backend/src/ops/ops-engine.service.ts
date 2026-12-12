@@ -34,7 +34,7 @@ export interface OpsActiveVersion {
 
 type Tx = any;
 
-const API_URL = process.env.API_URL || 'https://api.getcoro.io/api';
+const PORTAL_URL = process.env.CLIENT_PORTAL_URL || 'https://client.getcoro.io';
 const OPS_LINK_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_CASCADE = 500;
 
@@ -161,7 +161,9 @@ export class OpsEngineService {
     let ctx: (ConditionContext & { incident: any; building: any; members: any[] }) | null = null;
     const context = async () => (ctx ??= await this.context(tx, run.incidentEventId, run.buildingId));
     const notified = new Set<string>(
-      (await tx.incidentTask.findMany({ where: { incidentEventId: run.incidentEventId, opsRunStepId: { not: null }, employeeId: { not: null } }, select: { employeeId: true } })).map((t: any) => t.employeeId),
+      run.incidentEventId
+        ? (await tx.incidentTask.findMany({ where: { incidentEventId: run.incidentEventId, opsRunStepId: { not: null }, employeeId: { not: null } }, select: { employeeId: true } })).map((t: any) => t.employeeId)
+        : [],
     );
 
     for (let guard = 0; guard < MAX_CASCADE; guard += 1) {
@@ -171,7 +173,7 @@ export class OpsEngineService {
       for (const id of skip) {
         states[id] = { status: 'SKIPPED' };
         await tx.opsRunStep.update({ where: { id: rows.get(id).id }, data: { status: 'SKIPPED', finishedAt: now } });
-        await tx.incidentLog.create({ data: { incidentEventId: run.incidentEventId, action: `Étape non requise : ${byId.get(id)?.title ?? id}`, details: 'Branche non retenue par une condition du protocole.', isAutomatic: true } });
+        await this.log(tx, run, `Étape non requise : ${byId.get(id)?.title ?? id}`, 'Branche non retenue par une condition du protocole.');
       }
       for (const id of activate) {
         const step = byId.get(id)!;
@@ -180,7 +182,7 @@ export class OpsEngineService {
           const answer = evaluateCondition(step, await context()) ? 'YES' : 'NO';
           states[id] = { status: 'DONE', outcome: answer };
           await tx.opsRunStep.update({ where: { id: row.id }, data: { status: 'DONE', outcome: answer, activatedAt: now, finishedAt: now } });
-          await tx.incidentLog.create({ data: { incidentEventId: run.incidentEventId, action: `Condition « ${step.title} » : ${answer === 'YES' ? 'oui' : 'non'}`, isAutomatic: true } });
+          await this.log(tx, run, `Condition « ${step.title} » : ${answer === 'YES' ? 'oui' : 'non'}`);
           continue;
         }
         if (step.kind === 'WAIT' && step.wait?.mode === 'DURATION') {
@@ -189,7 +191,8 @@ export class OpsEngineService {
           continue;
         }
         states[id] = { status: 'ACTIVE' };
-        const taskId = await this.createTask(tx, await context(), run, row, step, notified);
+        // Routine (sans incident) : l'étape devient une case à cocher dans CORO.
+        const taskId = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified) : null;
         await tx.opsRunStep.update({
           where: { id: row.id },
           data: {
@@ -204,14 +207,19 @@ export class OpsEngineService {
 
     if (runFinished(definition, states)) {
       await tx.opsRun.update({ where: { id: run.id }, data: { status: 'COMPLETED', completedAt: new Date() } });
-      await tx.incidentLog.create({ data: { incidentEventId: run.incidentEventId, action: `Protocole CORO Ops v${run.versionNumber} terminé`, details: 'Toutes les étapes sont faites ou non requises.', isAutomatic: true } });
+      await this.log(tx, run, `Protocole CORO Ops v${run.versionNumber} terminé`, 'Toutes les étapes sont faites ou non requises.');
     }
   }
 
+  private async log(tx: Tx, run: { incidentEventId: string | null }, action: string, details?: string) {
+    if (!run.incidentEventId) return;
+    await tx.incidentLog.create({ data: { incidentEventId: run.incidentEventId, action, details: details ?? null, isAutomatic: true } });
+  }
+
   /** Situation lue au moment où une condition est atteinte (Sentinelle + incident). */
-  private async context(tx: Tx, incidentEventId: string, buildingId: string) {
+  private async context(tx: Tx, incidentEventId: string | null, buildingId: string) {
     const [incident, building, present, occupants] = await Promise.all([
-      tx.incidentEvent.findUnique({ where: { id: incidentEventId } }),
+      incidentEventId ? tx.incidentEvent.findUnique({ where: { id: incidentEventId } }) : Promise.resolve(null),
       tx.building.findUnique({ where: { id: buildingId }, select: { id: true, name: true, address: true, city: true, timeZone: true, responsableEmail: true } }),
       tx.occupancyRecord.findMany({ where: { buildingId, status: 'IN', type: 'EMPLOYE' }, select: { employeeId: true } }),
       tx.occupancyRecord.count({ where: { buildingId, status: 'IN' } }),
@@ -319,7 +327,7 @@ export class OpsEngineService {
     const incident = ctx.incident;
     const building = ctx.building;
     const prefix = incident.isExercise ? '[EXERCICE] ' : '';
-    const link = `${API_URL}/incidents/tasks/ack/${task.ackToken}`;
+    const link = `${PORTAL_URL}/etape/${task.ackToken}`;
     const ackLine = step.ackSeconds ? `Confirmez la prise en charge dans les ${Math.max(1, Math.round(step.ackSeconds / 60))} min.` : 'Confirmez quand c’est fait.';
     const subject = `${prefix}CORO — ${step.title} · ${building?.name ?? ''}`.slice(0, 180);
     const html = `
@@ -358,21 +366,21 @@ export class OpsEngineService {
     for (const step of due) {
       try {
         await this.prisma.$transaction(async (tx: Tx) => {
-          if (!step.incidentTaskId) {
+          const version = await tx.opsProtocolVersion.findUnique({ where: { id: step.run.versionId }, select: { definition: true } });
+          const def = (version?.definition as OpsDefinition | undefined)?.steps.find((s) => s.id === step.stepId);
+          if (def?.kind === 'WAIT' && def.wait?.mode === 'DURATION') {
             // Attente d'une durée : terminée, la suite démarre.
             const claimed = await tx.opsRunStep.updateMany({ where: { id: step.id, status: 'ACTIVE', lockVersion: step.lockVersion }, data: { status: 'DONE', finishedAt: now, dueAt: null, lockVersion: { increment: 1 } } });
             if (claimed.count !== 1) return;
-            await tx.incidentLog.create({ data: { incidentEventId: step.run.incidentEventId, action: `Attente terminée : ${step.title}`, isAutomatic: true } });
+            await this.log(tx, step.run, `Attente terminée : ${step.title}`);
             await this.advance(tx, step.runId);
             finished += 1;
             return;
           }
           // Attente confirmée à la main : rappel au journal, puis prochain rappel.
-          const version = await tx.opsProtocolVersion.findUnique({ where: { id: step.run.versionId }, select: { definition: true } });
-          const def = (version?.definition as OpsDefinition | undefined)?.steps.find((s) => s.id === step.stepId);
           const every = def?.wait?.reminderSeconds;
           await tx.opsRunStep.updateMany({ where: { id: step.id, lockVersion: step.lockVersion }, data: { dueAt: every ? new Date(now.getTime() + every * 1000) : null, lockVersion: { increment: 1 } } });
-          await tx.incidentLog.create({ data: { incidentEventId: step.run.incidentEventId, action: `Rappel : en attente de « ${step.title} »`, details: 'À confirmer dans la console quand c’est fait.', isAutomatic: true } });
+          await this.log(tx, step.run, `Rappel : en attente de « ${step.title} »`, 'À confirmer dans la console quand c’est fait.');
         });
       } catch (error: any) {
         this.logger.warn(`Étape Ops ${step.id} : ${error?.message ?? error}`);
@@ -381,11 +389,122 @@ export class OpsEngineService {
     return { due: due.length, finished };
   }
 
+  // ── Routines : protocoles programmés, sur événement ou lancés à la main ─
+
+  /**
+   * Lance une routine (sans incident). Une seule exécution par occurrence
+   * (horaire, événement ou lancement) grâce à la clé d'occurrence.
+   */
+  async launchRoutine(input: {
+    organizationId: string;
+    buildingId: string;
+    protocolId: string;
+    trigger: 'SCHEDULE' | 'EVENT' | 'MANUAL';
+    occurrenceKey: string;
+    actor?: { type: 'USER' | 'CLIENT_USER'; id: string; label: string } | null;
+  }) {
+    const protocol = await this.prisma.opsProtocol.findFirst({ where: { id: input.protocolId, organizationId: input.organizationId, buildingId: input.buildingId, archivedAt: null }, select: { id: true, activeVersionId: true, incidentType: true } });
+    if (!protocol?.activeVersionId || protocol.incidentType) return { launched: false, reason: 'NO_APPROVED_ROUTINE' as const };
+    const version = await this.prisma.opsProtocolVersion.findFirst({ where: { id: protocol.activeVersionId, status: 'APPROVED' } });
+    if (!version) return { launched: false, reason: 'NO_APPROVED_ROUTINE' as const };
+    const existing = await this.prisma.opsRun.findFirst({ where: { protocolId: protocol.id, occurrenceKey: input.occurrenceKey }, select: { id: true } });
+    if (existing) return { launched: false, reason: 'ALREADY_LAUNCHED' as const, runId: existing.id };
+    const definition = version.definition as unknown as OpsDefinition;
+    try {
+      const runId = await this.prisma.$transaction(async (tx: Tx) => {
+        const run = await tx.opsRun.create({
+          data: {
+            organizationId: input.organizationId,
+            buildingId: input.buildingId,
+            protocolId: protocol.id,
+            versionId: version.id,
+            versionNumber: version.versionNumber,
+            trigger: input.trigger,
+            occurrenceKey: input.occurrenceKey.slice(0, 200),
+            launchedByType: input.actor?.type ?? null,
+            launchedById: input.actor?.id ?? null,
+            launchedByLabel: input.actor?.label?.slice(0, 120) ?? null,
+            status: 'PENDING',
+          },
+        });
+        await tx.opsRunStep.createMany({ data: definition.steps.map((st) => ({ runId: run.id, stepId: st.id, kind: st.kind, lane: st.lane, title: st.title.slice(0, 160) })) });
+        await this.startRun(tx, run.id);
+        return run.id;
+      });
+      return { launched: true, runId };
+    } catch (error: any) {
+      if (error?.code === 'P2002') return { launched: false, reason: 'ALREADY_LAUNCHED' as const };
+      throw error;
+    }
+  }
+
+  /** Coche une étape de routine (ou confirme une attente) ; la suite démarre. */
+  async completeRoutineStep(organizationId: string, buildingId: string, runId: string, runStepId: string, actor: { type: 'USER' | 'CLIENT_USER'; id: string; label: string }, note?: string) {
+    return this.prisma.$transaction(async (tx: Tx) => {
+      const run = await tx.opsRun.findFirst({ where: { id: runId, organizationId, buildingId, incidentEventId: null }, select: { id: true, status: true } });
+      if (!run || run.status !== 'RUNNING') return { ok: false, reason: 'RUN_CLOSED' };
+      const step = await tx.opsRunStep.findFirst({ where: { id: runStepId, runId }, select: { id: true, status: true, kind: true, lockVersion: true } });
+      if (!step || step.status !== 'ACTIVE' || step.kind === 'CONDITION') return { ok: false, reason: 'STEP_NOT_ACTIVE' };
+      const claimed = await tx.opsRunStep.updateMany({
+        where: { id: step.id, status: 'ACTIVE', lockVersion: step.lockVersion },
+        data: { status: 'DONE', finishedAt: new Date(), dueAt: null, doneByType: actor.type, doneById: actor.id, doneByLabel: actor.label.slice(0, 120), note: note?.trim().slice(0, 500) || null, lockVersion: { increment: 1 } },
+      });
+      if (claimed.count !== 1) return { ok: false, reason: 'STEP_NOT_ACTIVE' };
+      await this.advance(tx, run.id);
+      return { ok: true };
+    });
+  }
+
+  async cancelRoutine(organizationId: string, buildingId: string, runId: string, reason: string) {
+    return this.prisma.$transaction(async (tx: Tx) => {
+      const run = await tx.opsRun.findFirst({ where: { id: runId, organizationId, buildingId, incidentEventId: null, status: { in: ['PENDING', 'RUNNING'] } }, select: { id: true } });
+      if (!run) return { ok: false };
+      const now = new Date();
+      await tx.opsRun.update({ where: { id: run.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason.slice(0, 200) } });
+      await tx.opsRunStep.updateMany({ where: { runId: run.id, status: { in: ['WAITING', 'ACTIVE'] } }, data: { status: 'CANCELLED', finishedAt: now, dueAt: null } });
+      return { ok: true };
+    });
+  }
+
+  /** Routines d'un bâtiment (en cours d'abord), avec leurs étapes. */
+  async listRoutines(organizationId: string, buildingId: string, opts: { protocolId?: string; openOnly?: boolean } = {}) {
+    const runs = await this.prisma.opsRun.findMany({
+      where: { organizationId, buildingId, incidentEventId: null, ...(opts.protocolId ? { protocolId: opts.protocolId } : {}), ...(opts.openOnly ? { status: { in: ['PENDING', 'RUNNING'] } } : {}) },
+      orderBy: [{ createdAt: 'desc' }],
+      take: opts.openOnly ? 50 : 20,
+      include: { steps: true },
+    });
+    const protocols = await this.prisma.opsProtocol.findMany({ where: { id: { in: Array.from(new Set(runs.map((r) => r.protocolId))) } }, select: { id: true, name: true } });
+    const versions = await this.prisma.opsProtocolVersion.findMany({ where: { id: { in: Array.from(new Set(runs.map((r) => r.versionId))) } }, select: { id: true, definition: true } });
+    const nameOf = new Map(protocols.map((p) => [p.id, p.name]));
+    const defOf = new Map(versions.map((v) => [v.id, v.definition as unknown as OpsDefinition]));
+    return runs.map((r) => {
+      const order = (defOf.get(r.versionId)?.steps ?? []).map((st) => st.id);
+      const text = new Map((defOf.get(r.versionId)?.steps ?? []).map((st) => [st.id, st.text ?? null]));
+      return {
+        id: r.id,
+        protocolId: r.protocolId,
+        protocolName: nameOf.get(r.protocolId) ?? 'Protocole',
+        versionNumber: r.versionNumber,
+        trigger: r.trigger,
+        status: r.status,
+        launchedByLabel: r.launchedByLabel,
+        createdAt: r.createdAt,
+        completedAt: r.completedAt,
+        cancelledAt: r.cancelledAt,
+        steps: [...r.steps].sort((a, b) => order.indexOf(a.stepId) - order.indexOf(b.stepId)).map((st) => ({
+          id: st.id, stepId: st.stepId, kind: st.kind, lane: st.lane, title: st.title, text: text.get(st.stepId) ?? null,
+          status: st.status, outcome: st.outcome, dueAt: st.dueAt, finishedAt: st.finishedAt, doneByLabel: st.doneByLabel, note: st.note,
+        })),
+      };
+    });
+  }
+
   // ── Lecture (tableau « qui fait quoi », lot 1e) ─────────────────────────
 
-  async runForIncident(organizationId: string, incidentEventId: string) {
+  async runForIncident(organizationId: string, incidentEventId: string, buildingId: string) {
     const run = await this.prisma.opsRun.findFirst({
-      where: { organizationId, incidentEventId },
+      where: { organizationId, incidentEventId, buildingId },
       include: { steps: { orderBy: [{ activatedAt: 'asc' }] } },
     });
     if (!run) return null;

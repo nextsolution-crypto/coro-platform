@@ -1,6 +1,7 @@
 jest.mock('@prisma/client', () => ({ Prisma: {} }));
 jest.mock('../prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../occupancy/incident.service', () => ({ IncidentService: class {}, PROCEDURE_MAP: {} }));
+jest.mock('./ops-engine.service', () => ({ OpsEngineService: class {} }));
 jest.mock('../auth/project-access', () => ({
   projectAccessWhere: (a: any) => ({ organizationId: a.organizationId, userId: a.userId }),
   projectReadWhere: (a: any) => ({ organizationId: a.organizationId }),
@@ -30,7 +31,7 @@ function setup(version: any, extra: any = {}) {
     opsProtocol: { findFirst: jest.fn(async () => protocol) },
     $transaction: jest.fn(async (fn: any) => fn(tx)),
   };
-  return { service: new OpsProtocolsService(prisma, {} as any), updates, audits };
+  return { service: new OpsProtocolsService(prisma, {} as any, {} as any), updates, audits };
 }
 
 const firm = { type: 'USER' as const, id: 'u1', organizationId: 'org', label: 'Conseillère' };
