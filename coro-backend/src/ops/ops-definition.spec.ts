@@ -1,5 +1,5 @@
 import { layoutDefinition, normalizeDefinition, planStepsChangedByClient, summarizeDefinition } from './ops-definition';
-import { definitionFromProcedure, isHeadingStep, pickPlanProcedure, roleLabelsFromPlan, shortTitle } from './ops-generate';
+import { definitionFromProcedure, isHeadingStep, pickPlanProcedure, planProceduresFromContent, roleLabelsFromPlan, shortTitle } from './ops-generate';
 import { P004_ALARME_INCENDIE } from '../generator/procedures/p004_alarme_incendie';
 
 const task = (id: string, lane: string, after: any[] = [], extra: any = {}) => ({ id, kind: 'TASK', lane, title: id, origin: { type: 'EDITOR' }, after, ...extra });
@@ -87,6 +87,13 @@ describe('CORO Ops — génération à partir du plan', () => {
       { roleCode: 'ROLE-RS', label: "RESPONSABLE D'ÉTAGE", isActive: true },
     ] } });
     expect(labels).toEqual({ 'ROLE-RS': "Responsable d'étage" });
+  });
+
+  it('lit les procédures du plan enregistré (module 4 de modules_fr, sinon module4)', () => {
+    const p = { code: 'P004', roleSections: [] };
+    expect(planProceduresFromContent({ module4: { customProcedureIds: [] }, modules_fr: [{ moduleNumber: 3 }, { moduleNumber: 4, procedures: [p] }] })).toEqual([p]);
+    expect(planProceduresFromContent({ module4: { procedures: [p] } })).toEqual([p]);
+    expect(planProceduresFromContent(null)).toEqual([]);
   });
 
   it('titres et intertitres', () => {

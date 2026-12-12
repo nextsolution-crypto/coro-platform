@@ -175,5 +175,17 @@ export function roleLabelsFromPlan(content: any): Record<string, string> {
     for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value, depth + 1);
   };
   visit(content?.module3, 0);
+  visit((Array.isArray(content?.modules_fr) ? content.modules_fr : []).find((m: any) => m?.moduleNumber === 3), 0);
   return labels;
+}
+
+/**
+ * Procédures du plan approuvé, telles qu'enregistrées dans le document :
+ * module 4 de `modules_fr` (forme actuelle), sinon `module4.procedures`.
+ */
+export function planProceduresFromContent(content: any): PlanProcedure[] {
+  const modules = Array.isArray(content?.modules_fr) ? content.modules_fr : [];
+  const fromModules = modules.find((m: any) => m?.moduleNumber === 4)?.procedures;
+  if (Array.isArray(fromModules) && fromModules.length) return fromModules;
+  return Array.isArray(content?.module4?.procedures) ? content.module4.procedures : [];
 }

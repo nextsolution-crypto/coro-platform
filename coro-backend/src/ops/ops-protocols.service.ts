@@ -20,6 +20,7 @@ import {
   PlanProcedure,
   definitionFromProcedure,
   pickPlanProcedure,
+  planProceduresFromContent,
   roleLabelsFromPlan,
 } from './ops-generate';
 
@@ -82,7 +83,7 @@ export class OpsProtocolsService {
 
   private async planFor(buildingId: string, organizationId: string) {
     const plan = await this.incidents.loadApprovedPlanForIncident(buildingId, organizationId);
-    const procedures: PlanProcedure[] = Array.isArray(plan?.content?.module4?.procedures) ? plan!.content.module4.procedures : [];
+    const procedures: PlanProcedure[] = planProceduresFromContent(plan?.content);
     return { plan, procedures };
   }
 
