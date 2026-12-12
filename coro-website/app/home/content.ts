@@ -12,7 +12,7 @@ const fr = {
   hero: {
     label: 'Plateforme de mesures d’urgence · Québec et Canada',
     title: ['Produire, suivre et prouver la conformité', '— au même endroit.'],
-    lead: 'Vos PMU, PSI et PCA, votre registre d’occupation et vos incidents dans une seule plateforme. Du premier brouillon à la preuve, chaque étape est tracée.',
+    lead: 'CORO est une plateforme intégrée de gestion des mesures d’urgence et de résilience organisationnelle — de la production des plans jusqu’à l’intervention et à l’amélioration continue.',
     primary: { label: 'Demander une démonstration', href: '/#demo' },
     watchVideo: 'Voir la vidéo (1 min 21)',
     markers: ['Hébergé au Canada', 'Français et anglais', 'En production'],
@@ -176,7 +176,7 @@ const en: HomeContent = {
   hero: {
     label: 'Emergency management platform · Quebec and Canada',
     title: ['Produce, track and prove compliance', '— in one place.'],
-    lead: 'Your emergency, fire safety and continuity plans, your occupancy registry and your incidents in a single platform. CORO is built to connect preparedness and operations: from the first draft to the evidence, every step is traced.',
+    lead: 'CORO is an integrated emergency management and organizational resilience platform — from plan production to response and continuous improvement. It is built to connect preparedness and operations.',
     primary: { label: 'Request a demonstration', href: '/?lang=en#demo' },
     watchVideo: 'Watch the video (1 min 21)',
     markers: ['Hosted in Canada', 'French and English', 'In production'],
