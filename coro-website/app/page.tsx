@@ -27,10 +27,10 @@ export async function generateMetadata({
 
   if (isEnglish) {
     const title =
-      'CORO | Operational Resilience & Emergency Management Platform';
+      'CORO | Integrated Emergency Management & Organizational Resilience Platform';
 
     const description =
-      'CORO connects planning, facilities, incidents, response and public communications in a Canadian operational resilience platform.';
+      'CORO is an integrated emergency management and organizational resilience platform — from plan production to response and continuous improvement.';
 
     return {
       metadataBase: new URL(SITE_URL),
@@ -65,7 +65,7 @@ export async function generateMetadata({
         title,
 
         description:
-          'CORO connects planning, facilities, incidents, response and public communications in a Canadian operational resilience platform.',
+          'CORO is an integrated emergency management and organizational resilience platform — from plan production to response and continuous improvement.',
 
         images: [
           {
@@ -83,7 +83,7 @@ export async function generateMetadata({
         title,
 
         description:
-          'Canadian platform connecting emergency planning, facilities, incidents, response and public communications.',
+          'CORO is an integrated emergency management and organizational resilience platform — from plan production to response and continuous improvement.',
 
         images: [
           '/og-coro.jpg',
@@ -107,10 +107,10 @@ export async function generateMetadata({
 
 
   const title =
-    'CORO | Plateforme de résilience opérationnelle et mesures d’urgence';
+    'CORO | Plateforme intégrée de mesures d’urgence et de résilience organisationnelle';
 
   const description =
-    'CORO relie la planification, les bâtiments, les incidents, l’intervention et les communications à la population dans une plateforme canadienne de résilience opérationnelle.';
+    'CORO est une plateforme intégrée de gestion des mesures d’urgence et de résilience organisationnelle — de la production des plans jusqu’à l’intervention et à l’amélioration continue.';
 
 
   return {
@@ -146,7 +146,7 @@ export async function generateMetadata({
       title,
 
       description:
-        'CORO relie la planification, les bâtiments, les incidents, l’intervention et les communications à la population dans une plateforme canadienne de résilience opérationnelle.',
+        'CORO est une plateforme intégrée de gestion des mesures d’urgence et de résilience organisationnelle — de la production des plans jusqu’à l’intervention et à l’amélioration continue.',
 
       images: [
         {
@@ -164,7 +164,7 @@ export async function generateMetadata({
       title,
 
       description:
-        'Plateforme canadienne reliant planification d’urgence, bâtiments, incidents, intervention et communication à la population.',
+        'CORO est une plateforme intégrée de gestion des mesures d’urgence et de résilience organisationnelle — de la production des plans jusqu’à l’intervention et à l’amélioration continue.',
 
       images: [
         '/og-coro.jpg',
@@ -267,8 +267,8 @@ export default async function HomePage({
 
     description:
       isEnglish
-        ? 'Canadian SaaS platform for operational compliance, emergency management, fire safety and business continuity.'
-        : 'Plateforme SaaS canadienne de conformité opérationnelle, de mesures d’urgence, de sécurité incendie et de continuité des activités.',
+        ? 'CORO is an integrated emergency management and organizational resilience platform — from plan production to response and continuous improvement.'
+        : 'CORO est une plateforme intégrée de gestion des mesures d’urgence et de résilience organisationnelle — de la production des plans jusqu’à l’intervention et à l’amélioration continue.',
   };
 
 
