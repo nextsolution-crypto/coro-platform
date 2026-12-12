@@ -43,7 +43,7 @@ test('trois profils présentés, dans les deux langues', () => {
 });
 
 test('vraies captures : fichiers présents, cadres techniques, cartouches factuels, texte de remplacement et résumé', () => {
-  for (const file of ['coro-portail-network-carte.webp', 'coro-portail-console-poste.webp', 'coro-portail-intelligence.webp', 'coro-portail-document-signature.webp']) {
+  for (const file of ['coro-portail-network-carte.webp', 'coro-portail-console-poste-hd.webp', 'coro-portail-intelligence-hd.webp', 'coro-portail-document-signature-hd.webp']) {
     assert.ok(existsSync(join(process.cwd(), SHOTS, file)), file);
     assert.ok(page.includes(file), file);
   }

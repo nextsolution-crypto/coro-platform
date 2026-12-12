@@ -31,8 +31,8 @@ test('the page has its own silhouette: EditorialHero and a dominant real dashboa
   assert.match(page, /<EditorialHero id="projects-title"/);
   assert.doesNotMatch(code, /HeroTechnical|building-blueprint|building-cutaway|document-blueprint-desk/);
   // Déc. 2026 : captures à jour du compte de démonstration (tableau de bord, portefeuille, capacité).
-  assert.match(page, /src="\/images\/solutions\/firmes\/coro-dashboard\.webp"/);
-  for (const f of ['coro-dashboard.webp', 'coro-portefeuille.webp', 'coro-capacite.webp']) assert.ok(existsSync(join(process.cwd(), 'public/images/solutions/firmes', f)), f);
+  assert.match(page, /src="\/images\/solutions\/firmes\/coro-dashboard-hd\.webp"/);
+  for (const f of ['coro-dashboard-hd.webp', 'coro-portefeuille-hd.webp', 'coro-capacite-hd.webp']) assert.ok(existsSync(join(process.cwd(), 'public/images/solutions/firmes', f)), f);
 });
 
 test('PRODUCT TRUTH: only the already published Projects claims are used; no Booking/Planner feature is added', () => {

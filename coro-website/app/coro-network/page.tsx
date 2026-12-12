@@ -205,7 +205,7 @@ export default async function Page({ searchParams }: P) {
 
       <ScreenSection id="network-map-title" shot={t.map} src={`${SHOTS}/coro-portail-network-carte.webp`} ratio={1456 / 783} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
       <ScreenSection id="network-documents-title" shot={t.documents} src={`${SHOTS}/coro-network-carte-documents.webp`} ratio={1144 / 672} tone="white" onScreen={t.onScreen} panLabel={t.panLabel} reverse />
-      <ScreenSection id="network-analysis-title" shot={t.analysis} src={`${SHOTS}/coro-network-analyse-risques.webp`} ratio={2164 / 1566} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
+      <ScreenSection id="network-analysis-title" shot={t.analysis} src={`${SHOTS}/coro-network-analyse-risques-hd.webp`} ratio={2164 / 1566} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
 
       <PageSection tone="white" labelledBy="network-organize-title">
         <SplitContent ratio="5-7" align="start"
