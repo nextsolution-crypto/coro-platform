@@ -24,6 +24,7 @@ export const navigationGroups: readonly NavigationGroup[] = [
   { id: 'respond', label: { fr: 'Réagir', en: 'Respond' }, items: [
     item('sentinelle', 'Registre et évacuation (CORO Sentinelle)', 'Occupancy and evacuation (CORO Sentinelle)'),
     item('incident', 'Incident (CORO Incident)', 'Incidents (CORO Incident)'),
+    item('ops', 'Protocoles d’intervention (CORO Ops)', 'Response protocols (CORO Ops)'),
     item('incident', 'Écrans d’urgence (CORO Display)', 'Emergency screens (CORO Display)', 'coro-display'),
     item('sentinelle-population', 'Alerte à la population (CORO Sentinelle Population)', 'Public alerts (CORO Sentinelle Population)'),
     item('qr-intervention', 'QR Intervention', 'QR Response'),

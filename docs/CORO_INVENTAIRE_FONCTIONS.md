@@ -310,7 +310,7 @@ Plateforme : veille du centre de contrôle (résumé et SMS critique) ; publicat
 
 # PARTIE G — SITE PUBLIC (getcoro.io)
 
-Accueil, à propos, contact, diagnostic, tarifs, guides, blogue, programme de recommandation, partenaires, sécurité, confidentialité, conditions, conditions SMS. Pages par module : Sentinelle, Sentinelle Population, CORO Incident, QR Intervention, CORO Network, CORO AI, CORO Knowledge, portail client, gestion documentaire, gestion de projets, performance et objectifs, résilience opérationnelle. Pages par document : PMU, PSI, PCA, PGC, PRA, PUE. Clavardage Sophie.
+Accueil, à propos, contact, diagnostic, tarifs, guides, blogue, programme de recommandation, partenaires, sécurité, confidentialité, conditions, conditions SMS. Pages par module : Sentinelle, Sentinelle Population, CORO Incident, CORO Ops (protocoles d'intervention, captures réelles), QR Intervention, CORO Network, CORO AI, CORO Knowledge, portail client, gestion documentaire, gestion de projets, performance et objectifs, résilience opérationnelle. Pages par document : PMU, PSI, PCA, PGC, PRA, PUE. Clavardage Sophie.
 
 ---
 

@@ -58,11 +58,11 @@ test('every public destination is a real implemented route and no future route i
     const route = publicRoutes.find((candidate) => candidate.path === productModule.publicPath);
     assert.ok(route?.implemented && route.path === productModule.publicPath, `${productModule.id}: ${productModule.publicPath}`);
   }
-  assert.ok(!Object.values(diagnosticModules).some((module) => module.publicPath === '/coro-exercices' || module.publicPath === '/coro-ops'));
+  assert.ok(!Object.values(diagnosticModules).some((module) => module.publicPath === '/coro-exercices'));
 });
 
 test('future or non-public references are never labelled available', () => {
-  assert.equal(diagnosticModules.ops.availability, 'planned'); assert.equal(diagnosticModules.ops.publicPath, undefined);
+  assert.equal(diagnosticModules.ops.availability, 'available'); assert.equal(diagnosticModules.ops.publicPath, '/coro-ops'); // livré le 12 déc. 2026
   assert.equal(diagnosticModules.network.availability, 'available'); assert.equal(diagnosticModules.network.publicPath, '/coro-network'); // livré le 5 déc. 2026
   assert.equal(diagnosticModules.audit.availability, 'planned'); assert.equal(diagnosticModules.audit.publicPath, undefined);
   assert.equal(diagnosticModules['exercises-rex-actions'].availability, 'available');

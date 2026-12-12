@@ -1,0 +1,37 @@
+/* /coro-ops — V1 tokens only, same structure as /qr-intervention. */
+.stack { display: grid; gap: var(--coro-v1-space-8); }
+
+/* Capture large de l'éditeur : pleine largeur, défilement horizontal au besoin sur petit écran. */
+.wide { overflow-x: auto; }
+.wide:focus-visible { outline: 3px solid var(--coro-v1-focus); outline-offset: 2px; }
+@media (max-width: 48rem) { .wide > * { min-inline-size: 40rem; } }
+
+/* Pendant l'incident : le tableau du poste (large) et l'étape sur le téléphone (étroite), côte à côte. */
+.pair { display: grid; gap: var(--coro-v1-space-8); align-items: start; grid-template-columns: 1fr; }
+@media (min-width: 60rem) { .pair { grid-template-columns: repeat(2, minmax(0, 28rem)); justify-content: start; } }
+.pair figure { margin: 0; display: grid; gap: var(--coro-v1-space-3); }
+.pair figcaption { color: var(--muted); line-height: 1.55; }
+.pair figcaption strong { display: block; color: var(--ink); font-size: var(--coro-v1-text-h3); line-height: 1.25; margin-block-end: var(--coro-v1-space-2); }
+
+/* Trois temps : du plan à l'action. */
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; gap: var(--coro-v1-space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.steps li { counter-increment: step; display: grid; gap: var(--coro-v1-space-2); align-content: start; border-block-start: 2px solid var(--ink); padding-block-start: var(--coro-v1-space-4); }
+.steps li::before { content: counter(step, decimal-leading-zero); color: var(--accent); font-size: var(--coro-v1-text-micro); font-weight: 750; letter-spacing: .08em; }
+.steps h3 { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); line-height: 1.25; }
+.steps p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+/* Pensé pour le terrain : grille de cartes, filet d'accent à gauche. */
+.objects { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--coro-v1-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.objects li { display: grid; align-content: start; gap: var(--coro-v1-space-3); padding: var(--coro-v1-space-6) var(--coro-v1-space-8); background: var(--coro-v1-surface-0); border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: var(--coro-v1-radius-panel); }
+.objects h3 { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); font-weight: 750; line-height: 1.25; overflow-wrap: break-word; }
+.objects p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+/* Une affirmation, en grand, sur la section marine. */
+.rights { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); font-weight: 650; line-height: 1.4; max-inline-size: 34rem; }
+
+/* Pages produit reliées. */
+.connect { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); border-block-start: 1px solid var(--line); }
+.connect li { padding: var(--coro-v1-space-4) var(--coro-v1-space-4) var(--coro-v1-space-6) 0; border-block-end: 1px solid var(--line); display: grid; gap: var(--coro-v1-space-2); align-content: start; }
+.connect h3 { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); font-weight: 750; }
+.connect p { margin: 0; color: var(--muted); line-height: 1.6; }
+.connect a { color: var(--ink); font-weight: 650; text-decoration-color: var(--accent); text-underline-offset: .2em; }
