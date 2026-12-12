@@ -62,3 +62,4 @@
 .articles li { border-block-end: 1px solid var(--line); }
 .articles a { display: block; padding-block: var(--coro-v1-space-4); color: var(--ink); font-weight: 650; text-decoration-color: var(--accent); text-underline-offset: .2em; }
 .subhead { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); font-weight: 800; }
+.shot { margin-block-start: var(--coro-v1-space-8); }

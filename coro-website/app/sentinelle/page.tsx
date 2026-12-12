@@ -46,6 +46,7 @@ const copy = {
   offlineText: 'Une panne d’Internet dans le bâtiment n’arrête pas Sentinelle. La borne d’accueil prend le relais et la liste d’évacuation reste disponible.',
   offlineItems: ['Réseau du bâtiment coupé : la borne produit elle-même ses QR, à usage unique et valables quelques minutes', 'Visiteurs inscrits sur la borne, puis transmis au retour du réseau, sans doublon', 'Panne complète : l’employé pointe directement sur la borne avec son NIP, vérifié au retour du réseau', 'Liste d’évacuation conservée hors ligne et liste des présents imprimable'],
   kioskTitle: 'Chaque borne est surveillée.',
+  kioskShot: { alt: 'Portail client CORO, page du registre (données de démonstration) : liaison avec le système d’alarme incendie, état de la borne avec son journal (borne silencieuse, rétablie, réseau retrouvé) et un point de rassemblement avec son affiche à imprimer.', cartouche: ['CORO Sentinelle · Registre', 'État de la borne et points de rassemblement', 'Données de démonstration'] as const },
   kioskItems: ['Signe de vie chaque minute et journal tenu par la borne : démarrage, réseau perdu ou retrouvé, débranchée, batterie faible', 'Borne muette plus de 10 minutes, débranchée plus de 5 minutes ou batterie sous 20 % : le responsable du bâtiment, le gestionnaire et l’équipe de sécurité sont avisés par courriel', 'Retour à la normale signalé, avec la cause', 'État de chaque borne affiché sur la page du registre'],
   evacLabel: 'Lorsqu’une urgence survient', evacTitle: 'Le registre prend une nouvelle valeur.',
   evacText: 'Pendant une évacuation, il ne suffit plus de savoir combien de personnes se trouvaient dans le bâtiment. Les responsables doivent pouvoir déterminer quelles personnes ont été recensées et lesquelles nécessitent encore une vérification.',
@@ -136,6 +137,7 @@ const english = {
   offlineText: 'An Internet outage in the building does not stop Sentinelle. The entrance kiosk takes over and the evacuation list stays available.',
   offlineItems: ['Building network down: the kiosk produces its own single-use QR codes, valid for a few minutes', 'Visitors registered on the kiosk, then sent when the network returns, without duplicates', 'Complete outage: employees check in directly on the kiosk with their PIN, verified when the network returns', 'Evacuation list kept offline and a printable list of people present'],
   kioskTitle: 'Every kiosk is monitored.',
+  kioskShot: { alt: 'CORO client portal register page (French interface, demonstration data): fire alarm panel connection, kiosk status with its log (silent, restored, network back) and an assembly point with its printable poster.', cartouche: ['CORO Sentinelle · Register', 'Kiosk status and assembly points', 'Demonstration data'] as const },
   kioskItems: ['A heartbeat every minute and a log kept by the kiosk: start-up, network lost or restored, unplugged, low battery', 'Kiosk silent for more than 10 minutes, unplugged for more than 5 minutes or battery under 20%: the building manager, the property manager and the security team are notified by email', 'Return to normal reported, with the cause', 'Status of each kiosk shown on the register page'],
   evacLabel: 'When an emergency occurs', evacTitle: 'The register takes on a new role.',
   evacText: 'During an evacuation, a count alone is not enough. Staff need to know which people have been accounted for and which still require follow-up.',
@@ -272,6 +274,7 @@ export default async function Page({ searchParams }: P) {
         <SplitContent ratio="5-7" align="start"
           text={<EditorialBlock id="sentinelle-offline-title" label={copy.offlineLabel} heading={copy.offlineTitle}><p>{copy.offlineText}</p></EditorialBlock>}
           media={<div className={styles.stack}><ul className={styles.plain}>{copy.offlineItems.map((item) => <li key={item}>{item}</li>)}</ul><h3 className={styles.subhead}>{copy.kioskTitle}</h3><ul className={styles.plain}>{copy.kioskItems.map((item) => <li key={item}>{item}</li>)}</ul></div>} />
+        <div className={styles.shot}><MediaFrame kind="technical" src="/images/solutions/decembre/coro-registre-etat-borne.webp" alt={copy.kioskShot.alt} ratio={1308 / 507} sizes="(min-width: 80rem) 1240px, 100vw" cartouche={copy.kioskShot.cartouche} /></div>
       </PageSection>
 
       <PageSection tone="navy" id="coro-report" labelledBy="sentinelle-report-title">

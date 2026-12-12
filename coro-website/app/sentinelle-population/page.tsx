@@ -61,6 +61,7 @@ const copy = {
       ['Des SMS pensés pour l’urgence', 'Le titre et la consigne tiennent en un seul SMS, et les personnes les plus proches du site sont jointes en premier.'],
       ['Un mode test', 'Une alerte de test suit exactement le même parcours, marquée TEST, sans message réel aux abonnés.'],
     ],
+    todayShots: [{ src: '/images/solutions/decembre/coro-population-accueil-pret.webp', alt: 'Portail client CORO, Sentinelle Population (données de démonstration, mode test) : bandeau « Prêt — en mode test », gros bouton Alerter la population et envoi rapide par scénario.', cartouche: ['CORO Sentinelle Population · Accueil', 'Prêt à alerter, envoi rapide', 'Données de démonstration · mode test'] as const }, { src: '/images/solutions/decembre/coro-population-carte-meteo.webp', alt: 'Carte d’urgence de Sentinelle Population (données de démonstration) : zone d’alerte autour du site, secteur sous le vent orienté selon le vent observé à la station météo la plus proche, vue agrégée sans emplacement individuel.', cartouche: ['CORO Sentinelle Population · Carte', 'Zone, vent observé et secteur sous le vent', 'Données de démonstration'] as const }],
     portal: 'Un portail citoyen conçu pour l’inscription.', portalText: 'Le citoyen peut consentir, confirmer ses canaux et enregistrer son secteur d’alerte.',
     zone: 'De la zone potentiellement concernée à la communication.', flow: ['INSTALLATION', 'SCÉNARIO', 'ZONE POTENTIELLEMENT CONCERNÉE', 'POPULATION ABONNÉE', 'COMMUNICATION'],
     value: 'Ce que Sentinelle Population apporte sur le terrain.', values: [['Préparation en amont', 'Structurer le programme, les zones et les consignes avant l’événement.'], ['Activation opérationnelle', 'Passer du scénario préparé à une alerte gouvernée par des permissions explicites.'], ['Communication ciblée', 'Calculer des agrégats et préparer les canaux réellement disponibles.'], ['Suivi de diffusion', 'Suivre les états opérationnels et les preuves disponibles.'], ['Traçabilité', 'Conserver un historique exploitable pour la revue.']],
@@ -102,6 +103,7 @@ const copy = {
       ['SMS designed for emergencies', 'The title and instruction fit in a single SMS, and the people closest to the site are reached first.'],
       ['A test mode', 'A test alert follows exactly the same path, marked TEST, with no real message to subscribers.'],
     ],
+    todayShots: [{ src: '/images/solutions/decembre/coro-population-accueil-pret.webp', alt: 'CORO client portal, Sentinelle Population (French interface, demonstration data, test mode): “Ready — in test mode” banner, the large Alert the population button and rapid sending by scenario.', cartouche: ['CORO Sentinelle Population · Home', 'Ready to alert, rapid sending', 'Demonstration data · test mode'] as const }, { src: '/images/solutions/decembre/coro-population-carte-meteo.webp', alt: 'Sentinelle Population emergency map (French interface, demonstration data): alert zone around the site, downwind sector oriented to the wind observed at the nearest weather station, aggregated view with no individual location.', cartouche: ['CORO Sentinelle Population · Map', 'Zone, observed wind and downwind sector', 'Demonstration data'] as const }],
     portal: 'A citizen portal for registration.', portalText: 'Residents can give consent, verify their channels and register their alert area.',
     zone: 'From the potentially affected zone to communication.', flow: ['FACILITY', 'SCENARIO', 'POTENTIALLY AFFECTED ZONE', 'SUBSCRIBERS', 'COMMUNICATION'],
     value: 'What Sentinelle Population supports.', values: [['Advance preparation', 'Structure the program, zones and instructions before an event.'], ['Controlled activation', 'Move from a prepared scenario to an alert governed by explicit permissions.'], ['Targeted communication', 'Calculate aggregates and prepare the channels actually available.'], ['Distribution tracking', 'Track operational states and available evidence.'], ['Traceability', 'Keep a usable history for review.']],
@@ -237,6 +239,7 @@ export default async function Page({ searchParams }: P) {
         <div className={styles.stack}>
           <EditorialBlock id="population-today-title" label={t.todayLabel} heading={t.today}><p>{t.todayText}</p></EditorialBlock>
           <ol className={styles.values}>{t.todayItems.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol>
+          {t.todayShots.map((s) => <MediaFrame key={s.src} kind="technical" src={s.src} alt={s.alt} ratio={s.src.includes('carte') ? 1279 / 582 : 1325 / 607} sizes="(min-width: 80rem) 1240px, 100vw" cartouche={s.cartouche} />)}
         </div>
       </PageSection>
 

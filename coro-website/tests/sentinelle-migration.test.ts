@@ -46,7 +46,9 @@ test('hero: exact approved photograph, decorative marketing illustration; body p
   assert.ok(call.includes("src: '/website-v2/sentinel/sentinelle-occupancy-security.webp'"));
   assert.doesNotMatch(call, /alt:/);
   assert.equal((page.match(/<MediaFrame [^>]*alt=""/g) ?? []).length, 3);
-  assert.doesNotMatch(code, /Capture d|screenshot|cartouche/i);
+  // Déc. 2026 : une seule vraie capture du portail (données de démonstration), dans la section du mode dégradé.
+  assert.equal((page.match(/<MediaFrame kind="technical"/g) ?? []).length, 1);
+  assert.match(page, /images\/solutions\/decembre\/coro-registre-etat-borne\.webp/);
 });
 
 test('SEPARATION: only Sentinelle assets; no Population imagery, no Incident intervention imagery, no population capability', () => {
