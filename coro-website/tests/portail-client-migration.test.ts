@@ -89,5 +89,5 @@ test('accessibilité : un seul h1 (héro), sections nommées, FAQ en accordéon 
 test('liens vers les autres pages : seulement des pages publiées', () => {
   assert.match(page, /c\.href !== '\/portail-client'/);
   for (const c of [...productContent.client.fr.connections, ...productContent.client.en.connections]) if (c.href) assert.ok(publicRoutes.some((r) => r.path === c.href && r.implemented), c.href);
-  for (const href of ['/coro-knowledge', '/coro-ai', '/coro-network', '/qr-intervention']) assert.ok(publicRoutes.some((r) => r.path === href && r.implemented), href);
+  for (const href of ['/coro-knowledge', '/coro-ai', '/coro-network', '/qr-intervention', '/coro-ops']) assert.ok(publicRoutes.some((r) => r.path === href && r.implemented), href);
 });

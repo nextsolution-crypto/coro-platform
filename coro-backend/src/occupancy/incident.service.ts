@@ -2162,7 +2162,7 @@ export class IncidentService {
     const incidents = await this.prisma.incidentEvent.findMany({
       where: { buildingId, isActive: true, status: { in: ['PRE_ALERT', 'ACTIVE', 'CONTAINED'] }, organizationId },
       orderBy: { triggeredAt: 'desc' },
-      include: { tasks: { orderBy: { stepOrder: 'asc' } }, logs: { orderBy: { timestamp: 'asc' } } },
+      include: { tasks: { orderBy: { stepOrder: 'asc' }, include: { employee: { select: { id: true, firstName: true, lastName: true } } } }, logs: { orderBy: { timestamp: 'asc' } } },
     });
     const names = await this.actorNames(incidents.flatMap((incident) => incident.logs), organizationId);
     return incidents.map((incident) => ({

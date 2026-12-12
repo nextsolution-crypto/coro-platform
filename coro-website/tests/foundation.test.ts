@@ -17,6 +17,7 @@ const protectedPaths = [
   '/documents/plan-mesures-urgence-pmu', '/documents/plan-securite-incendie-psi',
   '/documents/plan-continuite-activites-pca', '/documents/plan-gestion-crise-pgc',
   '/documents/plan-reprise-activites-pra', '/documents/plan-urgence-environnementale-pue',
+  '/coro-ops', // publiée le 12 déc. 2026
 ];
 
 test('the protected historical URL contract is complete and unchanged', () => {

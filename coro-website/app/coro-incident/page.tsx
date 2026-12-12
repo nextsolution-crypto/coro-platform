@@ -66,6 +66,7 @@ const copy = {
   links: [
     { name: 'Résilience opérationnelle', text: 'Le cadre organisationnel : l’indice de résilience, l’organisation d’urgence et la boucle de retour d’expérience.', href: '/resilience-operationnelle' },
     { name: 'Sentinelle', text: 'Le registre de présence (option) dont la liste est figée au déclenchement.', href: '/sentinelle' },
+    { name: 'CORO Ops', text: 'Les procédures du plan deviennent des étapes assignées à chaque rôle, suivies en direct et tracées.', href: '/coro-ops' },
     { name: 'QR Intervention', text: 'La fiche des pompiers : situation en direct et informations du bâtiment, sans compte, le temps de l’incident.', href: '/qr-intervention' },
   ],
   resources: {
@@ -132,6 +133,7 @@ const english = {
   links: [
     { name: 'Operational resilience', text: 'Preparedness, the resilience index, emergency roles and lessons learned.', href: '/resilience-operationnelle' },
     { name: 'Sentinelle', text: 'The occupancy register (option) captured at incident activation.', href: '/sentinelle' },
+    { name: 'CORO Ops', text: 'The plan’s procedures become steps assigned to each role, followed live and recorded.', href: '/coro-ops' },
     { name: 'QR Response', text: 'The firefighters’ sheet: live situation and building information, no account, for the duration of the incident.', href: '/qr-intervention' },
   ],
   resources: { label: 'Resources', title: 'Explore incident preparedness.', items: [
