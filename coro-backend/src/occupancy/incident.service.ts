@@ -73,6 +73,7 @@ import { P030_PERTE_ALIMENTATION_URGENCE } from '../generator/procedures/p030_pe
 import { P031_PERTE_SYSTEME_SECURITE } from '../generator/procedures/p031_perte_systeme_securite';
 import { P032_INDISPONIBILITE_PROTECTION_INCENDIE } from '../generator/procedures/p032_indisponibilite_protection_incendie';
 import { ProcedureTemplate } from '../generator/procedures/types';
+import { CoroEventsService } from '../coro-events/coro-events.service';
 
 export const INCIDENT_PROCEDURE_MAP: Record<string, string> = {
   SMOKE_DISCOVERY: 'P002', FIRE_ALERT: 'P003', FIRE_ALARM: 'P004',
@@ -389,6 +390,7 @@ export class IncidentService {
     @Optional() private readonly dispatcher?: IncidentNotificationDispatcherService,
     @Optional() private readonly demoCommunicationPolicy?: DemoCommunicationPolicyService,
     @Optional() private readonly assemblyPoints?: AssemblyPointService,
+    @Optional() private readonly coroEvents?: CoroEventsService,
   ) {}
 
   /**
@@ -1476,6 +1478,18 @@ export class IncidentService {
     // l'évacuation et son dénombrement. Une pré-alerte attend confirmation.
     // En phase d'alerte (double étape), l'évacuation attend l'alarme générale.
     if (status === 'ACTIVE' && alarmStage !== 'ALERT') await this.openEvacuationForIncident(created.incident);
+    // Événement CORO normalisé (fondation Ops) : jamais bloquant.
+    void this.coroEvents?.recordSafely({
+      organizationId,
+      buildingId: body.buildingId,
+      source: 'INCIDENT',
+      type: 'incident.triggered',
+      severity: isExercise ? 'INFO' : 'CRITICAL',
+      floor: originFloor,
+      incidentEventId: created.incident.id,
+      payload: { incidentType: body.type, status, isExercise, alarmStage, origin: opts?.source ?? (deferNotifications ? 'ALARM_PANEL' : 'MANUAL') },
+      dedupeKey: `incident:${created.incident.id}:triggered`,
+    });
     return created;
   }
 
@@ -1807,6 +1821,20 @@ export class IncidentService {
         },
       })
       .catch(() => undefined);
+
+    if (signal !== 'HEARTBEAT') {
+      void this.coroEvents?.recordSafely({
+        organizationId: building.organizationId,
+        buildingId: building.id,
+        source: 'ALARM_PANEL',
+        type: `panel.${signal.toLowerCase()}`,
+        severity: signal === 'ALARM' || signal === 'ALERT' ? 'CRITICAL' : 'INFO',
+        floor: floor ?? null,
+        payload: { signal },
+        dedupeKey: `panel:${alarmToken.id}:${signal}:${now.toISOString()}`,
+        occurredAt: now,
+      });
+    }
 
     if (signal === 'TEST' || signal === 'HEARTBEAT') {
       return { received: true, signal, building: building.name, incident: null };

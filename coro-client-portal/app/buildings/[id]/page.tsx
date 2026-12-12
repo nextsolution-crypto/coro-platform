@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Building2, FileCheck2, FolderOpen, Shield, ArrowRight, MonitorUp, ChevronRight, FileText } from "lucide-react";
+import { Building2, FileCheck2, FolderOpen, Shield, ArrowRight, MonitorUp, ChevronRight, FileText, Workflow } from "lucide-react";
 import { apiGet, getUser } from "../../store/auth";
 import PortalLayout from "../../components/PortalLayout";
 import BuildingDocuments from "../../components/building-documents/BuildingDocuments";
@@ -81,6 +81,7 @@ function BuildingWorkspace() {
         <div className={styles.operations}>
           {canReadDisplay && <Link href={`/display?buildingId=${encodeURIComponent(buildingId)}`}><MonitorUp size={16} /> CORO Display</Link>}
           <Link href={`/sentinelle/${buildingId}/resilience?from=building`}><Shield size={16} /> Résilience</Link>
+          {!getUser()?.securityRole && <Link href={`/buildings/${buildingId}/protocoles`}><Workflow size={16} /> Protocoles d’intervention</Link>}
           <Link href={`/sentinelle/${buildingId}?from=building`} className={styles.primary}>Registre d’occupation <ArrowRight size={16} /></Link>
         </div>
       </header>

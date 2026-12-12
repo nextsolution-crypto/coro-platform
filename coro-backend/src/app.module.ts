@@ -108,10 +108,14 @@ import { OperationalDirectivesModule } from './operational-directives/operationa
 
 import { PdfSealModule } from './pdf-seal/pdf-seal.module';
 import { PlatformMonitorModule } from './platform-monitor/platform-monitor.module';
+import { CoroEventsModule } from './coro-events/coro-events.service';
+import { OpsModule } from './ops/ops.module';
 
 @Module({
   imports: [
     PlatformMonitorModule,
+    CoroEventsModule,
+    OpsModule,
     PdfSealModule,
     DemoEnvironmentModule,
     PrismaModule,

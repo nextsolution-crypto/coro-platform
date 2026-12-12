@@ -445,6 +445,17 @@ export default function BuildingDetailPage() {
 
       <FireAlarmConfigPanel buildingId={buildingId} />
 
+      {/* CORO Ops — protocoles d'intervention */}
+      <div className="rounded-md p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center gap-3" style={{ backgroundColor: "#FFFFFF", border: "1px solid #E9ECEF" }}>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold" style={{ color: "#2C3E50" }}>Protocoles d’intervention (CORO Ops)</h2>
+          <p className="text-sm" style={{ color: "#6C757D" }}>Le déroulement de chaque intervention, rôle par rôle, généré à partir du plan approuvé : étapes, conditions, délais d’accusé et escalades.</p>
+        </div>
+        <button type="button" onClick={() => router.push(`/buildings/${buildingId}/protocoles`)} className="rounded text-sm font-semibold px-4 py-2" style={{ backgroundColor: "#C0392B", color: "#FFFFFF" }}>
+          Ouvrir les protocoles
+        </button>
+      </div>
+
       {/* Section projets */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>

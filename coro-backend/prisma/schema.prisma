@@ -12353,3 +12353,138 @@ model QuickBooksSyncRecord {
   @@index([status, nextAttemptAt])
   @@index([organizationId, entityType])
 }
+
+// ─── CORO — Événement normalisé (fondation commune Ops / Building Bridge) ──
+// Tout ce qui arrive (signal du panneau, incident déclaré, appareil du
+// bâtiment, horaire) est reçu sous la même forme. Les producteurs écrivent ;
+// les consommateurs (déclencheurs Ops) lisent les événements non traités.
+
+enum CoroEventSource {
+  INCIDENT
+  ALARM_PANEL
+  KIOSK
+  SENTINELLE
+  DEVICE
+  SCHEDULE
+  MANUAL
+  SYSTEM
+}
+
+enum CoroEventSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model CoroEvent {
+  id              String            @id @default(uuid())
+  organizationId  String
+  buildingId      String?
+  source          CoroEventSource
+  /// Type normalisé, en points : « incident.triggered », « panel.alarm »…
+  type            String
+  severity        CoroEventSeverity @default(INFO)
+  floor           String?
+  zone            String?
+  incidentEventId String?
+  payload         Json?
+  /// Clé d'idempotence fournie par le producteur (un même signal = un événement).
+  dedupeKey       String
+  occurredAt      DateTime          @default(now())
+  receivedAt      DateTime          @default(now())
+  /// Remis aux consommateurs (déclencheurs Ops) ; null = en attente.
+  dispatchedAt    DateTime?
+  dispatchAttempts Int              @default(0)
+  dispatchError   String?
+
+  @@unique([organizationId, dedupeKey])
+  @@index([organizationId, buildingId, occurredAt])
+  @@index([dispatchedAt, receivedAt])
+}
+
+// ─── CORO Ops — protocoles exécutables ─────────────────────────────────────
+// Un protocole par bâtiment et par déclencheur (type d'incident, horaire,
+// événement, manuel). Sa définition (couloirs par rôle, étapes, conditions,
+// attentes, escalades) est versionnée ; seule la version approuvée s'exécute.
+
+enum OpsTriggerKind {
+  INCIDENT_TYPE
+  SCHEDULE
+  EVENT
+  MANUAL
+}
+
+enum OpsVersionStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  SUPERSEDED
+  REJECTED
+}
+
+model OpsProtocol {
+  id              String         @id @default(uuid())
+  organizationId  String
+  buildingId      String
+  /// « incident:FIRE_ALARM » pour un protocole d'incident, « custom:<uuid> » sinon.
+  key             String
+  name            String
+  triggerKind     OpsTriggerKind
+  incidentType    IncidentType?
+  triggerConfig   Json?
+  activeVersionId String?
+  archivedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  versions OpsProtocolVersion[]
+  audits   OpsProtocolAudit[]
+
+  @@unique([buildingId, key])
+  @@index([organizationId, buildingId])
+}
+
+model OpsProtocolVersion {
+  id              String           @id @default(uuid())
+  protocolId      String
+  protocol        OpsProtocol      @relation(fields: [protocolId], references: [id], onDelete: Cascade)
+  organizationId  String
+  versionNumber   Int
+  status          OpsVersionStatus @default(DRAFT)
+  definition      Json
+  /// Provenance : plan approuvé (projet, document, version) et procédure.
+  origin          Json?
+  createdByType   CoroActorType
+  createdById     String
+  /// Toutes les personnes qui ont modifié cette version (double contrôle).
+  editors         Json             @default("[]")
+  submittedAt     DateTime?
+  submittedByType CoroActorType?
+  submittedById   String?
+  decidedAt       DateTime?
+  decidedByType   CoroActorType?
+  decidedById     String?
+  decisionNote    String?
+  lockVersion     Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([protocolId, versionNumber])
+  @@index([organizationId, status])
+}
+
+model OpsProtocolAudit {
+  id             String        @id @default(uuid())
+  organizationId String
+  protocolId     String
+  protocol       OpsProtocol   @relation(fields: [protocolId], references: [id], onDelete: Cascade)
+  versionId      String?
+  action         String
+  actorType      CoroActorType
+  actorId        String
+  actorLabel     String?
+  details        Json?
+  createdAt      DateTime      @default(now())
+
+  @@index([protocolId, createdAt])
+}
