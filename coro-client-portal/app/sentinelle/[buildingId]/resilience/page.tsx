@@ -18,6 +18,7 @@ const ROLE_LABELS: Record<string, string> = {
   COORDINATOR: 'Coordonnateur', EPI: 'Équipe première intervention',
   ASSEMBLY_WARDEN: 'Resp. rassemblement', SEARCHER: 'Chercheur',
   EXIT_WARDEN: 'Surveillant sortie', PNA_ESCORT: 'Accompagnateur PNA', FIRST_AIDER: 'Secouriste',
+  SECTOR_WARDEN: 'Resp. secteur', BRIGADIER: 'Brigadier', MECHANICAL_LEAD: 'Resp. mécanique',
 };
 
 const REC_CONFIG: Record<string, { color: string; bg: string; icon: string }> = {

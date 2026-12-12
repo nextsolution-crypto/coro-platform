@@ -2370,7 +2370,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Créer ou importer les employés, leur attribuer un rôle d’urgence et leur envoyer leur PIN.',
     [
       'Dans Sentinelle, ouvrez Employés et QR codes, puis Ajouter un employé : prénom, nom, poste, courriel, téléphone, étage habituel et locataire (entreprise). L’étage sert à aviser la bonne zone en phase d’alerte et au dénombrement par étage.',
-      'Pour un membre de l’équipe d’urgence, choisissez le rôle principal (Coordonnateur, Équipier de première intervention, Responsable point de rassemblement, Chercheur, Surveillant de sortie, Accompagnateur PNA, Secouriste), le type (titulaire ou substitut), le secteur ou l’étage et les qualifications (premiers soins et RCR, DEA, extincteur, formation EPI, matières dangereuses).',
+      'Pour un membre de l’équipe d’urgence, choisissez le rôle principal (Coordonnateur, Équipier de première intervention, Responsable point de rassemblement, Chercheur, Surveillant de sortie, Accompagnateur PNA, Responsable de secteur ou d’étage, Brigadier, Responsable mécanique du bâtiment, Secouriste), le type (titulaire ou substitut), le secteur ou l’étage et les qualifications (premiers soins et RCR, DEA, extincteur, formation EPI, matières dangereuses).',
       'Cochez Consentement SMS confirmé seulement si l’employé ou l’employeur l’a recueilli.',
       'Pour importer en lot, utilisez Importer CSV : téléchargez le modèle, remplissez au moins Prénom et Nom (colonnes Étage et Locataire reconnues), puis sélectionnez le fichier. Les exports Azure AD, Google Workspace, ADP et BambooHR sont reconnus. Cochez Envoyer les PIN par courriel si souhaité.',
       'Lisez le bilan de l’import : créés, ignorés (doublons) et erreurs.',

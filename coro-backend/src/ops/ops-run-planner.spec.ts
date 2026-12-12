@@ -51,7 +51,10 @@ describe('CORO Ops — planificateur', () => {
   it('console pour le coordonnateur et l’agent, membres pour les autres rôles', () => {
     expect(laneAssignment('ROLE-CU')).toEqual({ mode: 'CONSOLE' });
     expect(laneAssignment('ROLE-AS')).toEqual({ mode: 'CONSOLE' });
-    expect(laneAssignment('ROLE-RM')).toEqual({ mode: 'CONSOLE' });
+    expect(laneAssignment('ROLE-RM')).toEqual({ mode: 'MEMBER', sentinelleRole: 'MECHANICAL_LEAD' });
+    expect(laneAssignment('ROLE-RS')).toEqual({ mode: 'MEMBER', sentinelleRole: 'SECTOR_WARDEN' });
+    expect(laneAssignment('ROLE-BRI')).toEqual({ mode: 'MEMBER', sentinelleRole: 'BRIGADIER' });
+    expect(laneAssignment('ROLE-ALT')).toEqual({ mode: 'CONSOLE' });
     expect(laneAssignment('ROLE-ACC')).toEqual({ mode: 'MEMBER', sentinelleRole: 'PNA_ESCORT' });
     expect([...coveredSentinelleRoles(def)].sort()).toEqual(['ASSEMBLY_WARDEN', 'PNA_ESCORT']);
     expect(coordinatorPreview(def, 'OPS-v1').map((s) => s.stepText)).toEqual(['Aller au poste', 'Déléguer']);

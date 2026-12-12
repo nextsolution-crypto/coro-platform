@@ -38,6 +38,12 @@ const PORTAL_URL = process.env.CLIENT_PORTAL_URL || 'https://client.getcoro.io';
 const OPS_LINK_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_CASCADE = 500;
 
+/** Même phrase (au point final près) : la consigne ne répète pas le titre. */
+export function sameText(a: string, b: string) {
+  const norm = (v: string) => String(v ?? '').replace(/[\s.…:;]+$/u, '').trim().toLowerCase();
+  return norm(a) === norm(b);
+}
+
 function esc(value: string) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
@@ -339,7 +345,7 @@ export class OpsEngineService {
         <div style="background:#FFFFFF;padding:28px;border:1px solid #E9ECEF;border-radius:0 0 8px 8px;">
           <p style="margin:0 0 6px;font-size:13px;color:#6C757D;">${esc(building?.name ?? '')}</p>
           <p style="margin:0 0 14px;font-size:19px;font-weight:800;color:#C0392B;">${esc(step.title)}</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#2C3E50;">${esc(text)}</p>
+          ${sameText(text, step.title) ? '' : `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#2C3E50;">${esc(text)}</p>`}
           <p style="margin:0 0 18px;font-size:13px;color:#6C757D;">${esc(ackLine)}</p>
           <a href="${link}" style="display:inline-block;background:#27AE60;color:#FFFFFF;padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;">Ouvrir mon étape</a>
         </div>

@@ -42,6 +42,9 @@ const EMERGENCY_ROLES = [
   { value: 'SEARCHER',         label: 'Chercheur' },
   { value: 'EXIT_WARDEN',      label: 'Surveillant de sortie' },
   { value: 'PNA_ESCORT',       label: 'Accompagnateur PNA' },
+  { value: 'SECTOR_WARDEN',    label: 'Responsable de secteur ou d’étage' },
+  { value: 'BRIGADIER',        label: 'Brigadier' },
+  { value: 'MECHANICAL_LEAD',  label: 'Responsable mécanique du bâtiment' },
   { value: 'FIRST_AIDER',      label: 'Secouriste' },
 ];
 
@@ -653,7 +656,7 @@ export default function EmployesPage() {
 
                   {/* Référence valeurs */}
                   <div style={{ marginBottom: 16, padding: '10px 14px', backgroundColor: '#F8F9FA', borderRadius: 8, fontSize: 11, color: '#6C757D', lineHeight: 1.8 }}>
-                    <strong style={{ color: '#2C3E50' }}>Rôles :</strong> COORDINATOR · EPI · ASSEMBLY_WARDEN · SEARCHER · EXIT_WARDEN · PNA_ESCORT · FIRST_AIDER<br />
+                    <strong style={{ color: '#2C3E50' }}>Rôles :</strong> COORDINATOR · EPI · ASSEMBLY_WARDEN · SEARCHER · EXIT_WARDEN · PNA_ESCORT · SECTOR_WARDEN · BRIGADIER · MECHANICAL_LEAD · FIRST_AIDER<br />
                     <strong style={{ color: '#2C3E50' }}>Qualifications (séparées par |) :</strong> FIRST_AID_CPR · AED · FIRE_EXTINGUISHER · EPI_TRAINING · HAZMAT<br />
                     <strong style={{ color: '#2C3E50' }}>Type :</strong> PRIMARY (titulaire) ou ALTERNATE (substitut) · <strong>Membre urgence / Consentement SMS :</strong> oui / non
                   </div>

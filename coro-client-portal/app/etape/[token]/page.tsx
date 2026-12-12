@@ -71,6 +71,9 @@ export default function OpsStepPage() {
   };
 
   const done = step?.status === 'COMPLETED';
+  // Une étape d'une seule phrase a le même titre et la même consigne : on ne la répète pas.
+  const same = (a: string, b: string) => a.replace(/[\s.…:;]+$/u, '').trim().toLowerCase() === b.replace(/[\s.…:;]+$/u, '').trim().toLowerCase();
+  const showText = Boolean(step?.text && !same(step.text, step.title));
   const taken = step && step.status !== 'PENDING';
 
   return (
@@ -86,7 +89,7 @@ export default function OpsStepPage() {
               {step.incidentLabel} · {step.buildingName}
             </div>
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#C0392B', lineHeight: 1.3 }}>{step.title}</h1>
-            {step.text && <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>{step.text}</p>}
+            {showText && <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>{step.text}</p>}
             {done ? (
               <p role="status" style={{ margin: 0, padding: 14, borderRadius: 6, background: '#E8F5E9', color: '#1E6B34', fontSize: 17, fontWeight: 700 }}>
                 Merci, c’est noté. La suite du protocole est lancée.
