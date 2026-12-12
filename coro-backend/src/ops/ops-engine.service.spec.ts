@@ -143,6 +143,7 @@ describe('CORO Ops — moteur d’exécution', () => {
     await engine.createRun(db, db.incidentEvent.rows[0], version, true);
     const ss = db.incidentTask.rows.find((t: any) => t.stepId === 'ops:ss1');
     expect(ss).toMatchObject({ employeeId: null, isCoordinatorStep: true });
-    expect(ss.title).toMatch(/^À déléguer \(ROLE-SS\)/);
+    expect(ss.title).toMatch(/^À déléguer — SS : /);
+    expect(ss.stepText).toMatch(/^À déléguer — SS : /);
   });
 });

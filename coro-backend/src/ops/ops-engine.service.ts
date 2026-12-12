@@ -154,6 +154,7 @@ export class OpsEngineService {
     if (!version) return;
     const definition = version.definition as OpsDefinition;
     const byId = new Map(definition.steps.map((s) => [s.id, s]));
+    const laneLabels = new Map(definition.lanes.map((l) => [l.roleCode, l.label]));
     const rows = new Map<string, any>(run.steps.map((s: any) => [s.stepId, s]));
     const states: Record<string, RunStepState> = {};
     for (const s of run.steps) states[s.stepId] = { status: s.status, outcome: s.outcome };
@@ -192,7 +193,7 @@ export class OpsEngineService {
         }
         states[id] = { status: 'ACTIVE' };
         // Routine (sans incident) : l'étape devient une case à cocher dans CORO.
-        const taskId = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified) : null;
+        const taskId = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified, laneLabels.get(step.lane) ?? step.lane) : null;
         await tx.opsRunStep.update({
           where: { id: row.id },
           data: {
@@ -253,7 +254,7 @@ export class OpsEngineService {
     return members.filter((m) => m.emergencyRoles.some((r: any) => r.role === role)).sort((a, b) => rank(a) - rank(b));
   }
 
-  private async createTask(tx: Tx, ctx: any, run: any, row: any, step: OpsStep, notified: Set<string>): Promise<string> {
+  private async createTask(tx: Tx, ctx: any, run: any, row: any, step: OpsStep, notified: Set<string>, laneLabel: string): Promise<string> {
     const now = new Date();
     const incident = ctx.incident;
     const assignment = step.kind === 'WAIT' ? ({ mode: 'CONSOLE' } as const) : laneAssignment(step.lane);
@@ -284,11 +285,13 @@ export class OpsEngineService {
           regulatoryClaim: false,
         }
       : null;
-    const roleLabel = step.lane;
     const baseTitle = step.kind === 'WAIT' ? `Attendre : ${step.title}` : step.title;
-    const title = delegated ? `À déléguer (${roleLabel}) : ${baseTitle}` : baseTitle;
+    // À la console, le rôle est rappelé (sauf pour le coordonnateur) : la liste
+    // mélange les étapes de plusieurs rôles quand personne d'autre n'est présent.
+    const prefix = delegated ? `À déléguer — ${laneLabel} : ` : !employee && step.lane !== 'ROLE-CU' && step.lane !== 'SYSTEM' ? `${laneLabel} : ` : '';
+    const title = `${prefix}${baseTitle}`;
     const floorHint = step.originFloorFirst && incident?.originFloor ? ` Commencez par l’étage d’origine : ${incident.originFloor}.` : '';
-    const text = `${step.text || baseTitle}${floorHint}`;
+    const text = `${prefix}${step.text || baseTitle}${floorHint}`;
     const task = await tx.incidentTask.create({
       data: {
         incidentEventId: run.incidentEventId,
