@@ -75,11 +75,13 @@ Contexte complet et détaillé : `CORO_CONTEXTE_REPRISE_v4.md` (racine). Ce fich
 - Ce que l'offre « comprend / ne comprend pas » vient de la fiche **Contenus et clauses → CORO Professional** (version approuvée la plus récente) ; les fonctions Sentinelle n'y apparaissent que si Sentinelle est vendue.
 - Activation automatique : à l'activation d'un contrat, chaque abonnement ouvre son droit d'accès (organisation). CORO Incident est inclus d'office dans le portail de tous les clients (menu « Incidents », décision du 1er déc. 2026) : seules Sentinelle, Population et Display sont contrôlées par contrat (interrupteurs dans « Fonctions actives par client »). Knowledge, CORO AI, Performance et Poste de sécurité sont aussi inclus d'office. Mode de contrôle : `AUDIT` (observation, rien n'est bloqué) ou `ENFORCE` (strict, options sans droit masquées), choisi par le fondateur dans « Fonctions actives par client » (bascule avec liste des clients touchés, raison et audit ; stocké dans `PlatformControlCenterSetting.capabilityEnforcement`). Une variable `CAPABILITY_ENFORCEMENT` sur le serveur l'emporte (secours).
 
-**Backend actif** (`app.module.ts`) : ~35 modules NestJS. Point d'entrée central du portail client = `client-portal.controller.ts` (~39 endpoints, y compris Sentinelle/Résilience/Intelligence/Actions correctives).
+**Inventaire complet des fonctions** : `docs/CORO_INVENTAIRE_FONCTIONS.md` (audit du 11 déc. 2026) — à relire avant toute présentation commerciale ou analyse concurrentielle.
+
+**Backend actif** (`app.module.ts`) : environ 128 modules NestJS (audit du 11 déc. 2026). Point d'entrée central du portail client = `client-portal.controller.ts` (~39 endpoints, y compris Sentinelle/Résilience/Intelligence/Actions correctives).
 
 **⚠️ Piège connu** : les dossiers `pca-export/`, `pca-generator/`, `pca-procedures/` sous `src/pca/` sont **vides** (jamais peuplés) — seul `pca-configurator` est actif. L'export/génération PCA passe en réalité par `generator/pca.templates.ts` + `export/builders/pca.builder.ts`. Ne pas chercher de logique dans ces dossiers vides.
 
-**Modèles Prisma** : 58 modèles (`coro-backend/prisma/schema.prisma`, ~1320 lignes). Toujours relire le schéma avant toute migration.
+**Modèles Prisma** : 367 modèles (`coro-backend/prisma/schema.prisma`, audit du 11 déc. 2026). Toujours relire le schéma avant toute migration.
 
 ## 4. Règles de travail permanentes
 
