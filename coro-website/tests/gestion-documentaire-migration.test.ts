@@ -85,8 +85,8 @@ test('CTA: demonstration stays /#demo; connected product pages are existing impl
 });
 
 test('media: the real editor screenshot and the approved technical drawings exist; the illustration is not presented as product UI', () => {
-  for (const file of ['public/images/solutions/firmes/coro-editeur.webp', 'public/website-v2/architecture/building-blueprint.webp', 'public/website-v2/architecture/building-cutaway.webp']) assert.ok(existsSync(join(process.cwd(), file)), file);
-  assert.match(page, /src="\/images\/solutions\/firmes\/coro-editeur\.webp"/);
+  for (const file of ['public/images/solutions/firmes/coro-editeur-hd.webp', 'public/website-v2/architecture/building-blueprint.webp', 'public/website-v2/architecture/building-cutaway.webp']) assert.ok(existsSync(join(process.cwd(), file)), file);
+  assert.match(page, /src="\/images\/solutions\/firmes\/coro-editeur-hd\.webp"/);
   assert.match(page, /kind="technical"/);
   // The provenance of the visible example data is unconfirmed (PUBLICATION-BLOCKER before Go-Live), so the frame never says "real".
   assert.doesNotMatch(code, /Capture réelle|Real screenshot|real customer|clients? réels?/i);

@@ -70,7 +70,7 @@ test('V1 assets: all 15 V1 images are preserved on disk; the ones used are illus
   for (const f of ['activation-pue', 'alerte-mobile', 'alerte', 'dashboard', 'diffusion', 'fin-alerte', 'fuite-ammoniac', 'hero-ammoniac', 'incident', 'inscription', 'installation', 'intervention', 'messages', 'portail', 'registre', 'rex', 'tracabilite', 'zone-impact', 'zone']) assert.ok(existsSync(join(process.cwd(), `public/images/sentinelle_population/sentinelle-population-${f}.webp`)), f);
   // Déc. 2026 : deux vraies captures du portail (données de démonstration, mode test) dans « Dans le portail, aujourd’hui ».
   assert.doesNotMatch(code, /Capture réelle|Screenshot/);
-  assert.match(page, /images\/solutions\/decembre\/coro-population-accueil-pret\.webp/);
+  assert.match(page, /images\/solutions\/decembre\/coro-population-accueil-pret-hd\.webp/);
   assert.match(page, /Illustration de mise en situation fictive/);
   assert.equal((page.match(/<MediaFrame [^>]*alt=""/g) ?? []).length, 12, 'ten scenario images, portal and responders are decorative');
 });

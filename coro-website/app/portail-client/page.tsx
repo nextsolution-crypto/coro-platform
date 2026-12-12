@@ -200,15 +200,15 @@ export default async function Page({ searchParams }: P) {
       </PageSection>
 
       <ScreenSection id="client-network-title" shot={t.network} src={`${SHOTS}/coro-portail-network-carte.webp`} ratio={1456 / 783} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
-      <ScreenSection id="client-console-title" shot={t.console} src={`${SHOTS}/coro-portail-console-poste.webp`} ratio={2480 / 1150} tone="white" onScreen={t.onScreen} panLabel={t.panLabel} reverse />
-      <ScreenSection id="client-intelligence-title" shot={t.intelligence} src={`${SHOTS}/coro-portail-intelligence.webp`} ratio={2720 / 830} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
+      <ScreenSection id="client-console-title" shot={t.console} src={`${SHOTS}/coro-portail-console-poste-hd.webp`} ratio={2480 / 1150} tone="white" onScreen={t.onScreen} panLabel={t.panLabel} reverse />
+      <ScreenSection id="client-intelligence-title" shot={t.intelligence} src={`${SHOTS}/coro-portail-intelligence-hd.webp`} ratio={2720 / 830} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
 
       <PageSection tone="white" labelledBy="client-docs-title">
         <div className={styles.stack}>
           <EditorialBlock id="client-docs-title" label={t.docs.label} heading={t.docs.title}><p>{t.docs.compliance}</p><p>{t.docs.technical}</p><p>{t.docs.ai}</p></EditorialBlock>
           <p><a href={localizedHref('/coro-knowledge', l)}>{t.docs.knowledgeLink} →</a> · <a href={localizedHref('/coro-ai', l)}>{t.docs.aiLink} →</a></p>
           <SplitContent order="media-text" ratio="4-8" align="start"
-            media={<div className={styles.stack}><div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src={`${SHOTS}/coro-portail-document-signature.webp`} alt={t.docs.alt} ratio={1955 / 1560} sizes="(min-width: 68rem) 880px, 560px" cartouche={t.docs.cartouche} /></div><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.docs.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
+            media={<div className={styles.stack}><div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src={`${SHOTS}/coro-portail-document-signature-hd.webp`} alt={t.docs.alt} ratio={1955 / 1560} sizes="(min-width: 68rem) 880px, 560px" cartouche={t.docs.cartouche} /></div><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.docs.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
             text={<div className={styles.seeAct}>
               <section aria-labelledby="client-see-label"><h3 id="client-see-label">{t.docs.see}</h3><ul>{t.docs.seeItems.map((item) => <li key={item}>{item}</li>)}</ul></section>
               <section aria-labelledby="client-act-label"><h3 id="client-act-label">{t.docs.act}</h3><ul>{t.docs.actItems.map((item) => <li key={item}>{item}</li>)}</ul></section>

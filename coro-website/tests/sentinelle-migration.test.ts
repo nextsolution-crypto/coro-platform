@@ -48,7 +48,7 @@ test('hero: exact approved photograph, decorative marketing illustration; body p
   assert.equal((page.match(/<MediaFrame [^>]*alt=""/g) ?? []).length, 3);
   // Déc. 2026 : une seule vraie capture du portail (données de démonstration), dans la section du mode dégradé.
   assert.equal((page.match(/<MediaFrame kind="technical"/g) ?? []).length, 1);
-  assert.match(page, /images\/solutions\/decembre\/coro-registre-etat-borne\.webp/);
+  assert.match(page, /images\/solutions\/decembre\/coro-registre-etat-borne-hd\.webp/);
 });
 
 test('SEPARATION: only Sentinelle assets; no Population imagery, no Incident intervention imagery, no population capability', () => {

@@ -35,10 +35,10 @@ const copy = {
     shotCartouche: ['CORO Projects · Tableau de bord', 'Projets, activités et échéances', 'Capture d’écran'] as const,
     panLabel: 'Capture d’écran, défilable horizontalement', onScreen: 'Sur cet écran', legend: ['Projets actifs, en révision et validés', 'Actions requises et délais de livraison', 'Activités des 30 prochains jours', 'Tâches en retard'],
     screens: [
-      { id: 'projects-portfolio-title', label: 'Portefeuille mandats', title: 'Chaque mandat, ses heures et son délai', text: 'La vue de direction : tous les mandats de la firme, leur conseiller, leur type, leur statut, les heures réalisées sur le budget et le délai de livraison.', src: 'coro-portefeuille.webp', ratio: 1440 / 783,
+      { id: 'projects-portfolio-title', label: 'Portefeuille mandats', title: 'Chaque mandat, ses heures et son délai', text: 'La vue de direction : tous les mandats de la firme, leur conseiller, leur type, leur statut, les heures réalisées sur le budget et le délai de livraison.', src: 'coro-portefeuille-hd.webp', ratio: 1440 / 783,
         alt: 'Portefeuille mandats dans CORO (données de démonstration) : mandats actifs, délais dépassés, alertes critiques, heures réalisées sur le budget, filtres et liste des mandats avec leur délai de livraison.', cartouche: ['CORO Projects · Portefeuille', 'Mandats, heures et délais', 'Capture d’écran'] as const,
         legend: ['Mandats actifs, délais dépassés et alertes', 'Filtres par conseiller, statut, type de mandat et alerte de délai', 'Heures réalisées sur le budget, mandat par mandat', 'Jours restants avant la livraison'] },
-      { id: 'projects-capacity-title', label: 'Capacité de l’équipe', title: 'Qui peut prendre le prochain mandat ?', text: 'La capacité théorique de chaque conseiller sur 12 semaines, comparée à la charge déjà engagée : activités planifiées et budget des mandats.', src: 'coro-capacite.webp', ratio: 1440 / 744,
+      { id: 'projects-capacity-title', label: 'Capacité de l’équipe', title: 'Qui peut prendre le prochain mandat ?', text: 'La capacité théorique de chaque conseiller sur 12 semaines, comparée à la charge déjà engagée : activités planifiées et budget des mandats.', src: 'coro-capacite-hd.webp', ratio: 1440 / 744,
         alt: 'Capacité de l’équipe dans CORO (données de démonstration) : conseillers surchargés ou en charge faible, charge engagée, heures saisies et utilisation de chaque conseiller sur 12 semaines.', cartouche: ['CORO Projects · Capacité', 'Charge sur 12 semaines', 'Capture d’écran'] as const,
         legend: ['Conseillers surchargés et en charge faible', 'Utilisation de chacun sur 12 semaines', 'Heures restantes avant la pleine charge'] },
     ],
@@ -58,10 +58,10 @@ const copy = {
     shotCartouche: ['CORO Projects · Dashboard', 'Projects, activities and deadlines', 'Screenshot'] as const,
     panLabel: 'Screenshot, horizontally scrollable', onScreen: 'On this screen', legend: ['Active, in-review and approved projects', 'Required actions and delivery deadlines', 'Activities for the next 30 days', 'Overdue tasks'],
     screens: [
-      { id: 'projects-portfolio-title', label: 'Mandate portfolio', title: 'Every mandate, its hours and its deadline', text: 'The management view: all of the firm’s mandates, their advisor, type, status, hours worked against budget and delivery deadline.', src: 'coro-portefeuille.webp', ratio: 1440 / 783,
+      { id: 'projects-portfolio-title', label: 'Mandate portfolio', title: 'Every mandate, its hours and its deadline', text: 'The management view: all of the firm’s mandates, their advisor, type, status, hours worked against budget and delivery deadline.', src: 'coro-portefeuille-hd.webp', ratio: 1440 / 783,
         alt: 'Mandate portfolio in CORO (French interface shown, demonstration data): active mandates, missed deadlines, critical alerts, hours worked against budget, filters and the list of mandates with their delivery deadline.', cartouche: ['CORO Projects · Portfolio', 'Mandates, hours and deadlines', 'Screenshot'] as const,
         legend: ['Active mandates, missed deadlines and alerts', 'Filters by advisor, status, mandate type and deadline alert', 'Hours worked against budget, mandate by mandate', 'Days left before delivery'] },
-      { id: 'projects-capacity-title', label: 'Team capacity', title: 'Who can take the next mandate?', text: 'Each advisor’s theoretical capacity over 12 weeks, compared with the workload already committed: planned activities and mandate budgets.', src: 'coro-capacite.webp', ratio: 1440 / 744,
+      { id: 'projects-capacity-title', label: 'Team capacity', title: 'Who can take the next mandate?', text: 'Each advisor’s theoretical capacity over 12 weeks, compared with the workload already committed: planned activities and mandate budgets.', src: 'coro-capacite-hd.webp', ratio: 1440 / 744,
         alt: 'Team capacity in CORO (French interface shown, demonstration data): overloaded and under-loaded advisors, committed workload, logged hours and each advisor’s utilization over 12 weeks.', cartouche: ['CORO Projects · Capacity', 'Workload over 12 weeks', 'Screenshot'] as const,
         legend: ['Overloaded and under-loaded advisors', 'Each advisor’s utilization over 12 weeks', 'Hours left before full workload'] },
     ],
@@ -98,7 +98,7 @@ export default async function Page({ searchParams }: P) {
         <div className={styles.stack}>
           <EditorialBlock id="projects-proof-title" label={p.eyebrow} heading={p.capTitle} />
           <div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}>
-            <MediaFrame kind="technical" src="/images/solutions/firmes/coro-dashboard.webp" alt={t.shotAlt} ratio={1440 / 783} sizes="(min-width: 68rem) 1200px, 900px" cartouche={t.shotCartouche} />
+            <MediaFrame kind="technical" src="/images/solutions/firmes/coro-dashboard-hd.webp" alt={t.shotAlt} ratio={1440 / 783} sizes="(min-width: 68rem) 1200px, 900px" cartouche={t.shotCartouche} />
           </div>
           <div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.legend.map((item) => <li key={item}>{item}</li>)}</ul></div>
         </div>
