@@ -4,6 +4,8 @@ import { CoroActorType, IncidentType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdviserActor, projectAccessWhere, projectReadWhere } from '../auth/project-access';
 import { IncidentService, PROCEDURE_MAP } from '../occupancy/incident.service';
+import { OpsEngineService } from './ops-engine.service';
+import { EVENT_TYPES, OpsTriggerError, describeTrigger, normalizeTrigger } from './ops-triggers';
 import {
   OpsDefinition,
   OpsDefinitionError,
@@ -45,6 +47,7 @@ export class OpsProtocolsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly incidents: IncidentService,
+    private readonly engine: OpsEngineService,
   ) {}
 
   // ── Accès ────────────────────────────────────────────────────────────────
@@ -104,9 +107,11 @@ export class OpsProtocolsService {
       this.planFor(buildingId, organizationId),
     ]);
     const origin = this.planOrigin(plan);
+    const client = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId }, select: { client: { select: { id: true, name: true, opsEngineEnabled: true, opsEngineChangedAt: true } } } });
     const covered = new Set(protocols.map((p) => p.incidentType).filter(Boolean));
     const generatable = Object.keys(INCIDENT_TYPE_PROCEDURES).filter((type) => !covered.has(type as IncidentType) && pickPlanProcedure(procedures, type));
     return {
+      engine: client?.client ? { clientId: client.client.id, clientName: client.client.name, enabled: client.client.opsEngineEnabled, changedAt: client.client.opsEngineChangedAt } : null,
       plan: origin ? { ...origin, procedures: procedures.length } : null,
       generatable: generatable.map((type) => ({ incidentType: type, name: INCIDENT_TYPE_NAMES[type] ?? type })),
       protocols: protocols.map((p) => {
@@ -120,6 +125,7 @@ export class OpsProtocolsService {
           triggerKind: p.triggerKind,
           incidentType: p.incidentType,
           triggerConfig: p.triggerConfig,
+          triggerLabel: describeTrigger(p.triggerKind, p.triggerConfig),
           active: active ? { id: active.id, versionNumber: active.versionNumber, decidedAt: active.decidedAt, summary: summarizeDefinition(active.definition as any) } : null,
           open: open ? { id: open.id, versionNumber: open.versionNumber, status: open.status, updatedAt: open.updatedAt } : null,
           // Le plan approuvé a changé depuis la version en service : à régénérer.
@@ -169,6 +175,8 @@ export class OpsProtocolsService {
       triggerKind: protocol.triggerKind,
       incidentType: protocol.incidentType,
       triggerConfig: protocol.triggerConfig,
+      triggerLabel: describeTrigger(protocol.triggerKind, protocol.triggerConfig),
+      eventTypes: EVENT_TYPES,
       archivedAt: protocol.archivedAt,
       active: active ? withLayout(active) : null,
       open: open ? withLayout(open) : null,
@@ -336,6 +344,76 @@ export class OpsProtocolsService {
       await this.audit(tx, actor, protocol.id, null, 'ARCHIVED', null);
     });
     return { ok: true };
+  }
+
+  // ── Routines : déclencheur, lancement, exécutions ───────────────────────
+
+  async updateTrigger(actor: OpsActor, buildingId: string, protocolId: string, input: { triggerKind?: unknown; triggerConfig?: unknown }) {
+    const protocol = await this.requireProtocol(actor, buildingId, protocolId);
+    if (protocol.triggerKind === 'INCIDENT_TYPE') throw new BadRequestException('Un protocole d’incident se déclenche avec l’incident.');
+    let normalized: ReturnType<typeof normalizeTrigger>;
+    try {
+      normalized = normalizeTrigger(input?.triggerKind, input?.triggerConfig);
+    } catch (error) {
+      if (error instanceof OpsTriggerError) throw new BadRequestException(error.message);
+      throw error;
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.opsProtocol.update({ where: { id: protocol.id }, data: { triggerKind: normalized.triggerKind, triggerConfig: (normalized.triggerConfig ?? Prisma.JsonNull) as any } });
+      await this.audit(tx, actor, protocol.id, null, 'TRIGGER_CHANGED', { from: describeTrigger(protocol.triggerKind, protocol.triggerConfig), to: describeTrigger(normalized.triggerKind, normalized.triggerConfig) });
+    });
+    return { ok: true, triggerLabel: describeTrigger(normalized.triggerKind, normalized.triggerConfig) };
+  }
+
+  async launch(actor: OpsActor, buildingId: string, protocolId: string) {
+    const protocol = await this.requireProtocol(actor, buildingId, protocolId);
+    if (protocol.triggerKind === 'INCIDENT_TYPE') throw new BadRequestException('Un protocole d’incident démarre en déclenchant l’incident (ou un exercice) depuis la console.');
+    if (!protocol.activeVersionId) throw new BadRequestException('La routine doit être approuvée avant d’être lancée.');
+    const result = await this.engine.launchRoutine({ organizationId: actor.organizationId, buildingId, protocolId, trigger: 'MANUAL', occurrenceKey: `manual:${randomUUID()}`, actor });
+    if (result.launched) {
+      await this.prisma.$transaction((tx) => this.audit(tx, actor, protocol.id, protocol.activeVersionId, 'LAUNCHED', { runId: result.runId }));
+    }
+    return result;
+  }
+
+  routines(organizationId: string, buildingId: string, opts: { protocolId?: string; openOnly?: boolean }) {
+    return this.engine.listRoutines(organizationId, buildingId, opts);
+  }
+
+  async completeRoutineStep(actor: OpsActor, buildingId: string, runId: string, runStepId: string, note?: string) {
+    const result = await this.engine.completeRoutineStep(actor.organizationId, buildingId, runId, runStepId, actor, note);
+    if (!result.ok) throw new ConflictException(result.reason === 'RUN_CLOSED' ? 'Cette routine est terminée ou annulée.' : 'Cette étape n’est pas à faire maintenant.');
+    return result;
+  }
+
+  async cancelRoutine(actor: OpsActor, buildingId: string, runId: string, reason?: string) {
+    const why = String(reason ?? '').trim();
+    if (!why) throw new BadRequestException('Indiquez pourquoi la routine est annulée.');
+    const result = await this.engine.cancelRoutine(actor.organizationId, buildingId, runId, `${why} (${actor.label})`);
+    if (!result.ok) throw new ConflictException('Cette routine est déjà terminée.');
+    return result;
+  }
+
+  incidentRun(organizationId: string, buildingId: string, incidentEventId: string) {
+    return this.engine.runForIncident(organizationId, incidentEventId, buildingId);
+  }
+
+  // ── Bascule d'exécution (par client) ────────────────────────────────────
+
+  /**
+   * Ouvre ou ferme l'exécution des protocoles approuvés pendant les incidents,
+   * pour tout le client du bâtiment. Fermée : l'ancien mode s'applique.
+   */
+  async setEngine(actor: OpsActor, buildingId: string, enabled: boolean) {
+    const building = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId: actor.organizationId }, select: { clientId: true, client: { select: { name: true, opsEngineEnabled: true } } } });
+    if (!building) throw new NotFoundException('Bâtiment introuvable');
+    if (building.client?.opsEngineEnabled === enabled) return { enabled };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.client.update({ where: { id: building.clientId }, data: { opsEngineEnabled: enabled, opsEngineChangedAt: new Date(), opsEngineChangedById: actor.id } });
+      const protocols = await tx.opsProtocol.findMany({ where: { organizationId: actor.organizationId, buildingId }, select: { id: true }, take: 1 });
+      if (protocols[0]) await this.audit(tx, actor, protocols[0].id, null, enabled ? 'ENGINE_ENABLED' : 'ENGINE_DISABLED', { clientId: building.clientId, clientName: building.client?.name ?? null });
+    });
+    return { enabled };
   }
 
   // ── Versions : brouillon → soumise → approuvée ──────────────────────────

@@ -5,8 +5,9 @@ import { ClientJwtGuard } from '../client-portal/client-jwt.guard';
 import { ClientPortalModule } from '../client-portal/client-portal.module';
 import { OccupancyModule } from '../occupancy/occupancy.module';
 import { PrismaModule } from '../prisma/prisma.module';
-import { ClientOpsProtocolsController, OpsProtocolsController } from './ops-protocols.controller';
+import { ClientOpsProtocolsController, ClientOpsRunsController, OpsProtocolsController, OpsRunsController } from './ops-protocols.controller';
 import { OpsProtocolsService } from './ops-protocols.service';
+import { OpsTriggersService } from './ops-triggers.service';
 
 /** CORO Ops — protocoles exécutables (chantier 1). */
 @Module({
@@ -16,8 +17,8 @@ import { OpsProtocolsService } from './ops-protocols.service';
     ClientPortalModule,
     JwtModule.register({ secret: requireJwtSecret(), signOptions: { expiresIn: '7d' } }),
   ],
-  controllers: [OpsProtocolsController, ClientOpsProtocolsController],
-  providers: [OpsProtocolsService, ClientJwtGuard],
+  controllers: [OpsProtocolsController, OpsRunsController, ClientOpsProtocolsController, ClientOpsRunsController],
+  providers: [OpsProtocolsService, OpsTriggersService, ClientJwtGuard],
   exports: [OpsProtocolsService],
 })
 export class OpsModule {}

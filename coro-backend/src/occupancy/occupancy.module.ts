@@ -16,6 +16,7 @@ import { KioskHealthService } from './kiosk-health.service';
 import { AssemblyPointService } from './assembly-point.service';
 import { EmailService } from '../client-portal/email.service';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { OpsEngineService } from '../ops/ops-engine.service';
 
 @Module({
   imports: [PopulationModule, NotificationsModule],
@@ -36,6 +37,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     EmailService,
     IncidentService,
     IncidentNotificationDispatcherService,
+    OpsEngineService,
     PrismaService,
   ],
   exports: [
@@ -46,6 +48,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     AssemblyPointService,
     IncidentService,
     IncidentNotificationDispatcherService,
+    OpsEngineService,
   ],
 })
 export class OccupancyModule {}

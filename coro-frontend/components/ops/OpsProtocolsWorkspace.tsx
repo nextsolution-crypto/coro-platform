@@ -43,12 +43,15 @@ type ProtocolRow = {
   open: { versionNumber: number; status: string } | null;
   planChanged: boolean;
 };
-type Overview = { plan: Json | null; generatable: Array<{ incidentType: string; name: string }>; protocols: ProtocolRow[] };
+type Overview = { engine: { clientName: string; enabled: boolean; changedAt: string | null } | null; plan: Json | null; generatable: Array<{ incidentType: string; name: string }>; protocols: ProtocolRow[] };
 type VersionView = { id: string; versionNumber: number; status: string; definition: Definition; editors: Array<{ type: string; id: string }>; lockVersion: number };
 type Detail = {
   id: string;
   name: string;
   triggerKind: string;
+  triggerConfig: { frequency?: string; weekdays?: number[]; dayOfMonth?: number; time?: string; eventType?: string; floor?: string } | null;
+  triggerLabel: string;
+  eventTypes: Array<{ type: string; label: string }>;
   active: VersionView | null;
   open: VersionView | null;
   history: Array<{ id: string; versionNumber: number; status: string; createdAt: string; decidedAt: string | null; decisionNote: string | null }>;
@@ -108,6 +111,10 @@ const AUDIT: Record<string, string> = {
   APPROVED: "Approuvé — mis en service",
   REJECTED: "Refusé",
   DRAFT_ABANDONED: "Brouillon abandonné",
+  TRIGGER_CHANGED: "Déclencheur modifié",
+  LAUNCHED: "Routine lancée",
+  ENGINE_ENABLED: "Exécution des protocoles activée pour le client",
+  ENGINE_DISABLED: "Exécution des protocoles désactivée pour le client",
 };
 const TRIGGERS: Record<string, string> = { INCIDENT_TYPE: "Type d’incident", SCHEDULE: "Horaire", EVENT: "Événement du bâtiment", MANUAL: "Manuel" };
 
@@ -410,6 +417,24 @@ export default function OpsProtocolsWorkspace({
       </nav>
 
       <main style={{ flex: "999 1 560px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        {overview?.engine && (
+          <div style={{ ...card, padding: "10px 14px", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", borderColor: overview.engine.enabled ? "#B7DFC0" : LINE }}>
+            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 5, background: overview.engine.enabled ? "#27AE60" : "#ADB5BD" }} />
+            <span style={{ flex: "1 1 320px", fontSize: 13 }}>
+              <strong>{overview.engine.enabled ? "Les protocoles approuvés pilotent les incidents" : "Exécution des protocoles désactivée"}</strong>
+              <span style={{ color: MUTED }}> — {overview.engine.clientName}. {overview.engine.enabled ? "Un type d’incident sans protocole approuvé garde le déroulement habituel." : "Les incidents suivent le déroulement habituel (liste du coordonnateur et avis « Rapport au poste »)."}</span>
+            </span>
+            {side === "firm" && (
+              <button type="button" style={btn(overview.engine.enabled ? "plain" : "primary")} disabled={busy} onClick={() => {
+                const enabled = !overview.engine!.enabled;
+                if (enabled && !window.confirm(`Activer l’exécution des protocoles approuvés pour tous les bâtiments de ${overview.engine!.clientName} ? Faites d’abord un exercice pour vérifier.`)) return;
+                void run(async () => { await io.put(`${base}/engine`, { enabled }); await refresh(); }, enabled ? "Exécution activée : les prochains incidents suivront les protocoles approuvés." : "Exécution désactivée : retour au déroulement habituel.");
+              }}>
+                {overview.engine.enabled ? "Désactiver" : "Activer pour ce client"}
+              </button>
+            )}
+          </div>
+        )}
         {(error || notice) && (
           <div role={error ? "alert" : "status"} style={{ ...card, padding: "10px 14px", fontSize: 13, borderColor: error ? "#E6B0AA" : "#B7DFC0", background: error ? "#FDEDEC" : "#EEF8F0", color: error ? "#922B21" : "#1E6B34" }}>{error || notice}</div>
         )}
@@ -418,7 +443,7 @@ export default function OpsProtocolsWorkspace({
           <>
             <header style={{ ...card, padding: "12px 16px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
               <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-                <div style={{ fontSize: 12, color: MUTED }}>Déclencheur : {TRIGGERS[detail.triggerKind] ?? detail.triggerKind}</div>
+                <div style={{ fontSize: 12, color: MUTED }}>Déclencheur : {detail.triggerLabel || TRIGGERS[detail.triggerKind] || detail.triggerKind}</div>
                 <h2 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 700 }}>{detail.name}</h2>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -511,6 +536,10 @@ export default function OpsProtocolsWorkspace({
                   })}
                 </div>
               </div>
+            )}
+
+            {detail.triggerKind !== "INCIDENT_TYPE" && (
+              <RoutinePanel io={io} base={base} detail={detail} busy={busy} run={run} onChanged={() => void refresh()} />
             )}
 
             <section style={{ ...card, padding: 14 }}>
@@ -734,5 +763,154 @@ function StepPanel({ step, def, editing, locked, onPatch, onLane, onInsert, onRe
         {locked && editing && <><br />Étape du plan : son texte et son rôle se modifient avec votre firme ; vous pouvez régler l’accusé et l’escalade.</>}
       </div>
     </>
+  );
+}
+
+type RoutineRun = {
+  id: string;
+  status: string;
+  trigger: string;
+  launchedByLabel: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  steps: Array<{ id: string; kind: string; title: string; text: string | null; status: string; outcome: string | null; doneByLabel: string | null; finishedAt: string | null }>;
+};
+const DAY_NAMES = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
+const RUN_TRIGGER: Record<string, string> = { SCHEDULE: "Programmée", EVENT: "Sur événement", MANUAL: "Lancée à la main" };
+
+/** Routine : réglage du déclencheur, lancement et suivi des exécutions. */
+function RoutinePanel({ io, base, detail, busy, run, onChanged }: {
+  io: OpsIO;
+  base: string;
+  detail: Detail;
+  busy: boolean;
+  run: <T>(fn: () => Promise<T>, success?: string) => Promise<T | null>;
+  onChanged: () => void;
+}) {
+  const routinesBase = base.replace(/\/protocols$/, "/routines");
+  const cfg = detail.triggerConfig ?? {};
+  const [kind, setKind] = useState(detail.triggerKind === "INCIDENT_TYPE" ? "MANUAL" : detail.triggerKind);
+  const [frequency, setFrequency] = useState(cfg.frequency ?? "WEEKLY");
+  const [weekdays, setWeekdays] = useState<number[]>(cfg.weekdays ?? [1]);
+  const [dayOfMonth, setDayOfMonth] = useState(cfg.dayOfMonth ?? 1);
+  const [time, setTime] = useState(cfg.time ?? "08:00");
+  const [eventType, setEventType] = useState(cfg.eventType ?? detail.eventTypes?.[0]?.type ?? "panel.test");
+  const [floor, setFloor] = useState(cfg.floor ?? "");
+  const [runs, setRuns] = useState<RoutineRun[]>([]);
+
+  const load = useCallback(async () => {
+    try {
+      setRuns((await io.get(`${routinesBase}?protocolId=${detail.id}`)) as RoutineRun[]);
+    } catch {
+      setRuns([]);
+    }
+  }, [io, routinesBase, detail.id]);
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  const saveTrigger = () => run(async () => {
+    const triggerConfig = kind === "SCHEDULE" ? { frequency, weekdays, dayOfMonth, time } : kind === "EVENT" ? { eventType, floor } : null;
+    await io.put(`${base}/${detail.id}/trigger`, { triggerKind: kind, triggerConfig });
+    onChanged();
+  }, "Déclencheur enregistré.");
+
+  return (
+    <section style={{ ...card, padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+      <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>Routine : déclencheur et exécutions</h3>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
+        <div style={{ flex: "1 1 180px" }}>
+          <label style={label} htmlFor="ops-trigger-kind">Lancement</label>
+          <select id="ops-trigger-kind" style={input} value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="MANUAL">À la demande</option>
+            <option value="SCHEDULE">Selon un horaire</option>
+            <option value="EVENT">À un événement du bâtiment</option>
+          </select>
+        </div>
+        {kind === "SCHEDULE" && (
+          <>
+            <div style={{ flex: "1 1 150px" }}>
+              <label style={label} htmlFor="ops-frequency">Fréquence</label>
+              <select id="ops-frequency" style={input} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+                <option value="DAILY">Chaque jour</option>
+                <option value="WEEKLY">Certains jours</option>
+                <option value="MONTHLY">Chaque mois</option>
+              </select>
+            </div>
+            {frequency === "WEEKLY" && (
+              <fieldset style={{ border: 0, padding: 0, margin: 0, flex: "2 1 260px" }}>
+                <legend style={label}>Jours</legend>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {DAY_NAMES.map((name, day) => (
+                    <label key={name} style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
+                      <input type="checkbox" checked={weekdays.includes(day)} onChange={(e) => setWeekdays(e.target.checked ? [...weekdays, day].sort() : weekdays.filter((d) => d !== day))} />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {frequency === "MONTHLY" && (
+              <div style={{ flex: "0 1 110px" }}>
+                <label style={label} htmlFor="ops-dom">Jour du mois</label>
+                <input id="ops-dom" type="number" min={1} max={28} style={input} value={dayOfMonth} onChange={(e) => setDayOfMonth(Number(e.target.value) || 1)} />
+              </div>
+            )}
+            <div style={{ flex: "0 1 120px" }}>
+              <label style={label} htmlFor="ops-time">Heure</label>
+              <input id="ops-time" type="time" style={input} value={time} onChange={(e) => setTime(e.target.value)} />
+            </div>
+          </>
+        )}
+        {kind === "EVENT" && (
+          <>
+            <div style={{ flex: "2 1 240px" }}>
+              <label style={label} htmlFor="ops-event">Événement</label>
+              <select id="ops-event" style={input} value={eventType} onChange={(e) => setEventType(e.target.value)}>
+                {(detail.eventTypes ?? []).map((e) => <option key={e.type} value={e.type}>{e.label}</option>)}
+              </select>
+            </div>
+            <div style={{ flex: "0 1 120px" }}>
+              <label style={label} htmlFor="ops-floor">Étage (facultatif)</label>
+              <input id="ops-floor" style={input} value={floor} onChange={(e) => setFloor(e.target.value)} />
+            </div>
+          </>
+        )}
+        <button type="button" style={btn()} disabled={busy} onClick={saveTrigger}>Enregistrer le déclencheur</button>
+        <button type="button" style={btn("primary")} disabled={busy || !detail.active} title={detail.active ? undefined : "La routine doit être approuvée avant d’être lancée."} onClick={() => run(async () => { await io.post(`${base}/${detail.id}/launch`); await load(); }, "Routine lancée.")}>
+          Lancer maintenant
+        </button>
+      </div>
+      {!detail.active && <p style={{ margin: 0, fontSize: 12, color: MUTED }}>Une routine se lance seulement dans sa version approuvée.</p>}
+      {runs.length === 0 ? (
+        <p style={{ margin: 0, fontSize: 13, color: MUTED }}>Aucune exécution pour l’instant.</p>
+      ) : (
+        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
+          {runs.slice(0, 5).map((r) => (
+            <li key={r.id} style={{ border: "1px solid #E9ECEF", borderRadius: 6, padding: 10 }}>
+              <div style={{ fontSize: 12, color: MUTED, marginBottom: 6 }}>
+                <strong style={{ color: DARK }}>{RUN_TRIGGER[r.trigger] ?? r.trigger}</strong> · {new Date(r.createdAt).toLocaleString("fr-CA", { dateStyle: "short", timeStyle: "short" })}
+                {r.launchedByLabel ? ` · ${r.launchedByLabel}` : ""} · {r.status === "COMPLETED" ? "terminée" : r.status === "CANCELLED" ? "annulée" : "en cours"}
+              </div>
+              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
+                {r.steps.map((st) => (
+                  <li key={st.id} style={{ fontSize: 13, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <span aria-hidden="true" style={{ width: 16, color: st.status === "DONE" ? "#1E6B34" : st.status === "ACTIVE" ? RED : "#ADB5BD" }}>{st.status === "DONE" ? "✓" : st.status === "SKIPPED" ? "–" : st.status === "ACTIVE" ? "●" : "○"}</span>
+                    <span style={{ flex: "1 1 200px", color: st.status === "SKIPPED" || st.status === "CANCELLED" ? MUTED : DARK }}>
+                      {st.kind === "CONDITION" ? `${st.title} — ${st.outcome === "YES" ? "oui" : st.outcome === "NO" ? "non" : "…"}` : st.title}
+                      {st.doneByLabel ? <span style={{ color: MUTED }}> · {st.doneByLabel}</span> : null}
+                    </span>
+                    {st.status === "ACTIVE" && st.kind !== "CONDITION" && (
+                      <button type="button" style={{ ...btn(), height: 30 }} disabled={busy} onClick={() => run(async () => { await io.post(`${routinesBase}/${r.id}/steps/${st.id}/complete`, {}); await load(); })}>Fait</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

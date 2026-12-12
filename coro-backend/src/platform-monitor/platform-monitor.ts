@@ -57,6 +57,16 @@ export const PLATFORM_JOBS: PlatformJobDefinition[] = [
     expectedEveryMinutes: 10,
   },
   {
+    key: 'ops.engine-tick',
+    label: 'Protocoles CORO Ops : attentes et rappels',
+    expectedEveryMinutes: 10,
+  },
+  {
+    key: 'ops.routine-schedule',
+    label: 'Routines CORO Ops programmées',
+    expectedEveryMinutes: 10,
+  },
+  {
     key: 'coro-events.dispatch',
     label: 'Remise des événements CORO aux protocoles Ops',
     expectedEveryMinutes: 10,

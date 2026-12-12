@@ -4,6 +4,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { apiGet, getUser } from '../../../store/auth';
 import PortalLayout from '../../../components/PortalLayout';
 import BackLink from '../../../components/BackLink';
+import OpsIncidentBoard from '../../../components/ops/OpsIncidentBoard';
 import { toast } from '../../../store/toast';
 import { AlertTriangle, FileText, RefreshCw, Shield, CheckSquare, Square, Plus, QrCode, Copy, Mail, Check } from 'lucide-react';
 
@@ -729,6 +730,8 @@ export default function IncidentPage() {
                 </div>
               </div>
 
+              <OpsIncidentBoard buildingId={buildingId} incidentId={incident.id} />
+
               {/* Tâches membres — accusés de réception */}
               {(incident.tasks || []).filter((t: any) => !t.isCoordinatorStep).length > 0 && (
                 <div style={{ borderRight: '1px solid #F1F3F5', borderTop: '1px solid #F1F3F5' }}>
@@ -739,8 +742,13 @@ export default function IncidentPage() {
                     <div key={task.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: '1px solid #F8F9FA', gap: 8 }}>
                       <span style={{ fontSize: 13, color: '#2C3E50', fontWeight: 500 }}>
                         {task.employee ? `${task.employee.firstName} ${task.employee.lastName}` : task.title}
+                        {task.employee && String(task.stepId ?? '').startsWith('ops:') && <span style={{ color: '#6C757D', fontWeight: 400 }}> — {task.title}</span>}
                       </span>
-                      {task.status === 'ACKNOWLEDGED' ? (
+                      {task.status === 'COMPLETED' ? (
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#1E6B34', backgroundColor: '#E8F5E9', padding: '3px 8px', borderRadius: 4, whiteSpace: 'nowrap' as const }}>
+                          Fait {task.completedAt ? new Date(task.completedAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : ''}
+                        </span>
+                      ) : task.status === 'ACKNOWLEDGED' ? (
                         <span style={{ fontSize: 11, fontWeight: 700, color: '#27AE60', backgroundColor: '#EAFAF1', padding: '3px 8px', borderRadius: 4, whiteSpace: 'nowrap' as const }}>
                           ✅ {task.acknowledgedAt ? new Date(task.acknowledgedAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : 'Confirmé'}
                         </span>

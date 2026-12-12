@@ -79,6 +79,22 @@ export class IncidentController {
     return this.service.uncompleteStep(taskId, req.user.organizationId, { actorType: 'USER', actorId, assignmentId: assignment.id, permission: IncidentPermission.INCIDENT_SUPERVISE, reason: 'Task reopened', requestId: req.id || req.headers?.['x-request-id'] });
   }
 
+  // Routes publiques CORO Ops — page « Mon étape » du portail (lien reçu par courriel/SMS)
+  @Get('tasks/step/:token')
+  opsStep(@Param('token') token: string) {
+    return this.service.getOpsStepByToken(token);
+  }
+
+  @Post('tasks/step/:token/acknowledge')
+  opsStepAcknowledge(@Param('token') token: string) {
+    return this.service.acknowledgeOpsStepByToken(token);
+  }
+
+  @Post('tasks/step/:token/complete')
+  opsStepComplete(@Param('token') token: string) {
+    return this.service.completeOpsStepByToken(token);
+  }
+
   // Route publique — pas de guard JWT (lien cliqué depuis un SMS/courriel)
   @Get('tasks/ack/:ackToken')
   acknowledgeByToken(@Param('ackToken') ackToken: string) {

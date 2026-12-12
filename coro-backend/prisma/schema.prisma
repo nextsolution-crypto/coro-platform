@@ -3076,6 +3076,10 @@ model CommercialClauseApplicability {
 model Client {
   id                     String   @id @default(uuid())
   name                   String
+  /// CORO Ops : les protocoles approuvés pilotent les incidents de ce client (sinon l'ancien mode).
+  opsEngineEnabled       Boolean  @default(false)
+  opsEngineChangedAt     DateTime?
+  opsEngineChangedById   String?
   contactFirstName       String?
   contactLastName        String?
   contactEmail           String?
@@ -9528,11 +9532,14 @@ model IncidentTask {
   notifiedAt                   DateTime?
   acknowledgedAt               DateTime?
   completedAt                  DateTime?
+  /// CORO Ops : étape du protocole que cette tâche exécute (null = ancien mode).
+  opsRunStepId                 String?
   createdAt                    DateTime                     @default(now())
   updatedAt                    DateTime                     @updatedAt
 
   @@index([escalationStatus, nextEscalationAt])
   @@index([incidentEventId, escalationStatus])
+  @@index([opsRunStepId])
 }
 
 model PcaActivation {
@@ -12487,4 +12494,78 @@ model OpsProtocolAudit {
   createdAt      DateTime      @default(now())
 
   @@index([protocolId, createdAt])
+}
+
+// ─── CORO Ops — exécution d'un protocole pendant un incident (lot 1c) ──────
+
+enum OpsRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  CANCELLED
+}
+
+enum OpsRunStepStatus {
+  WAITING
+  ACTIVE
+  DONE
+  SKIPPED
+  CANCELLED
+}
+
+model OpsRun {
+  id              String       @id @default(uuid())
+  organizationId  String
+  buildingId      String
+  protocolId      String
+  versionId       String
+  versionNumber   Int
+  incidentEventId String?      @unique
+  /// INCIDENT, SCHEDULE, EVENT ou MANUAL.
+  trigger         String       @default("INCIDENT")
+  /// Occurrence (horaire, événement, lancement) : une seule exécution par clé.
+  occurrenceKey   String?
+  launchedByType  CoroActorType?
+  launchedById    String?
+  launchedByLabel String?
+  status          OpsRunStatus @default(PENDING)
+  isExercise      Boolean      @default(false)
+  startedAt       DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  steps OpsRunStep[]
+
+  @@unique([protocolId, occurrenceKey])
+  @@index([organizationId, buildingId, status])
+}
+
+model OpsRunStep {
+  id             String           @id @default(uuid())
+  runId          String
+  run            OpsRun           @relation(fields: [runId], references: [id], onDelete: Cascade)
+  stepId         String
+  kind           String
+  lane           String
+  title          String
+  status         OpsRunStepStatus @default(WAITING)
+  /// Condition : réponse obtenue (YES / NO).
+  outcome        String?
+  incidentTaskId String?
+  /// Attente : fin prévue (durée) ou prochain rappel (confirmation manuelle).
+  dueAt          DateTime?
+  activatedAt    DateTime?
+  finishedAt     DateTime?
+  /// Routine (sans incident) : qui a coché l'étape.
+  doneByType     CoroActorType?
+  doneById       String?
+  doneByLabel    String?
+  note           String?
+  lockVersion    Int              @default(0)
+
+  @@unique([runId, stepId])
+  @@index([status, dueAt])
 }

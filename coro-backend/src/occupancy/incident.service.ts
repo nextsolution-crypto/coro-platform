@@ -74,6 +74,7 @@ import { P031_PERTE_SYSTEME_SECURITE } from '../generator/procedures/p031_perte_
 import { P032_INDISPONIBILITE_PROTECTION_INCENDIE } from '../generator/procedures/p032_indisponibilite_protection_incendie';
 import { ProcedureTemplate } from '../generator/procedures/types';
 import { CoroEventsService } from '../coro-events/coro-events.service';
+import { OpsEngineService } from '../ops/ops-engine.service';
 
 export const INCIDENT_PROCEDURE_MAP: Record<string, string> = {
   SMOKE_DISCOVERY: 'P002', FIRE_ALERT: 'P003', FIRE_ALARM: 'P004',
@@ -391,6 +392,7 @@ export class IncidentService {
     @Optional() private readonly demoCommunicationPolicy?: DemoCommunicationPolicyService,
     @Optional() private readonly assemblyPoints?: AssemblyPointService,
     @Optional() private readonly coroEvents?: CoroEventsService,
+    @Optional() private readonly opsEngine?: OpsEngineService,
   ) {}
 
   /**
@@ -921,6 +923,86 @@ export class IncidentService {
   }
 
   // ── Bouton panique ────────────────────────────────────────────────────────
+  // ── CORO Ops : étape reçue par lien (page publique /etape/:token du portail) ──
+  // Le lien n'est pas consommé à l'ouverture (les antivirus de courriel ouvrent
+  // les liens) : « Je m'en occupe » et « C'est fait » sont des actions explicites.
+  private async opsStepTask(token: string) {
+    const task = await this.prisma.incidentTask.findUnique({
+      where: { ackToken: token },
+      include: { incidentEvent: { select: { id: true, organizationId: true, buildingId: true, type: true, isExercise: true, isActive: true, status: true, building: { select: { name: true } } } } },
+    });
+    const now = new Date();
+    if (!task || !task.opsRunStepId || task.ackRevokedAt || !task.ackExpiresAt || task.ackExpiresAt <= now) throw new NotFoundException('Lien invalide ou expiré');
+    return task;
+  }
+
+  async getOpsStepByToken(token: string) {
+    const task = await this.opsStepTask(token);
+    return {
+      title: task.title,
+      text: task.stepText,
+      buildingName: task.incidentEvent.building?.name ?? '',
+      incidentLabel: INCIDENT_LABELS[task.incidentEvent.type] || 'Incident',
+      isExercise: task.incidentEvent.isExercise,
+      incidentActive: task.incidentEvent.isActive && ['ACTIVE', 'CONTAINED'].includes(task.incidentEvent.status),
+      status: task.status,
+      ackDeadlineAt: task.ackDeadlineAt,
+      acknowledgedAt: task.acknowledgedAt,
+      completedAt: task.completedAt,
+    };
+  }
+
+  async acknowledgeOpsStepByToken(token: string) {
+    const task = await this.opsStepTask(token);
+    if (task.status !== 'PENDING') return this.getOpsStepByToken(token);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.incidentTask.updateMany({
+        where: { id: task.id, status: 'PENDING', lockVersion: task.lockVersion },
+        data: { status: 'ACKNOWLEDGED', acknowledgedAt: now, escalationStatus: 'ACKNOWLEDGED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'ACKNOWLEDGED_BY_CAPABILITY', lockVersion: { increment: 1 } },
+      });
+      if (claimed.count !== 1) return;
+      await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Étape prise en charge', details: task.title, isAutomatic: false } });
+      await this.appendCriticalAudit(tx, {
+        organizationId: task.incidentEvent.organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId,
+        operation: 'TASK_ACKNOWLEDGED_BY_CAPABILITY', actorType: 'SYSTEM', actorId: `public-task-capability:${task.id}`, reason: 'Ops step taken in charge by link',
+        previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: task.id, status: 'ACKNOWLEDGED', lockVersion: task.lockVersion + 1 },
+      });
+    });
+    return this.getOpsStepByToken(token);
+  }
+
+  async completeOpsStepByToken(token: string) {
+    const task = await this.opsStepTask(token);
+    if (task.status === 'COMPLETED') return this.getOpsStepByToken(token);
+    if (!['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(task.status)) throw new ConflictException('Cette étape ne peut plus être confirmée.');
+    if (!task.incidentEvent.isActive) throw new ConflictException('L’incident est terminé.');
+    const now = new Date();
+    const done = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.incidentTask.updateMany({
+        where: { id: task.id, status: { in: ['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'] }, lockVersion: task.lockVersion },
+        data: { status: 'COMPLETED', acknowledgedAt: task.acknowledgedAt ?? now, completedAt: now, escalationStatus: 'CANCELLED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'TASK_COMPLETED', lockVersion: { increment: 1 } },
+      });
+      if (claimed.count !== 1) return false;
+      await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Étape complétée', details: task.title, isAutomatic: false } });
+      await this.appendCriticalAudit(tx, {
+        organizationId: task.incidentEvent.organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId,
+        operation: 'TASK_COMPLETED', actorType: 'SYSTEM', actorId: `public-task-capability:${task.id}`, reason: 'Ops step completed by link',
+        previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: task.id, status: 'COMPLETED', lockVersion: task.lockVersion + 1 },
+      });
+      return true;
+    });
+    if (done && this.opsEngine) {
+      try {
+        const result = await this.opsEngine.onTaskCompleted(task.id);
+        if (result.advanced) this.kickIncidentDispatch(task.incidentEventId);
+      } catch (error) {
+        console.error('[IncidentService] Protocole Ops : suite non démarrée', error);
+      }
+    }
+    return this.getOpsStepByToken(token);
+  }
+
   async triggerPanic(
     buildingId: string,
     body: TriggerIncidentPanicDto,
@@ -1373,7 +1455,14 @@ export class IncidentService {
       }));
 
     const procedureCode = INCIDENT_PROCEDURE_MAP[body.type] || 'P001';
-    const coordSteps    = await this.getCoordinatorSteps(procedureCode, building);
+    // CORO Ops : protocole approuvé + bascule du client ouverte → les étapes
+    // viennent du protocole ; sinon l'ancien mode, inchangé. Le bouton
+    // panique garde son circuit dédié.
+    const opsVersion = opts?.source === 'PANIC' || !this.opsEngine
+      ? null
+      : await this.opsEngine.activeVersionFor(organizationId, body.buildingId, body.type).catch(() => null);
+    const coordSteps    = opsVersion ? this.opsEngine!.coordinatorPreview(opsVersion) : await this.getCoordinatorSteps(procedureCode, building);
+    const opsCoveredRoles = this.opsEngine?.coveredRoles(opsVersion) ?? new Set<string>();
 
     // Alarme à double étape (configurée par le conseiller) : une alerte
     // incendie ne vise que la zone d'alerte et n'ouvre pas l'évacuation ; une
@@ -1411,8 +1500,8 @@ export class IncidentService {
       },
     });
 
-    // Tâches checklist coordonnateur
-    if (coordSteps.length > 0) {
+    // Tâches checklist coordonnateur (ancien mode ; en mode Ops, le protocole les crée)
+    if (coordSteps.length > 0 && !opsVersion) {
       await tx.incidentTask.createMany({
         data: coordSteps.map(step => ({
           incidentEventId:   incident.id,
@@ -1432,7 +1521,7 @@ export class IncidentService {
     const incidentLabel = INCIDENT_LABELS[body.type] || 'Incident';
 
     if (!deferNotifications) {
-      await this.dispatchIncidentNotifications(incident, building, mobilizableTeam, coordSteps, assemblyPoint, isExercise, body.type, presentIds, tx);
+      await this.dispatchIncidentNotifications(incident, building, mobilizableTeam, coordSteps, assemblyPoint, isExercise, body.type, presentIds, tx, opsCoveredRoles);
 
       await tx.incidentLog.create({
         data: {
@@ -1461,6 +1550,8 @@ export class IncidentService {
         },
       });
     }
+
+    if (opsVersion) await this.opsEngine!.createRun(tx, incident, opsVersion, !deferNotifications);
 
     if (audit) await this.appendCriticalAudit(tx, {
       organizationId, buildingId: body.buildingId, incidentEventId: incident.id,
@@ -1660,6 +1751,7 @@ export class IncidentService {
     incidentType: string,
     presentIds: Set<string | null>,
     tx: any = this.prisma,
+    opsCoveredRoles: Set<string> = new Set(),
   ) {
     const incidentLabel  = INCIDENT_LABELS[incidentType] || 'Incident';
     const occupantMsgCfg = OCCUPANT_MESSAGES[incidentType] || OCCUPANT_MESSAGES.OTHER;
@@ -1672,7 +1764,8 @@ export class IncidentService {
       await this.notifyCoordinator(coordinator, incident, incidentLabel, building, assemblyPoint, coordSteps, isExercise, tx);
     }
 
-    const otherMembers = mobilizableTeam.filter(m => !m.roles.some((r: any) => r.role === 'COORDINATOR') && m.email);
+    // Mode Ops : un membre dont le rôle a un couloir reçoit ses étapes du protocole, pas l'avis générique.
+    const otherMembers = mobilizableTeam.filter(m => !m.roles.some((r: any) => r.role === 'COORDINATOR') && m.email && !m.roles.some((r: any) => opsCoveredRoles.has(r.role)));
     for (const member of otherMembers) {
       const escalationConfiguredAt = new Date();
       const escalationPolicy = taskAckPolicy('NORMAL', escalationConfiguredAt);
@@ -1973,11 +2066,15 @@ export class IncidentService {
             .filter((r: any) => r.type === 'EMPLOYE')
             .map((r: any) => r.employeeId),
         );
+        const opsCovered = this.opsEngine ? await this.opsEngine.coveredRolesForIncident(tx, incident.id) : new Set<string>();
         await this.dispatchIncidentNotifications(
           incident, building, mobilizableTeam, coordSteps,
-          incident.assemblyPoint, incident.isExercise, incident.type, presentIds, tx,
+          incident.assemblyPoint, incident.isExercise, incident.type, presentIds, tx, opsCovered,
         );
+        await this.opsEngine?.startPendingRun(tx, incident.id);
       }
+    } else {
+      await this.opsEngine?.cancelForIncident(tx, incident.id, 'PRE_ALERT_CANCELLED');
     }
 
     const logAction =
@@ -2173,6 +2270,12 @@ export class IncidentService {
         },
       });
       if (claimed.count !== 1) return { claimed: false };
+      if (nextLevel === 3 && this.dispatcher && Array.isArray(policy.escalation) && policy.escalation.includes('BUILDING_MANAGER')) {
+        const building = await tx.building.findUnique({ where: { id: task.incidentEvent.buildingId }, select: { name: true, responsableEmail: true } });
+        if (building?.responsableEmail) {
+          await this.dispatcher.enqueue({ organizationId: task.incidentEvent.organizationId, incidentEventId: task.incidentEventId, channel: 'EMAIL', purpose: 'TASK_ACK_ESCALATION_MANAGER', idempotencyKey: `${task.incidentEventId}:task:${task.id}:cycle:${task.escalationCycle}:manager`, envelope: { destination: building.responsableEmail, subject: `CORO - Étape sans réponse · ${building.name}`, html: `<p>Aucun accusé de réception pour l’étape « ${escapeIncidentNotificationHtml(task.title)} ». Elle est placée dans la file de l’opérateur du poste.</p>` } }, tx);
+        }
+      }
       if (alternate && this.dispatcher) {
         const purpose = `TASK_ACK_ESCALATION_LEVEL_${nextLevel}`;
         const baseKey = `${task.incidentEventId}:task:${task.id}:cycle:${task.escalationCycle}:level:${nextLevel}`;
@@ -2236,6 +2339,17 @@ export class IncidentService {
     await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Étape complétée', details: task.stepText?.substring(0, 120) || task.title, isAutomatic: false } });
     if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: 'TASK_COMPLETED', ...audit, previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: updated.id, status: updated.status, lockVersion: updated.lockVersion } });
     return updated;
+    }).then(async (updated) => {
+      // CORO Ops : l'étape est faite, la suite du protocole démarre et ses avis partent.
+      if (updated.opsRunStepId && this.opsEngine) {
+        try {
+          const result = await this.opsEngine.onTaskCompleted(taskId);
+          if (result.advanced) this.kickIncidentDispatch(task.incidentEventId);
+        } catch (error) {
+          console.error('[IncidentService] Protocole Ops : suite non démarrée', error);
+        }
+      }
+      return updated;
     });
   }
 
@@ -2506,6 +2620,7 @@ export class IncidentService {
       const resolved = await tx.incidentEvent.findUniqueOrThrow({ where: { id: incidentId } });
       await tx.incidentTask.updateMany({ where: { incidentEventId: incidentId }, data: { ackRevokedAt: now, escalationStatus: 'CANCELLED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'INCIDENT_RESOLVED', lockVersion: { increment: 1 } } });
       if (this.dispatcher) await this.dispatcher.cancelIncident(incidentId, 'INCIDENT_RESOLVED', tx);
+      await this.opsEngine?.cancelForIncident(tx, incidentId, 'INCIDENT_RESOLVED');
       await tx.incidentLog.create({ data: { incidentEventId: incidentId, action: 'Incident résolu', details: closingNotes, isAutomatic: false } });
       // Alerte non suivie d'une alarme générale : avis de fin à la zone alertée.
       if (incident.alarmStage === 'ALERT' && !incident.isExercise) {

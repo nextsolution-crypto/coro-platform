@@ -53,6 +53,7 @@
 |---|---|---|
 | CORO Incident (15 types, tâches par rôle, SMS, accusés de réception, mode exercice, REX) | Portail (menu « Incidents ») + App | **Socle** (depuis le 1er déc. 2026). Autorisations d’office (5 déc. 2026) : responsable corporatif = toutes, sur tout son parc ; gestionnaire = toutes, sur son portefeuille ; équipe de sécurité = selon le profil. |
 | Alarme incendie simple ou double étape | Portail | **Socle** (fait partie d’Incident) |
+| CORO Ops (protocoles d’intervention générés depuis le plan approuvé, éditeur, exécution pendant l’incident avec bascule par client, tableau « qui fait quoi », routines horaires, sur événement ou à la demande) | App + Portail | **Socle** (décision du 12 déc. 2026 : remplace la création des tâches d’incident déjà au socle). Building Bridge au-delà du panneau d’alarme et AI + Ops : options, à tarifer. |
 | Bouton panique (menace active, 911) | Portail | Socle — sécurité des personnes, jamais bloqué |
 | Poste de sécurité + CORO Report (main courante, quarts, consignes, suivis, rapports) | Portail | **Socle** (activé sur le serveur : `INCIDENT_REPORTS_ENABLED`, `OPERATIONAL_LOG_ENABLED`) |
 | CORO Sentinelle (borne QR, pointage PIN, présence, évacuation, dénombrement) | Portail + Public (borne) | **Option** — prix public par site 119/95/71 $/mois (prix partenaire revendeur 99/79/59 $) + mise en service 400 $ (première borne), 250 $ par borne additionnelle, déplacement 0,73 $/km |
@@ -109,6 +110,7 @@ Centre de contrôle, Mesure de l’usage, CORO AI · Assistant Web (Sophie), Sc�
 
 | Date | Décision |
 |---|---|
+| 2026-12-12 | CORO Ops au socle. La firme génère et approuve les protocoles à partir du PMU/PSI approuvé ; le client les ajuste dans son portail sans retirer ni réécrire une étape du plan ; toute version modifiée est approuvée par une autre personne (double contrôle). Exécution pendant les incidents activée client par client par la firme (fermée par défaut). Éditeur sans glisser-déposer en V1 (schéma disposé automatiquement). |
 | 2026-12-05 | Les comptes de gestion travaillent de façon autonome, sans dépendre d’une firme ni de CORO : CORO Network et toutes les autorisations CORO Incident (consulter, participer, superviser, commander, activer le PCA) d’office — le responsable corporatif sur tout le parc de sa fiche client, le gestionnaire sur son portefeuille (bâtiments où son courriel figure). Sur ce même périmètre : REX, actions correctives, Poste de sécurité + CORO Report et Display côté client (bâtiments équipés d’écrans) d’office ; Sentinelle Population reste attribuée rôle par rôle (double contrôle). |
 | 2026-12-05 | CORO Network s’ouvre par contrat (droit NETWORK) : le responsable corporatif voit et organise tout le parc de sa fiche client, le gestionnaire ses bâtiments ; plus besoin d’un responsable désigné dans l’application. |
 | 2026-12-04 | Grille v5 : Sentinelle au prix public 119/95/71 $ (99/79/59 $ = prix partenaire revendeur), implantation standard 3 000 $ (16 h ; heures au-delà 175 $/h, plafond 7 000 $), borne additionnelle 250 $, déplacement 0,73 $/km. |

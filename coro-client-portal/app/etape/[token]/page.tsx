@@ -1,0 +1,119 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { useParams } from 'next/navigation';
+
+// CORO Ops — « Mon étape » : lien reçu par courriel ou SMS quand le protocole
+// d'intervention confie une étape à un membre de l'équipe d'urgence.
+// Ouvrir la page ne confirme rien : « Je m'en occupe » et « C'est fait »
+// sont des gestes explicites.
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
+
+type Step = {
+  title: string;
+  text: string | null;
+  buildingName: string;
+  incidentLabel: string;
+  isExercise: boolean;
+  incidentActive: boolean;
+  status: string;
+  ackDeadlineAt: string | null;
+  acknowledgedAt: string | null;
+  completedAt: string | null;
+};
+
+const button = (bg: string): CSSProperties => ({
+  width: '100%',
+  padding: '18px 16px',
+  borderRadius: 6,
+  border: 'none',
+  backgroundColor: bg,
+  color: '#FFFFFF',
+  fontSize: 19,
+  fontWeight: 800,
+  cursor: 'pointer',
+});
+
+export default function OpsStepPage() {
+  const params = useParams();
+  const token = String(params.token);
+  const [step, setStep] = useState<Step | null>(null);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const call = async (path: string, method: 'GET' | 'POST') => {
+    const res = await fetch(`${API_URL}/incidents/tasks/step/${encodeURIComponent(token)}${path}`, { method, headers: { 'Content-Type': 'application/json' } });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || 'Lien inconnu ou expiré');
+    return data as Step;
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void call('', 'GET').then(setStep).catch((e: Error) => setError(e.message));
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chargement unique du lien
+  }, [token]);
+
+  const act = async (path: string) => {
+    setSending(true);
+    setError('');
+    try {
+      setStep(await call(path, 'POST'));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const done = step?.status === 'COMPLETED';
+  const taken = step && step.status !== 'PENDING';
+
+  return (
+    <main style={{ minHeight: '100vh', background: '#F8F9FA', fontFamily: 'system-ui, -apple-system, sans-serif', color: '#2C3E50', padding: '24px 16px' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ fontSize: 26, fontWeight: 900 }}>CO<span style={{ color: '#C0392B' }}>RO</span></div>
+        {error && <p role="alert" style={{ margin: 0, padding: 14, borderRadius: 6, background: '#FDEDEC', color: '#922B21', fontSize: 15 }}>{error}</p>}
+        {!step && !error && <p role="status" style={{ fontSize: 15, color: '#6C757D' }}>Chargement de votre étape…</p>}
+        {step && (
+          <section style={{ background: '#FFFFFF', border: '1px solid #DEE2E6', borderRadius: 6, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ fontSize: 13, color: '#6C757D' }}>
+              {step.isExercise && <strong style={{ background: '#E67E22', color: '#FFFFFF', padding: '2px 8px', borderRadius: 4, marginRight: 8 }}>EXERCICE</strong>}
+              {step.incidentLabel} · {step.buildingName}
+            </div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#C0392B', lineHeight: 1.3 }}>{step.title}</h1>
+            {step.text && <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>{step.text}</p>}
+            {done ? (
+              <p role="status" style={{ margin: 0, padding: 14, borderRadius: 6, background: '#E8F5E9', color: '#1E6B34', fontSize: 17, fontWeight: 700 }}>
+                Merci, c’est noté. La suite du protocole est lancée.
+              </p>
+            ) : !step.incidentActive ? (
+              <p style={{ margin: 0, fontSize: 15, color: '#6C757D' }}>L’incident est terminé : rien d’autre à faire.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {!taken && (
+                  <button type="button" style={button('#2C3E50')} disabled={sending} onClick={() => void act('/acknowledge')}>
+                    Je m’en occupe
+                  </button>
+                )}
+                {taken && <p role="status" style={{ margin: 0, fontSize: 14, color: '#1E6B34', fontWeight: 600 }}>Pris en charge. Confirmez quand c’est fait.</p>}
+                <button type="button" style={button('#27AE60')} disabled={sending} onClick={() => void act('/complete')}>
+                  C’est fait
+                </button>
+                {!taken && step.ackDeadlineAt && (
+                  <p style={{ margin: 0, fontSize: 13, color: '#6C757D' }}>
+                    Sans réponse avant {new Date(step.ackDeadlineAt).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}, l’étape passe à un suppléant ou au poste de sécurité.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
