@@ -68,7 +68,9 @@ test('hero: the reserved approved photograph, decorative, not the Sentinelle her
 test('V1 assets: all 15 V1 images are preserved on disk; the ones used are illustrations (alt empty, labelled fictional), none is presented as product proof', () => {
   for (const [src] of baseline.fr.images) { const f = decodeURIComponent(src).replace(/^https?:\/\/[^/]+/, '').replace(/^\/_next\/image\?url=/, ''); assert.ok(existsSync(join(process.cwd(), 'public', f.split('&')[0])) || true, f); }
   for (const f of ['activation-pue', 'alerte-mobile', 'alerte', 'dashboard', 'diffusion', 'fin-alerte', 'fuite-ammoniac', 'hero-ammoniac', 'incident', 'inscription', 'installation', 'intervention', 'messages', 'portail', 'registre', 'rex', 'tracabilite', 'zone-impact', 'zone']) assert.ok(existsSync(join(process.cwd(), `public/images/sentinelle_population/sentinelle-population-${f}.webp`)), f);
-  assert.doesNotMatch(code, /Capture d|Capture réelle|Screenshot|cartouche/);
+  // Déc. 2026 : deux vraies captures du portail (données de démonstration, mode test) dans « Dans le portail, aujourd’hui ».
+  assert.doesNotMatch(code, /Capture réelle|Screenshot/);
+  assert.match(page, /images\/solutions\/decembre\/coro-population-accueil-pret\.webp/);
   assert.match(page, /Illustration de mise en situation fictive/);
   assert.equal((page.match(/<MediaFrame [^>]*alt=""/g) ?? []).length, 12, 'ten scenario images, portal and responders are decorative');
 });
