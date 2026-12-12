@@ -1,126 +1,328 @@
 # Inventaire des fonctions de CORO
 
-Audit du code au 11 décembre 2026 (branche `main`, version 19a4b44). Sources : 128 modules du serveur, 123 écrans de l'application conseiller, 65 écrans du portail client, 33 pages du site, 367 modèles de données, les 117 articles du manuel d'utilisation et `docs/CORO_PERIMETRE_MODULES.md`.
+**Document de référence.** Audit complet du code au 12 décembre 2026 (branche `main`, version `b972515`). À mettre à jour dans la même PR que toute fonction ajoutée, retirée ou déplacée.
 
-CORO couvre aujourd'hui toute la chaîne d'un mandat de mesures d'urgence, de la vente jusqu'au rapport après un incident. Seuls trois documents (PGC, PRA, PUE), l'éditeur visuel de protocoles et l'alerte de masse municipale ne sont pas encore livrés ; le pont vers les panneaux d'alarme est prêt côté logiciel et attend le boîtier physique.
+Sources vérifiées : 128 modules du serveur, 158 contrôleurs (1 410 routes), 367 modèles de données, 123 écrans de l'application CORO, 65 écrans du portail client, 33 pages du site public, 30 tâches automatiques et les 117 articles du manuel d'utilisation.
 
-## 1. Production des plans
+## Comment lire ce document
 
-| Fonction | Ce qu'elle fait | Pour qui |
+CORO compte deux applications et des pages publiques sans compte :
+
+| Application | Adresse | Pour qui | Profils |
+| --- | --- | --- | --- |
+| **App CORO** (organisation, firme) | app.getcoro.io | La firme-conseil ou le service interne qui produit les plans et gère les mandats | **Conseiller** (OPERATOR), **Administrateur** de l'organisation (ADMIN), **Fondateur** (SUPER_ADMIN, gestion de CORO Inc.) |
+| **Portail client** (client, gestionnaire) | client.getcoro.io | Le client propriétaire ou exploitant des bâtiments | **Responsable corporatif** (CLIENT_CORPORATE, tout le parc de sa fiche client), **Gestionnaire** (CLIENT_MANAGER, son portefeuille de bâtiments), **Équipe de sécurité** (agent, superviseur, responsable, limités à leurs bâtiments) |
+| **Pages publiques** | client.getcoro.io (liens et QR) | Occupants, visiteurs, pompiers, citoyens, écrans | Sans compte, protégées par jeton |
+
+Légende des colonnes « Qui » : **C** conseiller, **A** administrateur, **F** fondateur ; **RC** responsable corporatif, **G** gestionnaire, **S** équipe de sécurité (**Sa** agent, **Ss** superviseur, **Sr** responsable).
+
+Socle ou option : voir `docs/CORO_PERIMETRE_MODULES.md`. Seules Sentinelle, Population et Display sont contrôlées par contrat ; Network est ouvert d'office aux comptes de gestion.
+
+---
+
+# PARTIE A — APP CORO (organisation, firme)
+
+Menu : Tableau de bord · Mon travail (Projets, Activités, Timelog, Planification) · Portefeuille (Clients, Bâtiments, Carte, Conformité, Mandats partenaires, CORO Network, CORO Display) · Ressources (Bibliothèque, Manuel, Centre d'aide, Nouveautés, Paramètres) · Administration (administrateurs) · Super Admin, Commercial, Administration commerciale, Plateforme (fondateur).
+
+## A1. Production des plans (PMU, PSI, PCA)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Projets | Un projet par plan et par bâtiment ; liste, filtres, statuts (brouillon, en cours, en révision, validé, exporté, archivé) | `/projects`, `/projects/[id]` | C |
+| Création depuis le bâtiment | Choisir le type de plan (PMU, PSI, PCA ; PGC, PRA, PUE affichés mais non livrés) | `/buildings/[id]` | C |
+| Configurateur PMU / PSI | Questionnaire guidé d'environ 280 champs (description, alarme, gicleurs, extincteurs, mécanique, matières dangereuses, quarts d'occupation…), validation des champs, import d'un PMU Word existant | `/configurator/[projectId]` | C |
+| Configurateur PCA | Configurateur dédié à la continuité des activités (analyse d'impact, activités critiques, stratégies) | `/configurator/pca/[projectId]` | C |
+| Génération et éditeur | Génération du plan, édition module par module, modules spécialisés (2 contacts, 3, 4 procédures, 7 description et photos, 8) | `/editor/[projectId]` | C |
+| Sections personnalisées | Insérer ses propres sections n'importe où (intertitres, listes, tableaux, encadrés, liens), anglais proposé, renumérotation, sommaire et renvois mis à jour, bibliothèque de sections, copie depuis un autre plan du client | `/editor/[projectId]/sections` | C |
+| Procédures du projet | Procédures propres au projet, rédigées avec CORO AI, puis activées | `/projects/[id]/procedures` | C |
+| Export PDF bilingue | Plan complet FR et EN, sommaire en deux passes, traduction anglaise avec mémoire | Éditeur | C |
+| Flipchart du coordonnateur (11 × 17) | Guide de procédures à onglets tiré du PMU ou du PSI | Projet | C |
+| Plans du bâtiment | Joindre et ordonner les plans d'étage du projet | Projet | C |
+| Versions | Historique des versions du document, consultation, restauration | Projet | C |
+| Correcteur orthographique | LanguageTool FR et EN dans l'éditeur | Éditeur | C |
+| Révision et approbation | Révision par un collègue, approbation, envoi au client pour signature, rappels automatiques, remplacement et révocation | Tableau de bord, projet | C, A |
+| Duplication et modèles | Repartir d'un projet pour l'année suivante ou pour un bâtiment semblable (sections personnalisées reprises) | `/projects` | C |
+| Modèle d'introduction | Texte d'introduction par défaut de l'organisation (module 1) | `/settings/module1-template` | A |
+
+## A2. Visite terrain et relevé
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Photos de relevé | Prise en rafale sur tablette ou téléphone ; CORO AI propose titre, catégorie et emplacement dans la section photos du PMU ou du PSI ; signale personnes et documents lisibles ; validation d'un geste | `/projects/[id]/visite` | C |
+| Placement d'office des photos sûres | Option : photo placée seule si l'emplacement est reconnu à 85 % et plus, libre, sans personne ni document | `/projects/[id]/visite` | C |
+| Photos du bâtiment d'une année à l'autre | Photos validées des visites précédentes du même bâtiment, reprises dans le plan de l'année | `/projects/[id]/visite` | C |
+| Notes vocales du relevé | Dictée ou note écrite, audio conservé et transcrit, texte corrigeable | `/projects/[id]/visite` | C |
+| Préremplissage du configurateur | CORO AI propose des valeurs champ par champ (PMU, PSI) avec citation et certitude ; le conseiller coche et corrige ; le reste est listé « à reporter » | `/projects/[id]/visite` | C |
+
+## A3. Mandats, activités et équipe
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Mandat vendu | Ce qui a été vendu, heures budgétées, délai, création des activités | `/projects/[id]/mandate` | C, A |
+| Activités et tâches | Relevé, formation, exercice, etc. avec tâches cochables issues de modèles ; types d'activités paramétrables | `/projects/[id]/activities`, `/activities/portfolio` | C |
+| Tableau de bord | Activités à venir, tâches en retard, plans à approuver, mises à jour dues, retards de mandat | `/dashboard` | C |
+| Timelog | Temps par tâche et catégorie, journal des corrections | `/timelog` | C |
+| Planification d'équipe | Horaires, disponibilités, activités de l'équipe | `/planning` | C, A |
+| Réservations | Demandes du client (exercice, formation, visite) : confirmer, reporter, réassigner | `/bookings` | A |
+| Portefeuille de mandats | Heures, délais, alertes et santé de chaque mandat | `/admin/mandates` | A |
+| Capacité sur 12 semaines | Capacité de chaque conseiller comparée à sa charge | `/admin/capacity` | A |
+| Rendement et rentabilité | Valeur produite ou vendue comparée au coût de main-d'œuvre, par conseiller et par mandat ; taux de coût | `/dashboard/rendement`, `/profile/rendement` | A ; C pour le sien |
+| Mesure du gain de temps | Comparaison étape par étape avec un mandat fait à l'ancienne (import Zoho), rapport scellé | `/admin/mesure-temps` | A |
+| Équipe | Membres, rôles, invitations, droits (coordination de planification), visibilité des projets ouverte ou restreinte | `/settings/users` | A |
+| Départ d'un conseiller | Tout ce qui lui est rattaché, réassignation, transfert de projets en lot, rappels | `/settings/users/[id]/departure` | A |
+| Modèles de tâches, catégories Timelog | Paramètres de l'organisation | `/settings/task-templates`, `/settings/timelog-categories` | A |
+| Questionnaires après formation | Par code QR, sans compte ; résultats vers l'indice CORO | `/settings/training-questionnaires` | A, C |
+| Rapports d'exercice | Remplis à partir de notes vocales, de transcriptions et de CORO AI ; constats, recommandations, actions ; révision par un collègue ; décision et signature du client ; PDF officiel | `/exercise-reports`, `/exercise-reports/[id]` | C |
+| Avancement et bilan annuel | Avancement bâtiment par bâtiment ; bilan global et par bâtiment approuvé et signé par le client | `/clients/[id]/avancement`, `/clients/[id]/bilan` | C, A |
+| Fichiers de projet | Espace d'échange de fichiers avec le client, rappels d'échéance | Projet | C |
+| Notifications | Approbations, retards, signatures, activités | `/notifications` | C, A |
+
+## A4. Clients et bâtiments
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Clients | Fiches, logo, contacts, accès au portail (invitations), portefeuille du client | `/clients`, `/clients/[id]`, `/clients/[id]/portfolio` | C, A |
+| Bâtiments | Fiches, projets du bâtiment, base documentaire hors projet (versions approuvées en vigueur) | `/buildings`, `/buildings/[id]` | C |
+| Carte des bâtiments | Portefeuille géographique | `/buildings/map` | C |
+| Suivi documentaire | Conformité des plans par bâtiment (à jour, échu, manquant) | `/buildings/compliance` | C, A |
+| Mandats partenaires | Recevoir ou confier la production des plans d'un client par code d'invitation ; publication automatique | `/partner-mandates` | A |
+| CORO Network (préparation) | Organiser le parc d'un client (régions, portefeuilles) avant de l'ouvrir | `/network-setup` | A |
+| CORO Display (gestion) | Plans d'évacuation sur écrans : étages, zones, emplacements, publications de plans, contenus, gestionnaire d'écrans | `/display` | C, A |
+
+## A5. Ressources partagées
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Bibliothèque centrale | Codes d'incident, rôles, procédures officielles CORO | `/library` | C |
+| REPTOX (88 substances) | Fiches de matières dangereuses insérées dans les plans | Éditeur | C |
+| Questions à CORO AI | Recherche sourcée dans les plans approuvés et la bibliothèque | Projet | C |
+| Manuel et assistant du manuel | 117 articles, réponses à partir du manuel | `/manual` | Tous |
+| Centre d'aide | Demandes de support, suivi | `/support` | Tous |
+| Nouveautés | Journal des nouveautés publiées | `/nouveautes` | Tous |
+| Programme de recommandation | Recommander CORO, crédits sur factures | `/referrals` | A |
+| Facturation de l'organisation | Factures de CORO, solde, PDF bilingue | `/settings/billing` | A |
+| Paramètres de l'organisation | Coordonnées, logo, connexion unique (SSO), profil, double authentification | `/settings`, `/settings/organization`, `/profile` | A ; tous pour le profil |
+
+## A6. Rapports opérationnels côté firme
+
+Ces écrans existent aussi côté organisation pour une firme qui exploite elle-même un poste de sécurité.
+
+| Fonction | Écran | Qui |
 | --- | --- | --- |
-| Configurateurs PMU, PSI et PCA | Remplir le plan par modules guidés, générer le document | Conseiller |
-| Export PDF bilingue | Plan complet en français et en anglais, avec sommaire | Conseiller, client |
-| Éditeur de sections et de procédures | Modifier le texte généré, ajouter des procédures au projet | Conseiller |
-| Sections personnalisées | Insérer ses propres sections n'importe où dans le PMU, le PSI ou le PCA (tableaux, encadrés), anglais proposé automatiquement, sommaire et renvois renumérotés | Conseiller |
-| Générateur de procédures par IA | Rédiger une procédure propre au projet, puis l'activer | Conseiller |
-| Bibliothèque centrale | Codes d'incident, rôles et procédures officielles CORO | Conseiller |
-| REPTOX (88 substances) et liste RUE | Fiches de matières dangereuses ; liste officielle de l'annexe 1 du Règlement sur les urgences environnementales | Conseiller, client |
-| Visite terrain avec CORO AI | Photos du relevé titrées et placées par l'IA (validation d'office des photos sûres, reprise entre projets du même bâtiment) ; notes dictées transcrites ; CORO AI préremplit le configurateur champ par champ avec citation, le conseiller valide | Conseiller |
-| Plans du bâtiment | Joindre et ordonner les plans d'étage au projet | Conseiller |
-| Correcteur orthographique | Vérification du français et de l'anglais (LanguageTool) | Conseiller |
-| Flipchart du coordonnateur (11 × 17) | Guide de procédures à onglets en escalier, tiré du PMU ou du PSI | Conseiller, client |
-| Duplication et modèles | Repartir d'un projet pour l'année suivante ou pour un bâtiment semblable | Conseiller |
-| Cycle de vie documentaire | Révision par un collègue, approbation, signature du client, versions, remplacement, révocation | Conseiller, client |
-| Rappels de signature | Relances automatiques des documents en attente de signature | Client |
-| Documents déposés par le client | Approbation optionnelle, réglée par client | Client |
-| Mandats partenaires | Un client confie la production de ses plans à une autre firme sans changer de portail | Client, firme |
+| Rapports d'événement (CORO Report) et import d'historiques | `/incident-reports` | C, A |
+| Quarts et relève, main courante | `/operational-shifts` | C, A |
+| Consignes et suivis | `/operational-directives` | C, A |
+| Poste de sécurité | `/security-workstation` | C, A |
 
-## 2. Mandats, équipe et rentabilité
+## A7. Gestion de CORO Inc. (fondateur seulement)
 
-| Fonction | Ce qu'elle fait |
-| --- | --- |
-| Projets, activités et tâches | Un projet par plan ; activités (relevé, formation, exercice) avec tâches cochables et modèles de tâches |
-| Mandat vendu | Inscrire ce qui a été vendu, obtenir les heures budgétées et le délai, créer les activités |
-| Portefeuille de mandats | Heures, délais, alertes et indice de santé de chaque mandat |
-| Timelog | Saisie du temps par tâche et catégorie, avec journal des corrections |
-| Planification d'équipe | Activités, horaires et disponibilités de l'équipe |
-| Capacité sur 12 semaines | Capacité théorique de chaque conseiller comparée à sa charge |
-| Rendement et rentabilité | Valeur produite ou vendue comparée au coût de main-d'œuvre, par conseiller et par mandat |
-| Réservations | Le client propose une date d'exercice, de formation ou de visite ; le conseiller confirme, reporte ou réassigne |
-| Départ d'un conseiller | Voir tout ce qui lui est rattaché et le confier à des collègues ; transfert de projets en lot |
-| Questionnaires après formation | Par code QR, sans compte ; les résultats alimentent l'indice CORO |
-| Rapports d'exercice | Remplis à partir de notes vocales et de CORO AI ; révision par un collègue ; signature du client ; PDF officiel |
-| Avancement et bilan annuel | Avancement bâtiment par bâtiment (PMU, formations, exercices, retards) ; bilan global et par bâtiment, approuvé et signé par le client |
-| Mesure du gain de temps | Comparaison étape par étape avec un mandat fait selon la méthode habituelle (import Zoho), rapport scellé |
-| Fichiers de projet | Espace d'échange de fichiers entre la firme et le client |
-
-## 3. Clients, bâtiments et portail
-
-| Fonction | Ce qu'elle fait |
-| --- | --- |
-| Clients et bâtiments | Fiches, carte interactive, suivi documentaire par bâtiment |
-| Base documentaire du bâtiment | Références du bâtiment conservées hors projet, versions approuvées en vigueur |
-| Portail client | Tableau de bord, documents à signer, fichiers, activités, notifications, manuel, centre d'aide |
-| Comptes de gestion | Responsable corporatif (tout le parc) et gestionnaire (son portefeuille) |
-| Équipe de sécurité | Comptes agent, superviseur et responsable, limités aux bâtiments choisis |
-| Documents hors ligne | Documents d'urgence lisibles sur l'appareil sans réseau (PWA) |
-| CORO Network | Supervision d'un parc : carte, liste « À surveiller », régions, portefeuilles, délégations, analyse sur 12 mois et export CSV |
-
-## 4. CORO AI et Knowledge
-
-| Fonction | Ce qu'elle fait |
-| --- | --- |
-| Questions sur ses documents | Le client interroge ses versions approuvées ; la réponse cite ses preuves |
-| Lecture des PDF numérisés | Extraction du texte, y compris des pages scannées |
-| Assistant du manuel | Réponses sur l'utilisation de CORO à partir du manuel |
-| Sophie (site public) | Clavardage d'information sur le site getcoro.io |
-
-## 5. Urgence et opérations (portail client)
-
-| Fonction | Ce qu'elle fait | Socle ou option |
+| Domaine | Fonctions | Écrans |
 | --- | --- | --- |
-| CORO Incident | 15 types d'incident, tâches par rôle, SMS, accusés de réception, mode exercice, plusieurs incidents à la fois | Socle |
-| Alarme incendie à une ou deux étapes | Avis à la bonne zone, dénombrement par étage ou par locataire, responsables d'étage | Socle |
-| Bouton URGENCE | Menace active en un geste, message bilingue, script d'appel au 911, trois niveaux de contacts | Socle |
-| Console du poste de sécurité | Accueil de l'équipe de sécurité : présences, évacuation, incidents en cours | Socle |
-| Poste de sécurité | Quarts et relève, main courante horodatée, consignes avec confirmation de lecture, suivis | Socle |
-| CORO Report | Rapport d'événement gouverné, révisé par une autre personne, PDF probant | Socle |
-| QR Intervention | Fiche pompiers publique pendant l'incident (72 h au plus), révocable : présents, évacuation, personnes à retrouver avec étage et dernier lieu | Socle |
-| CORO Sentinelle | Borne d'entrée à QR dynamique, pointage par NIP ou téléphone, invitations de visiteurs, import des employés (Azure AD, Google, ADP, BambooHR), consentement SMS, fermeture automatique des présences oubliées ; dimensionnée pour plus de 2 000 personnes derrière une même connexion | Option |
-| Mode dégradé de la borne | Réseau du bâtiment coupé : la borne signe ses propres QR, garde visiteurs et pointages par NIP (chiffrés) et les renvoie au retour du réseau ; liste d'évacuation gardée hors ligne, liste des présents imprimable | Option (Sentinelle) |
-| Surveillance des bornes | Signe de vie chaque minute ; alerte aux responsables si la borne se tait, est débranchée ou a une batterie faible | Option (Sentinelle) |
-| Points de rassemblement | QR par point ; chacun se déclare « en sécurité » ou « besoin d'aide » ; lien personnel envoyé à l'évacuation ; décompte par point dans le rapport | Option (Sentinelle) |
-| Pont avec le panneau d'alarme incendie | Adresse sécurisée par bâtiment qui reçoit les signaux du panneau (alerte, alarme générale, réarmement, essai) et déclenche l'incident ; surveillance du boîtier relais | Socle ; boîtier physique à installer par l'entrepreneur en alarme |
-| Mode évacuation | Instantané des présents, confirmation de chaque personne, point de rassemblement, liste aux pompiers, rapport d'évacuation | Option (Sentinelle) |
-| CORO Display | Plans d'évacuation sur écrans, rotation avec messages de sensibilisation et publicité, mode urgence, preuve de diffusion et redevances | Option |
-| Sentinelle Population | Pour les sites industriels assujettis au RUE : configurateur autonome (substances de l'annexe 1, réservoirs, scénarios, zones, milieu sensible, autorités) ; import du PUE ou de l'étude de dispersion par CORO AI avec citation des pages ; mise en service guidée ; messages d'alerte prévalidés et envoi rapide en une confirmation (cible 30 à 45 s) ; carte d'urgence avec halos de l'étude orientés selon le vent réel (météo d'Environnement Canada) ; SMS aux plus proches d'abord ; page publique d'inscription ; preuves de livraison | Option |
+| Pilotage | Centre de contrôle (à faire par urgence, argent, clients, fiabilité des alertes, plateforme, certificats, sécurité), veille quotidienne par courriel et SMS critique, carte globale, tous les projets | `/admin/control-center`, `/admin/map`, `/admin/projects` |
+| Ventes | Tableau commercial, préparer une offre, dossiers commerciaux, propositions (composition du document), contrats et révisions, abonnements | `/admin/commercial/*` |
+| Catalogue et prix | Catalogue, fonctions, grilles tarifaires versionnées, configuration tarifaire, simulateur avancé, hypothèses de coût et de valeur, exclusivité | `/admin/product-catalog/*`, `/admin/commercial/configuration`, `/admin/commercial/simulator` |
+| Contenus légaux | Contenus et clauses gouvernés, bibliothèque de clauses, émetteur légal | `/admin/commercial/content`, `/admin/commercial/clauses`, `/admin/commercial/legal-issuer` |
+| Droits | Fonctions actives par client (mode observation ou strict), droits par organisation, client et site, permissions plateforme | `/admin/capability-coverage`, `/admin/platform-permission-grants` |
+| Facturation | Brouillons automatiques par période, « Approuver et émettre », numérotation, PDF, dépôt et avis, paiements, taxes du Québec, refacturation des SMS, synchronisation QuickBooks, rapprochement | `/admin/commercial/billing`, `/admin/commercial/sms-billing`, `/admin/commercial/quickbooks` |
+| Organisations | Organisations clientes, vue 360°, SSO, purge de fin de pilote avec attestation | `/admin/organizations`, `/admin/sso`, `/admin/purge` |
+| Usage | Mesure de l'usage (mensuelle figée), scénarios de recette des pilotes, mesure du gain de temps | `/admin/metering`, `/admin/test-scenario-pilots` |
+| Contenu | Procédures officielles et procédures IA, listes de tâches globales, liste officielle RUE, contenus Display, technicien Display, codes QR, nouveautés à publier, blogue, Sophie, recommandations | `/admin/procedures`, `/admin/task-templates`, `/admin/rue-reference`, `/admin/display*`, `/admin/qr-codes`, `/admin/changelog`, `/blog`, `/admin/web-ai`, `/admin/referrals` |
+| Conformité | Registre des incidents de confidentialité (Loi 25), rapports REX de toutes les organisations, console de support | `/admin/privacy-incidents`, `/admin/rex-reports`, `/support/console` |
 
-## 6. Résilience et amélioration continue
+---
 
-| Fonction | Ce qu'elle fait |
-| --- | --- |
-| REX | Retour d'expérience d'un incident ou d'un exercice selon ISO 22301, rapport PDF en 7 sections |
-| Actions correctives | Responsable, preuves, vérification par une autre personne, fermeture ; rapport de suivi PDF |
-| Indice CORO | Score de préparation pondéré par bâtiment, instantané quotidien, tendance sur 90 jours |
-| Évaluation de préparation | Constats par catégorie qui alimentent l'indice |
-| Intelligence organisationnelle | Recommandations CRITIQUE, ATTENTION et INFO sur tous les bâtiments |
+# PARTIE B — PORTAIL CLIENT (client, gestionnaire)
 
-## 7. Sécurité et conformité de la plateforme
+Menu en trois sections. **Opérations** : Console du poste, Registre d'occupation, Incidents, Poste de sécurité, CORO AI. **Gestion** (RC et G seulement) : Tableau de bord, Bâtiments, Conformité, Activités, Intelligence, CORO Network, CORO Display, Équipe de sécurité. **Plus** : Notifications, Hors ligne, Mandats partenaires, Manuel, Aide, Nouveautés, Profil. Un compte sécurité arrive sur la console et ne voit ni la section Gestion ni les pages de gestion (règle appliquée aussi par le serveur).
+
+## B1. Documents et conformité
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Tableau de bord | Activités à venir, documents à signer, état du parc | `/dashboard` | RC, G |
+| Bâtiments | Liste et documents de conformité par bâtiment | `/buildings`, `/buildings/[id]` | RC, G |
+| Documents | Plans en vigueur, consultation, commentaires, signature électronique (FR et EN préparées), refus avec motif, PDF | `/documents`, `/documents/[id]` | RC, G |
+| Documents déposés par le client | Dépôt de ses propres documents, approbation optionnelle par client | Bâtiment | RC, G |
+| Fichiers | Espace d'échange avec la firme | `/files/[id]` | RC, G |
+| Activités et réservations | Calendrier des activités, proposer une date d'exercice, de formation ou de visite | `/activities`, `/bookings` | RC, G |
+| Bilan annuel | Approuver et signer le bilan préparé par la firme | `/bilan` | RC, G |
+| Rapports d'exercice | Décision et signature du client | Notifications, documents | RC, G |
+| Mandats partenaires | Confier ses plans à une autre firme sans changer de portail | `/partner-mandates` | RC, G |
+| Documents hors ligne | Plans d'urgence lisibles sans réseau sur l'appareil (PWA) | `/offline-documents` | Tous |
+| CORO AI | Questions sur ses plans approuvés, réponse avec sources ; lecture des PDF numérisés | `/knowledge` | Tous |
+
+## B2. Urgence : CORO Incident (socle)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Console du poste | Incidents en cours, accès directs, état des bâtiments | `/console` | S (accueil), RC, G |
+| Déclencher un incident | 15 types, mode exercice, plusieurs incidents à la fois | `/sentinelle/[id]/incident`, `/incidents` | Sa et plus |
+| Tâches par rôle | Créées à partir des procédures du plan ; accusé de réception, délai, escalade par niveaux, remplaçants, file de l'opérateur, réassignation | Incident | Sa et plus |
+| Pré-alerte | Annulable 45 s, puis escalade automatique | Incident | Ss et plus |
+| Alarme incendie à une ou deux étapes | Avis à la zone, dénombrement par étage ou par locataire, responsables d'étage | Incident | Sa et plus |
+| Bouton URGENCE | Menace active en un geste, message bilingue, script 911, trois niveaux de contacts | Bâtiment | Sa et plus |
+| Activation du PCA | Depuis l'incident | Incident | Sr, RC, G |
+| Autorités | Consulter, participer, commander, superviser, activer le PCA ; affectations par bâtiment | Incident | Ss et plus pour attribuer |
+| QR Intervention | Fiche pompiers publique (72 h au plus), révocable et régénérable : présents, évacuation, personnes à retrouver | Incident | Ss et plus |
+| Journal et clôture | Chronologie horodatée, maîtrise, résolution, passage au REX | `/sentinelle/[id]/incidents/[incidentId]` | Sa et plus |
+| Historique des incidents | Par bâtiment | `/sentinelle/[id]/incidents` | Tous |
+| Pont du panneau d'alarme | Adresses sécurisées par signal (alerte, alarme, réarmement, essai, signe de vie), dernier signal reçu, surveillance du boîtier | Registre d'occupation | Ss et plus |
+
+## B3. Poste de sécurité et CORO Report (socle)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Quarts et relève | Ouverture, relève préparée et acceptée | `/security-workstation` | S |
+| Main courante | Entrées horodatées, données normalisées et valeurs originales conservées | `/security-workstation` | S |
+| Consignes et suivis | Consignes avec confirmation de lecture, suivis | `/security-workstation` | S |
+| Rapports d'événement | Rédaction, révision par une autre personne, approbation, pièces jointes analysées à l'antivirus, PDF probant, import d'historiques | `/security-workstation` | S, RC, G |
+| Équipe de sécurité | Créer les comptes agent, superviseur, responsable et leur titre, limités à des bâtiments | `/equipe` | RC, G |
+
+## B4. CORO Sentinelle (option)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Registre d'occupation | Présents en temps réel, état de la borne, adresses du panneau d'alarme, points de rassemblement | `/sentinelle`, `/sentinelle/[id]` | Tous |
+| Employés | Import Azure AD, Google, ADP, BambooHR (CSV), doublons, NIP automatiques, envoi en lot, consentement SMS | `/sentinelle/[id]/employes` | RC, G |
+| Invitations de visiteurs | Invitation préalable par courriel | `/sentinelle/[id]/invitations` | Tous |
+| Historique des présences | Entrées et sorties, purge automatique | `/sentinelle/[id]/historique` | RC, G, Ss+ |
+| Évacuation | Instantané des présents, confirmation de chaque personne, liste aux pompiers, mode hors ligne | `/sentinelle/[id]/evacuation` | S, RC, G |
+| Points de rassemblement | QR par point, affiche FR/EN à imprimer, décompte par point, lien personnel envoyé à l'évacuation | Registre | Ss et plus pour régler |
+| Rapports d'évacuation | Avec ventilation par point | `/sentinelle/[id]/rapports` | Tous |
+| Surveillance de la borne | Signe de vie, journal de la borne, alertes (silence, débranchée, batterie) | Registre | Tous |
+| Résilience du bâtiment | Plans, exercices d'évacuation, qualifications présentes par rôle | `/sentinelle/[id]/resilience` | RC, G |
+
+## B5. Amélioration continue
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| REX | Retour d'expérience ISO 22301, rapport PDF en 7 sections | Incident, revues opérationnelles | Ss+, RC, G |
+| Actions correctives | Responsable, preuves, vérification par une autre personne, fermeture, rapport PDF ; suite des actions d'exercice | `/sentinelle/[id]/corrective-actions/[actionId]`, `/sentinelle/[id]/exercise-actions/[id]` | RC, G, S selon droits |
+| Indice CORO | Score pondéré par bâtiment, instantané quotidien, tendance 90 jours | Bâtiment, Intelligence | RC, G |
+| Évaluation de préparation | Constats par catégorie | Bâtiment | RC, G |
+| Intelligence | Recommandations CRITIQUE, ATTENTION, INFO sur tous les bâtiments | `/intelligence` | RC, G |
+
+## B6. CORO Network (ouvert aux comptes de gestion)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Carte du parc | Point par bâtiment coloré selon l'attention | `/network` | RC ; G sur son portefeuille |
+| À surveiller | Incident en cours, actions en retard, documents sans preuve | `/network` | RC, G |
+| Fiche bâtiment | Incidents actifs, état | `/network/buildings/[id]` | RC, G |
+| Analyse | Risques systémiques sur 12 mois, export CSV | `/network/analytics` | RC, G |
+| Organisation du parc | Régions, portefeuilles, rattachements, délégations | `/network/administration` | RC |
+
+## B7. CORO Display (option)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Plans et affichages | Plans publiés sur les écrans du bâtiment, contenus | `/display` | RC, G |
+| Proposer une correction | Demande de correction à la firme, suivi des propositions | `/display` | RC, G |
+
+## B8. Sentinelle Population (option, double contrôle)
+
+| Fonction | Ce qu'elle fait | Écran | Qui |
+| --- | --- | --- | --- |
+| Configurateur RUE | Substances de l'annexe 1, réservoirs, scénarios et dispersion, zones, mesures, milieu sensible, autorités | `/sentinelle/[id]/population/rue` | Permission « Préparer » |
+| Import par CORO AI | PUE ou étude de dispersion lus, éléments cités avec la page, doublons écartés | Population | « Préparer » |
+| Mise en service guidée | Liste d'étapes jusqu'à « Prêt à alerter » | Population (Préparer) | « Préparer » |
+| Messages prêts à envoyer | Alerte et fin d'alerte prévalidées par scénario | Population | « Approuver » |
+| Alerter la population | Envoi rapide en une confirmation (30 à 45 s), mode test, carte avec halos orientés selon le vent réel, SMS aux plus proches d'abord, suivi en direct | Population (Accueil) | 3 permissions ; approbation par une autre personne en double contrôle |
+| Historique et preuves | Dossiers de preuve, synthèse du retour d'expérience | `/sentinelle/[id]/population/evidence/[id]`, `.../reviews/[id]` | Population |
+
+## B9. Compte et aide
+
+Connexion par mot de passe, lien magique ou SSO, double authentification, appareils de confiance, profil, notifications, manuel, aide et support, nouveautés.
+
+---
+
+# PARTIE C — PAGES PUBLIQUES (sans compte)
+
+| Page | Pour qui | Ce qu'elle fait |
+| --- | --- | --- |
+| `/kiosk/[token]`, `/kiosk/qr/[token]` | Borne d'entrée | QR dynamique, pointage, mode dégradé sans réseau |
+| `/presence/[kioskToken]` | Employé ou visiteur | Pointage par téléphone ou NIP |
+| `/rassemblement/[token]` | Occupant évacué | « En sécurité » ou « besoin d'aide » au point de rassemblement |
+| `/securite/[token]` | Occupant | Lien personnel reçu par SMS ou courriel à l'évacuation |
+| `/intervention/[token]` | Pompiers | Fiche d'intervention en direct pendant l'incident |
+| `/questionnaire/[token]` | Participant à une formation | Questionnaire après formation |
+| `/population/[publicSlug]` | Citoyen | Inscription aux alertes (code par courriel ou SMS, consentement) |
+| `/alerte/[token]` | Citoyen | Lire l'alerte reçue |
+| `/d/[publicDisplayId]` | Écran CORO Display | Affichage du plan et du mode urgence |
+| `/offline` | Tous | Page hors connexion bilingue |
+| Adresse du panneau d'alarme | Boîtier relais | Réception des signaux du panneau (serveur) |
+
+---
+
+# PARTIE D — FONCTIONS PRÉSENTES DES DEUX CÔTÉS
+
+| Fonction | App CORO | Portail client |
+| --- | --- | --- |
+| Plans PMU, PSI, PCA | Produire, réviser, approuver, envoyer | Consulter, commenter, signer, hors ligne |
+| Activités et réservations | Planifier, confirmer, réassigner | Voir le calendrier, proposer une date |
+| Fichiers | Déposer, demander | Déposer, télécharger |
+| Rapports d'exercice et bilan annuel | Rédiger, réviser | Décider, signer |
+| CORO AI | Questions sur les plans et la bibliothèque | Questions sur ses plans approuvés |
+| CORO Network | Préparer le parc | Superviser et organiser |
+| CORO Display | Publier les plans, gérer les écrans | Voir, proposer des corrections |
+| Mandats partenaires | Recevoir ou confier | Confier |
+| Poste de sécurité, CORO Report | Pour une firme qui exploite un poste | Équipe de sécurité du client |
+| Manuel, aide, nouveautés, notifications | Oui | Oui |
+
+---
+
+# PARTIE E — TÂCHES AUTOMATIQUES (30)
+
+Urgence : envoi des alertes d'incident ; relances et escalades des tâches d'incident ; envoi des alertes à la population ; bascule des écrans en mode urgence ; surveillance des écrans Display ; surveillance des bornes ; surveillance des boîtiers du panneau d'alarme ; contrôle de préparation Sentinelle ; fermeture des présences oubliées ; purge des registres de présence.
+
+Documents et mandats : rappels de signature ; rappels d'approbation client ; avis d'approbation (reprises) ; publication des mandats partenaires ; rappels d'échéance des fichiers ; rappels de départ des conseillers ; invitations des conseillers et des clients ; analyse antivirus des pièces jointes.
+
+CORO AI : indexation des plans approuvés ; calcul des vecteurs ; réconciliation de l'index.
+
+Résilience : Indice CORO quotidien.
+
+Argent : facturation des abonnements et factures en retard (chaque jour) ; synchronisation QuickBooks (5 min) ; refacturation des SMS (1er du mois) ; mesures mensuelles figées.
+
+Plateforme : veille du centre de contrôle (résumé et SMS critique) ; publication programmée du blogue ; fermeture des billets de support résolus ; surveillance externe de disponibilité (GitHub).
+
+---
+
+# PARTIE F — SÉCURITÉ ET CONFORMITÉ DE LA PLATEFORME
 
 - Double authentification (conseillers et clients), appareils de confiance, liens magiques, jetons de renouvellement.
 - Connexion unique OIDC par organisation (Okta, Entra ID, Google), option « imposer ».
-- Cloisonnement entre organisations testé automatiquement à chaque version (plus de 750 points d'accès).
-- Contrôle des droits par contrat pour les options (mode observation ou strict).
-- Journal d'administration, journal par projet, limitation du débit des requêtes.
-- Registre des incidents de confidentialité (Loi 25, conservation 5 ans).
-- Purge d'un projet ou d'un client avec attestation scellée.
-- Hébergement au Canada (Toronto).
+- Cloisonnement entre organisations, clients et bâtiments, testé automatiquement à chaque version.
+- Comptes sécurité refusés par défaut hors des routes opérationnelles.
+- Contrôle des options par contrat (observation ou strict).
+- Journal d'administration, journal par projet, journal d'incident, journaux d'audit de CORO Report et des rapports d'exercice.
+- Limitation du débit ; routes de foule Sentinelle dimensionnées pour plus de 2 000 personnes derrière une même adresse.
+- Antivirus des pièces jointes (ClamAV à la demande).
+- Registre des incidents de confidentialité (Loi 25, 5 ans), purge avec attestation scellée.
+- Secrets de connexion (QuickBooks) chiffrés en base.
+- Hébergement au Canada (Toronto), sauvegardes, surveillance du certificat CORO AI.
 
-## 8. Gestion de l'entreprise CORO (réservé au fondateur)
+---
 
-Centre de contrôle (à faire, revenus, clients, fiabilité des alertes, plateforme, sécurité), simulateur et parcours commercial, propositions, contrats, abonnements et droits, catalogue et grilles de prix, clauses et contenus, émetteur légal, facturation et rapprochement, synchronisation QuickBooks, refacturation des SMS, mesure d'usage, codes QR, contenus Display, nouveautés, blogue, recommandations, console de support, scénarios de test des pilotes, veille de disponibilité.
+# PARTIE G — SITE PUBLIC (getcoro.io)
 
-## 9. Site public (getcoro.io)
+Accueil, à propos, contact, diagnostic, tarifs, guides, blogue, programme de recommandation, partenaires, sécurité, confidentialité, conditions, conditions SMS. Pages par module : Sentinelle, Sentinelle Population, CORO Incident, QR Intervention, CORO Network, CORO AI, CORO Knowledge, portail client, gestion documentaire, gestion de projets, performance et objectifs, résilience opérationnelle. Pages par document : PMU, PSI, PCA, PGC, PRA, PUE. Clavardage Sophie.
 
-Pages par module (Sentinelle, Population, Incident, QR Intervention, Network, CORO AI, Knowledge, portail, gestion documentaire, gestion de projets, performance), pages par document, tarifs, diagnostic, guides, blogue, programme de recommandation, partenaires, sécurité, confidentialité et conditions.
+---
 
-## 10. Pas encore livré
+# PARTIE H — PAS ENCORE LIVRÉ ET ÉCARTS CONNUS
 
-| Élément | État |
-| --- | --- |
-| PGC, PRA, PUE | Pages de présentation seulement, aucun configurateur |
-| Boîtier relais physique vers le panneau d'alarme | Logiciel prêt ; installation par un entrepreneur en alarme |
-| Éditeur visuel de protocoles (CORO Ops) | Vision ; les tâches par rôle sont prédéfinies |
-| Alerte de masse municipale (voix, SMS, courriel à une ville) | Futur module distinct |
-| Application mobile native | Le portail est une application Web installable (PWA) |
-| Carte GIS pendant l'incident | Prochaine priorité |
+| Élément | État | Côté |
+| --- | --- | --- |
+| CORO Ops (éditeur visuel de protocoles, déclencheurs horaires ou conditionnels, tableau « qui fait quoi ») | Vision ; les tâches viennent des procédures du plan | Les deux |
+| AI + Ops (CORO AI propose le protocole) | Vision | Portail |
+| Building Bridge au-delà du panneau d'alarme (contrôle d'accès, ventilation, ascenseurs, capteurs, connecteurs par marque) | Non commencé ; panneau d'alarme prêt côté logiciel, boîtier physique à installer | Portail |
+| PGC, PRA | Pages de présentation seulement | App |
+| PUE en document | Données saisies dans Population, document non généré | App |
+| Plan particulier OPI (ROPI) | Non commencé, échéance mars 2027 | App |
+| Interface en anglais | Interfaces en français ; documents, messages et avis bilingues | Les deux |
+| Notifications poussées | Absentes | Portail |
+| Application mobile native | Application Web installable (PWA) | Portail |
+| Carte GIS pendant l'incident | Prochaine priorité | Portail |
+| Interdépendances entre sites (Network) | Non vues dans le code | Portail |
+| Alerte de masse municipale | Futur module distinct | Nouveau |
+| Synchronisation QuickBooks | Code livré ; à brancher au compte Intuit | App (fondateur) |
