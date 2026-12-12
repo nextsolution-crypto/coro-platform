@@ -2426,6 +2426,9 @@ export class ClientPortalService {
       'EXIT_WARDEN',
       'PNA_ESCORT',
       'FIRST_AIDER',
+      'SECTOR_WARDEN',
+      'BRIGADIER',
+      'MECHANICAL_LEAD',
     ];
 
     return buildings.map((building) => {

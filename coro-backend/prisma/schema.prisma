@@ -7708,6 +7708,12 @@ enum EmergencyRoleType {
   EXIT_WARDEN
   PNA_ESCORT
   FIRST_AIDER
+  /// Responsable de secteur ou d'étage (rôle ROLE-RS du plan).
+  SECTOR_WARDEN
+  /// Brigadier : traversée de la voie publique (rôle ROLE-BRI du plan).
+  BRIGADIER
+  /// Responsable mécanique du bâtiment (rôle ROLE-RM du plan).
+  MECHANICAL_LEAD
 }
 
 enum EmergencyAssignType {

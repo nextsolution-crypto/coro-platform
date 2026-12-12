@@ -217,6 +217,18 @@ function escapeIncidentNotificationHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 }
 
+/**
+ * Le jeton d'une tâche est le lien personnel du membre (« Mon étape », accusé
+ * par lien) : il ne sort jamais vers la console, l'app ou le portail, sinon un
+ * gestionnaire pourrait confirmer une étape à la place du membre.
+ */
+export function withoutTaskSecret<T extends { ackToken?: unknown }>(task: T): Omit<T, 'ackToken'> {
+  if (!task || typeof task !== 'object') return task;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { ackToken, ...rest } = task;
+  return rest;
+}
+
 const THREAT_INCIDENT_TYPES = new Set(['ACTIVE_THREAT']);
 const THREAT_MEMBER_INSTRUCTION =
   'Protégez-vous d’abord : FUYEZ si vous pouvez le faire en sécurité, sinon CACHEZ-VOUS et verrouillez. N’allez pas au point de rassemblement. Composez le 911 une fois en sécurité.';
@@ -2134,6 +2146,7 @@ export class IncidentService {
     const names = await this.actorNames(incidents.flatMap((incident) => incident.logs), organizationId);
     return incidents.map((incident) => ({
       ...incident,
+      tasks: incident.tasks.map(withoutTaskSecret),
       logs: incident.logs.map((log) => ({ ...log, actor: names.get(log.actor ?? '') ?? log.actor })),
     }));
   }
@@ -2224,7 +2237,7 @@ export class IncidentService {
         previousState: { severity: task.severity, alternateEmployeeIds: task.alternateEmployeeIds, lockVersion: task.lockVersion },
         resultingState: { severity: updated.severity, ackDeadlineAt: updated.ackDeadlineAt, alternateEmployeeIds: updated.alternateEmployeeIds, acknowledgmentSubjectType: updated.acknowledgmentSubjectType, acknowledgmentSubjectId: updated.acknowledgmentSubjectId, lockVersion: updated.lockVersion },
       });
-      return updated;
+      return withoutTaskSecret(updated);
     });
   }
 
@@ -2296,11 +2309,12 @@ export class IncidentService {
   }
 
   async getOperatorEscalationQueue(organizationId: string) {
-    return this.prisma.incidentTask.findMany({
+    const tasks = await this.prisma.incidentTask.findMany({
       where: { escalationStatus: 'OPERATOR_QUEUE', status: 'PENDING', incidentEvent: { organizationId, isActive: true } },
       include: { incidentEvent: { select: { id: true, buildingId: true, type: true, status: true, triggeredAt: true } }, employee: { select: { id: true, firstName: true, lastName: true } } },
       orderBy: [{ operatorQueuedAt: 'asc' }, { createdAt: 'asc' }],
     });
+    return tasks.map(withoutTaskSecret);
   }
 
   // Version sans organizationId — pour la borne kiosque (aucune authentification).
@@ -2349,7 +2363,7 @@ export class IncidentService {
           console.error('[IncidentService] Protocole Ops : suite non démarrée', error);
         }
       }
-      return updated;
+      return withoutTaskSecret(updated);
     });
   }
 
@@ -2359,7 +2373,7 @@ export class IncidentService {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.incidentTask.update({ where: { id: taskId }, data: { status: 'PENDING', completedAt: null, acknowledgedAt: null, lockVersion: { increment: 1 } } });
       if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: 'TASK_REOPENED', ...audit, previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: updated.id, status: updated.status, lockVersion: updated.lockVersion } });
-      return updated;
+      return withoutTaskSecret(updated);
     });
   }
 
@@ -2376,7 +2390,7 @@ export class IncidentService {
     await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Tache accusee', details: task.title, isAutomatic: false } });
     const updated = await tx.incidentTask.findUniqueOrThrow({ where: { id: taskId } });
     if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: task.missedAcknowledgmentAt ? 'TASK_ACKNOWLEDGED_LATE' : 'TASK_ACKNOWLEDGED', ...audit, previousState: { id: task.id, status: task.status, escalationStatus: task.escalationStatus, missedAcknowledgmentAt: task.missedAcknowledgmentAt, lockVersion: task.lockVersion }, resultingState: { id: updated.id, status: updated.status, escalationStatus: updated.escalationStatus, acknowledgedAt: updated.acknowledgedAt, late: !!task.missedAcknowledgmentAt, lockVersion: updated.lockVersion } });
-    return updated;
+    return withoutTaskSecret(updated);
     });
   }
   async completeTask(taskId: string, organizationId: string, audit?: IncidentAuditContext) { return this.completeStep(taskId, organizationId, audit); }
@@ -2395,7 +2409,7 @@ export class IncidentService {
     await tx.incidentLog.create({ data: { incidentEventId: task.incidentEventId, action: 'Tache reassignee', details: `Tache ${task.id}`, actor: actorId, isAutomatic: false } });
     const updated = await tx.incidentTask.findUniqueOrThrow({ where: { id: taskId } });
     if (audit) await this.appendCriticalAudit(tx, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: 'TASK_REASSIGNED', ...audit, previousState: { id: task.id, employeeId: task.employeeId, lockVersion: task.lockVersion }, resultingState: { id: updated.id, employeeId: updated.employeeId, lockVersion: updated.lockVersion } });
-    return updated;
+    return withoutTaskSecret(updated);
     });
   }
 

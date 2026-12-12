@@ -649,6 +649,9 @@ export class OccupancyService {
       'EXIT_WARDEN',
       'PNA_ESCORT',
       'FIRST_AIDER',
+      'SECTOR_WARDEN',
+      'BRIGADIER',
+      'MECHANICAL_LEAD',
     ];
     const roleCoverage = ROLE_TYPES.map((roleType) => {
       const membersForRole = allMembers

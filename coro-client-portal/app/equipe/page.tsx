@@ -49,6 +49,9 @@ const EMERGENCY_ROLE_LABELS: Record<string, string> = {
   EXIT_WARDEN: 'Responsable d’issue',
   PNA_ESCORT: 'Accompagnateur PNA',
   FIRST_AIDER: 'Secouriste',
+  SECTOR_WARDEN: 'Responsable de secteur ou d’étage',
+  BRIGADIER: 'Brigadier',
+  MECHANICAL_LEAD: 'Responsable mécanique du bâtiment',
 };
 
 const inputStyle: React.CSSProperties = {
