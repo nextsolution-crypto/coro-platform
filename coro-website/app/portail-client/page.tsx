@@ -58,7 +58,7 @@ const copy = {
     intelligence: {
       label: 'Intelligence', title: 'Savoir quoi corriger en premier',
       text: 'CORO lit l’état de chaque bâtiment et propose les corrections prioritaires. Chaque recommandation peut devenir une action corrective suivie jusqu’à sa fermeture.',
-      alt: 'Recommandations d’Intelligence dans le portail (interface en français, données de démonstration) : liste classée Critique et Attention, par bâtiment, avec l’action proposée.',
+      alt: 'Recommandations d’Intelligence dans le portail (interface en français, données de démonstration) : recommandations critiques en tête, filtres par niveau et par bâtiment, avec l’action proposée.',
       cartouche: ['CORO Client · Intelligence', 'Recommandations prioritaires', 'Capture d’écran'],
       legend: ['Recommandations classées Critique, Attention et Info, bâtiment par bâtiment', 'Plans, exercices, formations et incidents récurrents', 'Une action corrective en un clic, avec preuve et vérification'],
     } satisfies Shot,
@@ -68,9 +68,9 @@ const copy = {
       technical: 'Plans, notices et fichiers utiles conservés dans la fiche du bâtiment ; les personnes autorisées peuvent alimenter cette base.',
       ai: 'CORO AI répond à partir des documents approuvés du bâtiment et cite ses sources.',
       knowledgeLink: 'Découvrir Knowledge', aiLink: 'Découvrir CORO AI',
-      alt: 'Page d’un plan dans CORO Client (interface en français, données de démonstration) : plan validé, aperçu en français et en anglais, observations, flipchart du coordonnateur, boutons Refuser et commenter ou Signer le document, et progression de la signature.',
-      cartouche: ['CORO Client · Conformité', 'Plan à signer', 'Capture d’écran'] as const,
-      legend: ['Aperçu du plan en français et en anglais', 'Observations avant de signer ou de refuser', 'Flipchart du coordonnateur à imprimer', 'Signer le document ou le refuser avec un commentaire', 'Progression : reçu, consulté, signé'],
+      alt: 'Page d’un plan dans CORO Client (interface en français, données de démonstration) : PCA validé, PDF en français et en anglais, progression reçu, consulté, signé, approbation de la firme-conseil, signatures du client horodatées, historique des versions et commentaires.',
+      cartouche: ['CORO Client · Conformité', 'Plan signé', 'Capture d’écran'] as const,
+      legend: ['PDF officiels en français et en anglais', 'Progression : reçu, consulté, signé', 'Approbation de la firme-conseil, avec la date', 'Signatures du client, horodatées', 'Historique des versions et commentaires'],
       see: 'Ce que le client voit', seeItems: ['Ses documents de conformité, leurs versions et leur historique', 'Les PDF officiels en français et en anglais', 'Les activités et rendez-vous planifiés', 'Ses plans approuvés conservés hors ligne, pour les consulter sans réseau'],
       act: 'Ce qu’il peut faire', actItems: ['Signer un document ou demander une correction', 'Déposer des documents techniques', 'Interroger ses documents approuvés avec CORO AI'],
     },
@@ -117,7 +117,7 @@ const copy = {
     intelligence: {
       label: 'Intelligence', title: 'Know what to fix first',
       text: 'CORO reads the state of each building and suggests the priority fixes. Each recommendation can become a corrective action tracked until it is closed.',
-      alt: 'Intelligence recommendations in the portal (French interface shown, demonstration data): a list ranked Critical and Attention, by building, with the suggested action.',
+      alt: 'Intelligence recommendations in the portal (French interface shown, demonstration data): critical recommendations first, filters by level and building, with the suggested action.',
       cartouche: ['CORO Client · Intelligence', 'Priority recommendations', 'Screenshot'],
       legend: ['Recommendations ranked Critical, Attention and Info, building by building', 'Plans, exercises, training and recurring incidents', 'A corrective action in one click, with evidence and verification'],
     } satisfies Shot,
@@ -127,9 +127,9 @@ const copy = {
       technical: 'Plans, manuals and useful files kept in the building record; authorized people can add to this library.',
       ai: 'CORO AI answers from the building’s approved documents and cites its sources.',
       knowledgeLink: 'Explore Knowledge', aiLink: 'Explore CORO AI',
-      alt: 'A plan page in CORO Client (French interface shown, demonstration data): approved plan, French and English preview, observations, coordinator flipchart, Refuse and comment or Sign the document buttons, and signing progress.',
-      cartouche: ['CORO Client · Compliance', 'Plan to sign', 'Screenshot'] as const,
-      legend: ['Preview the plan in French and English', 'Observations before signing or refusing', 'Coordinator flipchart to print', 'Sign the document or refuse it with a comment', 'Progress: received, viewed, signed'],
+      alt: 'A plan page in CORO Client (French interface shown, demonstration data): approved business continuity plan, French and English PDFs, received, viewed and signed progress, the consulting firm’s approval, time-stamped client signatures, version history and comments.',
+      cartouche: ['CORO Client · Compliance', 'Signed plan', 'Screenshot'] as const,
+      legend: ['Official PDFs in French and English', 'Progress: received, viewed, signed', 'The consulting firm’s approval, with the date', 'Time-stamped client signatures', 'Version history and comments'],
       see: 'What the client sees', seeItems: ['Their compliance documents, versions and history', 'Official PDFs in French and English', 'Scheduled activities and appointments', 'Their approved plans kept offline, to consult without a network'],
       act: 'What they can do', actItems: ['Sign a document or request a correction', 'Upload technical documents', 'Ask about their approved documents with CORO AI'],
     },
@@ -200,15 +200,15 @@ export default async function Page({ searchParams }: P) {
       </PageSection>
 
       <ScreenSection id="client-network-title" shot={t.network} src={`${SHOTS}/coro-portail-network-carte.webp`} ratio={1456 / 783} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
-      <ScreenSection id="client-console-title" shot={t.console} src={`${SHOTS}/coro-portail-console-poste.webp`} ratio={864 / 400} tone="white" onScreen={t.onScreen} panLabel={t.panLabel} reverse />
-      <ScreenSection id="client-intelligence-title" shot={t.intelligence} src={`${SHOTS}/coro-portail-intelligence.webp`} ratio={1408 / 507} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
+      <ScreenSection id="client-console-title" shot={t.console} src={`${SHOTS}/coro-portail-console-poste.webp`} ratio={2480 / 1150} tone="white" onScreen={t.onScreen} panLabel={t.panLabel} reverse />
+      <ScreenSection id="client-intelligence-title" shot={t.intelligence} src={`${SHOTS}/coro-portail-intelligence.webp`} ratio={2720 / 830} tone="soft" onScreen={t.onScreen} panLabel={t.panLabel} />
 
       <PageSection tone="white" labelledBy="client-docs-title">
         <div className={styles.stack}>
           <EditorialBlock id="client-docs-title" label={t.docs.label} heading={t.docs.title}><p>{t.docs.compliance}</p><p>{t.docs.technical}</p><p>{t.docs.ai}</p></EditorialBlock>
           <p><a href={localizedHref('/coro-knowledge', l)}>{t.docs.knowledgeLink} →</a> · <a href={localizedHref('/coro-ai', l)}>{t.docs.aiLink} →</a></p>
           <SplitContent order="media-text" ratio="4-8" align="start"
-            media={<div className={styles.stack}><div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src={`${SHOTS}/coro-portail-document-signature.webp`} alt={t.docs.alt} ratio={772 / 592} sizes="(min-width: 68rem) 880px, 560px" cartouche={t.docs.cartouche} /></div><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.docs.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
+            media={<div className={styles.stack}><div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src={`${SHOTS}/coro-portail-document-signature.webp`} alt={t.docs.alt} ratio={1955 / 1560} sizes="(min-width: 68rem) 880px, 560px" cartouche={t.docs.cartouche} /></div><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.docs.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
             text={<div className={styles.seeAct}>
               <section aria-labelledby="client-see-label"><h3 id="client-see-label">{t.docs.see}</h3><ul>{t.docs.seeItems.map((item) => <li key={item}>{item}</li>)}</ul></section>
               <section aria-labelledby="client-act-label"><h3 id="client-act-label">{t.docs.act}</h3><ul>{t.docs.actItems.map((item) => <li key={item}>{item}</li>)}</ul></section>

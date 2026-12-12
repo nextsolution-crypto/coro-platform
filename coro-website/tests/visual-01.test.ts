@@ -76,7 +76,7 @@ test('alt classification: the marketing illustrations are decorative (no alt pas
 test('generated imagery is not product evidence: only the approved screenshots carry product-proof cartouches', () => {
   for (const [file] of photoPages) assert.doesNotMatch(read(file), /Capture réelle|Real screenshot|real customer|actual interface|interface réelle/i, file);
   assert.match(read('app/gestion-de-projets/page.tsx'), /src="\/images\/solutions\/firmes\/coro-dashboard\.webp"/); // Déc. 2026 : capture à jour (compte de démonstration)
-  assert.match(read('app/gestion-documentaire/page.tsx'), /src="\/screenshot-editor\.jpg"/);
+  assert.match(read('app/gestion-documentaire/page.tsx'), /src="\/images\/solutions\/firmes\/coro-editeur\.webp"/);
   assert.doesNotMatch(read('app/gestion-de-projets/page.tsx') + read('app/gestion-documentaire/page.tsx'), /projects-team-coordination[^\n]*(?:MediaFrame|cartouche)/);
 });
 

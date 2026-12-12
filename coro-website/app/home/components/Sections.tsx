@@ -141,7 +141,7 @@ export function Journey({ c, locale }: { c: HomeContent; locale: Locale }) {
                 <Image src={row.photo} alt="" fill sizes="(min-width: 68rem) 520px, 100vw" style={{ objectFit: 'cover' }} loading="lazy" />
               </div>
               <div className={styles.journeyShot} data-phone={row.shot.includes('qr-fiche') ? 'true' : undefined}>
-                <Image src={row.shot} alt={row.shotAlt} fill sizes="(min-width: 68rem) 340px, 60vw" style={{ objectFit: 'cover', objectPosition: 'top left' }} loading="lazy" />
+                <Image src={row.shot} alt={row.shotAlt} fill unoptimized sizes="(min-width: 68rem) 340px, 60vw" style={{ objectFit: 'cover', objectPosition: 'top left' }} loading="lazy" />
               </div>
             </div>
             <div className={styles.journeyText}>
