@@ -38,15 +38,15 @@ const copy = {
     inset: { alt: 'Coupe illustrée d’un bâtiment : étages de bureaux, stationnement et locaux techniques.', caption: 'Illustration · coupe' },
     foundation: 'La fondation', foundationTitle: 'Tout commence par la connaissance du bâtiment.',
     proof: 'Du cycle à la preuve',
-    shotAlt: 'Éditeur CORO : navigation par modules, contrôle des erreurs, version française du document et accès à l’historique.',
-    shotCartouche: ['CORO Documents · Éditeur', 'Module 7 · Registres et annexes', 'Capture d’écran'] as const,
+    shotAlt: 'Éditeur CORO (données de démonstration) : navigation par modules, liste téléphonique du PMU, version française active, accès aux sections personnalisées et à l’historique.',
+    shotCartouche: ['CORO Documents · Éditeur', 'Module 1 · Liste téléphonique', 'Capture d’écran'] as const,
     docs: 'Les documents', docsTitle: 'Une donnée saisie une fois. Plusieurs usages.', docsLabel: 'Documents pris en charge et leur disponibilité',
     docsIntro: 'Chaque type de plan a son guide : il explique le plan, tandis que cette page présente ce que CORO permet d’en faire.', guide: 'Lire le guide', guideFor: 'Guide :',
     docList: [['PMU', 'Plan de mesures d’urgence', '/documents/plan-mesures-urgence-pmu', true], ['PSI', 'Plan de sécurité incendie', '/documents/plan-securite-incendie-psi', true], ['PCA', 'Plan de continuité des activités', '/documents/plan-continuite-activites-pca', true], ['PGC', 'Plan de gestion de crise', '/documents/plan-gestion-crise-pgc', false], ['PRA', 'Plan de reprise des activités', '/documents/plan-reprise-activites-pra', false], ['PUE', 'Plan d’urgence environnementale', '/documents/plan-urgence-environnementale-pue', false]] as const,
     onScreen: 'Sur cet écran', panLabel: 'Capture d’écran, défilable horizontalement',
     project: { label: 'Le dossier du plan', title: 'Un plan suivi de bout en bout',
       text: 'Chaque plan a son dossier : configuration, génération, éditeur, score de qualité, journal et export. Un plan approuvé se verrouille ; il se duplique pour l’année suivante ou devient un modèle.',
-      alt: 'Dossier d’un plan dans CORO (données de démonstration) : PMU validé et signé par le client, étapes configuration, génération et éditeur, score de qualité documentaire de 100 sur 100 et boutons Journal, Dupliquer pour 2027 et Modèle.',
+      alt: 'Dossier d’un plan dans CORO (données de démonstration) : PCA validé et signé par le client, étapes configuration, génération et éditeur, score de qualité documentaire de 93 sur 100 et boutons Journal, Dupliquer pour 2027 et Modèle.',
       cartouche: ['CORO Documents · Dossier', 'Plan validé et score de qualité', 'Capture d’écran'] as const,
       legend: ['Signature du client et approbation, avec la date', 'Configuration et génération verrouillées après approbation', 'Score de qualité : contacts, organigramme, procédures, plans, photos', 'Dupliquer pour l’année suivante ou enregistrer comme modèle'] },
     work: { label: 'Gagner du temps à chaque mandat', title: 'Du terrain au PDF, moins de ressaisie.',
@@ -72,15 +72,15 @@ const copy = {
     inset: { alt: 'Illustrated cross-section of a building: office floors, parking and technical rooms.', caption: 'Illustration · section' },
     foundation: 'The foundation', foundationTitle: 'It starts with knowledge of the building.',
     proof: 'From lifecycle to evidence',
-    shotAlt: 'CORO editor (French interface shown): module navigation, error checking, French version of the document and access to history.',
-    shotCartouche: ['CORO Documents · Editor', 'Module 7 · Registers and appendices', 'Screenshot'] as const,
+    shotAlt: 'CORO editor (French interface, demonstration data): module navigation, the emergency plan’s phone list, French version active, access to custom sections and history.',
+    shotCartouche: ['CORO Documents · Editor', 'Module 1 · Phone list', 'Screenshot'] as const,
     docs: 'The documents', docsTitle: 'Enter data once. Use it many ways.', docsLabel: 'Supported documents and their availability',
     docsIntro: 'Each plan type has its own guide: it explains the plan, while this page shows what CORO lets you do with it.', guide: 'Read the guide (in French)', guideFor: 'Guide:',
     docList: [['ERP', 'Emergency Response Plan', '/documents/plan-mesures-urgence-pmu', true], ['FSP', 'Fire Safety Plan', '/documents/plan-securite-incendie-psi', true], ['BCP', 'Business Continuity Plan', '/documents/plan-continuite-activites-pca', true], ['CMP', 'Crisis Management Plan', '/documents/plan-gestion-crise-pgc', false], ['DRP', 'Disaster Recovery Plan', '/documents/plan-reprise-activites-pra', false], ['EEP', 'Environmental Emergency Plan', '/documents/plan-urgence-environnementale-pue', false]] as const,
     onScreen: 'On this screen', panLabel: 'Screenshot, horizontally scrollable',
     project: { label: 'The plan’s file', title: 'A plan tracked from start to finish',
       text: 'Each plan has its own file: configuration, generation, editor, quality score, log and export. An approved plan is locked; it can be duplicated for the following year or become a template.',
-      alt: 'A plan’s file in CORO (French interface shown, demonstration data): approved emergency plan signed by the client, configuration, generation and editor steps, document quality score of 100 out of 100 and Log, Duplicate for 2027 and Template buttons.',
+      alt: 'A plan’s file in CORO (French interface shown, demonstration data): approved business continuity plan signed by the client, configuration, generation and editor steps, document quality score of 93 out of 100 and Log, Duplicate for 2027 and Template buttons.',
       cartouche: ['CORO Documents · File', 'Approved plan and quality score', 'Screenshot'] as const,
       legend: ['Client signature and approval, with the date', 'Configuration and generation locked after approval', 'Quality score: contacts, organization chart, procedures, plans, photos', 'Duplicate for the following year or save as a template'] },
     work: { label: 'Saving time on every mandate', title: 'From the site visit to the PDF, less retyping.',
@@ -126,7 +126,7 @@ export default async function Page({ searchParams }: P) {
       <PageSection tone="white" labelledBy="docs-cycle-title">
         <SplitContent ratio="4-8" order="media-text" align="start" bleed="left"
           text={<div className={styles.stack}><EditorialBlock id="docs-cycle-title" label={t.proof} heading={p.capTitle} /><FeatureIndex layout="steps" label={p.capTitle} items={p.capabilities} /></div>}
-          media={<MediaFrame kind="technical" src="/screenshot-editor.jpg" alt={t.shotAlt} ratio={1776 / 886} sizes="(min-width: 68rem) 66vw, 100vw" cartouche={t.shotCartouche} />} />
+          media={<MediaFrame kind="technical" src="/images/solutions/firmes/coro-editeur.webp" alt={t.shotAlt} ratio={2880 / 1437} sizes="(min-width: 68rem) 66vw, 100vw" cartouche={t.shotCartouche} />} />
       </PageSection>
 
       <PageSection tone="soft" labelledBy="docs-project-title">

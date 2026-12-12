@@ -274,7 +274,7 @@ export default async function Page({ searchParams }: P) {
         <SplitContent ratio="5-7" align="start"
           text={<EditorialBlock id="sentinelle-offline-title" label={copy.offlineLabel} heading={copy.offlineTitle}><p>{copy.offlineText}</p></EditorialBlock>}
           media={<div className={styles.stack}><ul className={styles.plain}>{copy.offlineItems.map((item) => <li key={item}>{item}</li>)}</ul><h3 className={styles.subhead}>{copy.kioskTitle}</h3><ul className={styles.plain}>{copy.kioskItems.map((item) => <li key={item}>{item}</li>)}</ul></div>} />
-        <div className={styles.shot}><MediaFrame kind="technical" src="/images/solutions/decembre/coro-registre-etat-borne.webp" alt={copy.kioskShot.alt} ratio={1308 / 507} sizes="(min-width: 80rem) 1240px, 100vw" cartouche={copy.kioskShot.cartouche} /></div>
+        <div className={styles.shot}><MediaFrame kind="technical" src="/images/solutions/decembre/coro-registre-etat-borne.webp" alt={copy.kioskShot.alt} ratio={2662 / 1352} sizes="(min-width: 80rem) 1240px, 100vw" cartouche={copy.kioskShot.cartouche} /></div>
       </PageSection>
 
       <PageSection tone="navy" id="coro-report" labelledBy="sentinelle-report-title">

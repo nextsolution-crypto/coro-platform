@@ -37,7 +37,8 @@ type TechnicalProps = Common & {
  */
 export function MediaFrame(props: PhotoProps | TechnicalProps) {
   const aspect = props.aspect ?? String(props.ratio);
-  const image = <Image src={props.src} alt={props.alt} fill sizes={props.sizes} priority={props.priority} style={{ objectPosition: props.position ?? '50% 50%' }} />;
+  // Captures d'écran : fichier d'origine servi tel quel (net, sans recompression JPEG qui brouille le texte).
+  const image = <Image src={props.src} alt={props.alt} fill sizes={props.sizes} priority={props.priority} unoptimized={props.kind === 'technical'} style={{ objectPosition: props.position ?? '50% 50%' }} />;
   const vars = { '--aspect': aspect } as CSSProperties;
   if (props.kind === 'technical') {
     return (

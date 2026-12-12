@@ -239,7 +239,7 @@ export default async function Page({ searchParams }: P) {
         <div className={styles.stack}>
           <EditorialBlock id="population-today-title" label={t.todayLabel} heading={t.today}><p>{t.todayText}</p></EditorialBlock>
           <ol className={styles.values}>{t.todayItems.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol>
-          {t.todayShots.map((s) => <MediaFrame key={s.src} kind="technical" src={s.src} alt={s.alt} ratio={s.src.includes('carte') ? 1279 / 582 : 1325 / 607} sizes="(min-width: 80rem) 1240px, 100vw" cartouche={s.cartouche} />)}
+          {t.todayShots.map((s) => <MediaFrame key={s.src} kind="technical" src={s.src} alt={s.alt} ratio={s.src.includes('carte') ? 1279 / 582 : 2512 / 1562} sizes="(min-width: 80rem) 1240px, 100vw" cartouche={s.cartouche} />)}
         </div>
       </PageSection>
 
