@@ -2829,7 +2829,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
       'Ouvrez le bâtiment puis Ouvrir les protocoles. Générer à partir du plan crée un protocole par type d’incident couvert par le PMU ou le PSI approuvé : un couloir par rôle de l’organigramme, les étapes dans l’ordre écrit, un accusé de 2 min sur la première étape de chaque rôle ; les intertitres (Réintégration, Post-événement) deviennent des attentes.',
       'Cliquez sur une étape pour régler l’accusé, l’escalade (suppléant présent, opérateur du poste, responsable du bâtiment) et « commencer par l’étage d’origine ». Insérer après ajoute une étape, une condition (exercice, étage d’origine connu, alarme générale, rôle présent, nombre de personnes, hors des heures ouvrables) ou une attente.',
       'Un protocole tel que tiré du plan s’approuve directement. Une version modifiée se soumet, puis une autre personne l’approuve (double contrôle). La version en service reste active jusqu’à l’approbation.',
-      'Activer pour ce client fait piloter les incidents par les protocoles approuvés. Faites d’abord un exercice. Un type d’incident sans protocole approuvé garde le déroulement habituel.',
+      'Activer pour ce client fait suivre les protocoles approuvés à chaque incident. Faites d’abord un exercice. Un type d’incident sans protocole approuvé garde le déroulement habituel.',
       'Nouveau protocole crée une routine (ronde, vérification) : à la demande, selon un horaire ou à un événement du bâtiment (essai du panneau, incident déclaré). Elle se coche dans la console du poste.',
     ],
     'Les incidents du client suivent le déroulement approuvé et chaque étape est assignée, accusée et tracée.',
