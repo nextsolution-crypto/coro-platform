@@ -120,8 +120,8 @@ const TRIGGERS: Record<string, string> = { INCIDENT_TYPE: "Type d’incident", S
 
 const COL_W = 176;
 const NODE_W = 150;
-const NODE_H = 76;
-const LANE_H = 94;
+const NODE_H = 86;
+const LANE_H = 104;
 const LABEL_W = 150;
 
 function minutes(seconds: number) {
@@ -511,7 +511,8 @@ export default function OpsProtocolsWorkspace({
                       const y1 = a.lane * LANE_H + LANE_H / 2;
                       const x2 = LABEL_W + b.column * COL_W;
                       const y2 = b.lane * LANE_H + LANE_H / 2;
-                      const mx = x2 > x1 ? x1 + Math.min(14, (x2 - x1) / 2) : x1 + 8;
+                      // Le trait longe le couloir de départ puis descend juste avant l'étape visée (il ne passe pas sous une autre étape).
+                      const mx = x2 > x1 ? x2 - Math.min(14, (x2 - x1) / 2) : x1 + 8;
                       return (
                         <g key={`${p.stepId}-${s.id}`}>
                           <path d={`M${x1} ${y1} H${mx} V${y2} H${x2 - 2}`} stroke={p.when === "NO" ? "#ADB5BD" : "#8E9AA6"} strokeWidth={1.5} strokeDasharray={p.when === "NO" ? "4 4" : undefined} />
@@ -530,7 +531,7 @@ export default function OpsProtocolsWorkspace({
                       <button key={s.id} type="button" aria-pressed={on} onClick={() => setSelected(s.id)} title={s.text || s.title}
                         style={{ position: "absolute", left: LABEL_W + p.column * COL_W, top: p.lane * LANE_H + (LANE_H - NODE_H) / 2, width: NODE_W, height: NODE_H, boxSizing: "border-box", padding: "6px 8px", display: "flex", flexDirection: "column", gap: 3, textAlign: "left", borderRadius: 6, cursor: "pointer", overflow: "hidden", fontFamily: "inherit", background: tone[0], color: DARK, border: on ? `2px solid ${RED}` : `1px solid ${tone[1]}`, boxShadow: on ? "0 0 0 3px #FADBD8" : "none" }}>
                         <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.05em", color: tone[2] }}>{kindLabel}{s.origin.type === "EDITOR" ? " · AJOUT" : ""}</span>
-                        <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25 }}>{s.title}</span>
+                        <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.title}</span>
                       </button>
                     );
                   })}
