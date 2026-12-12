@@ -76,7 +76,7 @@ export function AboutV2({ locale, content: t }: { locale: Locale; content: About
         <EditorialBlock id="about-canada-title" label={t.canada.eyebrow} heading={t.canada.title}><p>{t.canada.text}</p><p>{t.canada.caution}</p></EditorialBlock>
       </PageSection>
 
-      <CTASection id="about-cta-title" tone="dark" label={t.hero.eyebrow} statement={t.cta.title} support={t.cta.text} primary={{ label: t.cta.primary, href: demo }} secondary={{ label: t.cta.secondary, href: localizedHref('/#plateforme', locale) }} />
+      <CTASection id="about-cta-title" tone="dark" label={t.hero.eyebrow} statement={t.cta.title} support={t.cta.text} primary={{ label: t.cta.primary, href: demo }} secondary={{ label: t.cta.secondary, href: localizedHref('/#parcours', locale) }} />
     </>
   );
 }

@@ -37,8 +37,8 @@ test('Documents public copy has no development, audit or implementation-state wo
 });
 
 test('Documents: available plans, Phase 2 plans and the no-guarantee principle are preserved in customer-facing wording', () => {
-  assert.equal(productContent.documents.fr.boundary, 'Les plans PMU, PSI et PCA sont disponibles dans CORO. Les plans PGC, PRA et PUE sont prévus en Phase 2. CORO soutient le travail professionnel sans garantir à lui seul la conformité.');
-  assert.equal(productContent.documents.en.boundary, 'The ERP, FSP and BCP plans are available in CORO. The CMP, DRP and EEP plans are planned for Phase 2. CORO supports professional work but does not itself guarantee compliance.');
+  assert.equal(productContent.documents.fr.boundary, 'Les plans PMU, PSI et PCA sont produits dans CORO. Pour le PGC, le PRA et le PUE, CORO propose des guides complets. CORO soutient le travail professionnel sans garantir à lui seul la conformité.');
+  assert.equal(productContent.documents.en.boundary, 'The ERP, FSP and BCP are produced in CORO. For the CMP, DRP and EEP, CORO offers complete guides. CORO supports professional work but does not itself guarantee compliance.');
   const copy = publicCopy('documents', 'app/gestion-documentaire/page.tsx');
   assert.doesNotMatch(copy, /43 procédures|43 procedures|conformité automatique(?! de)|automatic (?:regulatory )?compliance(?! claims)|certifi/i);
 });

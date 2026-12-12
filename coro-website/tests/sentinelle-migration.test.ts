@@ -119,6 +119,6 @@ test('metadata and FAQ: brand-free title, FAQPage only, from the visible source,
 });
 
 test('accessibility: labelled sections, native FAQ, ordered lists', () => {
-  for (const id of ['problem', 'principles', 'entry', 'register', 'evac', 'seq', 'assembly', 'boundary', 'uses', 'eco', 'res', 'faq']) assert.match(page, new RegExp(`labelledBy="sentinelle-${id}-title"`), id);
+  for (const id of ['problem', 'principles', 'entry', 'register', 'evac', 'seq', 'assembly', 'offline', 'boundary', 'uses', 'eco', 'res', 'faq']) assert.match(page, new RegExp(`labelledBy="sentinelle-${id}-title"`), id);
   assert.match(page, /<Accordion\b/);
 });

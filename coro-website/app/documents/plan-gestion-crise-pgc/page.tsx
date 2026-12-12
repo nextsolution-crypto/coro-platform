@@ -109,10 +109,10 @@ const copy = {
       { code: 'PGC', text: 'Gouverner la crise.' },
       { code: 'PCA', text: 'Maintenir les activités critiques.' },
     ] as const },
-  s9: { n: '09', label: 'PGC dans CORO', title: 'Le PGC dans CORO : une capacité prévue en phase 2.',
+  s9: { n: '09', label: 'PGC dans CORO', title: 'Le PGC et CORO aujourd’hui.',
     facts: [
       { label: 'Guide', text: 'Disponible dès aujourd’hui, sur cette page.' },
-      { label: 'Production dans CORO', text: 'Guide disponible · Production CORO prévue en phase 2.' },
+      { label: 'Production dans CORO', text: 'Guide disponible. CORO Documents produit aujourd’hui le PMU, le PSI et le PCA.' },
     ] as const,
     cta: 'Voir les documents disponibles aujourd’hui' },
   faq: 'Questions fréquentes', faqLabel: 'FAQ',

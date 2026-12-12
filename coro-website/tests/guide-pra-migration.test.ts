@@ -44,8 +44,9 @@ test('hero: the disaster-recovery illustration, decorative, single H1/EditorialH
 test('CRITICAL product boundary: PRA is Phase 2, PCA remains available, no current-production claim', () => {
   assert.doesNotMatch(code, /Le PRA est disponible dans CORO/i);
   assert.doesNotMatch(code, /Générer votre PRA|Produire votre PRA|Structurer votre PRA|Créer mon PRA|Automatiser ma reprise/i);
-  assert.match(code, /Production CORO prévue en phase 2/);
-  assert.match(code, /Le PRA dans CORO : une capacité prévue en phase 2/);
+  assert.match(code, /Guide disponible\. CORO Documents produit aujourd’hui le PMU, le PSI et le PCA/);
+  assert.match(code, /Le PRA et CORO aujourd’hui/);
+  assert.doesNotMatch(code.replace(/\/\*[\s\S]*?\*\//g, ''), /prévue en phase 2/i);
   assert.match(code, /Disponible dans CORO Documents/, 'PCA remains available — stated on the PCA/PRA comparison');
 });
 

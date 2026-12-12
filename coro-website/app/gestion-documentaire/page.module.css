@@ -43,3 +43,8 @@
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--coro-v1-space-2); }
 .legend li { color: var(--ink); font-weight: 650; }
 .legend li::before { content: "— "; color: var(--accent); }
+
+.duo { display: grid; gap: var(--coro-v1-space-8); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.duo section { display: grid; gap: var(--coro-v1-space-3); align-content: start; padding-block-start: var(--coro-v1-space-4); border-block-start: 2px solid var(--accent); }
+.duo h3 { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); font-weight: 800; }
+.duo p { margin: 0; color: var(--muted); line-height: 1.65; }

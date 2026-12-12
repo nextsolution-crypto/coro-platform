@@ -86,7 +86,7 @@ test('structured data is preserved: Organization + AboutPage, with the same name
 test('links: original in-page destinations are preserved, the broken /#features is retargeted, no FUTURE or hidden route is linked', () => {
   assert.match(view, /#about-vision/);
   assert.match(view, /localizedHref\('\/#demo', locale\)/);
-  assert.match(view, /localizedHref\('\/#plateforme', locale\)/);
+  assert.match(view, /localizedHref\('\/#parcours', locale\)/); // déc. 2026 : la nouvelle page d’accueil n’a plus d’ancre #plateforme
   assert.doesNotMatch(view, /#features/);
   const beforeHrefs = baseline.fr.links.map(([href]) => href);
   assert.ok(beforeHrefs.includes('/#features'), 'baseline documents the previous target');

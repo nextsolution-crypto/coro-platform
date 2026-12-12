@@ -33,19 +33,19 @@ test('PRODUCT TRUTH: only PMU, PSI and PCA are available; PGC, PRA and PUE are P
   for (const [code_, available] of [['PMU', true], ['PSI', true], ['PCA', true], ['PGC', false], ['PRA', false], ['PUE', false], ['ERP', true], ['FSP', true], ['BCP', true], ['CMP', false], ['DRP', false], ['EEP', false]] as const) {
     assert.match(page, new RegExp(`\\['${code_}', '[^']+', '/documents/[a-z-]+', ${available}\\]`), `${code_} availability`);
   }
-  assert.match(page, /available: 'Disponible', phase2: 'Phase 2'/);
-  assert.match(page, /available: 'Available', phase2: 'Phase 2'/);
+  assert.match(page, /available: 'Produit dans CORO', phase2: 'Guide'/);
+  assert.match(page, /available: 'Produced in CORO', phase2: 'Guide'/);
   assert.match(page, /refs: \[\['PMU'[^\]]*\], \['PSI'[^\]]*\], \['PCA'[^\]]*\]\]/);
   assert.match(page, /refs: \[\['ERP'[^\]]*\], \['FSP'[^\]]*\], \['BCP'[^\]]*\]\]/);
   // MIG-02E: the boundary separates the available plans from the Phase 2 plans in customer-facing language.
-  assert.match(productContent.documents.fr.boundary, /PMU, PSI et PCA sont disponibles.*PGC, PRA et PUE sont prévus en Phase 2/);
+  assert.match(productContent.documents.fr.boundary, /PMU, PSI et PCA sont produits dans CORO.*guides complets/);
   assert.match(page, /p\.boundary/);
-  assert.match(page, /pas d'authorité|Phase 2/);
+  assert.match(page, /PGC, PRA and PUE are Phase 2/);
 });
 
 test('no unverified claim: no certification, guaranteed compliance, regulator approval, legacy 43-procedure count or invented functionality', () => {
   assert.doesNotMatch(code, /certifi|certified|garanti|guarantee|approuvé par|approved by|CNESST|CNPI|ISO\s?22301|43\b|conforme\b|compliant/i);
-  assert.doesNotMatch(code, /intelligence artificielle|\bIA\b|\bAI\b|automatique|automatic/i);
+  assert.doesNotMatch(code.replace(/CORO AI/g, ''), /intelligence artificielle|\bIA\b|\bAI\b|automatique|automatic/i); // déc. 2026 : le relevé vocal passe par CORO AI (livré)
   assert.match(productContent.documents.fr.boundary, /sans garantir à lui seul la conformité/);
   assert.doesNotMatch(read('app/gestion-documentaire/page.tsx'), /LegacyGestionDocumentaire/);
 });
@@ -149,6 +149,6 @@ test('guide relationship is introduced without a new route, hub or cards', () =>
 });
 
 test('the proposed meta descriptions are exactly the approved ones', () => {
-  assert.ok(page.includes("description: 'Générez, structurez, révisez et exportez vos plans de mesures d’urgence, de sécurité incendie et de continuité des activités (PMU, PSI, PCA) avec CORO. PGC, PRA et PUE en Phase 2.'"));
-  assert.ok(page.includes("description: 'Generate, structure, review and export your emergency response, fire safety and business continuity plans (ERP, FSP, BCP) with CORO. CMP, DRP and EEP in Phase 2.'"));
+  assert.ok(page.includes("description: 'Générez, structurez, révisez et exportez vos plans de mesures d’urgence, de sécurité incendie et de continuité des activités (PMU, PSI, PCA) avec CORO. Guides complets pour le PGC, le PRA et le PUE.'"));
+  assert.ok(page.includes("description: 'Generate, structure, review and export your emergency response, fire safety and business continuity plans (ERP, FSP, BCP) with CORO. Complete guides for the CMP, DRP and EEP.'"));
 });

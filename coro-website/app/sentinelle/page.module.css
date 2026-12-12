@@ -61,3 +61,4 @@
 .articles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: var(--coro-v1-space-8); border-block-start: 1px solid var(--line); }
 .articles li { border-block-end: 1px solid var(--line); }
 .articles a { display: block; padding-block: var(--coro-v1-space-4); color: var(--ink); font-weight: 650; text-decoration-color: var(--accent); text-underline-offset: .2em; }
+.subhead { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h3); font-weight: 800; }

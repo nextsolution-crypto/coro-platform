@@ -49,12 +49,13 @@ test('incident types: the 15 listed types match the current enum size; no intern
   assert.match(svc, /INCIDENT_PROCEDURE_MAP\[body\.type\]/);
 });
 
-test('snapshots, mobilization, channels: email and SMS with consent only; no voice, no app, no 911', () => {
+test('snapshots, mobilization, channels: email and SMS with consent only; no voice, no app; 911 only in the panic script', () => {
   assert.match(svc, /occupantsSnapshot/); assert.match(svc, /teamSnapshot/);
   assert.match(svc, /smsConsent/);
   assert.deepEqual(truth.channelsImplemented, ['email', 'sms']);
   assert.match(code, /SMS, seulement pour les personnes qui ont donné leur consentement/);
-  assert.doesNotMatch(code, /appel vocal|voix|notification (d’|de l’)application|push|911|répartition|dépêch|service d’incendie|pompiers? (est|sont) avis/i);
+  assert.match(read('../coro-backend/src/occupancy/panic-messages.ts'), /Composez le 911 une fois en sécurité/);
+  assert.doesNotMatch(code.replace(/composer le 911 une fois en sécurité|call 911 once safe/g, ''), /appel vocal|voix|notification (d’|de l’)application|push|911|répartition|dépêch|service d’incendie|pompiers? (est|sont) avis/i);
 });
 
 test('chronology: an ordered semantic list of seven steps in the approved order, without timestamps', () => {
@@ -83,11 +84,13 @@ test('report and REX: report and REX are distinct, four REX fields, no complianc
   assert.doesNotMatch(code, /ISO|CNPI|CNESST|NFPA|CCOHS|conforme à|prêt (pour|à) (l’inspection|archiver)|preuve légale|inspection/i);
 });
 
-test('exercise mode and simultaneous incidents match the code; the fire-panel bridge is not promoted', () => {
+test('exercise mode and simultaneous incidents match the code; the fire-panel bridge is described as delivered (Dec. 2026)', () => {
   assert.match(svc, /\[EXERCICE\]/); assert.match(svc, /if \(!isExercise\)/);
   assert.match(code, /préfixés \[EXERCICE\]/); assert.match(code, /Plusieurs incidents peuvent être actifs en même temps/);
   assert.match(read('../coro-backend/src/occupancy/incident.controller.ts'), /active-all/);
-  assert.doesNotMatch(code, /panneau d’alarme|panneau d'alarme|PAI\b|automatiquement détecte|détection automatique|coro-exercices/i);
+  assert.match(read('../coro-backend/src/occupancy/incident.service.ts'), /receivePanelSignal/);
+  assert.match(read('../coro-backend/src/occupancy/incident.service.ts'), /ALARM_ESCALATION_WINDOW_MS = 45_000/);
+  assert.doesNotMatch(code, /PAI\b|automatiquement détecte|détection automatique|coro-exercices/i);
 });
 
 test('links and CTAs: Résilience, Sentinelle and QR Intervention; demonstration; exact CORO Client login; no Population, no future route', () => {

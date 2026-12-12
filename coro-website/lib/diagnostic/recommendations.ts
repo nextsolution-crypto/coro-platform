@@ -56,7 +56,7 @@ const profiles: Readonly<Record<DiagnosticDimensionId, Profile>> = {
     subject: text('l’accès rapide aux consignes et informations nécessaires en situation d’urgence', 'rapid access to instructions and information during an emergency'),
     operationalIssue: text('Une coordination improvisée augmente le risque d’actions tardives, incompatibles ou non tracées.', 'Improvised coordination increases the risk of late, conflicting or untraceable action.'),
     goodPractice: text('Préparer des procédures accessibles, une chaîne de commandement explicite et des mécanismes d’escalade testés.', 'Prepare accessible procedures, an explicit command chain and tested escalation mechanisms.'),
-    modules: ['incident', 'knowledge', 'ops'],
+    modules: ['incident', 'knowledge'],
     actions: {
       A: text('Tester régulièrement l’accès aux consignes et la relève des responsables.', 'Regularly test access to instructions and leadership backup.'),
       B: text('Identifier les événements ou intervenants mal couverts et compléter les consignes correspondantes.', 'Identify poorly covered events or responders and complete the related instructions.'),
@@ -69,7 +69,7 @@ const profiles: Readonly<Record<DiagnosticDimensionId, Profile>> = {
     subject: text('l’identification des personnes présentes et le suivi de leur mise en sécurité', 'identifying people present and tracking their safety status'),
     operationalIssue: text('Une visibilité incomplète peut retarder le recensement et laisser des personnes sans suivi.', 'Incomplete visibility can delay accountability and leave people without follow-up.'),
     goodPractice: text('Définir une méthode de présence et de recensement couvrant employés, visiteurs et contracteurs, puis la tester.', 'Define and test an occupancy and accountability method covering employees, visitors and contractors.'),
-    modules: ['sentinelle', 'incident', 'ops'],
+    modules: ['sentinelle', 'incident'],
     actions: {
       A: text('Continuer les tests de recensement et vérifier la couverture de toutes les catégories de personnes.', 'Continue accountability tests and verify coverage for every category of people.'),
       B: text('Identifier les catégories non couvertes et adapter le processus de présence et de recensement.', 'Identify uncovered categories and adapt the occupancy and accountability process.'),

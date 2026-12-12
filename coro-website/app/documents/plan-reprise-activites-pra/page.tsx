@@ -60,7 +60,7 @@ const copy = {
   s2: { n: '02', label: 'PRA et PCA', title: 'Deux plans complémentaires, deux perspectives.',
     comparison: [
       { code: 'PCA', text: 'Maintient les activités critiques pendant l’interruption.', status: 'Disponible dans CORO Documents.' },
-      { code: 'PRA', text: 'Rétablit les systèmes, les ressources et les capacités nécessaires après l’interruption.', status: 'Guide disponible · Production CORO prévue en phase 2.' },
+      { code: 'PRA', text: 'Rétablit les systèmes, les ressources et les capacités nécessaires après l’interruption.', status: 'Guide disponible. CORO Documents produit aujourd’hui le PMU, le PSI et le PCA.' },
     ] as const,
     text: 'Dans la pratique, les deux plans fonctionnent en séquence : le PCA prend le relais lors de l’interruption, le PRA guide le retour à la normale. Ils doivent être développés ensemble pour assurer une couverture complète.',
     link: 'Consulter le guide du PCA' },
@@ -93,10 +93,10 @@ const copy = {
       ['Tests', 'Les tests peuvent être partiels (restauration d’un système spécifique) ou complets (simulation d’une reprise totale), à intervalle régulier adapté à la criticité.'],
       ['Révision', 'Chaque test est documenté et ses enseignements sont intégrés au plan.'],
     ] as const },
-  s9: { n: '09', label: 'PRA dans CORO', title: 'Le PRA dans CORO : une capacité prévue en phase 2.',
+  s9: { n: '09', label: 'PRA dans CORO', title: 'Le PRA et CORO aujourd’hui.',
     facts: [
       { label: 'Guide', text: 'Disponible dès aujourd’hui, sur cette page.' },
-      { label: 'Production dans CORO', text: 'Guide disponible · Production CORO prévue en phase 2.' },
+      { label: 'Production dans CORO', text: 'Guide disponible. CORO Documents produit aujourd’hui le PMU, le PSI et le PCA.' },
     ] as const,
     cta: 'Voir les documents disponibles aujourd’hui' },
   res: { label: 'Ressources', title: 'Pour approfondir', items: [

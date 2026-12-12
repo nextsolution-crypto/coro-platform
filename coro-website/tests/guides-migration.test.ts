@@ -41,13 +41,13 @@ test('all six exact guide routes are linked at least once, no other route, no FU
 
 test('product boundary: PMU/PSI/PCA are "disponible dans CORO"; PGC/PRA/PUE are "guide disponible, production Phase 2"; guide availability is never conflated with generator availability', () => {
   assert.match(code, /status: 'Disponible dans CORO'/);
-  assert.match(code, /status: 'Guide disponible · Production CORO prévue en phase 2'/);
+  assert.match(code, /status: 'Guide disponible'/);
   const s2 = code.slice(code.indexOf('s2: {'), code.indexOf('s3: {'));
   const s3 = code.slice(code.indexOf('s3: {'), code.indexOf('s4: {'));
   for (const acr of ['PMU', 'PSI', 'PCA']) assert.ok(s2.includes(`code: '${acr}'`), acr);
   for (const acr of ['PGC', 'PRA', 'PUE']) assert.ok(s3.includes(`code: '${acr}'`), acr);
   assert.doesNotMatch(s3, /disponible dans coro/i);
-  assert.match(code, /production dans CORO Documents est prévue en phase 2/);
+  assert.match(code, /Ces trois plans ont un guide complet/);
 });
 
 test('no claim that all six documents are generated today; no automatic compliance; no future CORO module sold on this page', () => {
@@ -89,7 +89,7 @@ test('MIG-05A-B: the CORO Documents heading names PMU, PSI and PCA explicitly, s
   assert.match(page, /title: 'Produire PMU, PSI et PCA dans CORO\.'/);
   assert.doesNotMatch(page, /title: 'Produire ces documents dans CORO\.'/);
   const s6 = code.slice(code.indexOf('s6: {'), code.indexOf('faq: '));
-  assert.match(s6, /leur production dans CORO est prévue en phase 2/);
+  assert.match(s6, /sont couverts par des guides complets/);
 });
 
 test('/gestion-documentaire is linked reciprocally from the hub, contextually, not randomly', () => {

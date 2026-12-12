@@ -41,7 +41,12 @@ const copy = {
   registerLabel: 'Registre d’occupation', registerTitle: 'Une vision actualisée des personnes présentes.',
   registerText: 'Les responsables autorisés peuvent consulter les informations nécessaires pour connaître les personnes actuellement enregistrées dans l’établissement.',
   registerTypes: [{ name: 'Employés', text: 'Personnel régulier et utilisateurs du bâtiment.' }, { name: 'Visiteurs', text: 'Clients, invités et visiteurs ponctuels.' }, { name: 'Entrepreneurs', text: 'Travailleurs externes et fournisseurs.' }],
-  registerNote: 'Présences consultables depuis une interface centralisée.',
+  registerNote: 'Présences consultables depuis une interface centralisée. Les listes d’employés s’importent en lot depuis un fichier CSV (Azure AD, Google Workspace, ADP, BambooHR), avec un NIP attribué à chacun.',
+  offlineLabel: 'Quand le réseau tombe', offlineTitle: 'Le registre continue de fonctionner.',
+  offlineText: 'Une panne d’Internet dans le bâtiment n’arrête pas Sentinelle. La borne d’accueil prend le relais et la liste d’évacuation reste disponible.',
+  offlineItems: ['Réseau du bâtiment coupé : la borne produit elle-même ses QR, à usage unique et valables quelques minutes', 'Visiteurs inscrits sur la borne, puis transmis au retour du réseau, sans doublon', 'Panne complète : l’employé pointe directement sur la borne avec son NIP, vérifié au retour du réseau', 'Liste d’évacuation conservée hors ligne et liste des présents imprimable'],
+  kioskTitle: 'Chaque borne est surveillée.',
+  kioskItems: ['Signe de vie chaque minute et journal tenu par la borne : démarrage, réseau perdu ou retrouvé, débranchée, batterie faible', 'Borne muette plus de 10 minutes, débranchée plus de 5 minutes ou batterie sous 20 % : le responsable du bâtiment, le gestionnaire et l’équipe de sécurité sont avisés par courriel', 'Retour à la normale signalé, avec la cause', 'État de chaque borne affiché sur la page du registre'],
   evacLabel: 'Lorsqu’une urgence survient', evacTitle: 'Le registre prend une nouvelle valeur.',
   evacText: 'Pendant une évacuation, il ne suffit plus de savoir combien de personnes se trouvaient dans le bâtiment. Les responsables doivent pouvoir déterminer quelles personnes ont été recensées et lesquelles nécessitent encore une vérification.',
   evacItems: ['Appuyer le décompte des occupants', 'Faciliter le travail des responsables d’évacuation', 'Identifier les personnes non encore confirmées', 'Centraliser l’information disponible'],
@@ -53,7 +58,7 @@ const copy = {
     { k: '04 — Analyse', title: 'Vérification', text: 'Les informations recueillies permettent de déterminer quelles personnes n’ont pas encore été confirmées.' },
   ],
   assemblyLabel: 'Point de rassemblement', assemblyTitle: 'Passer de « combien? » à « qui? ».',
-  assemblyText: ['Le point de rassemblement constitue l’un des moments les plus importants du processus d’évacuation. CORO Sentinelle permet de soutenir les responsables qui doivent établir une situation aussi claire que possible après la sortie des occupants.', 'Sentinelle contribue à établir une information nominative permettant de comparer les personnes enregistrées comme présentes avec celles qui ont effectivement été recensées.', 'Une personne non confirmée est une personne dont la présence n’a pas encore été confirmée lors du recensement. Sentinelle enregistre les entrées, les sorties et les statuts opérationnels déclarés; le registre d’occupation n’assure pas la géolocalisation continue des personnes.'],
+  assemblyText: ['Le point de rassemblement constitue l’un des moments les plus importants du processus d’évacuation. CORO Sentinelle permet de soutenir les responsables qui doivent établir une situation aussi claire que possible après la sortie des occupants.', 'Chaque bâtiment définit ses points de rassemblement, chacun avec son QR et une affiche bilingue à imprimer. Pendant l’évacuation, la personne scanne le QR de son point et se déclare « en sécurité » ou « besoin d’aide ».', 'Dès que l’évacuation est déclenchée, chaque personne présente reçoit aussi un lien personnel, par SMS si elle y a consenti, sinon par courriel. Le responsable choisit son point, scanne les QR personnels à la suite et voit le décompte par point, repris ensuite dans le rapport d’évacuation.', 'Une personne non confirmée est une personne dont la présence n’a pas encore été confirmée lors du recensement. Sentinelle enregistre les entrées, les sorties et les statuts opérationnels déclarés; le registre d’occupation n’assure pas la géolocalisation continue des personnes.'],
   reportLabel: 'CORO Report — le quotidien de l’agent', reportTitle: 'La main courante et les rapports de sécurité, au même endroit.',
   reportText: 'Dans le portail client, la page Poste de sécurité ouvre CORO Report. L’agent y tient la main courante de son quart et rédige ses rapports d’événement à partir de modèles. Chaque rapport suit un circuit de révision avant son approbation, puis s’exporte en PDF.',
   reportItems: ['Main courante horodatée : une heure future ou de plus de 30 jours est refusée, une saisie tardive est signalée', 'Correction réservée à l’auteur, au superviseur de quart ou à l’administrateur', 'Rapports rédigés à partir de modèles, soumis, révisés puis approuvés', 'Export PDF scellé par CORO et horodaté par une autorité externe, avec page de certification bilingue', 'Pièces jointes analysées par un antivirus avant d’être accessibles'],
@@ -94,7 +99,7 @@ const copy = {
     { q: 'CORO Sentinelle peut-il être utilisé pendant une évacuation?', a: 'Oui. Le registre de présence peut soutenir le processus de recensement en permettant aux responsables de comparer les personnes enregistrées comme présentes avec celles qui ont été confirmées après l’évacuation.' },
     { q: 'Sentinelle remplace-t-il le plan de mesures d’urgence?', a: 'Non. Sentinelle est un outil opérationnel complémentaire. Il ne remplace ni le plan de mesures d’urgence ni les procédures d’évacuation de l’organisation.' },
     { q: 'Peut-on utiliser Sentinelle pour les visiteurs?', a: 'Oui. Sentinelle peut être utilisé pour différentes catégories d’occupants : employés, visiteurs et entrepreneurs.' },
-    { q: 'Pourquoi connaître les personnes présentes lors d’une urgence?', a: 'Une liste de présence peut soutenir les responsables dans leurs opérations de recensement et contribuer à identifier les personnes dont la situation doit encore être vérifiée après une évacuation.' },
+    { q: 'Que se passe-t-il si Internet tombe dans le bâtiment?', a: 'La borne d’accueil continue de fonctionner : elle produit ses propres QR, garde les inscriptions des visiteurs et, en cas de panne complète, permet aux employés de pointer avec leur NIP. La liste d’évacuation reste disponible hors ligne et peut être imprimée.' },
     { q: 'Sentinelle peut-il être utilisé dans plusieurs bâtiments?', a: 'L’approche Sentinelle est conçue pour pouvoir s’intégrer à des organisations possédant un ou plusieurs établissements selon leur configuration.' },
     { q: 'Une application doit-elle être installée sur le téléphone?', a: 'L’expérience d’enregistrement peut être accessible depuis le téléphone de l’utilisateur à partir du QR code, sans imposer une installation traditionnelle avant son arrivée.' },
   ],
@@ -126,7 +131,12 @@ const english = {
   registerLabel: 'Occupancy register', registerTitle: 'An updated view of registered occupants.',
   registerText: 'Authorized staff can consult the information needed to identify people currently registered as present in the building.',
   registerTypes: [{ name: 'Employees', text: 'Regular staff and building users.' }, { name: 'Visitors', text: 'Clients, guests and occasional visitors.' }, { name: 'Contractors', text: 'External workers and service providers.' }],
-  registerNote: 'Registered presence can be viewed in a central interface.',
+  registerNote: 'Registered presence can be viewed in a central interface. Employee lists are imported in bulk from a CSV file (Azure AD, Google Workspace, ADP, BambooHR), with a PIN assigned to each person.',
+  offlineLabel: 'When the network goes down', offlineTitle: 'The register keeps working.',
+  offlineText: 'An Internet outage in the building does not stop Sentinelle. The entrance kiosk takes over and the evacuation list stays available.',
+  offlineItems: ['Building network down: the kiosk produces its own single-use QR codes, valid for a few minutes', 'Visitors registered on the kiosk, then sent when the network returns, without duplicates', 'Complete outage: employees check in directly on the kiosk with their PIN, verified when the network returns', 'Evacuation list kept offline and a printable list of people present'],
+  kioskTitle: 'Every kiosk is monitored.',
+  kioskItems: ['A heartbeat every minute and a log kept by the kiosk: start-up, network lost or restored, unplugged, low battery', 'Kiosk silent for more than 10 minutes, unplugged for more than 5 minutes or battery under 20%: the building manager, the property manager and the security team are notified by email', 'Return to normal reported, with the cause', 'Status of each kiosk shown on the register page'],
   evacLabel: 'When an emergency occurs', evacTitle: 'The register takes on a new role.',
   evacText: 'During an evacuation, a count alone is not enough. Staff need to know which people have been accounted for and which still require follow-up.',
   evacItems: ['Support occupant accountability', 'Help evacuation staff', 'Identify people not yet accounted for', 'Bring available information together'],
@@ -138,7 +148,7 @@ const english = {
     { k: '04 — Review', title: 'Follow-up', text: 'The information collected identifies people not yet accounted for.' },
   ],
   assemblyLabel: 'Assembly point', assemblyTitle: 'Move from “how many?” to “who?”.',
-  assemblyText: ['The assembly point is a key part of evacuation. CORO Sentinelle helps staff establish the clearest possible picture after occupants leave.', 'Sentinelle supports a named comparison between people registered as present and people accounted for.', 'A person not yet accounted for is someone whose status has not been confirmed during accountability. Sentinelle records declared arrivals, departures and operational statuses; the occupancy register does not continuously track people’s locations.'],
+  assemblyText: ['The assembly point is a key part of evacuation. CORO Sentinelle helps staff establish the clearest possible picture after occupants leave.', 'Each building defines its assembly points, each with its own QR code and a bilingual poster to print. During an evacuation, people scan their point’s QR code and report themselves “safe” or “need help”.', 'As soon as an evacuation starts, every person present also receives a personal link, by SMS if they consented, otherwise by email. Wardens pick their point, scan personal QR codes one after another and see the count per point, which is then included in the evacuation report.', 'A person not yet accounted for is someone whose status has not been confirmed during accountability. Sentinelle records declared arrivals, departures and operational statuses; the occupancy register does not continuously track people’s locations.'],
   reportLabel: 'CORO Report — the security officer’s daily work', reportTitle: 'The security logbook and incident reports, in one place.',
   reportText: 'In the client portal, the Security desk page opens CORO Report. Officers keep the logbook for their shift and write event reports from templates. Each report goes through review before approval, then exports as a PDF.',
   reportItems: ['Time-stamped logbook: future times or times more than 30 days old are refused, and late entries are flagged', 'Corrections limited to the author, the shift supervisor or an administrator', 'Reports written from templates, submitted, reviewed and approved', 'PDF export sealed by CORO and time-stamped by an external authority, with a bilingual certification page', 'Attachments scanned by antivirus before they become available'],
@@ -178,7 +188,7 @@ const english = {
     { q: 'Can Sentinelle support evacuation?', a: 'Yes. Authorized staff can compare people registered as present with those accounted for after evacuation.' },
     { q: 'Does Sentinelle replace an emergency plan?', a: 'No. It supports operations and does not replace the organization’s emergency plan or evacuation procedures.' },
     { q: 'Can visitors use Sentinelle?', a: 'Yes. The register supports employees, visitors and contractors.' },
-    { q: 'Why record who is present?', a: 'The list helps staff account for occupants and identify people whose status still requires follow-up.' },
+    { q: 'What happens if the building loses Internet?', a: 'The entrance kiosk keeps working: it produces its own QR codes, keeps visitor registrations and, during a complete outage, lets employees check in with their PIN. The evacuation list stays available offline and can be printed.' },
     { q: 'Can Sentinelle serve several buildings?', a: 'Yes, according to the organization’s configuration and access permissions.' },
     { q: 'Is an app installation required?', a: 'No. The registration flow opens on the person’s phone from the QR code. Personal phone recognition is optional and can be revoked.' },
   ],
@@ -256,6 +266,12 @@ export default async function Page({ searchParams }: P) {
         <SplitContent order="media-text" ratio="4-8" align="start"
           media={<MediaFrame src="/website-v2/sentinel/assembly-point.webp" alt="" ratio={1536 / 1024} sizes="(min-width: 68rem) 720px, 100vw" />}
           text={<EditorialBlock id="sentinelle-assembly-title" label={copy.assemblyLabel} heading={copy.assemblyTitle}>{copy.assemblyText.map((t) => <p key={t}>{t}</p>)}</EditorialBlock>} />
+      </PageSection>
+
+      <PageSection tone="white" id="mode-degrade" labelledBy="sentinelle-offline-title">
+        <SplitContent ratio="5-7" align="start"
+          text={<EditorialBlock id="sentinelle-offline-title" label={copy.offlineLabel} heading={copy.offlineTitle}><p>{copy.offlineText}</p></EditorialBlock>}
+          media={<div className={styles.stack}><ul className={styles.plain}>{copy.offlineItems.map((item) => <li key={item}>{item}</li>)}</ul><h3 className={styles.subhead}>{copy.kioskTitle}</h3><ul className={styles.plain}>{copy.kioskItems.map((item) => <li key={item}>{item}</li>)}</ul></div>} />
       </PageSection>
 
       <PageSection tone="navy" id="coro-report" labelledBy="sentinelle-report-title">

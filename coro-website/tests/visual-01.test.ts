@@ -124,7 +124,7 @@ test('no product-truth expansion: the Projects boundary and Booking/Planner limi
   assert.equal(productContent.projects.fr.boundary, 'Planning et Booking sont intégrés à la gestion opérationnelle des mandats.');
   const page = read('app/gestion-de-projets/page.tsx').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(page, /temps réel|real-time|conflit|conflict|multi-conseiller|Outlook/i);
-  assert.match(productContent.documents.fr.boundary, /PMU, PSI et PCA sont disponibles/);
+  assert.match(productContent.documents.fr.boundary, /PMU, PSI et PCA sont produits dans CORO/);
 });
 
 test('registry, metadata and routes are unchanged by the visual enrichment', () => {
