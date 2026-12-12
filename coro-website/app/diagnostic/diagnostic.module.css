@@ -6,7 +6,7 @@
 .heroVisual { min-inline-size: 0; overflow: hidden; border: 1px solid var(--coro-v1-border-on-dark); border-radius: var(--coro-v1-radius-panel); box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 28%); }
 .heroVisual img { display: block; inline-size: 100%; block-size: auto; }
 .eyebrow, .dimension { margin: 0; color: var(--coro-v1-focus-on-dark); font-size: var(--coro-v1-label-size); font-weight: var(--coro-v1-label-weight); letter-spacing: var(--coro-v1-label-tracking); text-transform: uppercase; }
-.hero h1, .complete h1 { max-inline-size: 16ch; margin: 0; font-size: var(--coro-v1-text-display-l); line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.hero h1, .complete h1 { max-inline-size: 16ch; margin: 0; font-size: var(--coro-v1-text-h1); font-weight: 850; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 .lead { max-inline-size: 52ch; margin: 0; color: var(--coro-v1-on-dark-600); font-size: var(--coro-v1-text-body-l); line-height: 1.65; }
 .facts { display: flex; flex-wrap: wrap; gap: .65rem 1.5rem; margin: 0; padding: var(--coro-v1-space-4) 0 0; border-block-start: 1px solid var(--coro-v1-border-on-dark); list-style: none; color: var(--coro-v1-on-dark-600); }
 .facts li::before { content: '✓'; margin-inline-end: .5rem; color: var(--coro-v1-success-on-dark); font-weight: 800; }
@@ -24,7 +24,7 @@
 .progressTrack span { display: block; block-size: 100%; background: var(--coro-v1-blue-700); transition: width var(--coro-v1-motion-base) var(--coro-v1-ease-standard); }
 .questionCard { display: grid; gap: var(--coro-v1-space-6); padding: clamp(1.25rem, 4vw, 3rem); border: 1px solid var(--coro-v1-border-200); border-radius: var(--coro-v1-radius-panel); background: var(--coro-v1-surface-0); }
 .questionCard .dimension { color: var(--coro-v1-blue-700); }
-.questionCard h1 { margin: 0; max-inline-size: 27ch; font-size: var(--coro-v1-text-h2); line-height: 1.14; letter-spacing: -.025em; text-wrap: balance; }
+.questionCard h1 { margin: 0; font-weight: 800; max-inline-size: 27ch; font-size: var(--coro-v1-text-h2); line-height: 1.14; letter-spacing: -.025em; text-wrap: balance; }
 .questionCard h1:focus, .complete h1:focus { outline: none; }
 .answers { display: grid; gap: .75rem; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .answer { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: .75rem; min-block-size: 52px; padding: .9rem 1rem; border: 1px solid var(--coro-v1-border-200); border-radius: var(--coro-v1-radius-control); cursor: pointer; line-height: 1.5; }
@@ -44,7 +44,7 @@
 .resultHero, .resultSection, .visualConclusion, .resultFooter { inline-size: min(100% - 2rem, 72rem); margin-inline: auto; }
 .resultHero { display: grid; gap: var(--coro-v1-space-8); padding-block: clamp(2.5rem, 7vw, 6rem); }
 .resultHero .eyebrow { color: var(--coro-v1-blue-700); }
-.resultHero h1 { max-inline-size: 22ch; margin: .75rem 0 0; font-size: var(--coro-v1-text-display-m); line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+.resultHero h1 { font-weight: 850; max-inline-size: 22ch; margin: .75rem 0 0; font-size: var(--coro-v1-text-display-m); line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
 .resultHero h1:focus { outline: none; }
 .resultActions { inline-size: min(100% - 2rem, 72rem); margin-inline: auto; padding-block: 0 clamp(2rem, 5vw, 4rem); }
 .resultActions > div { display: flex; flex-wrap: wrap; gap: .75rem; }

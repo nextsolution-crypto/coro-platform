@@ -82,8 +82,9 @@ test('generated imagery is not product evidence: only the approved screenshots c
 
 test('Documents keeps its own technical hero and its availability rules', () => {
   const docs = read('app/gestion-documentaire/page.tsx');
-  assert.match(docs, /<HeroTechnical/);
-  assert.doesNotMatch(docs, /photo=\{\{|EditorialHero/);
+  // Déc. 2026 : héros photo sombre comme les autres pages (demande de Mathieu, cohérence avec l’accueil).
+  assert.match(docs, /<EditorialHero id="docs-title"/);
+  assert.doesNotMatch(docs, /<HeroTechnical/);
   assert.match(read('app/gestion-documentaire/page.module.css'), /\.docs li\[data-available="false"\] \{ border-style: dashed/);
   assert.match(docs, /\['PGC', 'Plan de gestion de crise', '\/documents\/plan-gestion-crise-pgc', false\]/);
   assert.match(docs, /\['PMU', 'Plan de mesures d’urgence', '\/documents\/plan-mesures-urgence-pmu', true\]/);

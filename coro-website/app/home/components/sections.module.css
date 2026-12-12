@@ -1,4 +1,4 @@
-.heading { margin: var(--coro-v1-space-3) 0 0; font-size: clamp(1.75rem, 3.2vw, var(--coro-v1-text-h1, 2.5rem)); font-weight: 800; line-height: 1.15; color: var(--ink); max-inline-size: 24ch; }
+.heading { margin: var(--coro-v1-space-3) 0 0; font-size: var(--coro-v1-text-h2); font-weight: 850; line-height: 1.15; color: var(--ink); max-inline-size: 24ch; }
 .lead { margin: var(--coro-v1-space-4) 0 0; max-inline-size: 60ch; color: var(--muted); font-size: var(--coro-v1-text-body-l); line-height: 1.65; }
 .diagnosticInvite { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.25rem 2rem; margin-block-start: 2rem; padding: 1.35rem 1.5rem; border: 1px solid var(--coro-v1-paper-line-strong); border-inline-start: 4px solid var(--coro-v1-red-600); background: var(--coro-v1-surface-1); }
 .diagnosticInvite h3 { max-inline-size: 34ch; margin: 0; color: var(--ink); font-size: clamp(1.15rem, 2vw, 1.45rem); line-height: 1.25; }
@@ -84,7 +84,7 @@
 .heroScrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11,27,43,.96) 0%, rgba(11,27,43,.88) 38%, rgba(11,27,43,.55) 62%, rgba(11,27,43,.35) 100%); }
 .heroInner { inline-size: min(100% - 3rem, var(--coro-v1-content-wide)); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem; align-items: center; padding-block: clamp(3rem, 6vw, 5.5rem); }
 .heroLabel { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8FB4D9; }
-.heroTitle { margin: 1rem 0 0; font-size: clamp(2.1rem, 4.2vw, 3.6rem); line-height: 1.06; font-weight: 850; letter-spacing: -.02em; max-inline-size: 18ch; text-wrap: balance; }
+.heroTitle { margin: 1rem 0 0; font-size: var(--coro-v1-text-h1); line-height: 1.06; font-weight: 850; letter-spacing: -.02em; max-inline-size: 18ch; text-wrap: balance; }
 .heroTitle span { color: #fff; }
 .heroLead { margin: 1.25rem 0 0; font-size: clamp(1.02rem, 1.4vw, 1.2rem); line-height: 1.6; color: #D6DEE6; max-inline-size: 52ch; }
 .heroActions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-block-start: 2rem; }
