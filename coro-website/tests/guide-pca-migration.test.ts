@@ -43,7 +43,7 @@ test('hero: the business-continuity illustration, decorative, single H1/Editoria
 
 test('product boundary: PCA is available in CORO today, PRA remains Phase 2, no automatic BIA/RTO-RPO/ISO-certification claim', () => {
   assert.match(code, /CORO structure la rédaction du PCA/);
-  assert.match(code, /Guide disponible · Production CORO prévue en phase 2/);
+  assert.match(code, /Guide disponible/);
   assert.doesNotMatch(code, /certifi(é|ée) ISO|garantit la conformité|calcule automatiquement|cartographie automatique/i);
   assert.doesNotMatch(code, /Knowledge|Network|Campus|\bOps\b|intelligence artificielle/);
 });
@@ -64,7 +64,7 @@ test('PCA vs PRA: factual distinction preserved, product boundary stated in both
   assert.match(s7, /Maintenir les activités critiques pendant une interruption/);
   assert.match(s7, /Rétablir les systèmes, ressources et opérations après l’interruption/);
   assert.match(s7, /Disponible dans CORO Documents/);
-  assert.match(s7, /phase 2/i);
+  assert.match(s7, /CORO Documents produit aujourd’hui le PMU, le PSI et le PCA/);
 });
 
 test('reciprocal links: /guides, /gestion-documentaire and PRA are linked from the PCA page', () => {

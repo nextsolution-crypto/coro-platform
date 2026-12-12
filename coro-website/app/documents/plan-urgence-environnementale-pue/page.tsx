@@ -109,10 +109,10 @@ const copy = {
   s8: { n: '08', label: 'PUE et PMU', title: 'Lié à l’urgence, pas toujours distinct.',
     text: 'Le PUE peut être intégré au PMU comme procédure propre aux incidents environnementaux, ou constituer un document distinct selon le contexte réglementaire et organisationnel de l’installation.',
     link: 'Consulter le guide du PMU' },
-  s9: { n: '09', label: 'PUE dans CORO', title: 'Le PUE dans CORO : une capacité prévue en phase 2.',
+  s9: { n: '09', label: 'PUE dans CORO', title: 'Le PUE et CORO aujourd’hui.',
     facts: [
       { label: 'Guide', text: 'Disponible dès aujourd’hui, sur cette page.' },
-      { label: 'Production dans CORO', text: 'Guide disponible · Production CORO prévue en phase 2. CORO Documents prend actuellement en charge le PMU, le PSI et le PCA.' },
+      { label: 'Production dans CORO', text: 'Guide disponible. CORO Documents produit le PMU, le PSI et le PCA ; pour l’alerte à la population autour d’un site assujetti au RUE, CORO propose Sentinelle Population.' },
     ] as const,
     cta: 'Voir les documents disponibles aujourd’hui' },
   faq: 'Questions fréquentes', faqLabel: 'FAQ',

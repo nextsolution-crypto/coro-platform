@@ -122,8 +122,8 @@ function Documents({ locale, copy: t }: Props) {
                   <small>
                     {localized(
                       locale,
-                      " Phase 2 — à venir",
-                      " Phase 2 — coming soon",
+                      " — guide",
+                      " — guide",
                     )}
                   </small>
                 )}

@@ -44,8 +44,10 @@ test('hero: the crisis-management illustration, decorative, single H1/EditorialH
 test('CRITICAL product boundary: PGC is Phase 2, never "disponible dans CORO", never a current-production CTA', () => {
   assert.doesNotMatch(code, /PGC est disponible dans CORO|Le PGC est disponible dans CORO/i);
   assert.doesNotMatch(code, /Générer votre PGC|Produire votre PGC|Structurer votre PGC|Créer mon PGC|Commencer mon PGC/i);
-  assert.match(code, /Production CORO prévue en phase 2/);
-  assert.match(code, /Le PGC dans CORO : une capacité prévue en phase 2/);
+  // Déc. 2026 : plus de promesse « phase 2 » ; le guide est disponible et CORO produit le PMU, le PSI et le PCA.
+  assert.match(code, /Guide disponible\. CORO Documents produit aujourd’hui le PMU, le PSI et le PCA/);
+  assert.match(code, /Le PGC et CORO aujourd’hui/);
+  assert.doesNotMatch(code.replace(/\/\*[\s\S]*?\*\//g, ''), /prévue en phase 2/i);
 });
 
 test('no unsupported automation claims (auto-detection, auto-escalation, auto-decision, CORO AI deciding)', () => {

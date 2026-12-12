@@ -49,9 +49,9 @@ test('PUBLICATION-BLOCKER PUE-01 resolved: V1 CTA/product overclaim is completel
 });
 
 test('CRITICAL product boundary: PUE production is Phase 2, PMU/PSI/PCA current scope stated', () => {
-  assert.match(code, /Production CORO prévue en phase 2/);
-  assert.match(code, /Le PUE dans CORO : une capacité prévue en phase 2/);
-  assert.match(code, /CORO Documents prend actuellement en charge le PMU, le PSI et le PCA/);
+  assert.match(code, /Le PUE et CORO aujourd’hui/);
+  assert.match(code, /CORO Documents produit le PMU, le PSI et le PCA/);
+  assert.doesNotMatch(code.replace(/\/\*[\s\S]*?\*\//g, ''), /prévue en phase 2/i);
 });
 
 test('no unsupported automation claims (automatic applicability, zone calculation, plume modelling, population count, alerting)', () => {
@@ -124,7 +124,9 @@ test('249 substances / six hazard categories stated factually, not as a visual n
 });
 
 test('Sentinelle Population remains distinct — not referenced as satisfying PUE or performing automatic alerting', () => {
-  assert.doesNotMatch(code, /Sentinelle Population/);
+  // Déc. 2026 : Sentinelle Population est cité comme complément pour l’alerte à la population, jamais comme tenant lieu de PUE.
+  assert.match(code, /pour l’alerte à la population autour d’un site assujetti au RUE, CORO propose Sentinelle Population/);
+  assert.doesNotMatch(code, /Sentinelle Population (satisfait|remplace|tient lieu|rend conforme)|conforme au RUE/i);
 });
 
 test('PUE vs PMU relationship is non-hierarchical, contextual link present', () => {

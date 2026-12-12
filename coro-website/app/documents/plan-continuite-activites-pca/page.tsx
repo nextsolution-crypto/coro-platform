@@ -112,7 +112,7 @@ const copy = {
   s7: { n: '07', label: 'PCA et PRA', title: 'Complémentaires, pas interchangeables.',
     duel: [
       { code: 'PCA', word: 'Continuer', text: 'Maintenir les activités critiques pendant une interruption.', status: 'Disponible dans CORO Documents.' },
-      { code: 'PRA', word: 'Rétablir', text: 'Rétablir les systèmes, ressources et opérations après l’interruption.', status: 'Guide disponible · Production CORO prévue en phase 2.' },
+      { code: 'PRA', word: 'Rétablir', text: 'Rétablir les systèmes, ressources et opérations après l’interruption.', status: 'Guide disponible. CORO Documents produit aujourd’hui le PMU, le PSI et le PCA.' },
     ] as const,
     link: 'Consulter le guide du PRA' },
   s8: { n: '08', label: 'CORO Documents', title: 'Le PCA est disponible dans CORO.',

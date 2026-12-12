@@ -25,14 +25,14 @@ type P = { searchParams?: Promise<Record<string, string | string[] | undefined>>
 const copy = {
   fr: {
     metaTitle: 'Gestion documentaire des plans d’urgence et de continuité',
-    description: 'Générez, structurez, révisez et exportez vos plans de mesures d’urgence, de sécurité incendie et de continuité des activités (PMU, PSI, PCA) avec CORO. PGC, PRA et PUE en Phase 2.',
+    description: 'Générez, structurez, révisez et exportez vos plans de mesures d’urgence, de sécurité incendie et de continuité des activités (PMU, PSI, PCA) avec CORO. Guides complets pour le PGC, le PRA et le PUE.',
     label: 'CORO · Documents',
     lines: ['De l’information structurée', 'aux plans approuvés.'],
     secondary: 'Voir les documents',
     mediaAlt: 'Planche de dessin bleue d’un bâtiment illustré : élévation, coupe transversale, plans de rez-de-chaussée et d’étage, axonométrie.',
     referencesLabel: 'Documents disponibles. Les repères numérotés de la planche sont illustratifs et ne désignent aucun emplacement réel.',
     refs: [['PMU', 'Plan de mesures d’urgence'], ['PSI', 'Plan de sécurité incendie'], ['PCA', 'Plan de continuité des activités']],
-    available: 'Disponible', phase2: 'Phase 2',
+    available: 'Produit dans CORO', phase2: 'Guide',
     titleBlock: ['Planche 01', 'Plans et documents', 'Illustration'] as const,
     inset: { alt: 'Coupe illustrée d’un bâtiment : étages de bureaux, stationnement et locaux techniques.', caption: 'Illustration · coupe' },
     foundation: 'La fondation', foundationTitle: 'Tout commence par la connaissance du bâtiment.',
@@ -48,20 +48,25 @@ const copy = {
       alt: 'Dossier d’un plan dans CORO (données de démonstration) : PMU validé et signé par le client, étapes configuration, génération et éditeur, score de qualité documentaire de 100 sur 100 et boutons Journal, Dupliquer pour 2027 et Modèle.',
       cartouche: ['CORO Documents · Dossier', 'Plan validé et score de qualité', 'Capture d’écran'] as const,
       legend: ['Signature du client et approbation, avec la date', 'Configuration et génération verrouillées après approbation', 'Score de qualité : contacts, organigramme, procédures, plans, photos', 'Dupliquer pour l’année suivante ou enregistrer comme modèle'] },
+    work: { label: 'Gagner du temps à chaque mandat', title: 'Du terrain au PDF, moins de ressaisie.',
+      items: [
+        { title: 'Le relevé vocal sur le terrain', text: 'Pendant la visite, le conseiller dicte ou écrit ses notes et prend ses photos. CORO AI transcrit, propose le titre, la catégorie et l’emplacement de chaque photo dans le plan, puis préremplit le configurateur du PMU ou du PSI champ par champ, en citant la note d’où vient chaque valeur. Le conseiller coche ce qu’il garde ; les photos validées restent rattachées au bâtiment pour l’année suivante.' },
+        { title: 'Les sections personnalisées', text: 'Ajoutez vos propres sections à l’endroit exact du PDF, avec un éditeur visuel : intertitres, listes, tableaux et encadrés. La numérotation, le sommaire et les renvois suivent ; la version anglaise est proposée, à relire. Vos sections se conservent à la régénération et à la duplication, et se réutilisent dans les autres documents du client.' },
+      ] },
     platform: 'Cette partie de la plateforme', platformTitle: 'Un socle produit relié', explore: 'Explorer',
     faq: 'FAQ', faqTitle: 'Questions fréquentes',
     ctaStatement: 'Structurer vos plans avec CORO Documents.', ctaPrimary: 'Demander une démonstration',
   },
   en: {
     metaTitle: 'Emergency and continuity plan document management',
-    description: 'Generate, structure, review and export your emergency response, fire safety and business continuity plans (ERP, FSP, BCP) with CORO. CMP, DRP and EEP in Phase 2.',
+    description: 'Generate, structure, review and export your emergency response, fire safety and business continuity plans (ERP, FSP, BCP) with CORO. Complete guides for the CMP, DRP and EEP.',
     label: 'CORO · Documents',
     lines: ['From structured information', 'to approved plans.'],
     secondary: 'See the documents',
     mediaAlt: 'Blue drawing sheet of an illustrated building: elevation, cross-section, ground-floor and upper-floor plans, axonometric view.',
     referencesLabel: 'Available documents. The numbered markers on the drawing are illustrative and do not point to any real location.',
     refs: [['ERP', 'Emergency Response Plan'], ['FSP', 'Fire Safety Plan'], ['BCP', 'Business Continuity Plan']],
-    available: 'Available', phase2: 'Phase 2',
+    available: 'Produced in CORO', phase2: 'Guide',
     titleBlock: ['Sheet 01', 'Plans and documents', 'Illustration'] as const,
     inset: { alt: 'Illustrated cross-section of a building: office floors, parking and technical rooms.', caption: 'Illustration · section' },
     foundation: 'The foundation', foundationTitle: 'It starts with knowledge of the building.',
@@ -77,6 +82,11 @@ const copy = {
       alt: 'A plan’s file in CORO (French interface shown, demonstration data): approved emergency plan signed by the client, configuration, generation and editor steps, document quality score of 100 out of 100 and Log, Duplicate for 2027 and Template buttons.',
       cartouche: ['CORO Documents · File', 'Approved plan and quality score', 'Screenshot'] as const,
       legend: ['Client signature and approval, with the date', 'Configuration and generation locked after approval', 'Quality score: contacts, organization chart, procedures, plans, photos', 'Duplicate for the following year or save as a template'] },
+    work: { label: 'Saving time on every mandate', title: 'From the site visit to the PDF, less retyping.',
+      items: [
+        { title: 'Voice notes on site', text: 'During the visit, the advisor dictates or types notes and takes photos. CORO AI transcribes, proposes each photo’s title, category and place in the plan, then pre-fills the emergency or fire safety plan configurator field by field, citing the note each value comes from. The advisor ticks what to keep; approved photos stay attached to the building for the following year.' },
+        { title: 'Custom sections', text: 'Add your own sections at the exact place in the PDF, with a visual editor: headings, lists, tables and callouts. Numbering, the table of contents and cross-references follow; an English version is proposed for review. Your sections are kept on regeneration and duplication, and can be reused in the client’s other documents.' },
+      ] },
     platform: 'This part of the platform', platformTitle: 'A connected product foundation', explore: 'Explore',
     faq: 'FAQ', faqTitle: 'Frequently asked questions',
     ctaStatement: 'Structure your plans with CORO Documents.', ctaPrimary: 'Request a demonstration',
@@ -130,6 +140,13 @@ export default async function Page({ searchParams }: P) {
         <SplitContent ratio="4-8" align="start"
           text={<div className={styles.stack}><EditorialBlock id="docs-project-title" label={t.project.label} heading={t.project.title}><p>{t.project.text}</p></EditorialBlock><div className={styles.legendBlock}><p className={styles.legendLabel}>{t.onScreen}</p><ul className={styles.legend}>{t.project.legend.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
           media={<div className={styles.pan} role="region" tabIndex={0} aria-label={t.panLabel}><MediaFrame kind="technical" src="/images/solutions/firmes/coro-projet.webp" alt={t.project.alt} ratio={1440 / 729} sizes="(min-width: 68rem) 760px, 560px" cartouche={t.project.cartouche} /></div>} />
+      </PageSection>
+
+      <PageSection tone="navy" id="gain-de-temps" labelledBy="docs-work-title">
+        <div className={styles.stack}>
+          <EditorialBlock id="docs-work-title" label={t.work.label} heading={t.work.title} />
+          <div className={styles.duo}>{t.work.items.map((w) => <section key={w.title}><h3>{w.title}</h3><p>{w.text}</p></section>)}</div>
+        </div>
       </PageSection>
 
       <PageSection id="documents" tone="white" labelledBy="docs-list-title">

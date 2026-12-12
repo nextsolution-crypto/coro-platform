@@ -51,6 +51,16 @@ const copy = {
       ['Traçabilité et REX', 'La chronologie, les actions, les messages et les statuts soutiennent la revue après l’événement.', 'sentinelle-population-tracabilite.webp'],
     ],
     phases: [['AVANT', 'Préparer', 'Installation, scénario, zone, consignes, canaux et gouvernance.'], ['PENDANT', 'Alerter', 'Évaluer, cibler, préparer, approuver, diffuser et suivre.'], ['APRÈS', 'Documenter', 'Fin d’alerte, chronologie, preuves disponibles et retour d’expérience.']],
+    todayLabel: 'Dans le portail, aujourd’hui', today: 'De votre étude de dispersion à l’alerte, en quelques gestes.',
+    todayText: 'Le volet population se règle et s’utilise directement dans le portail client du site, avec une mise en service guidée étape par étape. Le bandeau n’indique « prêt à alerter » que lorsque tout est en place.',
+    todayItems: [
+      ['Les données RUE saisies par le site', 'Substances de l’annexe 1 recherchées dans la liste officielle, réservoirs, scénarios, zones d’alerte, mesures d’urgence, milieu environnant (hôpitaux, écoles, garderies et résidences pour aînés signalés d’office), autorités et contacts.'],
+      ['Votre PUE repris par CORO AI', 'Déposez votre PUE ou votre étude de dispersion (PDF ou Word) : CORO AI propose chaque élément avec la page d’où il vient. Vous cochez ce que vous gardez ; tout reste à valider par votre équipe.'],
+      ['Des messages prêts à envoyer', 'Les messages d’alerte et de fin d’alerte sont approuvés à l’avance pour chaque scénario. Le jour venu : le scénario, la zone, les personnes visées et le message exact, puis une seule confirmation. L’envoi est conçu pour partir en 30 à 45 secondes.'],
+      ['La carte d’urgence et la météo en direct', 'Les distances de l’étude s’affichent autour du site, orientées selon le vent observé à la station la plus proche (Environnement et Changement climatique Canada). Si la météo est plus défavorable que l’hypothèse de l’étude, la carte le signale et propose le secteur sous le vent, à confirmer. CORO ne recalcule pas le panache.'],
+      ['Des SMS pensés pour l’urgence', 'Le titre et la consigne tiennent en un seul SMS, et les personnes les plus proches du site sont jointes en premier.'],
+      ['Un mode test', 'Une alerte de test suit exactement le même parcours, marquée TEST, sans message réel aux abonnés.'],
+    ],
     portal: 'Un portail citoyen conçu pour l’inscription.', portalText: 'Le citoyen peut consentir, confirmer ses canaux et enregistrer son secteur d’alerte.',
     zone: 'De la zone potentiellement concernée à la communication.', flow: ['INSTALLATION', 'SCÉNARIO', 'ZONE POTENTIELLEMENT CONCERNÉE', 'POPULATION ABONNÉE', 'COMMUNICATION'],
     value: 'Ce que Sentinelle Population apporte sur le terrain.', values: [['Préparation en amont', 'Structurer le programme, les zones et les consignes avant l’événement.'], ['Activation opérationnelle', 'Passer du scénario préparé à une alerte gouvernée par des permissions explicites.'], ['Communication ciblée', 'Calculer des agrégats et préparer les canaux réellement disponibles.'], ['Suivi de diffusion', 'Suivre les états opérationnels et les preuves disponibles.'], ['Traçabilité', 'Conserver un historique exploitable pour la revue.']],
@@ -59,7 +69,7 @@ const copy = {
     disclaimer: 'CORO soutient la planification, l’intervention et la traçabilité. Son utilisation ne garantit pas à elle seule la conformité et ne remplace pas les obligations, décisions ou communications des autorités compétentes.',
     trace: 'Une alerte envoyée ne devrait jamais devenir une action impossible à retracer.', traceText: 'CORO conserve les étapes de préparation et d’approbation, le message figé, les canaux, les agrégats, les tentatives et les statuts disponibles.',
     distinct: 'Deux périmètres complémentaires, une même résilience.', final: 'Votre PUE est-il prêt à passer du document à l’action?', finalText: 'Découvrez comment Sentinelle Population peut soutenir la préparation et la mise en œuvre du volet d’alerte à la population de votre organisation.',
-    faqs: [['Sentinelle Population remplace-t-il un PUE?', 'Non. Le PUE demeure le cadre de planification et d’intervention.'], ['Garantit-il la conformité réglementaire?', 'Non. CORO est un outil de soutien; l’organisation demeure responsable de ses obligations et décisions.'], ['Peut-on préparer les communications à l’avance?', 'Oui. Scénarios, zones et instructions peuvent être préparés avant une alerte autorisée.'], ['Peut-on l’utiliser lors d’un exercice?', 'Oui, dans un cadre contrôlé, notamment en mode simulation, sans envoi réel aux abonnés.'], ['Remplace-t-il Québec En Alerte?', 'Non. Les autorités et systèmes publics conservent leurs responsabilités et mécanismes.']],
+    faqs: [['Sentinelle Population remplace-t-il un PUE?', 'Non. Le PUE demeure le cadre de planification et d’intervention.'], ['Garantit-il la conformité réglementaire?', 'Non. CORO est un outil de soutien; l’organisation demeure responsable de ses obligations et décisions.'], ['Peut-on préparer les communications à l’avance?', 'Oui. Scénarios, zones et instructions peuvent être préparés avant une alerte autorisée.'], ['Peut-on reprendre notre PUE existant?', 'Oui. Déposez votre PUE ou votre étude de dispersion : CORO AI propose les substances, scénarios, zones et contacts avec la page d’où ils viennent, et votre équipe valide ce qu’elle garde.'], ['Peut-on l’utiliser lors d’un exercice?', 'Oui, dans un cadre contrôlé, notamment en mode simulation, sans envoi réel aux abonnés.'], ['Remplace-t-il Québec En Alerte?', 'Non. Les autorités et systèmes publics conservent leurs responsabilités et mécanismes.']],
   },
   en: {
     home: 'Home', lang: 'FR', demo: 'Request a demonstration', discover: 'See how it works',
@@ -82,6 +92,16 @@ const copy = {
       ['Traceability and lessons learned', 'The timeline, actions, messages and statuses support review after the event.', 'sentinelle-population-tracabilite.webp'],
     ],
     phases: [['BEFORE', 'Prepare', 'Facility, scenario, zone, instructions, channels and governance.'], ['DURING', 'Alert', 'Assess, target, prepare, approve, distribute and follow up.'], ['AFTER', 'Document', 'All-clear, timeline, available evidence and lessons learned.']],
+    todayLabel: 'In the portal, today', today: 'From your dispersion study to the alert, in a few steps.',
+    todayText: 'The population module is set up and used directly in the site’s client portal, with guided step-by-step commissioning. The banner shows “ready to alert” only once everything is in place.',
+    todayItems: [
+      ['Environmental emergency data entered by the site', 'Schedule 1 substances looked up in the official list, tanks, scenarios, alert zones, emergency measures, surroundings (hospitals, schools, daycares and seniors’ residences flagged by default), authorities and contacts.'],
+      ['Your plan carried over by CORO AI', 'Upload your environmental emergency plan or dispersion study (PDF or Word): CORO AI proposes each item with the page it comes from. You tick what you keep; everything remains to be validated by your team.'],
+      ['Messages ready to send', 'Alert and all-clear messages are approved in advance for each scenario. On the day: the scenario, the zone, the people targeted and the exact message, then a single confirmation. Sending is designed to go out in 30 to 45 seconds.'],
+      ['Emergency map and live weather', 'The study’s distances are shown around the site, oriented to the wind observed at the nearest station (Environment and Climate Change Canada). If the weather is less favourable than the study’s assumption, the map says so and proposes the downwind sector, to be confirmed. CORO does not recalculate the plume.'],
+      ['SMS designed for emergencies', 'The title and instruction fit in a single SMS, and the people closest to the site are reached first.'],
+      ['A test mode', 'A test alert follows exactly the same path, marked TEST, with no real message to subscribers.'],
+    ],
     portal: 'A citizen portal for registration.', portalText: 'Residents can give consent, verify their channels and register their alert area.',
     zone: 'From the potentially affected zone to communication.', flow: ['FACILITY', 'SCENARIO', 'POTENTIALLY AFFECTED ZONE', 'SUBSCRIBERS', 'COMMUNICATION'],
     value: 'What Sentinelle Population supports.', values: [['Advance preparation', 'Structure the program, zones and instructions before an event.'], ['Controlled activation', 'Move from a prepared scenario to an alert governed by explicit permissions.'], ['Targeted communication', 'Calculate aggregates and prepare the channels actually available.'], ['Distribution tracking', 'Track operational states and available evidence.'], ['Traceability', 'Keep a usable history for review.']],
@@ -90,7 +110,7 @@ const copy = {
     disclaimer: 'CORO supports planning, response and traceability. Its use alone does not guarantee compliance or replace the obligations, decisions or communications of competent authorities.',
     trace: 'A distributed alert should remain traceable.', traceText: 'CORO retains preparation and approval steps, the frozen message, channels, aggregates, attempts and available statuses.',
     distinct: 'Two complementary scopes supporting resilience.', final: 'Is your environmental emergency plan ready to support action?', finalText: 'Explore how Sentinelle Population can support preparation and implementation of your public alerting arrangements.',
-    faqs: [['Does Sentinelle Population replace an environmental emergency plan?', 'No. The plan remains the framework for preparation and response.'], ['Does it guarantee regulatory compliance?', 'No. CORO is a support tool; the organization remains responsible for its obligations and decisions.'], ['Can communications be prepared in advance?', 'Yes. Scenarios, zones and instructions can be prepared before an authorized alert.'], ['Can it support exercises?', 'Yes, in a controlled simulation setting without actual messages to subscribers.'], ['Does it replace Québec En Alerte?', 'No. Public authorities and systems retain their own responsibilities and mechanisms.']],
+    faqs: [['Does Sentinelle Population replace an environmental emergency plan?', 'No. The plan remains the framework for preparation and response.'], ['Does it guarantee regulatory compliance?', 'No. CORO is a support tool; the organization remains responsible for its obligations and decisions.'], ['Can communications be prepared in advance?', 'Yes. Scenarios, zones and instructions can be prepared before an authorized alert.'], ['Can we reuse our existing plan?', 'Yes. Upload your environmental emergency plan or dispersion study: CORO AI proposes substances, scenarios, zones and contacts with the page they come from, and your team validates what it keeps.'], ['Can it support exercises?', 'Yes, in a controlled simulation setting without actual messages to subscribers.'], ['Does it replace Québec En Alerte?', 'No. Public authorities and systems retain their own responsibilities and mechanisms.']],
   },
 
 };
@@ -210,6 +230,13 @@ export default async function Page({ searchParams }: P) {
           <ol className={styles.timeline}>{t.phases.map(([a, b, c], i) => <li key={a} data-stage={i}><p className={styles.stageKicker}>{a}</p><h3>{b}</h3><p>{c}</p></li>)}</ol>
           <h2 className={styles.subTitle}>{t.value}</h2>
           <ol className={styles.values}>{t.values.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol>
+        </div>
+      </PageSection>
+
+      <PageSection tone="navy" id="aujourdhui" labelledBy="population-today-title">
+        <div className={styles.stack}>
+          <EditorialBlock id="population-today-title" label={t.todayLabel} heading={t.today}><p>{t.todayText}</p></EditorialBlock>
+          <ol className={styles.values}>{t.todayItems.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol>
         </div>
       </PageSection>
 

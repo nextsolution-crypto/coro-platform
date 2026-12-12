@@ -141,7 +141,7 @@ test('ROADMAP: the future PUE configurator is not promoted; PUE stays as the pla
 test('recomposition: no ten-card grid, one break between the scenario and its frame, secondary blocks grouped', () => {
   assert.ok(page.indexOf('population-frame-title') > page.indexOf('population-act-4'));
   assert.doesNotMatch(css, /box-shadow/);
-  assert.equal((page.match(/<PageSection /g) ?? []).length, 14);
+  assert.equal((page.match(/<PageSection /g) ?? []).length, 15);
 });
 
 test('MIG-03C-E: the image with the questionable 1-800 number (alerte.webp) is never rendered nor used in metadata; the OG image is the hero-ammoniac artwork', () => {

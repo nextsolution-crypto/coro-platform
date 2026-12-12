@@ -46,7 +46,7 @@ test('observations remain faithful to A/B/C/D/E semantics', () => {
 test('module associations match each approved dimension profile', () => {
   const expected: Record<string, DiagnosticModuleId[]> = {
     D1: ['buildings', 'knowledge'], D2: ['documents', 'knowledge'], D3: ['sentinelle', 'exercises-rex-actions'],
-    D4: ['incident', 'knowledge', 'ops'], D5: ['sentinelle', 'incident', 'ops'], D6: ['exercises-rex-actions', 'incident'],
+    D4: ['incident', 'knowledge'], D5: ['sentinelle', 'incident'], D6: ['exercises-rex-actions', 'incident'],
     D7: ['incident', 'knowledge'], D8: ['exercises-rex-actions', 'audit', 'coro-index'],
   };
   for (const question of diagnosticQuestions) assert.deepEqual(getDiagnosticRecommendation(question.id, 'A').modules.map((module) => module.id), expected[question.id]);
@@ -58,12 +58,12 @@ test('every public destination is a real implemented route and no future route i
     const route = publicRoutes.find((candidate) => candidate.path === productModule.publicPath);
     assert.ok(route?.implemented && route.path === productModule.publicPath, `${productModule.id}: ${productModule.publicPath}`);
   }
-  assert.ok(!Object.values(diagnosticModules).some((module) => module.publicPath === '/coro-exercices' || module.publicPath === '/coro-ops' || module.publicPath === '/coro-network'));
+  assert.ok(!Object.values(diagnosticModules).some((module) => module.publicPath === '/coro-exercices' || module.publicPath === '/coro-ops'));
 });
 
 test('future or non-public references are never labelled available', () => {
   assert.equal(diagnosticModules.ops.availability, 'planned'); assert.equal(diagnosticModules.ops.publicPath, undefined);
-  assert.equal(diagnosticModules.network.availability, 'planned'); assert.equal(diagnosticModules.network.publicPath, undefined);
+  assert.equal(diagnosticModules.network.availability, 'available'); assert.equal(diagnosticModules.network.publicPath, '/coro-network'); // livré le 5 déc. 2026
   assert.equal(diagnosticModules.audit.availability, 'planned'); assert.equal(diagnosticModules.audit.publicPath, undefined);
   assert.equal(diagnosticModules['exercises-rex-actions'].availability, 'available');
   assert.equal(diagnosticModules['exercises-rex-actions'].publicPath, '/resilience-operationnelle');

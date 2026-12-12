@@ -27,6 +27,13 @@ const copy = {
   demo: 'Demander une démonstration', access: 'Accéder à CORO Client',
   types: ['Fumée', 'Alerte incendie', 'Alarme incendie', 'Fuite de gaz', 'Menace active', 'Urgence médicale', 'Gaz toxique', 'Colis suspect', 'Coupure de courant', 'Matières dangereuses', 'Alerte à la bombe', 'Batterie au lithium', 'Inondation', 'Vents violents', 'Autre situation'],
   s1: { n: '01', label: 'Un événement devient un incident', title: 'Un type d’incident, une procédure.', text: 'Un utilisateur autorisé déclenche l’incident en choisissant son type. Chacun des 15 types est relié à une procédure : les étapes du coordonnateur sont capturées au déclenchement.' },
+  trigger: { label: 'Trois façons de déclencher', title: 'Un geste, une alarme ou le portail.', text: 'L’incident ne part pas toujours d’un ordinateur. CORO le déclenche depuis le portail, depuis le bouton panique ou directement depuis le panneau d’alarme incendie du bâtiment.',
+    items: [
+      { title: 'Bouton panique', text: 'Une menace active se déclenche en un geste : message bilingue « fuyez, sinon cachez-vous », consigne de composer le 911 une fois en sécurité, puis avis au responsable du bâtiment, au contact corporatif et aux membres de l’équipe d’urgence présents.' },
+      { title: 'Panneau d’alarme incendie relié', text: 'Chaque bâtiment reçoit une adresse sécurisée appelée par le boîtier relais du panneau, installé par votre entrepreneur en alarme incendie. Alerte de première étape : pré-alerte. Alarme générale : incident et évacuation. Une pré-alerte non annulée devient une alarme générale après 45 secondes.' },
+      { title: 'Alarme à une ou deux étapes', text: 'Chaque bâtiment est réglé selon son système : alarme directe, ou alerte puis alarme générale, avec dénombrement par étage ou par locataire et responsables d’étage.' },
+      { title: 'Boîtier sous surveillance', text: 'Le boîtier relais envoie un signe de vie toutes les 15 minutes. S’il se tait plus de 40 minutes, les responsables du bâtiment sont avisés, puis informés de son retour.' },
+    ] },
   s2: { n: '02', label: 'Le contexte est figé au déclenchement', title: 'Qui est là et qui peut agir, à cet instant.', text: 'Au déclenchement, CORO enregistre l’équipe d’urgence mobilisable du bâtiment, avec ses rôles, et, lorsque le bâtiment utilise CORO Sentinelle, la liste des personnes inscrites comme présentes. Cette photo reste dans le dossier de l’incident.', sent: 'En savoir plus sur CORO Sentinelle' },
   s3: { n: '03', label: 'Mobiliser et agir', title: 'Chacun reçoit sa tâche.', text: 'Le coordonnateur dispose des étapes de la procédure, à cocher au fil de l’intervention. Les membres de l’équipe mobilisable reçoivent leur tâche et confirment leur prise en charge.',
     items: ['Courriel aux personnes désignées', 'SMS, seulement pour les personnes qui ont donné leur consentement', 'Une liste de tâches par rôle, avec un suivi de l’avancement'] },
@@ -74,6 +81,7 @@ const copy = {
     ['Combien de types d’incidents CORO prend-il en charge?', 'Quinze types, de la fumée à l’inondation, plus une catégorie « autre situation ». Chacun est relié à une procédure.'],
     ['Qui est avisé quand un incident est déclenché?', 'L’équipe d’urgence mobilisable reçoit ses tâches par courriel, et par SMS lorsqu’elle a donné son consentement. Les employés inscrits comme présents peuvent être avisés par courriel, sauf en mode exercice.'],
     ['Un exercice avertit-il les occupants?', 'Non. En mode exercice, les messages sont préfixés [EXERCICE] et seuls l’équipe d’urgence et les responsables sont avisés.'],
+    ['Le panneau d’alarme incendie peut-il déclencher l’incident?', 'Oui, lorsque le bâtiment a un boîtier relais branché au panneau. L’alerte de première étape crée une pré-alerte et l’alarme générale crée l’incident et l’évacuation. Le boîtier est installé par votre entrepreneur en alarme incendie.'],
     ['Peut-on gérer plusieurs incidents en même temps?', 'Oui. Chaque incident a son propre journal, ses tâches et son rapport.'],
     ['Jusqu’à quand le lien d’intervention fonctionne-t-il?', 'Tant que l’incident est actif. Quand il est résolu ou annulé, le lien n’est plus valide.'],
     ['Le rapport garantit-il la conformité réglementaire?', 'Non. Le rapport documente l’incident; les exigences applicables dépendent de votre organisation et demeurent sous sa responsabilité.'],
@@ -90,6 +98,13 @@ const english = {
   demo: 'Request a demonstration', access: 'Access CORO Client',
   types: ['Smoke', 'Fire alert', 'Fire alarm', 'Gas leak', 'Active threat', 'Medical emergency', 'Toxic gas', 'Suspicious package', 'Power outage', 'Hazardous materials', 'Bomb threat', 'Lithium battery', 'Flooding', 'High winds', 'Other situation'],
   s1: { n: '01', label: 'An event becomes an incident', title: 'An incident type and its procedure.', text: 'An authorized user selects an incident type. Each of the 15 types is linked to a procedure, with coordinator steps captured at activation.' },
+  trigger: { label: 'Three ways to start', title: 'A gesture, an alarm or the portal.', text: 'An incident does not always start at a computer. CORO starts it from the portal, from the panic button or directly from the building’s fire alarm panel.',
+    items: [
+      { title: 'Panic button', text: 'An active threat starts in one gesture: a bilingual “get out, otherwise hide” message, the instruction to call 911 once safe, then notices to the building manager, the corporate contact and the emergency team members present.' },
+      { title: 'Connected fire alarm panel', text: 'Each building receives a secure address called by the panel’s relay box, installed by your fire alarm contractor. First-stage alert: pre-alert. General alarm: incident and evacuation. A pre-alert that is not cancelled becomes a general alarm after 45 seconds.' },
+      { title: 'One-stage or two-stage alarm', text: 'Each building is set up for its system: direct alarm, or alert then general alarm, with accountability by floor or by tenant and floor wardens.' },
+      { title: 'Relay box under supervision', text: 'The relay box sends a heartbeat every 15 minutes. If it is silent for more than 40 minutes, the building’s managers are notified, then told when it is back.' },
+    ] },
   s2: { n: '02', label: 'Context captured at activation', title: 'Who is registered and who can act at that moment.', text: 'CORO captures the building’s available emergency team, including roles, and, when the building uses CORO Sentinelle, the people registered as present. This snapshot stays in the incident record.', sent: 'Learn about CORO Sentinelle' },
   s3: { n: '03', label: 'Mobilize and act', title: 'Tasks for each role.', text: 'The coordinator follows the procedure steps. Available team members receive their tasks through configured channels and acknowledge them.', items: ['Email to designated recipients', 'SMS only for recipients who have consented', 'Role-based tasks and progress tracking'] },
   s4: { n: '04', label: 'Actions build the timeline', title: 'A timeline from activation to lessons learned.', lead: 'Each step contributes to the incident record.' },
@@ -129,6 +144,7 @@ const english = {
     ['How many incident types are supported?', 'Fifteen categories, including an “other situation” category. Each is linked to a procedure.'],
     ['Who receives notifications?', 'Recipients depend on roles, configuration and enabled channels. SMS requires consent. External communications are subject to separate activation and acceptance.'],
     ['Does an exercise notify occupants?', 'Not through the exercise occupant-notification flow. The emergency team and responsible staff can still be notified through enabled channels.'],
+    ['Can the fire alarm panel start the incident?', 'Yes, when the building has a relay box connected to the panel. A first-stage alert creates a pre-alert and a general alarm creates the incident and the evacuation. The relay box is installed by your fire alarm contractor.'],
     ['Can several incidents be managed at once?', 'Yes. Each has its own record, tasks and report.'],
     ['When does the intervention link expire?', 'It works only while the incident is active. It is no longer valid once resolved or cancelled.'],
     ['Does a report guarantee regulatory compliance?', 'No. It documents the incident; the organization remains responsible for applicable requirements.'],
@@ -169,6 +185,13 @@ export default async function Page({ searchParams }: P) {
           <SplitContent ratio="5-7" align="start"
             text={<EditorialBlock id="incident-s1-title" label={`${t.s1.n} — ${t.s1.label}`} heading={t.s1.title}><p>{t.s1.text}</p></EditorialBlock>}
             media={<ul className={styles.types} aria-label={ui.types}>{t.types.map((x) => <li key={x}>{x}</li>)}</ul>} />
+        </div>
+      </PageSection>
+
+      <PageSection tone="navy" id="declenchement" labelledBy="incident-trigger-title">
+        <div className={styles.stack}>
+          <EditorialBlock id="incident-trigger-title" label={t.trigger.label} heading={t.trigger.title}><p>{t.trigger.text}</p></EditorialBlock>
+          <div className={styles.columns}>{t.trigger.items.map((e) => <section key={e.title}><h3>{e.title}</h3><p>{e.text}</p></section>)}</div>
         </div>
       </PageSection>
 
