@@ -14,9 +14,8 @@
 .section[data-tone="ecosystem"] { --bg: #F4F8FC; border-block: 1px solid var(--coro-v1-paper-line-strong); }
 .section[data-tone="ecosystem"]::before { content: ""; position: absolute; inset-block-start: -1px; inset-inline-start: var(--gutter); inline-size: 3rem; block-size: 3px; background: var(--coro-v1-blue-700); }
 .section[data-density="tight"] { padding-block: clamp(1.75rem, 3vw, 2.25rem); }
-.section[data-density="compact"] { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
-.section[data-density="standard"] { padding-block: clamp(3.5rem, 7vw, 6.5rem); }
-.section[data-density="immersive"] { padding-block: clamp(4.5rem, 10vw, 9rem); }
+/* Déc. 2026 : un seul espacement sur tout le site, celui de l’accueil — l’écart entre deux sections ne dépasse jamais celui du héros à la section 2. */
+.section[data-density="compact"], .section[data-density="standard"], .section[data-density="immersive"] { padding-block: clamp(1.75rem, 3vw, 2.25rem); }
 .inner { inline-size: min(100% - 2rem, var(--coro-v1-content-wide)); margin-inline: auto; }
 @media (min-width: 48rem) { .section { --gutter: calc((100vw - min(100vw - 3rem, var(--coro-v1-content-wide))) / 2); } .inner { inline-size: min(100% - 3rem, var(--coro-v1-content-wide)); } }
 

@@ -46,7 +46,7 @@
 
 /* Four acts: field photographs are the large moments, maps dominate territory, interfaces are proof, and the frame after the scenario is a clear break. */
 .act { margin: 0; color: var(--accent); font-size: var(--coro-v1-label-size); font-weight: var(--coro-v1-label-weight); letter-spacing: var(--coro-v1-label-tracking); text-transform: uppercase; }
-.actTitle { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h1); font-weight: 850; line-height: 1.05; border-block-end: 2px solid var(--ink); padding-block-end: var(--coro-v1-space-4); }
+.actTitle { margin: 0; color: var(--ink); font-size: var(--coro-v1-text-h2); font-weight: 850; line-height: 1.05; border-block-end: 2px solid var(--ink); padding-block-end: var(--coro-v1-space-4); }
 .pair { display: grid; gap: var(--coro-v1-space-8); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .moment { display: grid; gap: var(--coro-v1-space-4); align-content: start; }
 .signature { display: grid; gap: var(--coro-v1-space-6); border-block-start: 3px solid var(--accent); padding-block-start: var(--coro-v1-space-6); }

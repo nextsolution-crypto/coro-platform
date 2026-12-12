@@ -113,7 +113,7 @@ test('the about pilot keeps bilingual content and its relevant structured data',
   assert.match(content, /Built from the field/);
   assert.match(content, /Conformité Opérationnelle/);
   assert.match(content, /Résilience Organisationnelle/);
-  assert.match(content, /CORO takes its name from the French concepts/);
+  assert.match(content, /Its name comes from the French/);
   for (const step of ['Connaître', 'Anticiper', 'Détecter', 'Décider', 'Agir', 'Protéger', 'Prouver', 'Apprendre', 'Améliorer']) assert.match(content, new RegExp(step));
   for (const phase of ['Avant', 'Pendant', 'Après']) assert.match(content, new RegExp(phase));
   assert.match(content, /Même donnée\. Plusieurs usages/);

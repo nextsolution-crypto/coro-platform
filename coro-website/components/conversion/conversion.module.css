@@ -6,7 +6,7 @@
 .cta, .trust, .form, .formDone, .footer { font-family: var(--coro-font-sans); }
 
 /* ───────── CTA ───────── */
-.cta { --ink: var(--coro-v1-text-900); --ink-2: var(--coro-v1-text-600); --rule: var(--coro-v1-paper-line-strong); background: var(--coro-v1-surface-0); color: var(--ink); padding-block: var(--coro-v1-space-16); border-block-start: 1px solid var(--rule); }
+.cta { --ink: var(--coro-v1-text-900); --ink-2: var(--coro-v1-text-600); --rule: var(--coro-v1-paper-line-strong); background: var(--coro-v1-surface-0); color: var(--ink); padding-block: clamp(1.75rem, 3vw, 2.25rem); border-block-start: 1px solid var(--rule); }
 .cta[data-tone="soft"] { background: var(--coro-v1-surface-2); }
 .cta[data-tone="dark"] { --ink: var(--coro-v1-on-dark-900); --ink-2: var(--coro-v1-on-dark-600); --rule: var(--coro-v1-border-on-dark); background: var(--coro-v1-navy-950); padding-block: var(--coro-v1-space-12); border-block-start: 0; }
 .ctaInner { display: grid; gap: var(--coro-v1-space-8); }

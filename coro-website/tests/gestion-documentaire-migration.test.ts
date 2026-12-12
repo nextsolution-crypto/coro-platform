@@ -25,8 +25,9 @@ test('V2Shell owns the chrome: no page-owned header, main, footer or legacy shel
   const css = read('app/gestion-documentaire/page.module.css');
   assert.doesNotMatch(css, /pageShell|\+\s*footer|display:\s*none|gradient|box-shadow/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|--coro-(?!v1)/);
-  assert.match(page, /<HeroTechnical/);
-  assert.match(page, /heading="h1"/);
+  // Déc. 2026 : même héros photo que les autres pages (cohérence avec l’accueil).
+  assert.match(page, /<EditorialHero id="docs-title"/);
+  assert.match(page, /ecosystem-documents\.webp/);
 });
 
 test('PRODUCT TRUTH: only PMU, PSI and PCA are available; PGC, PRA and PUE are Phase 2 in both languages', () => {
@@ -77,7 +78,7 @@ test('guides silo: every one of the six implemented guides is linked from the co
 
 test('CTA: demonstration stays /#demo; connected product pages are existing implemented routes only', () => {
   assert.match(page, /localizedHref\('\/#demo', l\)/);
-  assert.match(page, /primary: \{ label: p\.cta, href: demo \}/);
+  assert.match(page, /<Button href=\{demo\} surface="dark">\{p\.cta\}<\/Button>/);
   assert.match(page, /primary=\{\{ label: t\.ctaPrimary, href: demo \}\}/);
   for (const c of [...productContent.documents.fr.connections, ...productContent.documents.en.connections]) if (c.href) assert.ok(publicRoutes.some((r) => r.path === c.href && r.implemented), c.href);
   assert.doesNotMatch(code, /coro-incident|coro-exercices|\/plateforme['"`]/);
@@ -111,7 +112,7 @@ test('metadata: brand-free titles, hardened contract, canonical without tracking
   assert.equal(baseline.fr.jsonLd.length, 0, 'the live page had no structured data');
 });
 
-test('accessibility structure: one h1 (HeroTechnical), labelled sections, availability written as text, FAQ as native disclosure', () => {
+test('accessibility structure: one h1 (EditorialHero), labelled sections, availability written as text, FAQ as native disclosure', () => {
   assert.equal((code.match(/<h1\b/g) ?? []).length, 0);
   for (const id of ['docs-foundation-title', 'docs-cycle-title', 'docs-list-title', 'docs-boundary-title', 'docs-platform-title', 'docs-faq-title']) assert.match(page, new RegExp(`labelledBy="${id}"`), id);
   assert.match(page, /<Accordion\b/);

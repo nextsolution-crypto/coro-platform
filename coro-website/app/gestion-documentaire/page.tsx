@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CTASection } from '@/components/conversion/CTASection';
-import { HeroTechnical } from '@/components/hero/HeroTechnical';
+import { EditorialHero } from '@/components/page/EditorialHero';
+import { Button } from '@/components/ui/Button';
 import { Accordion } from '@/components/page/Accordion';
 import { EditorialBlock } from '@/components/page/EditorialBlock';
 import { FeatureIndex } from '@/components/page/FeatureIndex';
@@ -113,16 +114,8 @@ export default async function Page({ searchParams }: P) {
     <V2Shell locale={l} pathname="/gestion-documentaire">
       <JsonLd value={faqJsonLd(p.faq.map((item) => ({ question: item.q, answer: item.a })))} />
 
-      <HeroTechnical
-        heading="h1"
-        priority
-        copy={{ label: t.label, title: t.lines, body: p.intro, primary: { label: p.cta, href: demo }, secondary: { label: t.secondary, href: '#documents' } }}
-        mediaAlt={t.mediaAlt}
-        referencesLabel={t.referencesLabel}
-        references={t.refs.map(([code, label], i) => ({ id: code.toLowerCase(), n: i + 1, code, label, text: t.available, x: pins[i].x, y: pins[i].y, side: 'left' as const }))}
-        titleBlock={t.titleBlock}
-        inset={t.inset}
-      />
+      <EditorialHero id="docs-title" label={t.label} title={t.lines} lead={p.intro} photo={{ src: '/images/homepage/ecosystem-documents.webp', side: 'end', position: '55% 50%', mobilePosition: '55% 50%', coverage: 42, mobileRatio: '16 / 11' }}
+        actions={<><Button href={demo} surface="dark">{p.cta}</Button><Button href="#documents" variant="ghost" surface="dark">{t.secondary}</Button></>} />
 
       <PageSection tone="soft" labelledBy="docs-foundation-title">
         <SplitContent ratio="7-5" align="start"
