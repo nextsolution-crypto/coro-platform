@@ -146,4 +146,80 @@ describe('CORO Ops — moteur d’exécution', () => {
     expect(ss.title).toMatch(/^À déléguer — SS : /);
     expect(ss.stepText).toMatch(/^À déléguer — SS : /);
   });
+
+  it('relais radio : l’étape va à la console, sans lien ni avis, avec un rappel de silence', async () => {
+    const { db, sent, engine } = setup();
+    db.buildingEmployee.rows[0].radioRelay = true;
+    const version = (await engine.activeVersionFor('o', 'b1', 'FIRE_ALARM'))!;
+    await engine.createRun(db, db.incidentEvent.rows[0], version, true);
+    const ss = db.incidentTask.rows.find((t: any) => t.stepId === 'ops:ss1');
+    expect(ss).toMatchObject({ employeeId: 'e1', isCoordinatorStep: true, viaRadio: true, ackToken: null, ackDeadlineAt: null, nextEscalationAt: null });
+    expect(ss.title).toMatch(/^Par radio — SS \(Ana B\.\) : Dégager la sortie/);
+    expect(sent).toHaveLength(0);
+    const row = db.opsRunStep.rows.find((r: any) => r.stepId === 'ss1');
+    expect(row.dueAt).toBeInstanceOf(Date);
+    // Silence : rappel au journal, puis nouveau rappel plus tard.
+    row.dueAt = new Date(Date.now() - 1000);
+    db.opsRunStep.findMany.mockImplementationOnce(async () => [{ ...row, run: { incidentEventId: 'i1', versionId: 'v1' } }]);
+    await engine.tickRun();
+    expect(db.incidentLog.rows.map((l: any) => l.action)).toEqual(expect.arrayContaining([expect.stringMatching(/^Sans nouvelles depuis 10 min : « Dégager la sortie »/)]));
+    expect(row.status).toBe('ACTIVE');
+    expect(row.dueAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('« Je ne peux pas » : l’étape passe au membre suivant du rôle, puis à la console ; personne ne la reçoit deux fois', async () => {
+    const { db, sent, engine } = setup();
+    db.buildingEmployee.rows.push({ id: 'e3', buildingId: 'b1', isActive: true, isEmergencyMember: true, firstName: 'Zoé', lastName: 'D', email: 'zoe@x', emergencyRoles: [{ role: 'EXIT_WARDEN', assignType: 'ALTERNATE', priority: 1 }] });
+    db.occupancyRecord.rows.push({ buildingId: 'b1', status: 'IN', type: 'EMPLOYE', employeeId: 'e3' });
+    const version = (await engine.activeVersionFor('o', 'b1', 'FIRE_ALARM'))!;
+    await engine.createRun(db, db.incidentEvent.rows[0], version, true);
+    const ss = db.incidentTask.rows.find((t: any) => t.stepId === 'ops:ss1');
+    ss.lockVersion = 0;
+    const firstToken = ss.ackToken;
+    // Relations attendues par handOverTask (la petite base ne les joint pas).
+    const taskFind = db.incidentTask.findUnique;
+    db.incidentTask.findUnique = jest.fn(async (args: any) => { const t = await taskFind(args); return t && { ...t, incidentEvent: { id: 'i1', organizationId: 'o', buildingId: 'b1', isActive: true, status: 'ACTIVE' } }; });
+    const stepFind = db.opsRunStep.findUnique;
+    db.opsRunStep.findUnique = jest.fn(async (args: any) => { const r = await stepFind(args); return r && { ...r, run: { versionId: 'v1', status: 'RUNNING' } }; });
+
+    const first = await engine.handOverTask(ss.id, 'DECLINED', 'je suis blessé');
+    expect(first).toEqual({ ok: true, outcome: 'MEMBER', to: 'Zoé D' });
+    expect(ss).toMatchObject({ employeeId: 'e3', isCoordinatorStep: false, status: 'PENDING', declinedByEmployeeIds: ['e1'] });
+    expect(ss.ackToken).toBeTruthy();
+    expect(ss.ackToken).not.toBe(firstToken);
+    expect(sent.map((x) => x.envelope.destination)).toContain('zoe@x');
+    expect(db.incidentLog.rows.map((l: any) => l.action)).toEqual(expect.arrayContaining([expect.stringMatching(/ne peut pas faire l’étape « Dégager la sortie » — confiée à Zoé D$/)]));
+
+    const second = await engine.handOverTask(ss.id, 'DECLINED');
+    expect(second).toMatchObject({ ok: true, outcome: 'CONSOLE', to: null });
+    expect(ss).toMatchObject({ employeeId: null, isCoordinatorStep: true, ackToken: null, declinedByEmployeeIds: ['e1', 'e3'] });
+    expect(ss.title).toMatch(/^À déléguer — SS : /);
+  });
+
+  it('sans réponse : le suivant seulement si le protocole prévoit le suppléant', async () => {
+    const { db, engine } = setup();
+    const version = (await engine.activeVersionFor('o', 'b1', 'FIRE_ALARM'))!;
+    await engine.createRun(db, db.incidentEvent.rows[0], version, true);
+    const ss = db.incidentTask.rows.find((t: any) => t.stepId === 'ops:ss1');
+    ss.lockVersion = 0;
+    ss.ackPolicySnapshot = { escalation: [] };
+    const taskFind = db.incidentTask.findUnique;
+    db.incidentTask.findUnique = jest.fn(async (args: any) => { const t = await taskFind(args); return t && { ...t, incidentEvent: { id: 'i1', organizationId: 'o', buildingId: 'b1', isActive: true, status: 'ACTIVE' } }; });
+    const stepFind = db.opsRunStep.findUnique;
+    db.opsRunStep.findUnique = jest.fn(async (args: any) => { const r = await stepFind(args); return r && { ...r, run: { versionId: 'v1', status: 'RUNNING' } }; });
+    const result = await engine.handOverTask(ss.id, 'NO_ANSWER');
+    expect(result).toMatchObject({ ok: true, outcome: 'CONSOLE' });
+    expect(ss).toMatchObject({ employeeId: null, isCoordinatorStep: true });
+  });
+
+  it('menace active : aucun avis aux téléphones, les étapes des membres se confirment à la console', async () => {
+    const { db, sent, engine } = setup();
+    db.incidentEvent.rows[0].type = 'ACTIVE_THREAT';
+    const version = (await engine.activeVersionFor('o', 'b1', 'FIRE_ALARM'))!;
+    await engine.createRun(db, db.incidentEvent.rows[0], version, true);
+    const ss = db.incidentTask.rows.find((t: any) => t.stepId === 'ops:ss1');
+    expect(ss).toMatchObject({ employeeId: 'e1', isCoordinatorStep: true, viaRadio: false, ackToken: null, nextEscalationAt: null });
+    expect(ss.title).toMatch(/^Sans avis \(menace\) — SS \(Ana B\.\) : /);
+    expect(sent).toHaveLength(0);
+  });
 });

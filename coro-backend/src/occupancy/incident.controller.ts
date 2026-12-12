@@ -95,6 +95,11 @@ export class IncidentController {
     return this.service.completeOpsStepByToken(token);
   }
 
+  @Post('tasks/step/:token/decline')
+  opsStepDecline(@Param('token') token: string, @Body('note') note?: string) {
+    return this.service.declineOpsStepByToken(token, typeof note === 'string' ? note : null);
+  }
+
   // Route publique — pas de guard JWT (lien cliqué depuis un SMS/courriel)
   @Get('tasks/ack/:ackToken')
   acknowledgeByToken(@Param('ackToken') ackToken: string) {
@@ -119,6 +124,17 @@ export class IncidentController {
     const actorId = req.user.userId || req.user.sub;
     const assignment = await this.service.requireTaskAuthority(taskId, 'USER', actorId, req.user.organizationId, IncidentPermission.INCIDENT_TASK_PARTICIPATE);
     return this.service.completeTask(taskId, req.user.organizationId, { actorType: 'USER', actorId, assignmentId: assignment.id, permission: IncidentPermission.INCIDENT_TASK_PARTICIPATE, reason: 'Task execution', requestId: req.id || req.headers?.['x-request-id'] });
+  }
+
+  // Confirmation en un geste (radio, vive voix) par la console du poste.
+  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(PlatformRolesGuard)
+  @RequirePlatformPermission(PlatformPermission.INCIDENT_TASK_PARTICIPATE)
+  @Put('tasks/:taskId/confirm')
+  async confirmOnBehalf(@Param('taskId') taskId: string, @Request() req: any) {
+    const actorId = req.user.userId || req.user.sub;
+    const assignment = await this.service.requireTaskAuthority(taskId, 'USER', actorId, req.user.organizationId, IncidentPermission.INCIDENT_TASK_PARTICIPATE);
+    return this.service.confirmTaskOnBehalf(taskId, req.user.organizationId, { actorType: 'USER', actorId, assignmentId: assignment.id, permission: IncidentPermission.INCIDENT_TASK_PARTICIPATE, reason: 'Task confirmed on behalf', requestId: req.id || req.headers?.['x-request-id'] });
   }
 
   @UseGuards(AuthGuard('jwt'), PlatformRolesGuard)

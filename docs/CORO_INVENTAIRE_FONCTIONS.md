@@ -1,6 +1,6 @@
 # Inventaire des fonctions de CORO
 
-**Document de référence.** Audit complet du code au 12 décembre 2026 (branche `main`, version `b972515`), mis à jour le même jour avec CORO Ops V1 (lots 1a à 1e). À mettre à jour dans la même PR que toute fonction ajoutée, retirée ou déplacée.
+**Document de référence.** Audit complet du code au 12 décembre 2026 (branche `main`, version `b972515`), mis à jour le même jour avec CORO Ops V1 (lots 1a à 1e) et V1.1 (relais radio, « Je ne peux pas », protocoles PCA, bouton panique, glisser-déposer). À mettre à jour dans la même PR que toute fonction ajoutée, retirée ou déplacée.
 
 Sources vérifiées : 128 modules du serveur, 158 contrôleurs (1 410 routes), 367 modèles de données, 123 écrans de l'application CORO, 65 écrans du portail client, 33 pages du site public, 30 tâches automatiques et les 117 articles du manuel d'utilisation.
 
@@ -87,7 +87,7 @@ Menu : Tableau de bord · Mon travail (Projets, Activités, Timelog, Planificati
 | Suivi documentaire | Conformité des plans par bâtiment (à jour, échu, manquant) | `/buildings/compliance` | C, A |
 | Mandats partenaires | Recevoir ou confier la production des plans d'un client par code d'invitation ; publication automatique | `/partner-mandates` | A |
 | CORO Network (préparation) | Organiser le parc d'un client (régions, portefeuilles) avant de l'ouvrir | `/network-setup` | A |
-| Protocoles d'intervention (CORO Ops) | Un protocole par type d'incident généré depuis le plan approuvé (couloir par rôle, accusés, escalades, intertitres en attentes) ; éditeur (conditions Sentinelle, attentes, prérequis, « insérer après ») ; versions soumises et approuvées par une autre personne ; régénération si le plan change ; routines (ronde, vérification) à la demande, horaires ou sur événement ; bascule d'exécution par client | `/buildings/[id]/protocoles` | C (propriétaire d'un plan du bâtiment), A |
+| Protocoles d'intervention (CORO Ops) | Un protocole par type d'incident généré depuis le plan approuvé (couloir par rôle, accusés, escalades, intertitres en attentes) ; éditeur (conditions Sentinelle, attentes, prérequis, « insérer après », glisser-déposer : placer après, changer de rôle, relier) ; versions soumises et approuvées par une autre personne ; régénération si le plan change (bandeau d'avertissement) ; routines tirées des fiches du PCA validé (PC001 lancée à l'activation du PCA) ; routines (ronde, vérification) à la demande, horaires ou sur événement ; bascule d'exécution par client | `/buildings/[id]/protocoles` | C (propriétaire d'un plan du bâtiment), A |
 | CORO Display (gestion) | Plans d'évacuation sur écrans : étages, zones, emplacements, publications de plans, contenus, gestionnaire d'écrans | `/display` | C, A |
 
 ## A5. Ressources partagées
@@ -168,7 +168,7 @@ Menu en trois sections. **Opérations** : Console du poste, Registre d'occupatio
 | Journal et clôture | Chronologie horodatée, maîtrise, résolution, passage au REX | `/sentinelle/[id]/incidents/[incidentId]` | Sa et plus |
 | Historique des incidents | Par bâtiment | `/sentinelle/[id]/incidents` | Tous |
 | Protocoles d'intervention (CORO Ops) | Consulter et ajuster le déroulement (ajouter étapes, conditions, attentes ; régler accusés et escalades ; étapes du plan verrouillées), soumettre, approuver (double contrôle) | `/buildings/[id]/protocoles` | RC, G (approuver : autorité « activer le PCA ») |
-| Qui fait quoi (CORO Ops) | Avec la bascule ouverte et un protocole approuvé : étapes du coordonnateur à la console, étapes des autres rôles au membre présent (avis courriel/SMS, page « Mon étape »), conditions, attentes, escalade jusqu'au responsable du bâtiment ; tableau en direct sur la fiche d'incident | Incident | Sa et plus |
+| Qui fait quoi (CORO Ops) | Avec la bascule ouverte et un protocole approuvé : étapes du coordonnateur à la console, étapes des autres rôles au membre présent (avis courriel/SMS, page « Mon étape »), conditions, attentes, escalade jusqu'au responsable du bâtiment ; tableau en direct sur la fiche d'incident avec confirmation en un geste (radio, vive voix) ; membres en relais radio (étapes à la console, rappel après 10 min de silence) ; « Je ne peux pas » et sans réponse : passage au membre suivant du rôle, sinon à la console ; bouton panique suivi du protocole (menace active : aucun avis d'étape aux téléphones) ; « qui a fait quoi » au rapport d'incident | Incident | Sa et plus |
 | Routines (CORO Ops) | Lancer une ronde ou une vérification et cocher ses étapes depuis la console | `/console` | Sa et plus (annuler : Ss et plus) |
 | Pont du panneau d'alarme | Adresses sécurisées par signal (alerte, alarme, réarmement, essai, signe de vie), dernier signal reçu, surveillance du boîtier | Registre d'occupation | Ss et plus |
 
@@ -187,7 +187,7 @@ Menu en trois sections. **Opérations** : Console du poste, Registre d'occupatio
 | Fonction | Ce qu'elle fait | Écran | Qui |
 | --- | --- | --- | --- |
 | Registre d'occupation | Présents en temps réel, état de la borne, adresses du panneau d'alarme, points de rassemblement | `/sentinelle`, `/sentinelle/[id]` | Tous |
-| Employés | Import Azure AD, Google, ADP, BambooHR (CSV), doublons, NIP automatiques, envoi en lot, consentement SMS | `/sentinelle/[id]/employes` | RC, G |
+| Employés | Import Azure AD, Google, ADP, BambooHR (CSV), doublons, NIP automatiques, envoi en lot, consentement SMS, rôles d'urgence alignés sur le plan (dont responsable de secteur, brigadier, responsable mécanique), relais radio (membre sans téléphone) | `/sentinelle/[id]/employes` | RC, G |
 | Invitations de visiteurs | Invitation préalable par courriel | `/sentinelle/[id]/invitations` | Tous |
 | Historique des présences | Entrées et sorties, purge automatique | `/sentinelle/[id]/historique` | RC, G, Ss+ |
 | Évacuation | Instantané des présents, confirmation de chaque personne, liste aux pompiers, mode hors ligne | `/sentinelle/[id]/evacuation` | S, RC, G |
@@ -248,7 +248,7 @@ Connexion par mot de passe, lien magique ou SSO, double authentification, appare
 | `/presence/[kioskToken]` | Employé ou visiteur | Pointage par téléphone ou NIP |
 | `/rassemblement/[token]` | Occupant évacué | « En sécurité » ou « besoin d'aide » au point de rassemblement |
 | `/securite/[token]` | Occupant | Lien personnel reçu par SMS ou courriel à l'évacuation |
-| `/etape/[token]` | Membre de l'équipe d'urgence | « Mon étape » du protocole CORO Ops : « Je m'en occupe », puis « C'est fait » (l'ouverture du lien ne confirme rien) |
+| `/etape/[token]` | Membre de l'équipe d'urgence | « Mon étape » du protocole CORO Ops : « Je m'en occupe », puis « C'est fait », ou « Je ne peux pas » (l'étape passe au suivant) ; l'ouverture du lien ne confirme rien |
 | `/intervention/[token]` | Pompiers | Fiche d'intervention en direct pendant l'incident |
 | `/questionnaire/[token]` | Participant à une formation | Questionnaire après formation |
 | `/population/[publicSlug]` | Citoyen | Inscription aux alertes (code par courriel ou SMS, consentement) |

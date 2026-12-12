@@ -198,6 +198,31 @@ export default function IncidentDetailPage() {
       const safeTriggeredBy = escapeHtml(incident.triggeredBy || 'Non renseigné');
       const safeAssemblyPoint = escapeHtml(incident.assemblyPoint);
       const safeProcedureCode = escapeHtml(incident.procedureCode || '—');
+      // CORO Ops : « qui a fait quoi », rôle par rôle (preuve du protocole suivi).
+      let opsRun: any = null;
+      try { opsRun = await clientFetch(`/client-portal/buildings/${buildingId}/ops/incidents/${incidentId}/run`); } catch { opsRun = null; }
+      const OPS_STATE: Record<string, string> = { WAITING: 'Pas commencé', ACTIVE: 'Non terminé', DONE: 'Fait', SKIPPED: 'Non requis', CANCELLED: 'Arrêté' };
+      const opsHhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : '');
+      const opsSection = opsRun?.definition ? (() => {
+        const order: string[] = (opsRun.definition.steps || []).map((x: any) => x.id);
+        const lanes: Array<{ roleCode: string; label: string }> = [...(opsRun.definition.lanes || [])];
+        if ((opsRun.steps || []).some((x: any) => x.lane === 'SYSTEM')) lanes.unshift({ roleCode: 'SYSTEM', label: 'Conditions et attentes' });
+        const rows = lanes.map((lane) => {
+          const steps = (opsRun.steps || []).filter((x: any) => x.lane === lane.roleCode).sort((a: any, b: any) => order.indexOf(a.stepId) - order.indexOf(b.stepId));
+          if (!steps.length) return '';
+          return `<div style="font-weight:700;margin:10px 0 4px;">${escapeHtml(lane.label)}</div>` + steps.map((x: any) => {
+            const who = x.kind === 'CONDITION'
+              ? (x.outcome ? `Réponse : ${x.outcome === 'YES' ? 'oui' : 'non'}` : '')
+              : (x.doneByLabel || x.task?.assignee || (x.task?.atConsole ? 'Console du poste' : '')) + (x.task?.viaRadio ? ' · par radio' : '');
+            return `<div class="step-row"><div class="step-text">${escapeHtml(x.title)}</div><div style="font-size:11px;color:#6C757D;min-width:190px;">${escapeHtml(OPS_STATE[x.status] || x.status)}${x.finishedAt && x.status === 'DONE' ? ` à ${opsHhmm(x.finishedAt)}` : ''}${who ? `<br>${escapeHtml(who)}` : ''}</div></div>`;
+          }).join('');
+        }).join('');
+        return `
+  <div class="section">
+    <div class="section-header">2 bis. Protocole CORO Ops v${escapeHtml(String(opsRun.versionNumber))} — qui a fait quoi</div>
+    <div class="section-body">${rows}</div>
+  </div>`;
+      })() : '';
 
       const html = `
 <!DOCTYPE html>
@@ -327,6 +352,8 @@ export default function IncidentDetailPage() {
       `).join('')}
     </div>
   </div>
+
+  ${opsSection}
 
   <!-- SECTION 3 : Occupants -->
   <div class="section">

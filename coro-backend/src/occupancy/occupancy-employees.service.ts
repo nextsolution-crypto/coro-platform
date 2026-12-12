@@ -132,6 +132,7 @@ export class OccupancyEmployeesService {
           ...allocated.stored,
           isEmergencyMember: body.isEmergencyMember === true,
           smsConsent: body.smsConsent === true,
+          radioRelay: body.isEmergencyMember === true && body.radioRelay === true,
           pinEmailStatus: 'NOT_REQUESTED',
         },
       });
@@ -342,6 +343,7 @@ export class OccupancyEmployeesService {
         company:           body.company !== undefined ? (body.company?.trim() || null) : employee.company,
         isEmergencyMember: body.isEmergencyMember ?? employee.isEmergencyMember,
         smsConsent:        body.smsConsent        ?? employee.smsConsent,
+        radioRelay:        (body.isEmergencyMember ?? employee.isEmergencyMember) ? (body.radioRelay ?? employee.radioRelay) === true : false,
       },
     });
 

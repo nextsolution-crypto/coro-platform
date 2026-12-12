@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AdviserActor, projectAccessWhere, projectReadWhere } from '../auth/project-access';
 import { IncidentService, PROCEDURE_MAP } from '../occupancy/incident.service';
 import { OpsEngineService } from './ops-engine.service';
+import { getActivePcaProcedures } from '../generator/procedures/pca/index';
 import { EVENT_TYPES, OpsTriggerError, describeTrigger, normalizeTrigger } from './ops-triggers';
 import {
   OpsDefinition,
@@ -35,6 +36,15 @@ export interface OpsActor {
 type Editor = { type: string; id: string };
 
 const OPEN_STATUSES = ['DRAFT', 'SUBMITTED'] as const;
+
+/** Fiches du PCA lancées d'office à l'activation du PCA ; les autres se lancent à la demande. */
+const PCA_ON_ACTIVATION = new Set(['PC001']);
+const pcaKey = (code: string) => `pca:${code}`;
+export const pcaName = (title: string) => `PCA — ${sentenceCase(String(title || '').toLowerCase()).replace(/\b(sitrep|ti|pca|rh)\b/g, (w) => w.toUpperCase())}`;
+function sentenceCase(text: string) {
+  const t = text.replace(/\s+/g, ' ').trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : t;
+}
 
 function definitionError(error: unknown): never {
   if (error instanceof OpsDefinitionError) {
@@ -98,23 +108,47 @@ export class OpsProtocolsService {
     };
   }
 
+  /** PCA validé du bâtiment et ses fiches actives (selon les scénarios retenus au configurateur). */
+  private async pcaFor(buildingId: string, organizationId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { buildingId, organizationId, documentType: 'PCA', status: { in: ['VALIDATED', 'EXPORTED'] }, isActive: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    if (!project) return null;
+    const [config, approval] = await Promise.all([
+      this.prisma.pcaConfig.findUnique({ where: { projectId: project.id }, select: { riskScenarios: true } }),
+      this.prisma.projectVersion.findFirst({ where: { projectId: project.id, snapshot: { path: ['type'], equals: 'APPROVAL' } }, orderBy: { versionNumber: 'desc' }, select: { versionNumber: true } }),
+    ]);
+    const scenarios = Array.isArray(config?.riskScenarios) ? (config!.riskScenarios as unknown[]) : [];
+    const procedures = getActivePcaProcedures(scenarios as any[]);
+    return {
+      origin: { projectId: project.id, documentType: 'PCA', documentId: null, documentVersion: null, approvedVersionNumber: approval?.versionNumber ?? null },
+      procedures,
+    };
+  }
+
   async overview(organizationId: string, buildingId: string) {
-    const [protocols, { plan, procedures }] = await Promise.all([
+    const [protocols, { plan, procedures }, pca] = await Promise.all([
       this.prisma.opsProtocol.findMany({
         where: { organizationId, buildingId, archivedAt: null },
         include: { versions: { orderBy: { versionNumber: 'desc' }, take: 5, select: { id: true, versionNumber: true, status: true, definition: true, origin: true, updatedAt: true, decidedAt: true } } },
         orderBy: { createdAt: 'asc' },
       }),
       this.planFor(buildingId, organizationId),
+      this.pcaFor(buildingId, organizationId),
     ]);
     const origin = this.planOrigin(plan);
+    const keys = new Set(protocols.map((p) => p.key));
+    const pcaGeneratable = (pca?.procedures ?? []).filter((proc) => !keys.has(pcaKey(proc.code))).map((proc) => ({ incidentType: pcaKey(proc.code), name: pcaName(proc.titleFR) }));
     const client = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId }, select: { client: { select: { id: true, name: true, opsEngineEnabled: true, opsEngineChangedAt: true } } } });
     const covered = new Set(protocols.map((p) => p.incidentType).filter(Boolean));
     const generatable = Object.keys(INCIDENT_TYPE_PROCEDURES).filter((type) => !covered.has(type as IncidentType) && pickPlanProcedure(procedures, type));
     return {
       engine: client?.client ? { clientId: client.client.id, clientName: client.client.name, enabled: client.client.opsEngineEnabled, changedAt: client.client.opsEngineChangedAt } : null,
       plan: origin ? { ...origin, procedures: procedures.length } : null,
-      generatable: generatable.map((type) => ({ incidentType: type, name: INCIDENT_TYPE_NAMES[type] ?? type })),
+      generatable: [...generatable.map((type) => ({ incidentType: type, name: INCIDENT_TYPE_NAMES[type] ?? type })), ...pcaGeneratable],
+      pca: pca ? { ...pca.origin, procedures: pca.procedures.length } : null,
       protocols: protocols.map((p) => {
         const active = p.versions.find((v) => v.id === p.activeVersionId) ?? null;
         const open = p.versions.find((v) => (OPEN_STATUSES as readonly string[]).includes(v.status)) ?? null;
@@ -130,7 +164,10 @@ export class OpsProtocolsService {
           active: active ? { id: active.id, versionNumber: active.versionNumber, decidedAt: active.decidedAt, summary: summarizeDefinition(active.definition as any) } : null,
           open: open ? { id: open.id, versionNumber: open.versionNumber, status: open.status, updatedAt: open.updatedAt } : null,
           // Le plan approuvé a changé depuis la version en service : à régénérer.
-          planChanged: Boolean(origin && activeOrigin?.plan && (activeOrigin.plan.projectId !== origin.projectId || activeOrigin.plan.approvedVersionNumber !== origin.approvedVersionNumber)),
+          planChanged: (() => {
+            const current = p.key.startsWith('pca:') ? pca?.origin ?? null : origin;
+            return Boolean(current && activeOrigin?.plan && (activeOrigin.plan.projectId !== current.projectId || activeOrigin.plan.approvedVersionNumber !== current.approvedVersionNumber));
+          })(),
         };
       }),
     };
@@ -204,20 +241,54 @@ export class OpsProtocolsService {
    * approbation). Les protocoles existants ne sont pas touchés.
    */
   async generateFromPlan(actor: OpsActor, buildingId: string, incidentTypes?: string[]) {
-    const { plan, procedures } = await this.planFor(buildingId, actor.organizationId);
-    if (!plan) throw new BadRequestException('Aucun PMU ni PSI approuvé pour ce bâtiment : les protocoles se génèrent à partir du plan approuvé.');
+    const [{ plan, procedures }, pca] = await Promise.all([this.planFor(buildingId, actor.organizationId), this.pcaFor(buildingId, actor.organizationId)]);
+    if (!plan && !pca) throw new BadRequestException('Aucun plan approuvé pour ce bâtiment (PMU, PSI ou PCA) : les protocoles se génèrent à partir du plan approuvé.');
     const building = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId: actor.organizationId }, select: { address: true, city: true, province: true, postalCode: true } });
     const address = [building?.address, building?.city, building?.province, building?.postalCode].filter(Boolean).join(', ');
-    const roleLabels = roleLabelsFromPlan(plan.content);
+    const roleLabels = plan ? roleLabelsFromPlan(plan.content) : {};
     const origin = this.planOrigin(plan);
-    const existing = await this.prisma.opsProtocol.findMany({ where: { buildingId, organizationId: actor.organizationId }, select: { incidentType: true } });
+    const existing = await this.prisma.opsProtocol.findMany({ where: { buildingId, organizationId: actor.organizationId }, select: { incidentType: true, key: true } });
     const done = new Set(existing.map((p) => p.incidentType).filter(Boolean));
-    const wanted = (incidentTypes?.length ? incidentTypes : Object.keys(INCIDENT_TYPE_PROCEDURES)).filter((t) => t in INCIDENT_TYPE_PROCEDURES);
+    const doneKeys = new Set(existing.map((p) => p.key));
+    const wanted = plan ? (incidentTypes?.length ? incidentTypes : Object.keys(INCIDENT_TYPE_PROCEDURES)).filter((t) => t in INCIDENT_TYPE_PROCEDURES) : [];
     const created: Array<{ id: string; name: string }> = [];
+    // PCA : chaque fiche active devient une routine (lancée à l'activation du PCA pour PC001, sinon à la demande).
+    const wantedPca = (pca?.procedures ?? []).filter((proc) => !doneKeys.has(pcaKey(proc.code)) && (!incidentTypes?.length || incidentTypes.includes(pcaKey(proc.code))));
+    for (const proc of wantedPca) {
+      const definition = definitionFromProcedure(proc as any, { originType: 'PLAN', address });
+      if (definition.steps.length === 0) continue;
+      const name = pcaName(proc.titleFR);
+      const onActivation = PCA_ON_ACTIVATION.has(proc.code);
+      const protocol = await this.prisma.$transaction(async (tx) => {
+        const row = await tx.opsProtocol.create({
+          data: {
+            organizationId: actor.organizationId, buildingId, key: pcaKey(proc.code), name,
+            triggerKind: onActivation ? 'EVENT' : 'MANUAL',
+            triggerConfig: onActivation ? ({ eventType: 'pca.activated' } as Prisma.InputJsonValue) : undefined,
+          },
+        });
+        const version = await tx.opsProtocolVersion.create({
+          data: {
+            protocolId: row.id,
+            organizationId: actor.organizationId,
+            versionNumber: 1,
+            status: 'DRAFT',
+            definition: definition as unknown as Prisma.InputJsonValue,
+            origin: { plan: pca!.origin, procedureCode: proc.code, procedureTitle: proc.titleFR ?? null, generatedAt: new Date().toISOString() } as Prisma.InputJsonValue,
+            createdByType: 'SYSTEM',
+            createdById: 'ops-plan-generator',
+            editors: [] as Prisma.InputJsonValue,
+          },
+        });
+        await this.audit(tx, actor, row.id, version.id, 'GENERATED_FROM_PLAN', { procedureCode: proc.code, plan: pca!.origin });
+        return row;
+      });
+      created.push({ id: protocol.id, name });
+    }
     for (const type of wanted) {
       if (done.has(type as IncidentType)) continue;
       const procedure = pickPlanProcedure(procedures, type);
-      if (!procedure) continue;
+      if (!procedure || !plan) continue;
       const definition = definitionFromProcedure(procedure, { originType: 'PLAN', roleLabels, address });
       const name = INCIDENT_TYPE_NAMES[type] ?? type;
       const protocol = await this.prisma.$transaction(async (tx) => {
@@ -242,7 +313,7 @@ export class OpsProtocolsService {
       });
       created.push({ id: protocol.id, name });
     }
-    return { created, skipped: wanted.length - created.length };
+    return { created, skipped: wanted.length + wantedPca.length - created.length };
   }
 
   /**
@@ -253,14 +324,29 @@ export class OpsProtocolsService {
   async regenerateFromPlan(actor: OpsActor, buildingId: string, protocolId: string) {
     const protocol = await this.prisma.opsProtocol.findFirst({ where: { id: protocolId, organizationId: actor.organizationId, buildingId }, include: { versions: { orderBy: { versionNumber: 'desc' } } } });
     if (!protocol) throw new NotFoundException('Protocole introuvable');
-    if (!protocol.incidentType) throw new BadRequestException('Seul un protocole d’incident se régénère à partir du plan.');
+    const isPca = protocol.key.startsWith('pca:');
+    if (!protocol.incidentType && !isPca) throw new BadRequestException('Seul un protocole tiré d’un plan se régénère à partir du plan.');
     if (protocol.versions.some((v) => (OPEN_STATUSES as readonly string[]).includes(v.status))) throw new ConflictException('Une version est déjà en préparation : terminez-la ou abandonnez-la d’abord.');
-    const { plan, procedures } = await this.planFor(buildingId, actor.organizationId);
-    const procedure = plan ? pickPlanProcedure(procedures, protocol.incidentType) : null;
-    if (!plan || !procedure) throw new BadRequestException('Le plan approuvé ne contient plus de procédure pour ce type d’incident.');
     const building = await this.prisma.building.findFirst({ where: { id: buildingId }, select: { address: true, city: true, province: true, postalCode: true } });
     const address = [building?.address, building?.city, building?.province, building?.postalCode].filter(Boolean).join(', ');
-    const generated = definitionFromProcedure(procedure, { originType: 'PLAN', roleLabels: roleLabelsFromPlan(plan.content), address });
+    let procedure: { code?: string; titleFR?: string } | null;
+    let generated: OpsDefinition;
+    let planOrigin: unknown;
+    if (isPca) {
+      const pca = await this.pcaFor(buildingId, actor.organizationId);
+      const proc = pca?.procedures.find((p) => pcaKey(p.code) === protocol.key) ?? null;
+      if (!pca || !proc) throw new BadRequestException('Le PCA validé ne contient plus cette fiche.');
+      procedure = proc;
+      generated = definitionFromProcedure(proc as any, { originType: 'PLAN', address });
+      planOrigin = pca.origin;
+    } else {
+      const { plan, procedures } = await this.planFor(buildingId, actor.organizationId);
+      const proc = plan ? pickPlanProcedure(procedures, protocol.incidentType!) : null;
+      if (!plan || !proc) throw new BadRequestException('Le plan approuvé ne contient plus de procédure pour ce type d’incident.');
+      procedure = proc;
+      generated = definitionFromProcedure(proc, { originType: 'PLAN', roleLabels: roleLabelsFromPlan(plan.content), address });
+      planOrigin = this.planOrigin(plan);
+    }
     const base = protocol.versions.find((v) => v.id === protocol.activeVersionId) ?? protocol.versions[0];
     const kept: OpsDefinition['steps'] = [];
     const dropped: string[] = [];
@@ -284,7 +370,7 @@ export class OpsProtocolsService {
           versionNumber: (protocol.versions[0]?.versionNumber ?? 0) + 1,
           status: 'DRAFT',
           definition: definition as unknown as Prisma.InputJsonValue,
-          origin: { plan: this.planOrigin(plan), procedureCode: procedure.code, procedureTitle: procedure.titleFR ?? null, generatedAt: new Date().toISOString(), regeneratedFrom: base?.id ?? null } as Prisma.InputJsonValue,
+          origin: { plan: planOrigin, procedureCode: procedure.code, procedureTitle: procedure.titleFR ?? null, generatedAt: new Date().toISOString(), regeneratedFrom: base?.id ?? null } as Prisma.InputJsonValue,
           createdByType: actor.type,
           createdById: actor.id,
           editors: [{ type: actor.type, id: actor.id }] as Prisma.InputJsonValue,
