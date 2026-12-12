@@ -8016,6 +8016,9 @@ model BuildingEmployee {
   qualifications    EmployeeQualification[]
   isEmergencyMember Boolean                 @default(false)
   smsConsent        Boolean                 @default(false)
+  /// Membre sans téléphone pendant une urgence : ses étapes CORO Ops vont à la
+  /// console du poste, confirmées par radio (aucun lien, aucune relance au suppléant).
+  radioRelay        Boolean                 @default(false)
   /// Étage habituel (libellé de la configuration alarme du bâtiment).
   floor             String?
   /// Locataire (entreprise occupante) pour le dénombrement par locataire.
@@ -9540,6 +9543,10 @@ model IncidentTask {
   completedAt                  DateTime?
   /// CORO Ops : étape du protocole que cette tâche exécute (null = ancien mode).
   opsRunStepId                 String?
+  /// Étape d'un membre en relais radio : confirmée par la console.
+  viaRadio                     Boolean                      @default(false)
+  /// Membres qui ont refusé l'étape ou ne l'ont pas prise en charge à temps.
+  declinedByEmployeeIds        String[]                     @default([])
   createdAt                    DateTime                     @default(now())
   updatedAt                    DateTime                     @updatedAt
 

@@ -2,11 +2,13 @@
 /**
  * CORO Ops — éditeur de protocoles (lot 1b).
  * Fichier partagé : copie identique de coro-frontend/components/ops/ (garder les deux pareils).
- * Le schéma est disposé automatiquement (colonne = ordre, ligne = rôle) ;
- * on modifie par le panneau de droite et « Insérer après », sans glisser-déposer.
+ * Le schéma est disposé automatiquement (colonne = ordre, ligne = rôle).
+ * On modifie par le panneau de droite et « Insérer après », ou au glisser-
+ * déposer : une étape posée sur une autre se place après elle, posée sur un
+ * couloir change de rôle ; la poignée ● relie une étape à une autre.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 
 export type OpsIO = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- réponses JSON de l'API
@@ -209,6 +211,21 @@ function removeStep(def: Definition, id: string): Definition {
   return { ...def, steps };
 }
 
+type DragState = { mode: "move" | "link"; id: string; startX: number; startY: number; x: number; y: number; lx: number; ly: number; active: boolean };
+type DropTarget = { kind: "step"; id: string } | { kind: "lane"; index: number } | null;
+
+/** Cible sous le pointeur : une étape (data-ops-step) ou un couloir (data-ops-lane). */
+function dropTargetAt(clientX: number, clientY: number, ignoreId: string): DropTarget {
+  if (typeof document === "undefined") return null;
+  const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+  const stepEl = el?.closest("[data-ops-step]") as HTMLElement | null;
+  const stepId = stepEl?.dataset.opsStep;
+  if (stepId && stepId !== ignoreId) return { kind: "step", id: stepId };
+  const laneEl = el?.closest("[data-ops-lane]") as HTMLElement | null;
+  if (laneEl?.dataset.opsLane != null) return { kind: "lane", index: Number(laneEl.dataset.opsLane) };
+  return null;
+}
+
 function descendants(def: Definition, id: string): Set<string> {
   const out = new Set<string>();
   const stack = [id];
@@ -263,6 +280,10 @@ export default function OpsProtocolsWorkspace({
   const [deciding, setDeciding] = useState<null | "reject" | "abandon">(null);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [target, setTarget] = useState<DropTarget>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const justDragged = useRef(false);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -350,6 +371,85 @@ export default function OpsProtocolsWorkspace({
     update({ ...draft, steps: draft.steps.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
   };
 
+  // ── Glisser-déposer ──
+  const stepName = (id: string) => draft?.steps.find((s) => s.id === id)?.title ?? id;
+  const applyDrop = (d: DragState, drop: DropTarget) => {
+    if (!draft || !drop || !layout) return;
+    const moving = draft.steps.find((s) => s.id === d.id);
+    if (!moving) return;
+    setError("");
+    if (d.mode === "link") {
+      if (drop.kind !== "step") return;
+      const to = draft.steps.find((s) => s.id === drop.id);
+      if (!to) return;
+      if (to.after.some((p) => p.stepId === moving.id)) { setNotice("Ce lien existe déjà."); return; }
+      if (descendants(draft, to.id).has(moving.id)) { setError("Ce lien créerait une boucle : choisissez une étape qui vient après."); return; }
+      patchStep(to.id, { after: [...to.after, { stepId: moving.id, ...(moving.kind === "CONDITION" ? { when: "YES" as const } : {}) }] });
+      setSelected(to.id);
+      setNotice(`« ${to.title} » attend maintenant aussi « ${moving.title} »${moving.kind === "CONDITION" ? " (réponse oui — modifiable à droite)" : ""}.`);
+      return;
+    }
+    if (drop.kind === "step") {
+      const anchor = draft.steps.find((s) => s.id === drop.id);
+      if (!anchor) return;
+      if (descendants(draft, moving.id).has(anchor.id)) { setError("Impossible : cette étape vient déjà après celle que vous déplacez."); return; }
+      patchStep(moving.id, { after: [{ stepId: anchor.id, ...(anchor.kind === "CONDITION" ? { when: "YES" as const } : {}) }] });
+      setSelected(moving.id);
+      setNotice(`« ${moving.title} » se fait maintenant après « ${stepName(anchor.id)} ».`);
+      return;
+    }
+    const lane = layout.lanes[drop.index];
+    if (!lane || lane.roleCode === moving.lane) return;
+    if (moving.kind !== "TASK" || lane.roleCode === SYSTEM) { setError("Les conditions et attentes restent dans leur couloir ; seule une étape change de rôle."); return; }
+    if (planLocked(moving)) { setError("Une étape du plan garde son rôle : ajoutez plutôt une étape dans l’autre rôle."); return; }
+    update({ ...draft, steps: draft.steps.map((s) => (s.id === moving.id ? { ...s, lane: lane.roleCode } : s)) });
+    setSelected(moving.id);
+    setNotice(`« ${moving.title} » est maintenant confiée à : ${lane.label}.`);
+  };
+
+  useEffect(() => {
+    if (!drag) return;
+    const move = (e: PointerEvent) => {
+      setDrag((d) => {
+        if (!d) return d;
+        const active = d.active || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 6;
+        const r = canvasRef.current?.getBoundingClientRect();
+        return { ...d, x: e.clientX, y: e.clientY, lx: r ? e.clientX - r.left : e.clientX, ly: r ? e.clientY - r.top : e.clientY, active };
+      });
+      setTarget(dropTargetAt(e.clientX, e.clientY, drag.id));
+    };
+    const up = (e: PointerEvent) => {
+      const d = drag;
+      setDrag(null);
+      setTarget(null);
+      const moved = d.active || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 6;
+      if (!moved) return;
+      justDragged.current = true;
+      setTimeout(() => { justDragged.current = false; }, 0);
+      applyDrop(d, dropTargetAt(e.clientX, e.clientY, d.id));
+    };
+    const cancel = () => { setDrag(null); setTarget(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") cancel(); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- l'écoute suit le glisser en cours
+  }, [drag?.id, drag?.mode]);
+
+  const startDrag = (e: ReactPointerEvent, id: string, mode: DragState["mode"]) => {
+    if (!editing || e.button !== 0) return;
+    if (mode === "link") e.preventDefault();
+    const r = canvasRef.current?.getBoundingClientRect();
+    setDrag({ mode, id, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, lx: r ? e.clientX - r.left : 0, ly: r ? e.clientY - r.top : 0, active: mode === "link" });
+  };
+
   const save = () => run(async () => {
     await io.put(`${base}/${protocolId}/versions/${detail!.open!.id}`, { definition: draft, lockVersion: detail!.open!.lockVersion });
     await refresh();
@@ -435,6 +535,20 @@ export default function OpsProtocolsWorkspace({
             )}
           </div>
         )}
+        {(() => {
+          // Le plan approuvé a changé depuis la mise en service : les protocoles restent en service tels quels, à revoir.
+          const stale = (overview?.protocols ?? []).filter((p) => p.planChanged && p.active);
+          if (stale.length === 0) return null;
+          return (
+            <div role="status" style={{ ...card, padding: "10px 14px", fontSize: 13, borderColor: "#F9E79F", background: "#FEF9E7", color: "#7D6608" }}>
+              <strong>Plan modifié depuis la mise en service — {stale.length} protocole{stale.length > 1 ? "s" : ""} à revoir</strong>
+              {" : "}{stale.map((p) => p.name).join(", ")}.{" "}
+              {side === "firm"
+                ? "Ouvrez chacun et choisissez « Régénérer depuis le plan », vérifiez puis approuvez. D’ici là, la version en service continue de s’appliquer."
+                : "La firme-conseil doit les régénérer à partir du nouveau plan. D’ici là, la version en service continue de s’appliquer."}
+            </div>
+          );
+        })()}
         {(error || notice) && (
           <div role={error ? "alert" : "status"} style={{ ...card, padding: "10px 14px", fontSize: 13, borderColor: error ? "#E6B0AA" : "#B7DFC0", background: error ? "#FDEDEC" : "#EEF8F0", color: error ? "#922B21" : "#1E6B34" }}>{error || notice}</div>
         )}
@@ -489,16 +603,16 @@ export default function OpsProtocolsWorkspace({
 
             {editing && (
               <p style={{ margin: 0, fontSize: 12, color: MUTED }}>
-                Cliquez sur une étape pour la modifier, puis « Insérer après » pour ajouter une étape, une condition ou une attente. La version en service reste active jusqu’à l’approbation.
+                Cliquez sur une étape pour la modifier, puis « Insérer après » pour ajouter une étape, une condition ou une attente. Glissez une étape sur une autre pour la placer après elle, ou sur un autre couloir pour changer de rôle ; tirez la poignée ● d’une étape vers une autre pour les relier (Échap annule). La version en service reste active jusqu’à l’approbation.
               </p>
             )}
 
             {viewing && layout && (
               <div style={{ ...card, overflowX: "auto" }}>
                 {layout.cycle && <p role="alert" style={{ margin: 12, fontSize: 13, color: "#922B21" }}>Les liens forment une boucle : retirez un prérequis pour corriger.</p>}
-                <div style={{ position: "relative", width, height }}>
+                <div ref={canvasRef} style={{ position: "relative", width, height, userSelect: drag?.active ? "none" : undefined }}>
                   {layout.lanes.map((l, i) => (
-                    <div key={l.roleCode} style={{ position: "absolute", left: 0, top: i * LANE_H, width, height: LANE_H, background: i % 2 ? "#FFFFFF" : "#FAFBFC", borderBottom: "1px solid #F1F3F5" }}>
+                    <div key={l.roleCode} data-ops-lane={i} style={{ position: "absolute", left: 0, top: i * LANE_H, width, height: LANE_H, background: drag?.mode === "move" && drag.active && target?.kind === "lane" && target.index === i ? "#FDEDEC" : i % 2 ? "#FFFFFF" : "#FAFBFC", borderBottom: "1px solid #F1F3F5" }}>
                       <div style={{ width: LABEL_W - 16, padding: "0 12px", height: LANE_H, display: "flex", alignItems: "center", fontSize: 12, fontWeight: 600, lineHeight: 1.3, borderRight: "1px solid #E9ECEF" }}>{l.label}</div>
                     </div>
                   ))}
@@ -520,21 +634,42 @@ export default function OpsProtocolsWorkspace({
                         </g>
                       );
                     }))}
+                    {drag?.mode === "link" && layout.pos[drag.id] && (() => {
+                      const a = layout.pos[drag.id];
+                      const p = { x: drag.lx, y: drag.ly };
+                      return <path d={`M${LABEL_W + a.column * COL_W + NODE_W} ${a.lane * LANE_H + LANE_H / 2} L${p.x} ${p.y}`} stroke={RED} strokeWidth={2} strokeDasharray="5 4" />;
+                    })()}
                   </svg>
                   {viewing.steps.map((s) => {
                     const p = layout.pos[s.id];
                     if (!p) return null;
                     const on = s.id === selected;
+                    const isTarget = drag?.active && target?.kind === "step" && target.id === s.id;
+                    const isDragged = drag?.active && drag.mode === "move" && drag.id === s.id;
                     const tone = s.kind === "CONDITION" ? ["#FFF8E1", "#E0A800", "#6B4B00"] : s.kind === "WAIT" ? ["#EEF2F6", "#8795A1", "#4A5560"] : ["#FFFFFF", "#CED4DA", MUTED];
                     const kindLabel = s.kind === "CONDITION" ? "CONDITION" : s.kind === "WAIT" ? "ATTENTE" : s.ackSeconds ? `ACCUSÉ ${minutes(s.ackSeconds).toUpperCase()}` : "ÉTAPE";
                     return (
-                      <button key={s.id} type="button" aria-pressed={on} onClick={() => setSelected(s.id)} title={s.text || s.title}
-                        style={{ position: "absolute", left: LABEL_W + p.column * COL_W, top: p.lane * LANE_H + (LANE_H - NODE_H) / 2, width: NODE_W, height: NODE_H, boxSizing: "border-box", padding: "6px 8px", display: "flex", flexDirection: "column", gap: 3, textAlign: "left", borderRadius: 6, cursor: "pointer", overflow: "hidden", fontFamily: "inherit", background: tone[0], color: DARK, border: on ? `2px solid ${RED}` : `1px solid ${tone[1]}`, boxShadow: on ? "0 0 0 3px #FADBD8" : "none" }}>
-                        <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.05em", color: tone[2] }}>{kindLabel}{s.origin.type === "EDITOR" ? " · AJOUT" : ""}</span>
-                        <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.title}</span>
-                      </button>
+                      <div key={s.id} style={{ position: "absolute", left: LABEL_W + p.column * COL_W, top: p.lane * LANE_H + (LANE_H - NODE_H) / 2, width: NODE_W, height: NODE_H }}>
+                        <button type="button" aria-pressed={on} data-ops-step={s.id} onClick={() => { if (!justDragged.current) setSelected(s.id); }} title={s.text || s.title}
+                          onPointerDown={(e) => startDrag(e, s.id, "move")}
+                          style={{ width: NODE_W, height: NODE_H, boxSizing: "border-box", padding: "6px 8px", display: "flex", flexDirection: "column", gap: 3, textAlign: "left", borderRadius: 6, cursor: editing ? (isDragged ? "grabbing" : "grab") : "pointer", overflow: "hidden", fontFamily: "inherit", background: isTarget ? "#FDEDEC" : tone[0], color: DARK, opacity: isDragged ? 0.45 : 1, touchAction: editing ? "none" : undefined, border: on || isTarget ? `2px solid ${RED}` : `1px solid ${tone[1]}`, boxShadow: on ? "0 0 0 3px #FADBD8" : "none" }}>
+                          <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.05em", color: tone[2] }}>{kindLabel}{s.origin.type === "EDITOR" ? " · AJOUT" : ""}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.title}</span>
+                        </button>
+                        {editing && (
+                          <span aria-hidden="true" title="Tirer vers une autre étape pour les relier" onPointerDown={(e) => startDrag(e, s.id, "link")}
+                            style={{ position: "absolute", right: -9, top: NODE_H / 2 - 9, width: 18, height: 18, borderRadius: 9, background: "#FFFFFF", border: `2px solid ${RED}`, cursor: "crosshair", touchAction: "none", boxSizing: "border-box" }} />
+                        )}
+                      </div>
                     );
                   })}
+                  {drag?.active && drag.mode === "move" && (() => {
+                    const moving = viewing.steps.find((x) => x.id === drag.id);
+                    const p = { x: drag.lx, y: drag.ly };
+                    return moving ? (
+                      <div aria-hidden="true" style={{ position: "absolute", left: p.x - NODE_W / 2, top: p.y - 20, width: NODE_W, padding: "6px 8px", borderRadius: 6, background: "#FFFFFF", border: `2px dashed ${RED}`, fontSize: 12, fontWeight: 600, pointerEvents: "none", boxShadow: "0 4px 12px rgba(44,62,80,0.18)" }}>{moving.title}</div>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             )}

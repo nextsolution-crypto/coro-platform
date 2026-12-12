@@ -69,6 +69,7 @@ const EMPTY_FORM = {
   emergencyZone: '',
   qualifications: [] as string[],
   smsConsent: true,
+  radioRelay: false,
 };
 
 export default function EmployesPage() {
@@ -158,6 +159,7 @@ export default function EmployesPage() {
       emergencyZone:        emp.emergencyRoles?.[0]?.zone        || '',
       qualifications:       emp.qualifications?.map((q: any) => q.type) || [],
       smsConsent:           emp.smsConsent || false,
+      radioRelay:           emp.radioRelay || false,
     });
   };
 
@@ -397,6 +399,17 @@ export default function EmployesPage() {
                       style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E9ECEF', fontSize: 14, boxSizing: 'border-box' }} />
                   </div>
                 </div>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', marginBottom: 16, padding: '12px 14px', borderRadius: 8, backgroundColor: form.radioRelay ? '#EBF5FB' : '#F8F9FA', border: `1px solid ${form.radioRelay ? '#AED6F1' : '#E9ECEF'}` }}>
+                  <input type="checkbox" checked={form.radioRelay}
+                    onChange={e => setForm(prev => ({ ...prev, radioRelay: e.target.checked }))}
+                    style={{ marginTop: 2, flexShrink: 0, width: 16, height: 16, cursor: 'pointer' }} />
+                  <span>
+                    <strong style={{ fontSize: 13 }}>Relais radio (sans téléphone pendant une urgence)</strong><br />
+                    <span style={{ fontSize: 11, color: '#6C757D', lineHeight: 1.5 }}>
+                      Ses étapes du protocole CORO Ops arrivent à la console du poste, marquées « Par radio ». Il rapporte par radio ou de vive voix et la console confirme en un geste. Aucun lien ne lui est envoyé et son suppléant n’est pas relancé ; un rappel s’affiche au poste après 10 minutes sans nouvelles.
+                    </span>
+                  </span>
+                </label>
                 <div>
                   <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#6C757D', marginBottom: 8, textTransform: 'uppercase' }}>Qualifications</label>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -519,6 +532,17 @@ export default function EmployesPage() {
                   </div>
                 </div>
 
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', marginBottom: 16, padding: '12px 14px', borderRadius: 8, backgroundColor: form.radioRelay ? '#EBF5FB' : '#F8F9FA', border: `1px solid ${form.radioRelay ? '#AED6F1' : '#E9ECEF'}` }}>
+                  <input type="checkbox" checked={form.radioRelay}
+                    onChange={e => setForm(prev => ({ ...prev, radioRelay: e.target.checked }))}
+                    style={{ marginTop: 2, flexShrink: 0, width: 16, height: 16, cursor: 'pointer' }} />
+                  <span>
+                    <strong style={{ fontSize: 13 }}>Relais radio (sans téléphone pendant une urgence)</strong><br />
+                    <span style={{ fontSize: 11, color: '#6C757D', lineHeight: 1.5 }}>
+                      Ses étapes du protocole CORO Ops arrivent à la console du poste, marquées « Par radio ». Il rapporte par radio ou de vive voix et la console confirme en un geste. Aucun lien ne lui est envoyé et son suppléant n’est pas relancé ; un rappel s’affiche au poste après 10 minutes sans nouvelles.
+                    </span>
+                  </span>
+                </label>
                 {/* Qualifications */}
                 <div>
                   <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#6C757D', marginBottom: 8, textTransform: 'uppercase' }}>Qualifications</label>

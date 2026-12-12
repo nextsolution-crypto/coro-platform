@@ -269,8 +269,14 @@ export default function IncidentPage() {
   const handleToggleStep = async (taskId: string, currentStatus: string, incidentId: string) => {
     if (!requireLiveConnection()) return;
     try {
+      const isOps = String(incidents.find(inc => inc.id === incidentId)?.tasks?.find((t: any) => t.id === taskId)?.stepId ?? '').startsWith('ops:');
       if (currentStatus === 'COMPLETED') {
         await clientFetch(`/client-portal/incidents/tasks/${taskId}/uncomplete`, 'PUT');
+      } else if (isOps) {
+        // Étape CORO Ops : un seul geste à la console (radio, vive voix ou fait par le poste).
+        await clientFetch(`/client-portal/incidents/tasks/${taskId}/confirm`, 'PUT');
+        await fetchIncidents();
+        return;
       } else if (currentStatus === 'ACKNOWLEDGED' || currentStatus === 'IN_PROGRESS') {
         await clientFetch(`/client-portal/incidents/tasks/${taskId}/complete`, 'PUT');
       } else {

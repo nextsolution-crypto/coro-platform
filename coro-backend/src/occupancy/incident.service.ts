@@ -1006,13 +1006,30 @@ export class IncidentService {
     });
     if (done && this.opsEngine) {
       try {
-        const result = await this.opsEngine.onTaskCompleted(task.id);
+        const member = task.employeeId ? await this.prisma.buildingEmployee.findUnique({ where: { id: task.employeeId }, select: { firstName: true, lastName: true } }) : null;
+        const result = await this.opsEngine.onTaskCompleted(task.id, member ? { type: 'SYSTEM', id: task.employeeId!, label: `${member.firstName} ${member.lastName}`.trim() } : null);
         if (result.advanced) this.kickIncidentDispatch(task.incidentEventId);
       } catch (error) {
         console.error('[IncidentService] Protocole Ops : suite non démarrée', error);
       }
     }
     return this.getOpsStepByToken(token);
+  }
+
+  /**
+   * « Je ne peux pas » : l'étape passe tout de suite au membre présent suivant
+   * du même rôle, sinon à la console (à déléguer). Le lien du membre cesse de
+   * fonctionner : l'étape n'est plus la sienne.
+   */
+  async declineOpsStepByToken(token: string, note?: string | null) {
+    const task = await this.opsStepTask(token);
+    if (!['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(task.status)) throw new ConflictException('Cette étape ne peut plus être refusée.');
+    if (!task.incidentEvent.isActive) throw new ConflictException('L’incident est terminé.');
+    if (!this.opsEngine) throw new ConflictException('Cette étape ne peut pas être refusée pour le moment.');
+    const result = await this.opsEngine.handOverTask(task.id, 'DECLINED', note?.toString().slice(0, 300) ?? null);
+    if (!result.ok) throw new ConflictException('L’étape a changé entre-temps. Rechargez la page.');
+    this.kickIncidentDispatch(task.incidentEventId);
+    return { declined: true, handedTo: result.outcome === 'CONSOLE' ? 'CONSOLE' : 'MEMBER', title: task.title, buildingName: task.incidentEvent.building?.name ?? '' };
   }
 
   async triggerPanic(
@@ -1468,9 +1485,10 @@ export class IncidentService {
 
     const procedureCode = INCIDENT_PROCEDURE_MAP[body.type] || 'P001';
     // CORO Ops : protocole approuvé + bascule du client ouverte → les étapes
-    // viennent du protocole ; sinon l'ancien mode, inchangé. Le bouton
-    // panique garde son circuit dédié.
-    const opsVersion = opts?.source === 'PANIC' || !this.opsEngine
+    // viennent du protocole ; sinon l'ancien mode, inchangé.
+    // Bouton panique : le déclenchement reste en un geste et ses alertes partent
+    // par leur circuit dédié ; le protocole approuvé structure ensuite la réponse.
+    const opsVersion = !this.opsEngine
       ? null
       : await this.opsEngine.activeVersionFor(organizationId, body.buildingId, body.type).catch(() => null);
     const coordSteps    = opsVersion ? this.opsEngine!.coordinatorPreview(opsVersion) : await this.getCoordinatorSteps(procedureCode, building);
@@ -1563,7 +1581,7 @@ export class IncidentService {
       });
     }
 
-    if (opsVersion) await this.opsEngine!.createRun(tx, incident, opsVersion, !deferNotifications);
+    if (opsVersion) await this.opsEngine!.createRun(tx, incident, opsVersion, !deferNotifications || opts?.source === 'PANIC');
 
     if (audit) await this.appendCriticalAudit(tx, {
       organizationId, buildingId: body.buildingId, incidentEventId: incident.id,
@@ -2263,6 +2281,13 @@ export class IncidentService {
       include: { incidentEvent: { select: { organizationId: true, buildingId: true, status: true, isActive: true } } },
     });
     if (!task || task.status !== 'PENDING' || !task.nextEscalationAt || task.nextEscalationAt > now || !task.incidentEvent.isActive || !['PRE_ALERT', 'ACTIVE', 'CONTAINED'].includes(task.incidentEvent.status)) return { claimed: false };
+    // CORO Ops : un membre sans réponse cède l'étape au membre présent suivant
+    // (avec son propre lien), sinon à la console — jamais un avis sans lien.
+    if (task.opsRunStepId && task.employeeId && this.opsEngine) {
+      const handed = await this.opsEngine.handOverTask(task.id, 'NO_ANSWER');
+      if (handed.ok) this.kickIncidentDispatch(task.incidentEventId);
+      return { claimed: handed.ok, level: 1, status: handed.ok ? handed.outcome : 'UNCHANGED', alternateNotified: handed.ok && handed.outcome === 'MEMBER' };
+    }
     const nextLevel = Math.min(3, task.escalationLevel + 1);
     const nextStatus = nextLevel === 1 ? 'LEVEL_1' : nextLevel === 2 ? 'LEVEL_2' : 'OPERATOR_QUEUE';
     const policy = (task.ackPolicySnapshot || {}) as any;
@@ -2367,6 +2392,55 @@ export class IncidentService {
     });
   }
 
+  /**
+   * Confirmation à la console, en un geste : le membre a confirmé par radio
+   * ou de vive voix (ou la console a fait l'étape). Le journal garde qui a
+   * confirmé ; la suite du protocole démarre.
+   */
+  async confirmTaskOnBehalf(taskId: string, organizationId: string, audit: IncidentAuditContext) {
+    const task = await this.prisma.incidentTask.findFirst({ where: { id: taskId, incidentEvent: { organizationId } }, include: { incidentEvent: { select: { buildingId: true, isActive: true } }, employee: { select: { firstName: true, lastName: true } } } });
+    if (!task) throw new NotFoundException('Étape introuvable');
+    if (task.status === 'COMPLETED') return withoutTaskSecret(task);
+    if (!['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'].includes(task.status)) throw new ConflictException('Cette étape ne peut plus être confirmée.');
+    if (!task.incidentEvent.isActive) throw new ConflictException('L’incident est terminé.');
+    const account = audit.actorType === 'CLIENT_USER'
+      ? await this.prisma.clientUser.findFirst({ where: { id: audit.actorId, organizationId }, select: { firstName: true, lastName: true } })
+      : audit.actorType === 'USER'
+        ? await this.prisma.user.findFirst({ where: { id: audit.actorId, organizationId }, select: { firstName: true, lastName: true } })
+        : null;
+    const label = (account ? `${account.firstName} ${account.lastName}`.trim() : 'Console du poste').slice(0, 120);
+    const member = task.employee ? `${task.employee.firstName} ${task.employee.lastName}`.trim() : null;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const claimed = await tx.incidentTask.updateMany({
+        where: { id: taskId, lockVersion: task.lockVersion, status: { in: ['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'] } },
+        data: { status: 'COMPLETED', acknowledgedAt: task.acknowledgedAt ?? now, completedAt: now, escalationStatus: 'CANCELLED', nextEscalationAt: null, escalationCancelledAt: now, escalationCancellationReason: 'TASK_COMPLETED', lockVersion: { increment: 1 } },
+      });
+      if (claimed.count !== 1) throw new ConflictException('La tache a ete modifiee.');
+      const row = await tx.incidentTask.findUniqueOrThrow({ where: { id: taskId } });
+      await tx.incidentLog.create({
+        data: {
+          incidentEventId: task.incidentEventId,
+          action: task.viaRadio ? 'Étape confirmée par radio' : member ? 'Étape confirmée à la console pour le membre' : 'Étape confirmée à la console',
+          details: `${task.title}${member ? ` — ${member}` : ''}`.slice(0, 240),
+          actor: label,
+          isAutomatic: false,
+        },
+      });
+      await this.appendCriticalAudit(tx, { organizationId, buildingId: task.incidentEvent.buildingId, incidentEventId: task.incidentEventId, operation: 'TASK_COMPLETED', ...audit, previousState: { id: task.id, status: task.status, lockVersion: task.lockVersion }, resultingState: { id: row.id, status: row.status, lockVersion: row.lockVersion, confirmedOnBehalf: true, viaRadio: task.viaRadio } });
+      return row;
+    });
+    if (updated.opsRunStepId && this.opsEngine) {
+      try {
+        const result = await this.opsEngine.onTaskCompleted(taskId, { type: audit.actorType === 'USER' ? 'USER' : 'CLIENT_USER', id: audit.actorId, label: task.viaRadio && member ? `${member} (radio, confirmé par ${label})` : label });
+        if (result.advanced) this.kickIncidentDispatch(task.incidentEventId);
+      } catch (error) {
+        console.error('[IncidentService] Protocole Ops : suite non démarrée', error);
+      }
+    }
+    return withoutTaskSecret(updated);
+  }
+
   async uncompleteStep(taskId: string, organizationId: string, audit?: IncidentAuditContext) {
     const task = await this.prisma.incidentTask.findFirst({ where: { id: taskId, incidentEvent: { organizationId } }, include: { incidentEvent: { select: { buildingId: true } } } });
     if (!task) throw new NotFoundException('Étape introuvable');
@@ -2429,6 +2503,20 @@ export class IncidentService {
         await tx.incidentLog.create({ data: { incidentEventId: input.incidentEventId, action: 'PCA active', details: input.reason.trim(), actor: actorId, isAutomatic: false } });
         await this.appendCriticalAudit(tx, { organizationId, buildingId: input.buildingId, incidentEventId: input.incidentEventId, operation: 'PCA_ACTIVATED', actorType, actorId, assignmentId: audit?.assignmentId, permission: 'PCA_ACTIVATE', reason: input.reason.trim(), requestId: audit?.requestId, previousState: null, resultingState: activation });
       }
+      return activation;
+    }).then((activation) => {
+      // Événement CORO normalisé : lance les routines branchées sur l'activation du PCA (fiche PC001).
+      void this.coroEvents?.recordSafely({
+        organizationId,
+        buildingId: input.buildingId,
+        source: 'INCIDENT',
+        type: 'pca.activated',
+        severity: 'WARNING',
+        floor: null,
+        incidentEventId: input.incidentEventId ?? null,
+        payload: { projectId: input.projectId, activationId: activation.id },
+        dedupeKey: `pca:${activation.id}:activated`,
+      });
       return activation;
     });
   }

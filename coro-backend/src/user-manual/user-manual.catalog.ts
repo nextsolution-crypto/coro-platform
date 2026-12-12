@@ -2826,8 +2826,8 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     ['ops', 'protocole', 'intervention', 'déroulement', 'étape', 'condition', 'escalade', 'accusé', 'routine', 'ronde', 'approbation'],
     'Transformer les procédures du plan approuvé en déroulement exécutable, rôle par rôle, puis le mettre en service.',
     [
-      'Ouvrez le bâtiment puis Ouvrir les protocoles. Générer à partir du plan crée un protocole par type d’incident couvert par le PMU ou le PSI approuvé : un couloir par rôle de l’organigramme, les étapes dans l’ordre écrit, un accusé de 2 min sur la première étape de chaque rôle ; les intertitres (Réintégration, Post-événement) deviennent des attentes.',
-      'Cliquez sur une étape pour régler l’accusé, l’escalade (suppléant présent, opérateur du poste, responsable du bâtiment) et « commencer par l’étage d’origine ». Insérer après ajoute une étape, une condition (exercice, étage d’origine connu, alarme générale, rôle présent, nombre de personnes, hors des heures ouvrables) ou une attente.',
+      'Ouvrez le bâtiment puis Ouvrir les protocoles. Générer à partir du plan crée un protocole par type d’incident couvert par le PMU ou le PSI approuvé : un couloir par rôle de l’organigramme, les étapes dans l’ordre écrit, un accusé de 2 min sur la première étape de chaque rôle ; les intertitres (Réintégration, Post-événement) deviennent des attentes. Si le bâtiment a un PCA validé, chaque fiche du PCA (activation, cellule de gestion, rapport de situation, retour à la normale…) devient aussi une routine de la cellule ; l’activation du PCA lance d’office la fiche d’activation.',
+      'Cliquez sur une étape pour régler l’accusé, l’escalade (suppléant présent, opérateur du poste, responsable du bâtiment) et « commencer par l’étage d’origine ». Insérer après ajoute une étape, une condition (exercice, étage d’origine connu, alarme générale, rôle présent, nombre de personnes, hors des heures ouvrables) ou une attente. Au glisser-déposer : posez une étape sur une autre pour la placer après elle, sur un autre couloir pour changer de rôle ; tirez la poignée ● d’une étape vers une autre pour les relier.',
       'Un protocole tel que tiré du plan s’approuve directement. Une version modifiée se soumet, puis une autre personne l’approuve (double contrôle). La version en service reste active jusqu’à l’approbation.',
       'Activer pour ce client fait suivre les protocoles approuvés à chaque incident. Faites d’abord un exercice. Un type d’incident sans protocole approuvé garde le déroulement habituel.',
       'Nouveau protocole crée une routine (ronde, vérification) : à la demande, selon un horaire ou à un événement du bâtiment (essai du panneau, incident déclaré). Elle se coche dans la console du poste.',
@@ -2835,7 +2835,7 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     'Les incidents du client suivent le déroulement approuvé et chaque étape est assignée, accusée et tracée.',
     ['coro-frontend/app/buildings/[id]/protocoles/page.tsx', 'coro-backend/src/ops'],
     ['Administrateur, ou conseiller responsable d’un plan du bâtiment.', 'Un PMU ou un PSI approuvé pour générer les protocoles d’incident.'],
-    ['Si le plan approuvé change, Régénérer depuis le plan crée une nouvelle version en gardant les étapes ajoutées dans l’éditeur.'],
+    ['Si le plan approuvé change, un bandeau signale les protocoles à revoir et Régénérer depuis le plan crée une nouvelle version en gardant les étapes ajoutées dans l’éditeur. D’ici là, la version en service continue de s’appliquer.', 'Le bouton panique ouvre l’incident en un geste ; le protocole approuvé du type choisi structure ensuite la réponse. Pour une menace active, aucun avis d’étape n’est envoyé aux téléphones : les étapes se suivent et se confirment à la console.'],
   ),
   article(
     'protocoles-ops-client',
@@ -2848,13 +2848,14 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
     [
       'Ouvrez le bâtiment puis Protocoles d’intervention. Vous pouvez ajouter des étapes, des conditions et des attentes et régler les délais d’accusé et les escalades. Les étapes tirées du plan approuvé se modifient avec votre firme.',
       'Soumettez votre version : une autre personne l’approuve avant qu’elle soit en service.',
-      'Pendant un incident, la fiche montre Qui fait quoi : chaque étape, la personne assignée, l’accusé et l’escalade. Les membres reçoivent leur étape par courriel ou SMS et répondent « Je m’en occupe » puis « C’est fait ».',
+      'Pendant un incident, la fiche montre Qui fait quoi : chaque étape, la personne assignée, l’accusé et l’escalade. Les membres reçoivent leur étape par courriel ou SMS et répondent « Je m’en occupe » puis « C’est fait ». « Je ne peux pas » confie l’étape tout de suite au membre présent suivant du même rôle, sinon à la console.',
+      'Un membre sans téléphone pendant une urgence : cochez Relais radio sur sa fiche (Sentinelle, Employés). Ses étapes arrivent à la console, marquées « Par radio » ; quand il rapporte par radio ou de vive voix, le bouton Confirmé par radio de Qui fait quoi (ou un clic dans la liste du poste) les termine en un geste. Un rappel s’affiche après 10 minutes sans nouvelles.',
       'Dans la console du poste, Routines permet de lancer une ronde ou une vérification et de cocher ses étapes.',
     ],
     'Chaque intervention suit un déroulement connu, et chaque étape est assignée et tracée.',
     ['coro-client-portal/app/buildings/[id]/protocoles/page.tsx', 'coro-client-portal/app/components/ops'],
     ['Compte de gestion pour modifier ; les comptes sécurité voient le déroulement et les routines dans la console.'],
-    ['Une étape sans membre présent pour son rôle est confiée à la console pour délégation.'],
+    ['Une étape sans membre présent pour son rôle est confiée à la console pour délégation.', 'Le rapport d’incident reprend, rôle par rôle, qui a fait chaque étape et à quelle heure.'],
   ),
   article(
     'types-activites',

@@ -17,6 +17,7 @@ export const EVENT_TYPES: Array<{ type: string; label: string }> = [
   { type: 'panel.alert', label: 'Signal d’alerte du panneau (1re étape)' },
   { type: 'panel.alarm', label: 'Signal d’alarme générale du panneau' },
   { type: 'incident.triggered', label: 'Incident déclaré' },
+  { type: 'pca.activated', label: 'Activation du PCA' },
 ];
 
 export class OpsTriggerError extends Error {}

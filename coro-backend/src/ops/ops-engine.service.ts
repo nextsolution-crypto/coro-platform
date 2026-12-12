@@ -37,6 +37,41 @@ type Tx = any;
 const PORTAL_URL = process.env.CLIENT_PORTAL_URL || 'https://client.getcoro.io';
 const OPS_LINK_TTL_MS = 2 * 60 * 60 * 1000;
 const MAX_CASCADE = 500;
+/** Membre en relais radio : rappel à la console après ce silence (10 min par défaut). */
+const RADIO_SILENCE_MS = (Number(process.env.OPS_RADIO_SILENCE_MINUTES) > 0 ? Number(process.env.OPS_RADIO_SILENCE_MINUTES) : 10) * 60 * 1000;
+
+type AssigneeMode = 'MEMBER' | 'RADIO' | 'QUIET' | 'DELEGATED' | 'CONSOLE';
+
+/**
+ * Menace active : aucun avis d'étape n'est envoyé aux téléphones (un
+ * téléphone qui sonne peut trahir une cachette). Les étapes des membres sont
+ * suivies et confirmées à la console, comme pour un relais radio.
+ */
+export const isQuietIncident = (incident: { type?: string | null } | null | undefined) => incident?.type === 'ACTIVE_THREAT';
+export type OpsDoneBy = { type: 'USER' | 'CLIENT_USER' | 'SYSTEM'; id: string; label: string };
+
+/** Nom court d'un membre : « Jean T. ». */
+export function shortName(member: { firstName?: string | null; lastName?: string | null } | null | undefined) {
+  if (!member) return '';
+  const last = String(member.lastName ?? '').trim();
+  return `${String(member.firstName ?? '').trim()}${last ? ` ${last[0].toUpperCase()}.` : ''}`.trim();
+}
+
+/**
+ * Titre et consigne d'une tâche selon qui l'exécute. À la console, le rôle
+ * est rappelé (sauf pour le coordonnateur) : la liste mélange plusieurs rôles.
+ */
+export function taskWording(step: OpsStep, laneLabel: string, mode: AssigneeMode, member: { firstName?: string | null; lastName?: string | null } | null, originFloor?: string | null) {
+  const baseTitle = step.kind === 'WAIT' ? `Attendre : ${step.title}` : step.title;
+  const prefix =
+    mode === 'DELEGATED' ? `À déléguer — ${laneLabel} : `
+    : mode === 'RADIO' ? `Par radio — ${laneLabel}${member ? ` (${shortName(member)})` : ''} : `
+    : mode === 'QUIET' ? `Sans avis (menace) — ${laneLabel}${member ? ` (${shortName(member)})` : ''} : `
+    : mode === 'CONSOLE' && step.lane !== 'ROLE-CU' && step.lane !== 'SYSTEM' ? `${laneLabel} : `
+    : '';
+  const floorHint = step.originFloorFirst && originFloor ? ` Commencez par l’étage d’origine : ${originFloor}.` : '';
+  return { title: `${prefix}${baseTitle}`, text: `${prefix}${step.text || baseTitle}${floorHint}` };
+}
 
 /** Même phrase (au point final près) : la consigne ne répète pas le titre. */
 export function sameText(a: string, b: string) {
@@ -135,13 +170,13 @@ export class OpsEngineService {
   }
 
   /** Une tâche d'incident liée à une étape Ops est terminée : l'étape l'est, la suite démarre. */
-  async onTaskCompleted(taskId: string) {
+  async onTaskCompleted(taskId: string, doneBy?: OpsDoneBy | null) {
     const task = await this.prisma.incidentTask.findUnique({ where: { id: taskId }, select: { opsRunStepId: true, status: true, incidentEventId: true } });
     if (!task?.opsRunStepId || task.status !== 'COMPLETED') return { advanced: false };
     return this.prisma.$transaction(async (tx: Tx) => {
       const step = await tx.opsRunStep.findUnique({ where: { id: task.opsRunStepId }, select: { id: true, runId: true, status: true, lockVersion: true, title: true } });
       if (!step || step.status !== 'ACTIVE') return { advanced: false };
-      const claimed = await tx.opsRunStep.updateMany({ where: { id: step.id, status: 'ACTIVE', lockVersion: step.lockVersion }, data: { status: 'DONE', finishedAt: new Date(), dueAt: null, lockVersion: { increment: 1 } } });
+      const claimed = await tx.opsRunStep.updateMany({ where: { id: step.id, status: 'ACTIVE', lockVersion: step.lockVersion }, data: { status: 'DONE', finishedAt: new Date(), dueAt: null, ...(doneBy ? { doneByType: doneBy.type, doneById: doneBy.id, doneByLabel: doneBy.label.slice(0, 120) } : {}), lockVersion: { increment: 1 } } });
       if (claimed.count !== 1) return { advanced: false };
       await this.advance(tx, step.runId);
       return { advanced: true };
@@ -199,14 +234,14 @@ export class OpsEngineService {
         }
         states[id] = { status: 'ACTIVE' };
         // Routine (sans incident) : l'étape devient une case à cocher dans CORO.
-        const taskId = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified, laneLabels.get(step.lane) ?? step.lane) : null;
+        const created = run.incidentEventId ? await this.createTask(tx, await context(), run, row, step, notified, laneLabels.get(step.lane) ?? step.lane) : null;
         await tx.opsRunStep.update({
           where: { id: row.id },
           data: {
             status: 'ACTIVE',
             activatedAt: now,
-            incidentTaskId: taskId,
-            dueAt: step.kind === 'WAIT' && step.wait?.reminderSeconds ? new Date(now.getTime() + step.wait.reminderSeconds * 1000) : null,
+            incidentTaskId: created?.taskId ?? null,
+            dueAt: step.kind === 'WAIT' && step.wait?.reminderSeconds ? new Date(now.getTime() + step.wait.reminderSeconds * 1000) : created?.dueAt ?? null,
           },
         });
       }
@@ -260,7 +295,7 @@ export class OpsEngineService {
     return members.filter((m) => m.emergencyRoles.some((r: any) => r.role === role)).sort((a, b) => rank(a) - rank(b));
   }
 
-  private async createTask(tx: Tx, ctx: any, run: any, row: any, step: OpsStep, notified: Set<string>, laneLabel: string): Promise<string> {
+  private async createTask(tx: Tx, ctx: any, run: any, row: any, step: OpsStep, notified: Set<string>, laneLabel: string): Promise<{ taskId: string; dueAt: Date | null }> {
     const now = new Date();
     const incident = ctx.incident;
     const assignment = step.kind === 'WAIT' ? ({ mode: 'CONSOLE' } as const) : laneAssignment(step.lane);
@@ -277,7 +312,12 @@ export class OpsEngineService {
       // Coordonnateur : le premier présent tient la console ; les suivants sont ses suppléants.
       alternates = this.membersFor(ctx.members, 'COORDINATOR').slice(1, 3);
     }
-    const ack = step.kind === 'TASK' && step.ackSeconds ? step.ackSeconds * 1000 : null;
+    // Relais radio : l'étape est confirmée par la console, sans lien ni relance au suppléant.
+    const radio = Boolean(employee?.radioRelay);
+    const quiet = Boolean(employee) && !radio && isQuietIncident(incident);
+    const atConsole = radio || quiet;
+    if (atConsole) alternates = [];
+    const ack = step.kind === 'TASK' && step.ackSeconds && !atConsole ? step.ackSeconds * 1000 : null;
     const policy = ack
       ? {
           version: 1,
@@ -291,13 +331,9 @@ export class OpsEngineService {
           regulatoryClaim: false,
         }
       : null;
-    const baseTitle = step.kind === 'WAIT' ? `Attendre : ${step.title}` : step.title;
-    // À la console, le rôle est rappelé (sauf pour le coordonnateur) : la liste
-    // mélange les étapes de plusieurs rôles quand personne d'autre n'est présent.
-    const prefix = delegated ? `À déléguer — ${laneLabel} : ` : !employee && step.lane !== 'ROLE-CU' && step.lane !== 'SYSTEM' ? `${laneLabel} : ` : '';
-    const title = `${prefix}${baseTitle}`;
-    const floorHint = step.originFloorFirst && incident?.originFloor ? ` Commencez par l’étage d’origine : ${incident.originFloor}.` : '';
-    const text = `${prefix}${step.text || baseTitle}${floorHint}`;
+    const mode: AssigneeMode = delegated ? 'DELEGATED' : radio ? 'RADIO' : quiet ? 'QUIET' : employee ? 'MEMBER' : 'CONSOLE';
+    const { title, text } = taskWording(step, laneLabel, mode, employee, incident?.originFloor);
+    const withLink = Boolean(employee) && !atConsole;
     const task = await tx.incidentTask.create({
       data: {
         incidentEventId: run.incidentEventId,
@@ -307,12 +343,13 @@ export class OpsEngineService {
         stepId: `ops:${step.id}`,
         stepText: text.slice(0, 2000),
         stepOrder: 0,
-        isCoordinatorStep: !employee,
+        isCoordinatorStep: !withLink,
+        viaRadio: radio,
         status: 'PENDING',
         severity: 'NORMAL',
         alternateEmployeeIds: alternates.map((m) => m.id),
-        ackToken: employee ? randomUUID() : null,
-        ackExpiresAt: employee ? new Date(now.getTime() + OPS_LINK_TTL_MS) : null,
+        ackToken: withLink ? randomUUID() : null,
+        ackExpiresAt: withLink ? new Date(now.getTime() + OPS_LINK_TTL_MS) : null,
         ackDeadlineAt: ack ? new Date(now.getTime() + ack) : null,
         ackPolicySnapshot: policy as any,
         nextEscalationAt: ack ? new Date(now.getTime() + ack) : null,
@@ -324,11 +361,101 @@ export class OpsEngineService {
       await tx.incidentLog.create({ data: { incidentEventId: run.incidentEventId, action: `Aucun membre présent pour « ${step.title} »`, details: 'Étape confiée à la console pour délégation.', isAutomatic: true } });
     }
     // Avis au membre : sa première étape, et toute étape qui exige un accusé.
-    if (employee && (ack || !notified.has(employee.id)) && !(incident?.status === 'PRE_ALERT')) {
+    if (withLink && (ack || !notified.has(employee.id)) && !(incident?.status === 'PRE_ALERT')) {
       notified.add(employee.id);
       await this.notifyMember(tx, ctx, employee, task, step, text);
     }
-    return task.id;
+    return { taskId: task.id, dueAt: atConsole ? new Date(now.getTime() + RADIO_SILENCE_MS) : null };
+  }
+
+  /**
+   * Le membre ne peut pas faire l'étape (« Je ne peux pas ») ou ne l'a pas
+   * prise en charge à temps : elle passe au membre présent suivant du même
+   * rôle (titulaires d'abord), sinon à la console, à déléguer. Personne ne la
+   * reçoit deux fois.
+   */
+  async handOverTask(taskId: string, reason: 'DECLINED' | 'NO_ANSWER', note?: string | null): Promise<{ ok: false } | { ok: true; outcome: 'MEMBER' | 'RADIO' | 'CONSOLE'; to: string | null }> {
+    return this.prisma.$transaction(async (tx: Tx) => {
+      const task = await tx.incidentTask.findUnique({
+        where: { id: taskId },
+        include: { employee: { select: { id: true, firstName: true, lastName: true } }, incidentEvent: { select: { id: true, organizationId: true, buildingId: true, isActive: true, status: true } } },
+      });
+      const allowed = reason === 'NO_ANSWER' ? ['PENDING'] : ['PENDING', 'ACKNOWLEDGED', 'IN_PROGRESS'];
+      if (!task?.opsRunStepId || !allowed.includes(task.status) || !task.incidentEvent.isActive) return { ok: false as const };
+      const row = await tx.opsRunStep.findUnique({ where: { id: task.opsRunStepId }, select: { id: true, stepId: true, status: true, run: { select: { versionId: true, status: true } } } });
+      if (!row || row.status !== 'ACTIVE' || row.run.status !== 'RUNNING') return { ok: false as const };
+      const version = await tx.opsProtocolVersion.findUnique({ where: { id: row.run.versionId }, select: { definition: true } });
+      const definition = version?.definition as OpsDefinition | undefined;
+      const step = definition?.steps.find((s) => s.id === row.stepId);
+      if (!definition || !step) return { ok: false as const };
+      const laneLabel = definition.lanes.find((l) => l.roleCode === step.lane)?.label ?? step.lane;
+      const ctx = await this.context(tx, task.incidentEventId, task.incidentEvent.buildingId);
+      const declined = Array.from(new Set([...(task.declinedByEmployeeIds ?? []), ...(task.employeeId ? [task.employeeId] : [])]));
+      const assignment = laneAssignment(step.lane);
+      const policy = (task.ackPolicySnapshot ?? {}) as any;
+      const escalation: string[] = Array.isArray(policy.escalation) ? policy.escalation : step.escalation ?? [];
+      // Sans réponse, on ne passe au suivant que si le protocole prévoit le suppléant.
+      const mayPass = reason === 'DECLINED' || escalation.includes('ALTERNATE');
+      const pool = assignment.mode === 'MEMBER' && mayPass ? this.membersFor(ctx.members, assignment.sentinelleRole).filter((m) => !declined.includes(m.id)) : [];
+      const next = pool[0] ?? null;
+      const radio = Boolean(next?.radioRelay);
+      const quiet = Boolean(next) && !radio && isQuietIncident(ctx.incident);
+      const atConsole = radio || quiet;
+      const mode: AssigneeMode = next ? (radio ? 'RADIO' : quiet ? 'QUIET' : 'MEMBER') : 'DELEGATED';
+      const { title, text } = taskWording(step, laneLabel, mode, next, ctx.incident?.originFloor);
+      const now = new Date();
+      const ackMs = next && !atConsole && step.ackSeconds ? step.ackSeconds * 1000 : null;
+      const withLink = Boolean(next) && !atConsole;
+      const claimed = await tx.incidentTask.updateMany({
+        where: { id: task.id, lockVersion: task.lockVersion, status: { in: allowed } },
+        data: {
+          employeeId: next?.id ?? null,
+          role: (next && assignment.mode === 'MEMBER' ? assignment.sentinelleRole : 'COORDINATOR') as any,
+          title: title.slice(0, 100),
+          stepText: text.slice(0, 2000),
+          isCoordinatorStep: !withLink,
+          viaRadio: radio,
+          status: 'PENDING',
+          acknowledgedAt: null,
+          ackToken: withLink ? randomUUID() : null,
+          ackExpiresAt: withLink ? new Date(now.getTime() + OPS_LINK_TTL_MS) : null,
+          ackDeadlineAt: ackMs ? new Date(now.getTime() + ackMs) : null,
+          nextEscalationAt: ackMs ? new Date(now.getTime() + ackMs) : null,
+          escalationStatus: ackMs ? 'PENDING' : 'CANCELLED',
+          escalationLevel: 0,
+          escalationCycle: { increment: 1 },
+          operatorQueuedAt: null,
+          alternateEmployeeIds: pool.slice(1, 3).map((m: any) => m.id),
+          declinedByEmployeeIds: declined,
+          reassignedAt: now,
+          reassignedByType: 'SYSTEM',
+          reassignedById: reason === 'DECLINED' ? 'ops-step-declined' : 'ops-no-answer',
+          notifiedAt: now,
+          lockVersion: { increment: 1 },
+        },
+      });
+      if (claimed.count !== 1) return { ok: false as const };
+      await tx.opsRunStep.update({ where: { id: row.id }, data: { dueAt: atConsole ? new Date(now.getTime() + RADIO_SILENCE_MS) : null } });
+      const who = task.employee ? `${task.employee.firstName} ${task.employee.lastName}`.trim() : 'Le membre';
+      const why = reason === 'DECLINED' ? `${who} ne peut pas faire l’étape « ${step.title} »` : `${who} n’a pas pris en charge l’étape « ${step.title} » à temps`;
+      const to = next ? `${next.firstName} ${next.lastName}`.trim() : null;
+      await tx.incidentLog.create({
+        data: {
+          incidentEventId: task.incidentEventId,
+          action: next ? `${why} — confiée à ${to}${radio ? ' (par radio)' : ''}` : `${why} — à déléguer par la console`,
+          details: [note?.trim() ? `Motif : ${note.trim().slice(0, 300)}` : null, next ? null : 'Aucun autre membre présent de ce rôle.'].filter(Boolean).join(' ') || null,
+          isAutomatic: reason === 'NO_ANSWER',
+        },
+      });
+      if (!next && reason === 'NO_ANSWER' && escalation.includes('BUILDING_MANAGER') && this.dispatcher && ctx.building?.responsableEmail) {
+        await this.dispatcher.enqueue({ organizationId: task.incidentEvent.organizationId, incidentEventId: task.incidentEventId, channel: 'EMAIL', purpose: 'TASK_ACK_ESCALATION_MANAGER', idempotencyKey: `${task.incidentEventId}:ops-handover:${task.id}:${task.escalationCycle}:manager`, envelope: { destination: ctx.building.responsableEmail, subject: `CORO - Étape sans réponse · ${ctx.building.name}`, html: `<p>Aucune prise en charge pour l’étape « ${esc(step.title)} ». Elle est à déléguer par la console du poste.</p>` } }, tx);
+      }
+      if (withLink && ctx.incident?.status !== 'PRE_ALERT') {
+        const updated = await tx.incidentTask.findUnique({ where: { id: task.id } });
+        await this.notifyMember(tx, ctx, next, updated, step, text);
+      }
+      return { ok: true as const, outcome: next ? (atConsole ? 'RADIO' as const : 'MEMBER' as const) : 'CONSOLE' as const, to };
+    }, { maxWait: 10_000, timeout: 30_000 });
   }
 
   private async notifyMember(tx: Tx, ctx: any, member: any, task: any, step: OpsStep, text: string) {
@@ -350,7 +477,7 @@ export class OpsEngineService {
           <a href="${link}" style="display:inline-block;background:#27AE60;color:#FFFFFF;padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;">Ouvrir mon étape</a>
         </div>
       </div>`;
-    const key = `${incident.id}:ops:${task.id}`;
+    const key = `${incident.id}:ops:${task.id}${task.escalationCycle ? `:c${task.escalationCycle}` : ''}`;
     if (member.email) await this.dispatcher.enqueue({ organizationId: incident.organizationId, incidentEventId: incident.id, channel: 'EMAIL', purpose: 'OPS_STEP', idempotencyKey: `${key}:email`, envelope: { destination: member.email, subject, html } }, tx);
     if (member.smsConsent && member.phone) {
       const sms = `${prefix}CORO - ${building?.name ?? ''}\n${step.title}\n${ackLine}\n${link}`.slice(0, 600);
@@ -384,6 +511,12 @@ export class OpsEngineService {
             await this.log(tx, step.run, `Attente terminée : ${step.title}`);
             await this.advance(tx, step.runId);
             finished += 1;
+            return;
+          }
+          if (def?.kind === 'TASK') {
+            // Membre en relais radio sans nouvelles : rappel au poste, puis à nouveau plus tard.
+            await tx.opsRunStep.updateMany({ where: { id: step.id, lockVersion: step.lockVersion }, data: { dueAt: new Date(now.getTime() + RADIO_SILENCE_MS), lockVersion: { increment: 1 } } });
+            await this.log(tx, step.run, `Sans nouvelles depuis ${Math.round(RADIO_SILENCE_MS / 60000)} min : « ${step.title} »`, 'Joignez le membre (radio, de vive voix), puis confirmez l’étape à la console.');
             return;
           }
           // Attente confirmée à la main : rappel au journal, puis prochain rappel.
@@ -521,7 +654,7 @@ export class OpsEngineService {
       this.prisma.opsProtocolVersion.findUnique({ where: { id: run.versionId }, select: { definition: true } }),
       this.prisma.incidentTask.findMany({
         where: { incidentEventId, opsRunStepId: { not: null } },
-        select: { id: true, opsRunStepId: true, status: true, acknowledgedAt: true, completedAt: true, escalationStatus: true, escalationLevel: true, ackDeadlineAt: true, isCoordinatorStep: true, employee: { select: { id: true, firstName: true, lastName: true } } },
+        select: { id: true, opsRunStepId: true, status: true, acknowledgedAt: true, completedAt: true, escalationStatus: true, escalationLevel: true, ackDeadlineAt: true, isCoordinatorStep: true, viaRadio: true, declinedByEmployeeIds: true, employee: { select: { id: true, firstName: true, lastName: true } } },
       }),
     ]);
     const taskByStep = new Map(tasks.map((t) => [t.opsRunStepId, t]));
@@ -546,6 +679,7 @@ export class OpsEngineService {
           activatedAt: s.activatedAt,
           finishedAt: s.finishedAt,
           dueAt: s.dueAt,
+          doneByLabel: s.doneByLabel,
           task: t ? {
             id: t.id,
             status: t.status,
@@ -555,6 +689,8 @@ export class OpsEngineService {
             escalationLevel: t.escalationLevel,
             ackDeadlineAt: t.ackDeadlineAt,
             atConsole: t.isCoordinatorStep,
+            viaRadio: t.viaRadio,
+            handedOver: (t.declinedByEmployeeIds ?? []).length,
             assignee: t.employee ? `${t.employee.firstName} ${t.employee.lastName}` : null,
           } : null,
         };

@@ -2127,6 +2127,23 @@ export class ClientPortalController {
     );
   }
 
+  // Confirmation en un geste (radio, vive voix) par la console du poste.
+  @Put('incidents/tasks/:taskId/confirm')
+  async confirmTaskOnBehalf(@Param('taskId') taskId: string, @Request() req: any) {
+    await this.clientPortalService.assertIncidentPermission(req.clientUser, IncidentPermission.INCIDENT_TASK_PARTICIPATE);
+    const actorId = req.clientUser.sub || req.clientUser.id;
+    const assignment = await this.incidentService.requireTaskAuthority(taskId, 'CLIENT_USER', actorId, req.clientUser.organizationId, IncidentPermission.INCIDENT_TASK_PARTICIPATE);
+    await this.clientPortalService.assertIncidentTaskAccess(taskId, req.clientUser);
+    return this.incidentService.confirmTaskOnBehalf(taskId, req.clientUser.organizationId, {
+      actorType: 'CLIENT_USER',
+      actorId,
+      assignmentId: assignment.id,
+      permission: IncidentPermission.INCIDENT_TASK_PARTICIPATE,
+      reason: 'Task confirmed on behalf',
+      requestId: req.id || req.headers?.['x-request-id'],
+    });
+  }
+
   @Put('incidents/tasks/:taskId/complete')
   async completeTask(@Param('taskId') taskId: string, @Request() req: any) {
     await this.clientPortalService.assertIncidentPermission(
