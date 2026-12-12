@@ -98,7 +98,7 @@ describe('CORO Ops — moteur d’exécution', () => {
     expect(ss).toMatchObject({ employeeId: 'e1', role: 'EXIT_WARDEN', isCoordinatorStep: false });
     expect(ss.stepText).toContain('étage d’origine : 3');
     expect(sent.map((s) => s.envelope.destination)).toEqual(['ana@x']);
-    expect(sent[0].envelope.subject).toMatch(/^\[EXERCICE\] CORO — Dégager la sortie/);
+    expect(sent[0].envelope.subject).toMatch(/^\[EXERCICE \/ DRILL\] CORO — Dégager la sortie/);
 
     // Le coordonnateur termine son étape : la condition est évaluée (personne d'accompagnateur → non).
     cu.status = 'COMPLETED';
@@ -221,5 +221,35 @@ describe('CORO Ops — moteur d’exécution', () => {
     expect(ss).toMatchObject({ employeeId: 'e1', isCoordinatorStep: true, viaRadio: false, ackToken: null, nextEscalationAt: null });
     expect(ss.title).toMatch(/^Sans avis \(menace\) — SS \(Ana B\.\) : /);
     expect(sent).toHaveLength(0);
+  });
+
+  it('rouvrir une étape : refusé si la suite a été prise en charge, sinon la suite repasse en attente', async () => {
+    const { db, engine } = setup();
+    const version = (await engine.activeVersionFor('o', 'b1', 'FIRE_ALARM'))!;
+    await engine.createRun(db, db.incidentEvent.rows[0], version, true);
+    db.incidentEvent.rows[0].isActive = true;
+    const cu = db.incidentTask.rows.find((t: any) => t.stepId === 'ops:cu1');
+    cu.status = 'COMPLETED';
+    cu.opsRunStepId = db.opsRunStep.rows.find((r: any) => r.stepId === 'cu1').id;
+    db.incidentTask.findUnique.mockImplementationOnce(async () => cu);
+    await engine.onTaskCompleted(cu.id);
+    const state = () => Object.fromEntries(db.opsRunStep.rows.map((r: any) => [r.stepId, r.status]));
+    expect(state()).toMatchObject({ cu1: 'DONE', c: 'DONE', acc: 'SKIPPED', w: 'ACTIVE' });
+
+    const taskFind = db.incidentTask.findUnique;
+    db.incidentTask.findUnique = jest.fn(async (args: any) => { const t = await taskFind(args); return t && { ...t, incidentEvent: { isActive: true } }; });
+    const result = await engine.reopenStep(cu.id, 'Coché par erreur', 'Martin G.');
+    expect(result).toEqual({ ok: true, reset: 3 });
+    expect(state()).toMatchObject({ cu1: 'ACTIVE', c: 'WAITING', acc: 'WAITING', w: 'WAITING', ss1: 'ACTIVE' });
+    expect(cu.status).toBe('PENDING');
+    expect(db.incidentLog.rows.map((l: any) => l.action)).toContain('Étape rouverte : Aller au poste');
+
+    // Une étape suivante déjà prise en charge : refus.
+    cu.status = 'COMPLETED';
+    db.opsRunStep.rows.find((r: any) => r.stepId === 'cu1').status = 'DONE';
+    const accRow = db.opsRunStep.rows.find((r: any) => r.stepId === 'acc');
+    accRow.status = 'DONE';
+    accRow.doneByLabel = 'Ana B';
+    expect(await engine.reopenStep(cu.id, 'Encore', 'Martin G.')).toMatchObject({ ok: false });
   });
 });

@@ -73,10 +73,10 @@ export class IncidentController {
   @UseGuards(PlatformRolesGuard)
   @RequirePlatformPermission(PlatformPermission.INCIDENT_SUPERVISE)
   @Put('tasks/:taskId/uncomplete')
-  async uncomplete(@Param('taskId') taskId: string, @Request() req: any) {
+  async uncomplete(@Param('taskId') taskId: string, @Body('reason') reopenReason: unknown, @Request() req: any) {
     const actorId = req.user.userId || req.user.sub;
     const assignment = await this.service.requireTaskAuthority(taskId, 'USER', actorId, req.user.organizationId, IncidentPermission.INCIDENT_SUPERVISE);
-    return this.service.uncompleteStep(taskId, req.user.organizationId, { actorType: 'USER', actorId, assignmentId: assignment.id, permission: IncidentPermission.INCIDENT_SUPERVISE, reason: 'Task reopened', requestId: req.id || req.headers?.['x-request-id'] });
+    return this.service.uncompleteStep(taskId, req.user.organizationId, { actorType: 'USER', actorId, assignmentId: assignment.id, permission: IncidentPermission.INCIDENT_SUPERVISE, reason: 'Task reopened', requestId: req.id || req.headers?.['x-request-id'] }, typeof reopenReason === 'string' ? reopenReason : null);
   }
 
   // Routes publiques CORO Ops — page « Mon étape » du portail (lien reçu par courriel/SMS)

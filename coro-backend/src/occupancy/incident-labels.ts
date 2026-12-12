@@ -14,3 +14,20 @@ export const INCIDENT_LABELS: Record<string, string> = {
   SEVERE_ICE_CONDITIONS: 'Conditions dangereuses liées au verglas',
   CRITICAL_SAFETY_SYSTEM_LOSS: "Perte d'un système essentiel à la sécurité",
 };
+
+/** Libellés anglais des types d'incident (avis bilingues). */
+export const INCIDENT_LABELS_EN: Record<string, string> = {
+  SMOKE_DISCOVERY: 'Smoke discovery', FIRE_ALERT: 'Fire alert',
+  FIRE_ALARM: 'Fire alarm', GAS_LEAK: 'Gas leak',
+  ACTIVE_THREAT: 'Active threat / Lockdown', MEDICAL: 'Medical emergency',
+  TOXIC_GAS: 'Toxic gas', SUSPICIOUS_PACKAGE: 'Suspicious package',
+  POWER_OUTAGE: 'Power outage', HAZMAT: 'Hazardous materials',
+  BOMB_THREAT: 'Bomb threat', LITHIUM_BATTERY: 'Lithium-ion battery',
+  FLOODING: 'Flooding', VIOLENT_WINDS: 'High winds', OTHER: 'General incident',
+  ELEVATOR_ENTRAPMENT: 'Person trapped in an elevator',
+  FIRE_PROTECTION_IMPAIRMENT: 'Fire protection impairment',
+  HAZARDOUS_ATMOSPHERE: 'Hazardous atmosphere / safety ventilation unavailable',
+  EMERGENCY_POWER_FAILURE: 'Emergency power failure',
+  SEVERE_ICE_CONDITIONS: 'Hazardous icing conditions',
+  CRITICAL_SAFETY_SYSTEM_LOSS: 'Loss of a critical safety system',
+};

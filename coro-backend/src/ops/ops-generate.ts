@@ -70,6 +70,7 @@ export interface PlanProcedure {
   roleSections?: Array<{
     roleCode?: string;
     roleLabelFR?: string;
+    roleLabelEN?: string;
     steps?: Array<{ id?: string; textFR?: string; textEN?: string; subSteps?: Array<{ id?: string; textFR?: string; textEN?: string }> }>;
   }>;
 }
@@ -112,7 +113,8 @@ export function definitionFromProcedure(
     const roleCode = section.roleCode || '';
     if (!roleCode || isGenericRole(roleCode)) continue;
     const label = opts.roleLabels?.[roleCode] || roleDefinition(roleCode)?.labelFR || section.roleLabelFR || roleCode;
-    if (!lanes.some((l) => l.roleCode === roleCode)) lanes.push({ roleCode, label });
+    const labelEN = roleDefinition(roleCode)?.labelEN || section.roleLabelEN || undefined;
+    if (!lanes.some((l) => l.roleCode === roleCode)) lanes.push({ roleCode, label, ...(labelEN ? { labelEN } : {}) });
     let previous: string | null = null;
     let first = true;
     (section.steps || []).forEach((raw, index) => {
@@ -121,8 +123,10 @@ export function definitionFromProcedure(
       const after = previous ? [{ stepId: previous }] : [];
       const origin = { type: opts.originType, procedureCode: code, roleCode, stepIds: [planStepId] };
       if (isHeadingStep(raw)) {
+        const titleEN = raw.textEN ? shortTitle(plain(raw.textEN, opts.address)) : '';
         steps.push({
           id, kind: 'WAIT', lane: roleCode, after, origin,
+          ...(titleEN ? { titleEN } : {}),
           title: shortTitle(plain(raw.textFR || raw.textEN || '', opts.address)),
           wait: { mode: 'MANUAL', reminderSeconds: 900 },
         });
@@ -131,10 +135,14 @@ export function definitionFromProcedure(
         const details = (raw.subSteps || []).map((sub) => plain(sub.textFR || sub.textEN || '', opts.address)).filter(Boolean);
         const text = details.length ? `${main} ${details.join(' ')}` : main;
         if (!text) return;
+        const mainEN = plain(raw.textEN || '', opts.address);
+        const detailsEN = (raw.subSteps || []).map((sub) => plain(sub.textEN || '', opts.address)).filter(Boolean);
+        const textEN = mainEN ? (detailsEN.length ? `${mainEN} ${detailsEN.join(' ')}` : mainEN) : '';
         steps.push({
           id, kind: 'TASK', lane: roleCode, after, origin,
           title: shortTitle(main || text),
           text,
+          ...(textEN ? { titleEN: shortTitle(mainEN || textEN), textEN } : {}),
           ackSeconds: first ? DEFAULT_FIRST_ACK_SECONDS : null,
           escalation: first ? (CONSOLE_ROLES.has(roleCode) ? ['ALTERNATE', 'OPERATOR', 'BUILDING_MANAGER'] : ['ALTERNATE', 'OPERATOR']) : [],
         });

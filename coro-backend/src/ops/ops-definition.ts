@@ -22,6 +22,8 @@ export type OpsConditionPredicate =
 export interface OpsLane {
   roleCode: string;
   label: string;
+  /** Libellé anglais du rôle (avis bilingues aux membres). */
+  labelEN?: string;
 }
 
 export interface OpsStepOrigin {
@@ -44,6 +46,9 @@ export interface OpsStep {
   lane: string;
   title: string;
   text?: string;
+  /** Version anglaise (tirée du plan, ou proposée dans l'éditeur) ; à défaut, le français est repris. */
+  titleEN?: string;
+  textEN?: string;
   origin: OpsStepOrigin;
   after: OpsPrerequisite[];
   /** Accusé de réception exigé en secondes ; null = pas d'accusé (exécution seulement). */
@@ -127,7 +132,8 @@ export function normalizeDefinition(raw: any): OpsDefinition {
     const roleCode = clean(lane?.roleCode, 32);
     if (!roleCode || laneCodes.has(roleCode)) continue;
     laneCodes.add(roleCode);
-    lanes.push({ roleCode, label: clean(lane?.label, 120) || roleCode });
+    const labelEN = clean(lane?.labelEN, 120);
+    lanes.push({ roleCode, label: clean(lane?.label, 120) || roleCode, ...(labelEN ? { labelEN } : {}) });
   }
 
   const ids = new Set<string>();
@@ -151,6 +157,8 @@ export function normalizeDefinition(raw: any): OpsDefinition {
       lane,
       title,
       text: clean(s?.text, MAX_TEXT) || undefined,
+      ...(clean(s?.titleEN, MAX_TITLE) ? { titleEN: clean(s?.titleEN, MAX_TITLE) } : {}),
+      ...(clean(s?.textEN, MAX_TEXT) ? { textEN: clean(s?.textEN, MAX_TEXT) } : {}),
       origin: {
         type: originType,
         ...(s?.origin?.procedureCode ? { procedureCode: clean(s.origin.procedureCode, 16) } : {}),
@@ -291,7 +299,7 @@ export function planStepsChangedByClient(previous: OpsDefinition, next: OpsDefin
   for (const step of previous.steps) {
     if (step.origin.type === 'EDITOR') continue;
     const now = nextById.get(step.id);
-    if (!now || now.title !== step.title || (now.text ?? '') !== (step.text ?? '') || now.lane !== step.lane) touched.push(step.id);
+    if (!now || now.title !== step.title || (now.text ?? '') !== (step.text ?? '') || (now.titleEN ?? '') !== (step.titleEN ?? '') || (now.textEN ?? '') !== (step.textEN ?? '') || now.lane !== step.lane) touched.push(step.id);
   }
   return touched;
 }
