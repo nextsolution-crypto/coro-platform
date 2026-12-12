@@ -33,6 +33,11 @@ export class OpsProtocolsController {
     return { building, ...(await this.service.overview(req.user.organizationId, buildingId)) };
   }
 
+  @Put('engine')
+  async engine(@Param('buildingId') buildingId: string, @Body() body: { enabled?: boolean }, @Request() req: AdviserReq) {
+    return this.service.setEngine(await this.writer(req, buildingId), buildingId, body?.enabled === true);
+  }
+
   @Post('generate')
   async generate(@Param('buildingId') buildingId: string, @Body() body: { incidentTypes?: string[] }, @Request() req: AdviserReq) {
     return this.service.generateFromPlan(await this.writer(req, buildingId), buildingId, body?.incidentTypes);

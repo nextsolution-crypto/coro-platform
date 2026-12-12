@@ -43,7 +43,7 @@ type ProtocolRow = {
   open: { versionNumber: number; status: string } | null;
   planChanged: boolean;
 };
-type Overview = { plan: Json | null; generatable: Array<{ incidentType: string; name: string }>; protocols: ProtocolRow[] };
+type Overview = { engine: { clientName: string; enabled: boolean; changedAt: string | null } | null; plan: Json | null; generatable: Array<{ incidentType: string; name: string }>; protocols: ProtocolRow[] };
 type VersionView = { id: string; versionNumber: number; status: string; definition: Definition; editors: Array<{ type: string; id: string }>; lockVersion: number };
 type Detail = {
   id: string;
@@ -108,6 +108,8 @@ const AUDIT: Record<string, string> = {
   APPROVED: "Approuvé — mis en service",
   REJECTED: "Refusé",
   DRAFT_ABANDONED: "Brouillon abandonné",
+  ENGINE_ENABLED: "Exécution des protocoles activée pour le client",
+  ENGINE_DISABLED: "Exécution des protocoles désactivée pour le client",
 };
 const TRIGGERS: Record<string, string> = { INCIDENT_TYPE: "Type d’incident", SCHEDULE: "Horaire", EVENT: "Événement du bâtiment", MANUAL: "Manuel" };
 
@@ -410,6 +412,24 @@ export default function OpsProtocolsWorkspace({
       </nav>
 
       <main style={{ flex: "999 1 560px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        {overview?.engine && (
+          <div style={{ ...card, padding: "10px 14px", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", borderColor: overview.engine.enabled ? "#B7DFC0" : LINE }}>
+            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 5, background: overview.engine.enabled ? "#27AE60" : "#ADB5BD" }} />
+            <span style={{ flex: "1 1 320px", fontSize: 13 }}>
+              <strong>{overview.engine.enabled ? "Les protocoles approuvés pilotent les incidents" : "Exécution des protocoles désactivée"}</strong>
+              <span style={{ color: MUTED }}> — {overview.engine.clientName}. {overview.engine.enabled ? "Un type d’incident sans protocole approuvé garde le déroulement habituel." : "Les incidents suivent le déroulement habituel (liste du coordonnateur et avis « Rapport au poste »)."}</span>
+            </span>
+            {side === "firm" && (
+              <button type="button" style={btn(overview.engine.enabled ? "plain" : "primary")} disabled={busy} onClick={() => {
+                const enabled = !overview.engine!.enabled;
+                if (enabled && !window.confirm(`Activer l’exécution des protocoles approuvés pour tous les bâtiments de ${overview.engine!.clientName} ? Faites d’abord un exercice pour vérifier.`)) return;
+                void run(async () => { await io.put(`${base}/engine`, { enabled }); await refresh(); }, enabled ? "Exécution activée : les prochains incidents suivront les protocoles approuvés." : "Exécution désactivée : retour au déroulement habituel.");
+              }}>
+                {overview.engine.enabled ? "Désactiver" : "Activer pour ce client"}
+              </button>
+            )}
+          </div>
+        )}
         {(error || notice) && (
           <div role={error ? "alert" : "status"} style={{ ...card, padding: "10px 14px", fontSize: 13, borderColor: error ? "#E6B0AA" : "#B7DFC0", background: error ? "#FDEDEC" : "#EEF8F0", color: error ? "#922B21" : "#1E6B34" }}>{error || notice}</div>
         )}

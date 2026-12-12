@@ -104,9 +104,11 @@ export class OpsProtocolsService {
       this.planFor(buildingId, organizationId),
     ]);
     const origin = this.planOrigin(plan);
+    const client = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId }, select: { client: { select: { id: true, name: true, opsEngineEnabled: true, opsEngineChangedAt: true } } } });
     const covered = new Set(protocols.map((p) => p.incidentType).filter(Boolean));
     const generatable = Object.keys(INCIDENT_TYPE_PROCEDURES).filter((type) => !covered.has(type as IncidentType) && pickPlanProcedure(procedures, type));
     return {
+      engine: client?.client ? { clientId: client.client.id, clientName: client.client.name, enabled: client.client.opsEngineEnabled, changedAt: client.client.opsEngineChangedAt } : null,
       plan: origin ? { ...origin, procedures: procedures.length } : null,
       generatable: generatable.map((type) => ({ incidentType: type, name: INCIDENT_TYPE_NAMES[type] ?? type })),
       protocols: protocols.map((p) => {
@@ -336,6 +338,24 @@ export class OpsProtocolsService {
       await this.audit(tx, actor, protocol.id, null, 'ARCHIVED', null);
     });
     return { ok: true };
+  }
+
+  // ── Bascule d'exécution (par client) ────────────────────────────────────
+
+  /**
+   * Ouvre ou ferme l'exécution des protocoles approuvés pendant les incidents,
+   * pour tout le client du bâtiment. Fermée : l'ancien mode s'applique.
+   */
+  async setEngine(actor: OpsActor, buildingId: string, enabled: boolean) {
+    const building = await this.prisma.building.findFirst({ where: { id: buildingId, organizationId: actor.organizationId }, select: { clientId: true, client: { select: { name: true, opsEngineEnabled: true } } } });
+    if (!building) throw new NotFoundException('Bâtiment introuvable');
+    if (building.client?.opsEngineEnabled === enabled) return { enabled };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.client.update({ where: { id: building.clientId }, data: { opsEngineEnabled: enabled, opsEngineChangedAt: new Date(), opsEngineChangedById: actor.id } });
+      const protocols = await tx.opsProtocol.findMany({ where: { organizationId: actor.organizationId, buildingId }, select: { id: true }, take: 1 });
+      if (protocols[0]) await this.audit(tx, actor, protocols[0].id, null, enabled ? 'ENGINE_ENABLED' : 'ENGINE_DISABLED', { clientId: building.clientId, clientName: building.client?.name ?? null });
+    });
+    return { enabled };
   }
 
   // ── Versions : brouillon → soumise → approuvée ──────────────────────────
