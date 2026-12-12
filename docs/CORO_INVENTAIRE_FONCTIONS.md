@@ -1,6 +1,6 @@
 # Inventaire des fonctions de CORO
 
-**Document de référence.** Audit complet du code au 12 décembre 2026 (branche `main`, version `b972515`). À mettre à jour dans la même PR que toute fonction ajoutée, retirée ou déplacée.
+**Document de référence.** Audit complet du code au 12 décembre 2026 (branche `main`, version `b972515`), mis à jour le même jour avec CORO Ops V1 (lots 1a à 1e). À mettre à jour dans la même PR que toute fonction ajoutée, retirée ou déplacée.
 
 Sources vérifiées : 128 modules du serveur, 158 contrôleurs (1 410 routes), 367 modèles de données, 123 écrans de l'application CORO, 65 écrans du portail client, 33 pages du site public, 30 tâches automatiques et les 117 articles du manuel d'utilisation.
 
@@ -87,6 +87,7 @@ Menu : Tableau de bord · Mon travail (Projets, Activités, Timelog, Planificati
 | Suivi documentaire | Conformité des plans par bâtiment (à jour, échu, manquant) | `/buildings/compliance` | C, A |
 | Mandats partenaires | Recevoir ou confier la production des plans d'un client par code d'invitation ; publication automatique | `/partner-mandates` | A |
 | CORO Network (préparation) | Organiser le parc d'un client (régions, portefeuilles) avant de l'ouvrir | `/network-setup` | A |
+| Protocoles d'intervention (CORO Ops) | Un protocole par type d'incident généré depuis le plan approuvé (couloir par rôle, accusés, escalades, intertitres en attentes) ; éditeur (conditions Sentinelle, attentes, prérequis, « insérer après ») ; versions soumises et approuvées par une autre personne ; régénération si le plan change ; routines (ronde, vérification) à la demande, horaires ou sur événement ; bascule d'exécution par client | `/buildings/[id]/protocoles` | C (propriétaire d'un plan du bâtiment), A |
 | CORO Display (gestion) | Plans d'évacuation sur écrans : étages, zones, emplacements, publications de plans, contenus, gestionnaire d'écrans | `/display` | C, A |
 
 ## A5. Ressources partagées
@@ -166,6 +167,9 @@ Menu en trois sections. **Opérations** : Console du poste, Registre d'occupatio
 | QR Intervention | Fiche pompiers publique (72 h au plus), révocable et régénérable : présents, évacuation, personnes à retrouver | Incident | Ss et plus |
 | Journal et clôture | Chronologie horodatée, maîtrise, résolution, passage au REX | `/sentinelle/[id]/incidents/[incidentId]` | Sa et plus |
 | Historique des incidents | Par bâtiment | `/sentinelle/[id]/incidents` | Tous |
+| Protocoles d'intervention (CORO Ops) | Consulter et ajuster le déroulement (ajouter étapes, conditions, attentes ; régler accusés et escalades ; étapes du plan verrouillées), soumettre, approuver (double contrôle) | `/buildings/[id]/protocoles` | RC, G (approuver : autorité « activer le PCA ») |
+| Qui fait quoi (CORO Ops) | Avec la bascule ouverte et un protocole approuvé : étapes du coordonnateur à la console, étapes des autres rôles au membre présent (avis courriel/SMS, page « Mon étape »), conditions, attentes, escalade jusqu'au responsable du bâtiment ; tableau en direct sur la fiche d'incident | Incident | Sa et plus |
+| Routines (CORO Ops) | Lancer une ronde ou une vérification et cocher ses étapes depuis la console | `/console` | Sa et plus (annuler : Ss et plus) |
 | Pont du panneau d'alarme | Adresses sécurisées par signal (alerte, alarme, réarmement, essai, signe de vie), dernier signal reçu, surveillance du boîtier | Registre d'occupation | Ss et plus |
 
 ## B3. Poste de sécurité et CORO Report (socle)
@@ -244,6 +248,7 @@ Connexion par mot de passe, lien magique ou SSO, double authentification, appare
 | `/presence/[kioskToken]` | Employé ou visiteur | Pointage par téléphone ou NIP |
 | `/rassemblement/[token]` | Occupant évacué | « En sécurité » ou « besoin d'aide » au point de rassemblement |
 | `/securite/[token]` | Occupant | Lien personnel reçu par SMS ou courriel à l'évacuation |
+| `/etape/[token]` | Membre de l'équipe d'urgence | « Mon étape » du protocole CORO Ops : « Je m'en occupe », puis « C'est fait » (l'ouverture du lien ne confirme rien) |
 | `/intervention/[token]` | Pompiers | Fiche d'intervention en direct pendant l'incident |
 | `/questionnaire/[token]` | Participant à une formation | Questionnaire après formation |
 | `/population/[publicSlug]` | Citoyen | Inscription aux alertes (code par courriel ou SMS, consentement) |
@@ -271,9 +276,9 @@ Connexion par mot de passe, lien magique ou SSO, double authentification, appare
 
 ---
 
-# PARTIE E — TÂCHES AUTOMATIQUES (30)
+# PARTIE E — TÂCHES AUTOMATIQUES (33)
 
-Urgence : envoi des alertes d'incident ; relances et escalades des tâches d'incident ; envoi des alertes à la population ; bascule des écrans en mode urgence ; surveillance des écrans Display ; surveillance des bornes ; surveillance des boîtiers du panneau d'alarme ; contrôle de préparation Sentinelle ; fermeture des présences oubliées ; purge des registres de présence.
+Urgence : envoi des alertes d'incident ; relances et escalades des tâches d'incident ; attentes et rappels des protocoles CORO Ops ; routines CORO Ops programmées ; remise des événements CORO normalisés ; envoi des alertes à la population ; bascule des écrans en mode urgence ; surveillance des écrans Display ; surveillance des bornes ; surveillance des boîtiers du panneau d'alarme ; contrôle de préparation Sentinelle ; fermeture des présences oubliées ; purge des registres de présence.
 
 Documents et mandats : rappels de signature ; rappels d'approbation client ; avis d'approbation (reprises) ; publication des mandats partenaires ; rappels d'échéance des fichiers ; rappels de départ des conseillers ; invitations des conseillers et des clients ; analyse antivirus des pièces jointes.
 
@@ -313,7 +318,6 @@ Accueil, à propos, contact, diagnostic, tarifs, guides, blogue, programme de re
 
 | Élément | État | Côté |
 | --- | --- | --- |
-| CORO Ops (éditeur visuel de protocoles, déclencheurs horaires ou conditionnels, tableau « qui fait quoi ») | Vision ; les tâches viennent des procédures du plan | Les deux |
 | AI + Ops (CORO AI propose le protocole) | Vision | Portail |
 | Building Bridge au-delà du panneau d'alarme (contrôle d'accès, ventilation, ascenseurs, capteurs, connecteurs par marque) | Non commencé ; panneau d'alarme prêt côté logiciel, boîtier physique à installer | Portail |
 | PGC, PRA | Pages de présentation seulement | App |
